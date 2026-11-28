@@ -43,6 +43,11 @@
 - **Passo 2, reazione del portiere (FATTO):** `PORTIERE.reazione` da 0,18-0,3 a 0,05-0,18 s. `misure.cjs` conta ora
   anche il primo movimento come nel video (un gesto o i passi verso il pallone): 6 partite, 0,38 → 0,25 s (DLS 0,1-0,3),
   tuffo 0,42 → 0,43 (0,4). Diagnosi, semi 7 e 39: gol 2,7 → 2,5 e 2,7 → 2,8, tiri 7,5 → 7,7 e 7,9 → 8,1, 0 anomalie.
+- **Passo 3, pallone che rotola (FATTO):** `FIS.rotola` 1,2 → 3,2, `FIS.viscoso` 0,22 → 0,1. Frenata a 3-8 m/s 2,9 → 4,1
+  m/s², a 8-14 m/s 4,2 → 5,1 (DLS 4-6); i passaggi partono più forti (5-10 m 11 → 12 m/s, 12-15 m 12 → 16, DLS 12-16) e
+  arrivano come prima (0,78 s, 1,07, 1,32). Il tocco di conduzione è un po' più lungo (`COND.passo` 1,16, `passoScatto`
+  1,24): stessi tocchi di prima. Il portiere aspetta fermo il retropassaggio quando il punto d'incontro è a meno di
+  `PORTIERE.piedi.aspetta` metri. Diagnosi, semi 7 e 39: gol 2,5 → 2,7 e 2,8 → 2,4, tiri 7,7 → 7,7 e 8,1 → 7,4, 0 anomalie.
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con

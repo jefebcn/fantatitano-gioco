@@ -444,8 +444,9 @@ export const PARATA = { presa: [.25], cambia: .25, uscita: .9, lancio: 1.9, rinv
 // sempre all'indietro, anche per cinque metri a 4,6 m/s dopo il calcio d'inizio.
 // `piedi`: retropassaggio al portiere del computer (Alex, 27/11: lo stoppa coi piedi). Lo tiene tra `tiene` secondi, poi
 // passa; con un avversario entro `pressato` metri, o senza nessuno libero, lo calcia lungo subito, al massimo `lungo` metri.
-// Va incontro al retropassaggio che viene verso la sua porta da meno di `zona` metri
-export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.05, .18], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30 } };
+// Va incontro al retropassaggio che viene verso la sua porta da meno di `zona` metri; quando il punto d'incontro è a meno
+// di `aspetta` metri lo aspetta fermo: arrivandoci camminando lo stop gli lasciava il pallone avanti
+export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.05, .18], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30, aspetta: 1.5 } };
 // Il portiere col pallone in mano. attesa: secondi prima di rimetterlo in gioco; braccio e piede: quanto prima parte
 // l'animazione del lancio e del rinvio. corto: fin dove lancia con le mani, in metri. limite: quanto può avanzare dalla linea.
 // Il lancio con le mani: `mano` è la velocità media in m/s. Oltre `vicino` metri la palla tocca terra a `rimbalzo` della
@@ -489,8 +490,11 @@ export const FIS = {
   top: 0.12, // rotazione in avanti: accelerazione verso il basso = top · t · velocità orizzontale
   giroAria: 0.3, // quanto si perde l'effetto al secondo in volo
   giroErba: 3.5, // e quando rotola
-  rotola: 1.2, // attrito dell'erba quando rotola: frenata costante in m/s²
-  viscoso: 0.22, // più una frenata che cresce con la velocità (erba alta, piccoli saltelli)
+  // attrito dell'erba quando rotola: frenata costante in m/s², più una che cresce con la velocità (erba alta, saltelli).
+  // Misure di DLS: il pallone che rotola frena 4-6 m/s², così muore vicino al compagno. Con 1,2 e 0,22 da noi il pallone
+  // lento frenava 2,9 m/s², così 4,1, e tra 8 e 14 m/s 5,1. I passaggi partono un po' più forti per arrivare in tempo
+  rotola: 3.2,
+  viscoso: 0.1,
   rimbalzo: 0.55, // quanta velocità verticale resta dopo un rimbalzo
   strisciaRimbalzo: 0.86, // quanta velocità orizzontale resta dopo un rimbalzo
   minRimbalzo: 1.8, // sotto questa velocità verticale non rimbalza più: si appoggia e rotola
@@ -503,6 +507,7 @@ export const FIS = {
  *  vicino:  sotto questa distanza "davanti al piede" scatta il tocco successivo
  *  passo:   tocco normale = velocità di corsa · passo; scatto: passoScatto. Tarati sul video di Dream League di Alex del
  *           25/11: in corsa il pallone sta a 0,8-1 m davanti ai piedi, un tocco ogni mezzo secondo circa
+ *           Con l'erba come DLS (FIS.rotola 3,2) il pallone rallenta prima: da 1,12 e 1,2 a 1,16 e 1,24 per gli stessi tocchi
  *  perde:   oltre questa distanza dal giocatore la palla non è più sua
  *  guinzaglio: in conduzione la palla non va mai più lontano di così (Alex, 21/11: circa 1,5 m)
  *  fermo:   sotto questa velocità si tiene la palla sotto la suola
@@ -527,7 +532,7 @@ export const FIS = {
  *  dietro, dietroV: col pallone rimasto più di `dietro` metri alle spalle (rispetto alla corsa) si frena a `dietroV` m/s
  *  insegue:  chi conduce va prima sul pallone se è fuori dalla strada verso dove vuole andare (coseno dell'angolo, vedi corri)
  */
-export const COND = { riprendi: 1.8, stretto: 0.9, forza: 0.3, ritmo: 0.15, vicino: 0.5, passo: 1.12, passoScatto: 1.2, guinzaglio: 1.5, perde: 3.2, fermo: 1.4, errore: 0.14, pausa: 0.2, suola: 0.55, girata: 0.6, piede: 0.3, finestra: 0.12, largo: 0.45, taglia: 50, subito: 0.05, mira: 0.6, miraGiro: 0.5, allunga: 0.12, allungaMax: 0.3, portata: 0.13, smorza: 0.25, sotto: 0.25, insegue: 0.88, frena: 90, dietro: 0.1, dietroV: 3 };
+export const COND = { riprendi: 1.8, stretto: 0.9, forza: 0.3, ritmo: 0.15, vicino: 0.5, passo: 1.16, passoScatto: 1.24, guinzaglio: 1.5, perde: 3.2, fermo: 1.4, errore: 0.14, pausa: 0.2, suola: 0.55, girata: 0.6, piede: 0.3, finestra: 0.12, largo: 0.45, taglia: 50, subito: 0.05, mira: 0.6, miraGiro: 0.5, allunga: 0.12, allungaMax: 0.3, portata: 0.13, smorza: 0.25, sotto: 0.25, insegue: 0.88, frena: 90, dietro: 0.1, dietroV: 3 };
 
 /* ---------------------------------------------------------------- fisica dei giocatori */
 export const CORPO = {
