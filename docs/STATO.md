@@ -48,6 +48,10 @@
   arrivano come prima (0,78 s, 1,07, 1,32). Il tocco di conduzione è un po' più lungo (`COND.passo` 1,16, `passoScatto`
   1,24): stessi tocchi di prima. Il portiere aspetta fermo il retropassaggio quando il punto d'incontro è a meno di
   `PORTIERE.piedi.aspetta` metri. Diagnosi, semi 7 e 39: gol 2,5 → 2,7 e 2,8 → 2,4, tiri 7,7 → 7,7 e 8,1 → 7,4, 0 anomalie.
+- **Passo 4, durata (FATTO):** `RITMO.gioco` 22,5 → 18, `RITMO.fermo` 3,5 → 2,8 (stesso rapporto): una partita dura 5,7
+  minuti veri invece di 4,8 (DLS circa 6). Diagnosi, semi 7 e 39: tiri 7,7 → 9,3 e 7,4 → 8,9, gol 2,7 → 2,6 e 2,4 → 2,9,
+  passaggi per squadra 49 → 60, falli 5,0 → 6,2 e 5,6 → 6,5, 0 anomalie. Gli obiettivi per partita di `diagnosi.cjs`
+  (passaggi 30-45, falli fino a 6) erano pensati per 4 minuti: chiedere ad Alex se rifarli in proporzione.
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con
