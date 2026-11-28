@@ -37,6 +37,9 @@ export const VELOCITA = { corsa: 6, scatto: 8.8, scattoPalla: 8.2, qualita: .5, 
 // Mai più piano di `margine` volte la velocità del posto da raggiungere (il portatore accompagnato, l'uomo marcato), che
 // si stima smussata: `segue` è quanto in fretta la stima insegue (1/s)
 export const CORSETTA = { corsetta: 3.5, vicino: 4, lontano: 14, margine: 1.15, segue: 6 };
+// Arrivo sul punto: si frena con `frena` volte la frenata massima, e negli ultimi metri si va al massimo a `coda` volte la
+// distanza (m/s per metro, cioè quanto in fretta si chiude l'ultimo tratto). DLS si ferma da 6 m/s in 0,6 s
+export const ARRIVO = { frena: .55, coda: 4 };
 export const HALF_SECS = 45 * 60 / RITMO.gioco;
 export const DIFF = {
   facile:    { spd: .88, steal: .7,  save: .48, err: 1.7, think: .6, wait: 1.2, slide: 1.5 },

@@ -13,7 +13,7 @@ srv.listen(0, async () => {
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 844, height: 390 } });
   await pg.goto(`http://localhost:${srv.address().port}/?collaudo=0`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await pg.waitForFunction(() => window.__g && !document.querySelector('#carica'), null, { timeout: 90000 });
-  const T = { vel: [], su: [], giu: [], cond: [], condMax: [], calci: [], tiri: [], passi: [], frena: [], reaz: [], tuffo: [], cam: [], durata: [], gioco: [], ncalci: 0, alt: [] };
+  const T = { vel: [], su: [], giu: [], cond: [], condMax: [], calci: [], tiri: [], passi: [], frena: [], reaz: [], tuffo: [], mossa: [], cam: [], durata: [], gioco: [], ncalci: 0, alt: [] };
   for (let k = 0; k < N; k++) {
     const r = await pg.evaluate(([seme]) => {
       window.requestAnimationFrame = () => 0; const g = window.__g, G = g.G; g.renderer.render = () => {};
@@ -22,7 +22,7 @@ srv.listen(0, async () => {
       g.newMatch(window.CLUBS[seme % 8], window.CLUBS[(seme + 3) % 8]); G.auto = true; Math.random = gioco;
       const draw = (dt) => { Math.random = grafica; g.draw(dt); Math.random = gioco; };
       const DT = 1 / 60, W = 15, hyp = Math.hypot, cam = g.cam, BR = g.CFG.BR;
-      const o = { vel: [], su: [], giu: [], cond: [], condMax: [], calci: [], tiri: [], passi: [], frena: [], reaz: [], tuffo: [], cam: [], ncalci: 0, alt: [] };
+      const o = { vel: [], su: [], giu: [], cond: [], condMax: [], calci: [], tiri: [], passi: [], frena: [], reaz: [], tuffo: [], mossa: [], cam: [], ncalci: 0, alt: [] };
       const tutti = () => G.teams.flatMap((t) => t.players);
       const storia = new Map(), stato = new Map();
       let n = 0, giocato = 0, calcioPrima = G.calcioT, tiroPrima = G.tiroT, ownerPrima = null, possDa = 0, condV = [], passo = null, tiro = null, vPrima = null, camT = 0;
@@ -50,7 +50,7 @@ srv.listen(0, async () => {
         if (G.calcioT !== calcioPrima && play) {
           o.ncalci++; const tiroOra = G.tiroT !== tiroPrima, chi = G.lastKicker;
           passo = { t: G.t, x: b.x, z: b.z, chi, aria: null, f: 0, tiro: tiroOra };
-          if (tiroOra) { const gk = chi && chi.team.opp.players.find((q) => q.i === 0); tiro = { t: G.t, gk, reaz: null, tuffo: null }; }
+          if (tiroOra) { const gk = chi && chi.team.opp.players.find((q) => q.i === 0); tiro = { t: G.t, gk, reaz: null, tuffo: null, mossa: null, v0: gk ? hyp(gk.vx, gk.vz) : 0 }; }
         }
         if (passo && passo.f >= 0 && ++passo.f === 2) { const v = hyp(b.vx, b.vz); passo.aria = b.y > .5 || b.vy > 2; passo.v = v; (passo.tiro ? o.tiri : o.calci).push([v, passo.aria ? 1 : 0]); }
         // passaggio rasoterra arrivato a un compagno: distanza e tempo
@@ -60,7 +60,9 @@ srv.listen(0, async () => {
           const q = tiro.gk, dt = G.t - tiro.t;
           if (tiro.reaz === null && (/^(para_|presa_)/.test(q.fx || '') || q.st === 'dive')) tiro.reaz = dt;
           if (tiro.tuffo === null && (q.st === 'dive' || /^para_/.test(q.fx || ''))) tiro.tuffo = dt;
-          if (dt > 1.5 || G.state !== 'play') { if (tiro.reaz !== null) o.reaz.push(tiro.reaz); if (tiro.tuffo !== null) o.tuffo.push(tiro.tuffo); tiro = null; }
+          // primo movimento, come nel video di DLS: un gesto, o i passi verso il pallone (1 m/s più di quando è partito il tiro)
+          if (tiro.mossa === null && (tiro.reaz !== null || hyp(q.vx, q.vz) > tiro.v0 + 1)) tiro.mossa = dt;
+          if (dt > 1.5 || G.state !== 'play') { if (tiro.reaz !== null) o.reaz.push(tiro.reaz); if (tiro.tuffo !== null) o.tuffo.push(tiro.tuffo); if (tiro.mossa !== null) o.mossa.push(tiro.mossa); tiro = null; }
         }
         // frenata del pallone che rotola libero (a terra, lontano dai calci)
         const vb = hyp(b.vx, b.vz);
@@ -93,7 +95,7 @@ srv.listen(0, async () => {
   const tv = T.tiri.map((c) => c[0]); console.log(`Tiri (${tv.length}): partenza mediana ${f1(pc(tv, .5))} m/s, p25-p75 ${f1(pc(tv, .25))}-${f1(pc(tv, .75))} (DLS 24-30)`);
   for (const [a, b2, d] of [[5, 10, '0,6-0,9'], [12, 15, '1,1-1,6'], [22, 29, '~1,6']]) { const s = T.passi.filter((q) => q[0] >= a && q[0] < b2); console.log(`Passaggi rasoterra ${a}-${b2} m (${s.length}): arrivo mediana ${f2(pc(s.map((q) => q[1]), .5))} s, partenza ${f1(pc(s.map((q) => q[2]), .5))} m/s (DLS ${d} s)`); }
   for (const [a, b2] of [[3, 8], [8, 14], [14, 22]]) { const s = T.frena.filter((q) => q[0] >= a && q[0] < b2).map((q) => q[1]); console.log(`Frenata del pallone che rotola a ${a}-${b2} m/s: mediana ${f2(pc(s, .5))} m/s² (DLS ~4-6), ${s.length} campioni`); }
-  console.log(`Portiere sul tiro: primo gesto mediana ${f2(pc(T.reaz, .5))} s (DLS 0,1-0,3), tuffo ${f2(pc(T.tuffo, .5))} s (DLS ~0,4), su ${T.reaz.length} tiri`);
+  console.log(`Portiere sul tiro: primo movimento mediana ${f2(pc(T.mossa, .5))} s (DLS 0,1-0,3), primo gesto ${f2(pc(T.reaz, .5))} s, tuffo ${f2(pc(T.tuffo, .5))} s (DLS ~0,4), su ${T.reaz.length} tiri`);
   const c = (i) => T.cam.map((q) => q[i]);
   console.log(`Telecamera: alta ${f1(pc(c(0), .5))} m (DLS ~14) · dal pallone ${f1(pc(c(1), .5))} m, p10-p90 ${f1(pc(c(1), .1))}-${f1(pc(c(1), .9))} (DLS ~45, 37-52) · inclinata ${f1(pc(c(2), .5))}° (DLS ~20) · fov verticale ${f1(pc(c(3), .5))}° (DLS ~27) · campo visibile ${f1(pc(c(4), .5))} m, p10-p90 ${f1(pc(c(4), .1))}-${f1(pc(c(4), .9))} (DLS ~46, 37-54)`);
   console.log(`Durata: ${f1(pc(T.durata, .5) / 60)} minuti veri per partita (DLS ~6, intervallo compreso) · calci ogni ${f2(T.gioco.reduce((x, y) => x + y, 0) / Math.max(1, T.ncalci))} s di gioco (DLS 0,85)`);
