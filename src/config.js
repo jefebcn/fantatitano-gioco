@@ -507,6 +507,7 @@ export const FIS = {
  *  vicino:  sotto questa distanza "davanti al piede" scatta il tocco successivo
  *  passo:   tocco normale = velocità di corsa · passo; scatto: passoScatto. Tarati sul video di Dream League di Alex del
  *           25/11: in corsa il pallone sta a 0,8-1 m davanti ai piedi, un tocco ogni mezzo secondo circa
+ *           Con l'erba come DLS (FIS.rotola 3,2) il pallone rallenta prima: da 1,12 e 1,2 a 1,16 e 1,24 per gli stessi tocchi
  *  perde:   oltre questa distanza dal giocatore la palla non è più sua
  *  guinzaglio: in conduzione la palla non va mai più lontano di così (Alex, 21/11: circa 1,5 m)
  *  fermo:   sotto questa velocità si tiene la palla sotto la suola
@@ -531,7 +532,7 @@ export const FIS = {
  *  dietro, dietroV: col pallone rimasto più di `dietro` metri alle spalle (rispetto alla corsa) si frena a `dietroV` m/s
  *  insegue:  chi conduce va prima sul pallone se è fuori dalla strada verso dove vuole andare (coseno dell'angolo, vedi corri)
  */
-export const COND = { riprendi: 1.8, stretto: 0.9, forza: 0.3, ritmo: 0.15, vicino: 0.5, passo: 1.12, passoScatto: 1.2, guinzaglio: 1.5, perde: 3.2, fermo: 1.4, errore: 0.14, pausa: 0.2, suola: 0.55, girata: 0.6, piede: 0.3, finestra: 0.12, largo: 0.45, taglia: 50, subito: 0.05, mira: 0.6, miraGiro: 0.5, allunga: 0.12, allungaMax: 0.3, portata: 0.13, smorza: 0.25, sotto: 0.25, insegue: 0.88, frena: 90, dietro: 0.1, dietroV: 3 };
+export const COND = { riprendi: 1.8, stretto: 0.9, forza: 0.3, ritmo: 0.15, vicino: 0.5, passo: 1.16, passoScatto: 1.24, guinzaglio: 1.5, perde: 3.2, fermo: 1.4, errore: 0.14, pausa: 0.2, suola: 0.55, girata: 0.6, piede: 0.3, finestra: 0.12, largo: 0.45, taglia: 50, subito: 0.05, mira: 0.6, miraGiro: 0.5, allunga: 0.12, allungaMax: 0.3, portata: 0.13, smorza: 0.25, sotto: 0.25, insegue: 0.88, frena: 90, dietro: 0.1, dietroV: 3 };
 
 /* ---------------------------------------------------------------- fisica dei giocatori */
 export const CORPO = {
