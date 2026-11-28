@@ -22,7 +22,7 @@
   - pallone che rotola: frena 2,8 m/s² sotto 8 m/s (4-6), 4,1 tra 8 e 14, 6,9 sopra;
   - portiere: primo gesto 0,45 s dopo il tiro (0,1-0,3), tuffo 0,42 (0,4);
   - telecamera: alta 12,5 m (14), a 39 m dal pallone (45), 21,8° (20°), fov verticale 29° (27°), campo visibile 46 m (46):
-    **inquadra già lo stesso campo**;
+    **inquadra già lo stesso campo** (poi rifatta col passo 5);
   - durata 5,0 minuti veri (6, intervallo compreso); statura 1,80 m (1,80-1,85).
   - I «calci ogni 0,85 s» di DLS contano anche i tocchi di conduzione: da noi `G.calcioT` no (2,6 s), non confrontabili.
 - Ordine dei ritocchi, uno per PR, misurati con `misure.cjs` e diagnosi: 1. velocità e accelerazioni dei giocatori;
@@ -52,6 +52,10 @@
   minuti veri invece di 4,8 (DLS circa 6). Diagnosi, semi 7 e 39: tiri 7,7 → 9,3 e 7,4 → 8,9, gol 2,7 → 2,6 e 2,4 → 2,9,
   passaggi per squadra 49 → 60, falli 5,0 → 6,2 e 5,6 → 6,5, 0 anomalie. Gli obiettivi per partita di `diagnosi.cjs`
   (passaggi 30-45, falli fino a 6) erano pensati per 4 minuti: chiedere ad Alex se rifarli in proporzione.
+- **Passo 5, telecamera (FATTO):** `CAMERA` alta 14 m (12,5), dietro 42 (36,8), inclinata 20,8° (21,75), fovOriz 52,4°
+  (58,7): al calcio d'inizio lo schermo è lo stesso (inquadratura.cjs tutta verde), la prospettiva più piatta. In gioco
+  (misure.cjs): alta 14 (DLS 14), dal pallone 46 m (45), 20,8° (20), fov verticale 25,6° (27), campo visibile 47 m (46).
+  La diagnosi è identica a prima (la telecamera non tocca il gioco).
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con
