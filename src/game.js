@@ -2131,11 +2131,12 @@ function gkGira(p) {
 }
 function gkThink(p, dt) {
   const b = G.ball, t = p.team, s = t.side, gx = -s * HL, own = b.owner;
+  p.arrivoPiano = false;
   if (own === p) return p.piedi ? gkPiedi(p, dt) : gkTiene(p, dt);
   // retropassaggio: non è un tiro da parare, il portiere va incontro al pallone e lo stoppa al piede. Solo se il pallone
   // viene verso la sua porta, a meno di PORTIERE.piedi.zona metri, e non va a un compagno: prima usciva su ogni passaggio
   // della sua squadra
-  if (!own && retropassaggio(p) && !airborne() && !G.intended && b.vx * -s > 0 && hyp(b.x - gx, b.z) < PORTIERE.piedi.zona) { [p.tx, p.tz] = intercept(p); p.sprint = hyp(b.vx, b.vz) > 2; p.esce = false; return; }
+  if (!own && retropassaggio(p) && !airborne() && !G.intended && b.vx * -s > 0 && hyp(b.x - gx, b.z) < PORTIERE.piedi.zona) { [p.tx, p.tz] = intercept(p); p.sprint = hyp(b.vx, b.vz) > 2; p.esce = false; p.arrivoPiano = true; return; }
   const toward = b.vx * -s, abilita = p.team.human ? MATE.save : G.diff.save;
   // TIRO: prima un attimo di reazione (più corto per i più bravi), poi si sposta sul punto in cui il pallone passerà sulla
   // sua linea (calcolato con aria ed effetto, quindi segue la curva) e, se non ci arriva coi passi, si tuffa
@@ -2369,7 +2370,7 @@ function corri(p, dt) {
   }
   // velocità voluta: piena finché si è lontani, poi quella che permette di fermarsi sul punto (niente frenate brusche all'ultimo)
   const dx = gx - p.x, dz = gz - p.z, d = hyp(dx, dz); let wx = 0, wz = 0;
-  if (d > .15) { const k = (insegue ? sp : Math.min(sp, Math.sqrt(2 * MOTO.CORPO.frena * ARRIVO.frena * d), d * ARRIVO.coda)) / d; wx = dx * k; wz = dz * k; } // inseguendo la propria palla non si frena all'arrivo
+  if (d > .15) { const k = (insegue ? sp : Math.min(sp, Math.sqrt(2 * MOTO.CORPO.frena * ARRIVO.frena * d), d * (p.arrivoPiano ? ARRIVO.ricevi : ARRIVO.coda))) / d; wx = dx * k; wz = dz * k; } // inseguendo la propria palla non si frena all'arrivo
   p.wx = wx; p.wz = wz; // per l'animazione (movimento): dove vuole andare
   const scatto = p.sprint && hyp(p.vx, p.vz) > VELOCITA.corsa, aiuto = guida ? 1.12 : 1; // chi guida l'utente risponde un filo prima
   const o = { acc: fm.acc * aiuto * (p.i === 0 ? 1.15 : 1) * (sb ? .7 : 1), frena: (.85 + .15 * fm.acc) * aiuto, lat: fm.lat * aiuto * (scatto ? MOTO.CORPO.latScatto : 1) * (sb ? .75 : 1) }; // sbilanciato da una spallata: per un attimo meno spunto e meno curva
