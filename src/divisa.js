@@ -41,8 +41,11 @@ export const DISEGNI = {
   pennellata: (x, h) => { const c = 1.27 + 0.32 * x + 0.02 * Math.sin(x * 23), w = 0.075 + 0.022 * Math.sin(x * 61) + 0.012 * Math.sin(x * 157 + 1); return Math.abs(h - c) < w * (0.82 + 0.18 * Math.sin(h * 210 + x * 37)) ? 1 : 0; }, // una pennellata larga in diagonale sul petto, coi bordi sfrangiati
 };
 export const STILI = Object.keys(DISEGNI);
-/** I toni di pelle: moltiplicatori sul colore della texture originale (chiara). */
-export const TONI = [[1.06, 1.04, 1.02], [1, 0.95, 0.91], [0.96, 0.86, 0.76], [0.86, 0.74, 0.62], [0.72, 0.58, 0.48], [0.58, 0.45, 0.38], [0.44, 0.34, 0.3]];
+/**
+ * I toni di pelle: moltiplicatori sul colore della texture originale (chiara). Otto, come chiede la guida di Alex
+ * (docs/guida-personaggi.md): l'ottavo, tra il quarto e il quinto, il 28/11.
+ */
+export const TONI = [[1.06, 1.04, 1.02], [1, 0.95, 0.91], [0.96, 0.86, 0.76], [0.86, 0.74, 0.62], [0.79, 0.66, 0.55], [0.72, 0.58, 0.48], [0.58, 0.45, 0.38], [0.44, 0.34, 0.3]];
 const rgb = (hex) => { const n = parseInt(String(hex).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const scuro = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 // grana del tessuto: un numero quasi casuale per pixel, sempre lo stesso

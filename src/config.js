@@ -18,9 +18,14 @@ export const HL = 52.5, HW = 34, GH = 3.66, GT = 2.44, BR = 0.11, GRAV = 20;
 export const PALLA_VISTA = { scala: 1.3, vicino: 13, luce: .45, ombra: [1.25, .82, .12, .22, .3], disegno: { tela: 1024, penta: -.0235, cucitura: .003, ombra: .12, colore: '#3a3a3a' } };
 // Giocatori a grandezza vera: alti in media 1,80 m, da 1,70 a 1,95 secondo il giocatore; i portieri da `portiere` in su.
 // `passi`: quante stature diverse ci sono tra min e max (26 = una ogni centimetro)
-export const ALTEZZA = { min: 1.70, max: 1.95, media: 1.80, portiere: 1.84, passi: 26 };
+// `ruoli`: in partita la statura dipende dal ruolo (guida di Alex, docs/guida-personaggi.md): [da, a] in metri per portiere,
+// difensore, centrocampista, attaccante. Senza ruolo (figure della home, ufficiali di gara) vale min-max come prima
+export const ALTEZZA = { min: 1.70, max: 1.95, media: 1.80, portiere: 1.84, passi: 26, ruoli: { P: [1.86, 1.92], D: [1.80, 1.90], C: [1.74, 1.84], A: [1.76, 1.88] } };
 // Corporature del corpo nuovo: quanto pesano le due forme del modello [snello, robusto] (0 e 0 è il corpo normale)
+// `CORPORATURA`: quali di queste (prima e ultima, comprese) per ruolo: portieri e difensori da normale a robusto,
+// centrocampisti da snello a poco robusto, attaccanti da quasi snello a robusto
 export const FORME_CORPO = [[1, 0], [0.5, 0], [0, 0], [0, 0.5], [0, 1]];
+export const CORPORATURA = { P: [2, 4], D: [2, 4], C: [0, 3], A: [1, 4] };
 // Le linee: area di rigore 16,5 × 40,32, area piccola 5,5 × 18,32, dischetto a 11 m, cerchio di centrocampo e lunetta 9,15
 export const LINEE = { area: [16.5, 40.32], piccola: [5.5, 18.32], dischetto: 11, cerchio: 9.15 };
 // Ritmo come Dream League: il cronometro corre `gioco` volte il tempo vero quando si gioca e `fermo` volte durante le palle
