@@ -2,6 +2,7 @@
 // rasoterra al proprio portiere, piano e forte: il portiere lo deve stoppare al piede (non in mano); quello di chi gioca
 // passa al comando e col tasto passa il pallone, poi il comando torna a un compagno; con la levetta si muove col pallone;
 // un avversario addosso glielo può rubare (o gli fa fallo: il contrasto c'è, l'esito è a caso); quello del computer lo rigioca da solo entro 2 s.
+// Piano è 14 m/s: con l'erba come DLS (FIS.rotola) un pallone a 10 m/s da 18 m si fermava prima del portiere
 // Uso: npm run build, poi RADICE=public node scripts/prove/retropassaggio.cjs
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const root = process.env.RADICE || path.join(__dirname, '../../public');
@@ -12,7 +13,7 @@ srv.listen(0, async () => {
   const errori = []; pg.on('pageerror', (e) => errori.push(String(e)));
   await pg.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await pg.waitForFunction(() => window.__g && !document.querySelector('#carica'), null, { timeout: 90000 });
-  const casi = [['chi gioca, piano, passa col tasto', 0, 10, 'passa'], ['chi gioca, forte, passa col tasto', 0, 16, 'passa'], ['chi gioca, si muove con la levetta', 0, 16, 'muovi'], ['chi gioca, avversario addosso', 0, 16, 'ruba'], ['computer, piano', 1, 10, 'da solo'], ['computer, forte', 1, 16, 'da solo'], ['computer, avversario addosso', 1, 16, 'ruba']];
+  const casi = [['chi gioca, piano, passa col tasto', 0, 14, 'passa'], ['chi gioca, forte, passa col tasto', 0, 16, 'passa'], ['chi gioca, si muove con la levetta', 0, 16, 'muovi'], ['chi gioca, avversario addosso', 0, 16, 'ruba'], ['computer, piano', 1, 14, 'da solo'], ['computer, forte', 1, 16, 'da solo'], ['computer, avversario addosso', 1, 16, 'ruba']];
   const out = await pg.evaluate((casi) => {
     window.requestAnimationFrame = () => 0; const g = window.__g, G = g.G; g.renderer.render = () => {}; const res = [];
     for (const [nome, casa, forza, prova] of casi) {

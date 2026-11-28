@@ -444,8 +444,9 @@ export const PARATA = { presa: [.25], cambia: .25, uscita: .9, lancio: 1.9, rinv
 // sempre all'indietro, anche per cinque metri a 4,6 m/s dopo il calcio d'inizio.
 // `piedi`: retropassaggio al portiere del computer (Alex, 27/11: lo stoppa coi piedi). Lo tiene tra `tiene` secondi, poi
 // passa; con un avversario entro `pressato` metri, o senza nessuno libero, lo calcia lungo subito, al massimo `lungo` metri.
-// Va incontro al retropassaggio che viene verso la sua porta da meno di `zona` metri
-export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.05, .18], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30 } };
+// Va incontro al retropassaggio che viene verso la sua porta da meno di `zona` metri; quando il punto d'incontro è a meno
+// di `aspetta` metri lo aspetta fermo: arrivandoci camminando lo stop gli lasciava il pallone avanti
+export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.05, .18], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30, aspetta: 1.5 } };
 // Il portiere col pallone in mano. attesa: secondi prima di rimetterlo in gioco; braccio e piede: quanto prima parte
 // l'animazione del lancio e del rinvio. corto: fin dove lancia con le mani, in metri. limite: quanto può avanzare dalla linea.
 // Il lancio con le mani: `mano` è la velocità media in m/s. Oltre `vicino` metri la palla tocca terra a `rimbalzo` della
@@ -489,8 +490,11 @@ export const FIS = {
   top: 0.12, // rotazione in avanti: accelerazione verso il basso = top · t · velocità orizzontale
   giroAria: 0.3, // quanto si perde l'effetto al secondo in volo
   giroErba: 3.5, // e quando rotola
-  rotola: 1.2, // attrito dell'erba quando rotola: frenata costante in m/s²
-  viscoso: 0.22, // più una frenata che cresce con la velocità (erba alta, piccoli saltelli)
+  // attrito dell'erba quando rotola: frenata costante in m/s², più una che cresce con la velocità (erba alta, saltelli).
+  // Misure di DLS: il pallone che rotola frena 4-6 m/s², così muore vicino al compagno. Con 1,2 e 0,22 da noi il pallone
+  // lento frenava 2,9 m/s², così 4,1, e tra 8 e 14 m/s 5,1. I passaggi partono un po' più forti per arrivare in tempo
+  rotola: 3.2,
+  viscoso: 0.1,
   rimbalzo: 0.55, // quanta velocità verticale resta dopo un rimbalzo
   strisciaRimbalzo: 0.86, // quanta velocità orizzontale resta dopo un rimbalzo
   minRimbalzo: 1.8, // sotto questa velocità verticale non rimbalza più: si appoggia e rotola

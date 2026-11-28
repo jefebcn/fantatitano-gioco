@@ -2136,7 +2136,7 @@ function gkThink(p, dt) {
   // retropassaggio: non è un tiro da parare, il portiere va incontro al pallone e lo stoppa al piede. Solo se il pallone
   // viene verso la sua porta, a meno di PORTIERE.piedi.zona metri, e non va a un compagno: prima usciva su ogni passaggio
   // della sua squadra
-  if (!own && retropassaggio(p) && !airborne() && !G.intended && b.vx * -s > 0 && hyp(b.x - gx, b.z) < PORTIERE.piedi.zona) { [p.tx, p.tz] = intercept(p); p.sprint = hyp(b.vx, b.vz) > 2; p.esce = false; p.arrivoPiano = true; return; }
+  if (!own && retropassaggio(p) && !airborne() && !G.intended && b.vx * -s > 0 && hyp(b.x - gx, b.z) < PORTIERE.piedi.zona) { [p.tx, p.tz] = intercept(p); if (hyp(p.tx - p.x, p.tz - p.z) < PORTIERE.piedi.aspetta) { p.tx = p.x; p.tz = p.z; } p.sprint = hyp(b.vx, b.vz) > 2; p.esce = false; p.arrivoPiano = true; return; }
   const toward = b.vx * -s, abilita = p.team.human ? MATE.save : G.diff.save;
   // TIRO: prima un attimo di reazione (più corto per i più bravi), poi si sposta sul punto in cui il pallone passerà sulla
   // sua linea (calcolato con aria ed effetto, quindi segue la curva) e, se non ci arriva coi passi, si tuffa
