@@ -26,7 +26,7 @@ import { creaPiedi } from './grafica/piedi.js';
 import { disegnaPallone } from './grafica/pallone.js';
 // i testi che si leggono stanno in src/testi.js: qui `tr` e non `t`, che in questo file è il nome di tante variabili
 import { t as tr } from './testi.js';
-import { PRATO, NOTTURNA, STADI, PRESENTA, CONTRASTO, DIVISE, VELOCITA, CORSETTA, ARRIVO, HL, HW, GH, GT, BR, GRAV, LINEE, CAMERA, CAMERA_ALTO, ANGOLO_CAM, LED, LOD, TIRO_IA, ATTACCO, PALLA_VISTA, SMARCA, INSERIMENTO, ALTEZZA, FORME_CORPO, PARATA, HALF_SECS, DIFF, MATE, RUN, DEF, FOUL, VOTE, CALCI, AIR, FORMS, PRESSING, MENT, DOWN, MOVI, CARICO, SUB, RIMESSA, PASSA, CARICA, DIST, TENUTA, RINVIO, MANO, RISERVA, ANDATURA, RITMO, RIVEDI, PASSAGGIO, CAMBIO, AREA_IA, PORTIERE, FERMI, GOLSEQ, LEVETTA, PRESSIONE, SEGNI, COLLAUDO } from './config.js';
+import { PRATO, NOTTURNA, STADI, PRESENTA, CONTRASTO, DIVISE, VELOCITA, CORSETTA, ARRIVO, HL, HW, GH, GT, BR, GRAV, LINEE, CAMERA, CAMERA_ALTO, ANGOLO_CAM, LED, LOD, TIRO_IA, ATTACCO, PALLA_VISTA, SMARCA, INSERIMENTO, ALTEZZA, FORME_CORPO, CORPORATURA, PARATA, HALF_SECS, DIFF, MATE, RUN, DEF, FOUL, VOTE, CALCI, AIR, FORMS, PRESSING, MENT, DOWN, MOVI, CARICO, SUB, RIMESSA, PASSA, CARICA, DIST, TENUTA, RINVIO, MANO, RISERVA, ANDATURA, RITMO, RIVEDI, PASSAGGIO, CAMBIO, AREA_IA, PORTIERE, FERMI, GOLSEQ, LEVETTA, PRESSIONE, SEGNI, COLLAUDO } from './config.js';
 // la home, i menu e le schermate fuori dalla partita stanno in src/casa/: da lì arrivano la carriera (K), le scelte
 // fatte prima della partita (sel) e le funzioni che aprono le schermate
 import { show, sel, save, esc, ovr, RUOLO, showPre, K, mon, forzaClub, applicaMio, attributi, candidatiCapitano, apriNuovo, drawHub, panCastelli, panSfide, panClubMio, panProfilo, panImp, casa, salvaK, aggiornaCloud, adotta, allAccesso, buildMenu, caricaCarriera } from './casa/casa.js';
@@ -807,16 +807,25 @@ const lineare = (c) => Math.pow(c, 2.2);
  * Un calciatore col modello vero. Dal seme (nome e club) vengono, sempre uguali: tono di pelle, capelli e loro colore,
  * barba, scarpini, altezza. opz.capitano mette la fascia.
  */
-/** La statura di un giocatore, sempre la stessa per lo stesso seme: tra ALTEZZA.min e max con la media giusta, i portieri più alti. */
-function statura(seed, portiere) {
-  const A = ALTEZZA, u = ((seed >>> 16) % A.passi) / (A.passi - 1), esp = (A.max - A.min) / (A.media - A.min) - 1;
+/**
+ * La statura di un giocatore, sempre la stessa per lo stesso seme. Col ruolo (in partita) dentro ALTEZZA.ruoli; senza, tra
+ * ALTEZZA.min e max con la media giusta e i portieri più alti.
+ */
+function statura(seed, portiere, ruolo) {
+  const A = ALTEZZA, u = ((seed >>> 16) % A.passi) / (A.passi - 1), esp = (A.max - A.min) / (A.media - A.min) - 1, r = A.ruoli[ruolo];
+  if (r) return r[0] + (r[1] - r[0]) * u;
   return portiere ? A.portiere + (A.max - A.portiere) * u : A.min + (A.max - A.min) * Math.pow(u, esp);
+}
+/** La corporatura (una riga di FORME_CORPO): col ruolo dentro CORPORATURA, senza tra tutte. */
+function corporatura(seed, ruolo) {
+  const [a, b] = CORPORATURA[ruolo] || [0, FORME_CORPO.length - 1];
+  return FORME_CORPO[a + (seed >>> 27) % (b - a + 1)];
 }
 function makeSkinned(kit, seed, num, clubId, nome, opz = {}) {
   const root = new T.Group(), body = new T.Group(); root.add(body);
   // statura vera, diversa per ogni giocatore (ALTEZZA in config): alt è il rapporto con la media, il passo si allunga con l'altezza
-  const metri = statura(seed, !!kit.gloves), alt = metri / ALTEZZA.media, obj = SkeletonUtils.clone(MODEL.scene); obj.scale.multiplyScalar(MODEL.k * metri); body.add(obj);
-  const tono = seed % TONI.length, scuri = tono >= 4, varia = .97 + ((seed >>> 20) % 7) * .01;
+  const metri = statura(seed, !!kit.gloves, opz.ruolo), alt = metri / ALTEZZA.media, obj = SkeletonUtils.clone(MODEL.scene); obj.scale.multiplyScalar(MODEL.k * metri); body.add(obj);
+  const tono = seed % TONI.length, scuri = tono >= 5, varia = .97 + ((seed >>> 20) % 7) * .01;
   const pelo = mat(scuri ? [0x1c1410, 0x111111, 0x2e2018, 0x1c1410][(seed >>> 4) % 4] : HAIR[(seed >>> 4) % HAIR.length]);
   const sc = kit.boots ? [kit.boots, kit.suola || '#16161a'] : SCARPINI[(seed >>> 24) % SCARPINI.length];
   const fascia = cdist(kit.shirt, '#D9F51F') > .3 ? '#D9F51F' : '#16161a';
@@ -830,7 +839,7 @@ function makeSkinned(kit, seed, num, clubId, nome, opz = {}) {
     if (o.isSkinnedMesh && o.material.name === CORPO && MODEL.corporature) o.geometry = MODEL.corporature[(seed >>> 27) % MODEL.corporature.length]; // corporatura dal seme
     if (o.isSkinnedMesh && MODEL.nuovo) { // corpo nuovo: il livello di dettaglio lo sceglie dettagliFigure, la corporatura è una forma (snello, normale, robusto)
       const k = { SuperHero_Male: 0, Lod1: 1, Lod2: 2 }[o.name]; lod[k] = o; o.visible = k === 0;
-      const c = FORME_CORPO[(seed >>> 27) % FORME_CORPO.length]; if (o.morphTargetInfluences) { o.morphTargetInfluences[0] = c[0]; o.morphTargetInfluences[1] = c[1]; }
+      const c = corporatura(seed, opz.ruolo); if (o.morphTargetInfluences) { o.morphTargetInfluences[0] = c[0]; o.morphTargetInfluences[1] = c[1]; }
     }
     if (o.isSkinnedMesh) { o.frustumCulled = false; o.material = o.material.name === CORPO ? corpo : o.material.name === OCCHI ? MODEL.occhi : pelo; if (o.material !== corpo) { o.castShadow = false; vicini.push(o); } } // occhi e sopracciglia
   });
@@ -1025,7 +1034,7 @@ function creaGiocatore(t, i, [name, role, num, q]) {
   // spostava quelli della partita, così la prima partita dopo il caricamento era diversa dalle successive
   // In prova ogni figura ha un generatore che dipende solo da chi è.
   if (PROVA.semi) PROVA.semi.figura = generatore(hash(t.club.id + name) % 2147483000 + 1);
-  const club = t.club, fig = colSeme('figura', () => (MODEL ? makeSkinned : makeFigure)(i === 0 ? t.gkit : t.kit, hash(club.id + name), num, i === 0 ? null : club.id, name, { capitano: name === t.capitano })); scene.add(fig.root);
+  const club = t.club, fig = colSeme('figura', () => (MODEL ? makeSkinned : makeFigure)(i === 0 ? t.gkit : t.kit, hash(club.id + name), num, i === 0 ? null : club.id, name, { capitano: name === t.capitano, ruolo: role })); scene.add(fig.root);
   fig.root.traverse((o) => { if (o.isMesh && !(o.material && o.material.transparent) && !(fig.vicini && fig.vicini.includes(o))) o.castShadow = true; }); // ombra vera del sole (l'ombra di contatto resta)
   const base = VELOCITA.corsa + clamp((q - 20) / 40, -.5, .6) * VELOCITA.qualita + (club.str - 3) * VELOCITA.squadra;
   return { team: t, i, role, nat: role, name, num, q, x: 0, z: 0, vx: 0, vz: 0, dir: t.side > 0 ? Math.PI / 2 : -Math.PI / 2, fig, st: 'run', stT: 0, cool: 0, stun: 0, shield: 0, ph: rnd(6), tx: 0, tz: 0, sprint: false, maxV: i === 0 ? VELOCITA.portiere : base, thinkT: 0, hold: 0, diveS: 0, hit: false, saveId: -1, run: null, mark: null, jock: false, slideCd: 0, inj: false, yel: 0, red: false, en: 1, by: null, s: { g: 0, a: 0, kp: 0, sh: 0, sot: 0, pa: 0, pc: 0, tk: 0, int: 0, sv: 0, fl: 0, og: 0 }, massa: 72 + ({ P: 6, D: 5, C: -1, A: 2 }[role] || 0) + (hash(name + club.id) % 9) - 4, sbil: 0 }; // la massa conta nei duelli spalla a spalla

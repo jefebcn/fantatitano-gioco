@@ -404,3 +404,10 @@ delle cinque divisioni, e che `controllaRichiesta` accetti il campo; `scripts/pr
 richiesta vera di una partita di campionato e che lo stadio alzato sia quello della divisione. L'incasso resta quello
 di `ECONOMIA.strutture.stadio`. Nessun file della partita è stato toccato.
 
+
+## Dalla partita, 28/11: statura e corporatura per ruolo
+In partita la statura e la corporatura di un giocatore dipendono dal ruolo (guida di Alex, `docs/guida-personaggi.md`):
+`ALTEZZA.ruoli` e `CORPORATURA` in `src/config.js`. `makeSkinned` le usa se nelle opzioni c'è `ruolo` (`'P'`, `'D'`, `'C'`,
+`'A'`); senza, resta come prima (tra 1,70 e 1,95 m, corporatura dal seme). Le figure della home (`src/casa/casa.js`,
+righe con `makeSkinned`) oggi non lo passano: se la home vuole lo stesso giocatore della partita basta aggiungere
+`{ ruolo }` alle opzioni. Nessun file della home è stato toccato.
