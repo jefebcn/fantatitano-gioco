@@ -35,6 +35,11 @@
   a fermo 1,43 → 1,48 (0,62); conduzione 4,5 → 5,7 (6,0), punte 5,5 → 7,4 (8,3). Diagnosi 32 partite, semi 7 e 39:
   tiri 6,9 → 6,8 e 7,8 → 7,0, gol 2,1 → 2,2 e 2,4 → 2,3, passaggi 44 → 48 (fuori obiettivo, oltre 45), contrasti ora
   dentro, energia a fine partita 59 → 73; 0 anomalie. Restano lente le frenate: da rivedere insieme ai passaggi.
+- **Passo 1b, frenate (FATTO):** l'arrivo sul punto frena con tutta la frenata e chiude l'ultimo tratto più svelto
+  (`ARRIVO` in `src/config.js`); il portiere che va incontro a un retropassaggio arriva ancora piano (`ARRIVO.ricevi`),
+  se no lo stop gli lasciava il pallone 1,5 m avanti. Da 6 m/s a fermo 1,48 → 1,03 s (DLS 0,62), da fermo a 6 m/s 1,07 →
+  1,02. Diagnosi, semi 7 e 39: tiri 6,8 → 7,5 e 7,0 → 7,9, gol 2,2 → 2,7 e 2,3 → 2,7, passaggi 48 e 49, 0 anomalie.
+  I passaggi per squadra (48, il nostro obiettivo è 30-45) non li tocco: il video di DLS non li conta, chiedere ad Alex.
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con
