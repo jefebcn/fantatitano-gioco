@@ -57,7 +57,17 @@
   (misure.cjs): alta 14 (DLS 14), dal pallone 46 m (45), 20,8° (20), fov verticale 25,6° (27), campo visibile 47 m (46).
   La diagnosi è identica a prima (la telecamera non tocca il gioco).
 
-## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
+## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK»; cominciato il 28/11 su sua richiesta)
+- **Confronto con la guida:** gran parte c'era già dal 23/11 (corpo MPFB, tre livelli di dettaglio 12.000/1.500/600
+  triangoli, una texture, divisa a maschera con numeri disegnati, 11 capigliature, 5 corporature, scheletro con le
+  animazioni di sempre, ombre del sole + ombra di contatto). Mancavano statura e corporatura per ruolo e l'ottava
+  carnagione.
+- **FATTO:** `ALTEZZA.ruoli` (portiere 1,86-1,92, difensore 1,80-1,90, centrocampista 1,74-1,84, attaccante 1,76-1,88) e
+  `CORPORATURA` (portieri e difensori da normale a robusto, centrocampisti da snello a poco robusto) in `src/config.js`;
+  `TONI` in `src/divisa.js` ora sono otto. Le figure della home non cambiano (nota in `docs/ponte-partita.md`).
+  Diagnosi, semi 7 e 39: gol 2,6 → 2,9 e 2,9 → 3,2, tiri 9,3 → 9,4 e 8,9 → 9,8 (portieri e difensori più alti: colpi di
+  testa), 0 anomalie.
+- Da fare se Alex lo chiede: esterni bassi (1,70-1,78) distinti dai centrali (oggi il ruolo dice solo il reparto).
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con
   maschera RGBA, numeri disegnati, 8 carnagioni, rig Mixamo senza dita, LOD, glb compresso, ombre a macchia su iPhone.
 - Prima di cominciare: confrontarla col corpo di oggi (`FORME_CORPO`, statura, `public/anim.js`); le animazioni Mixamo
