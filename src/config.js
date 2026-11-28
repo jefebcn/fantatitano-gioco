@@ -23,10 +23,10 @@ export const ALTEZZA = { min: 1.70, max: 1.95, media: 1.80, portiere: 1.84, pass
 export const FORME_CORPO = [[1, 0], [0.5, 0], [0, 0], [0, 0.5], [0, 1]];
 // Le linee: area di rigore 16,5 × 40,32, area piccola 5,5 × 18,32, dischetto a 11 m, cerchio di centrocampo e lunetta 9,15
 export const LINEE = { area: [16.5, 40.32], piccola: [5.5, 18.32], dischetto: 11, cerchio: 9.15 };
-// Ritmo come Dream League: il cronometro corre `gioco` volte il tempo vero quando si gioca (90 minuti in 4 minuti veri) e
-// `fermo` volte durante le palle ferme, dopo i gol e al calcio d'inizio. Conduzione: velocità di corsa col pallone (senza
-// scatto) in m/s, stima dai video da tarare
-export const RITMO = { gioco: 22.5, fermo: 3.5, conduzione: 6 };
+// Ritmo come Dream League: il cronometro corre `gioco` volte il tempo vero quando si gioca e `fermo` volte durante le palle
+// ferme, dopo i gol e al calcio d'inizio. Misure di DLS: 90 minuti in circa 6 minuti veri, intervallo compreso. Con 22,5 e
+// 3,5 da noi una partita durava 4,8 minuti, così 5,7. Conduzione: velocità di corsa col pallone (senza scatto) in m/s
+export const RITMO = { gioco: 18, fermo: 2.8, conduzione: 6 };
 // Velocità dei giocatori in m/s (valori di partenza di Alex del 21/11, da Dream League): `corsa` e `scatto` senza palla,
 // `scattoPalla` col pallone tra i piedi (la conduzione senza scatto è RITMO.conduzione). `qualita`: quanti m/s separano
 // il più scarso dal più forte. `squadra`: m/s per ogni stella di forza della squadra. `portiere`: la corsa del portiere.
