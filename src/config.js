@@ -130,6 +130,9 @@ export const MENT = { names: ['Difensiva', 'Equilibrata', 'Offensiva'], hud: ['I
 // ritoccati di poco perché sullo schermo, al calcio d'inizio su un telefono 19,5:9, tornino le sue misure: cerchio di
 // centrocampo largo il 43%, dischetto al 40% dall'alto, linea laterale lontana al 10% (tolleranza 2 punti: le controlla
 // scripts/prove/inquadratura.cjs, anche nella CI). Non cambiarli senza rifare la misura.
+// Alex, 28/11, misure di una partita intera di DLS (docs/dls-misure.md): alta circa 14 m, a circa 45 m dal pallone,
+// inclinata 20°, 27° verticali. Da 12,5 m, 36,8, 21,75° e 58,7 orizzontali a 14, 42, 20,8° e 52,4 (25,6 verticali),
+// cercati perché al calcio d'inizio tornino le stesse misure sullo schermo: stesso campo, prospettiva più piatta come DLS
 // alto e dietro: dove sta la telecamera rispetto al punto inquadrato, in metri (dietro, in pianta, è verso la linea laterale
 // vicina). inclina: gradi verso il basso, fissi. La telecamera non gira mai a destra o a sinistra. fovOriz: campo visivo
 // ORIZZONTALE in gradi, uguale su ogni schermo (su 19,5:9 sono 29,1° in verticale, quelli della PerspectiveCamera di three.js).
@@ -142,7 +145,7 @@ export const MENT = { names: ['Difensiva', 'Equilibrata', 'Offensiva'], hud: ['I
 // massimo di `sale` metri. Prima, sui lanci lunghi, usciva dallo schermo in alto.
 // spalle: oltre questi metri dalla linea laterale vicina la telecamera è sopra la tribuna, che allora non si disegna (le
 // prime file spuntavano in basso e coprivano gioco e comandi). A 16 m la tribuna è ancora tutta fuori dallo schermo.
-export const CAMERA = { alto: 12.5, dietro: 36.8, inclina: 21.75, fovOriz: 58.7, seguiX: 1, seguiZ: .45, molla: 6, bordoX: 16, zMax: 56, fascia: [.3, .7], spalle: 16, cielo: .16, sale: 10 };
+export const CAMERA = { alto: 14, dietro: 42, inclina: 20.8, fovOriz: 52.4, seguiX: 1, seguiZ: .45, molla: 6, bordoX: 16, zMax: 56, fascia: [.3, .7], spalle: 16, cielo: .16, sale: 10 };
 // Vista dall'alto di tutto lo stadio, solo per controlli: si accende con ?alto nell'indirizzo. [x, y, z della telecamera,
 // x, y, z del punto guardato, FOV verticale]
 export const CAMERA_ALTO = [0, 95, 40, 0, 0, 0, 55];
