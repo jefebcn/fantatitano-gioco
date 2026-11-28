@@ -40,6 +40,9 @@
   se no lo stop gli lasciava il pallone 1,5 m avanti. Da 6 m/s a fermo 1,48 → 1,03 s (DLS 0,62), da fermo a 6 m/s 1,07 →
   1,02. Diagnosi, semi 7 e 39: tiri 6,8 → 7,5 e 7,0 → 7,9, gol 2,2 → 2,7 e 2,3 → 2,7, passaggi 48 e 49, 0 anomalie.
   I passaggi per squadra (48, il nostro obiettivo è 30-45) non li tocco: il video di DLS non li conta, chiedere ad Alex.
+- **Passo 2, reazione del portiere (FATTO):** `PORTIERE.reazione` da 0,18-0,3 a 0,05-0,18 s. `misure.cjs` conta ora
+  anche il primo movimento come nel video (un gesto o i passi verso il pallone): 6 partite, 0,38 → 0,25 s (DLS 0,1-0,3),
+  tuffo 0,42 → 0,43 (0,4). Diagnosi, semi 7 e 39: gol 2,7 → 2,5 e 2,7 → 2,8, tiri 7,5 → 7,7 e 7,9 → 8,1, 0 anomalie.
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK», da fare più avanti, non ancora cominciato)
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con

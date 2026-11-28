@@ -436,6 +436,7 @@ export const PARATA = { presa: [.25], cambia: .25, uscita: .9, lancio: 1.9, rinv
 // Come Dream League: sta sulla linea (`linea` metri davanti) e segue il pallone di lato. Quando l'attaccante col pallone entra
 // in area (`area` metri dalla linea di fondo) esce verso il palo vicino: `palo` = [metri davanti alla linea, metri dentro dal
 // palo]. Reagisce al tiro dopo `reazione` secondi (il più bravo il primo numero, il meno bravo il secondo), poi si tuffa.
+// Misure di DLS: primo movimento 0,1-0,3 s dopo il tiro, tuffo a 0,4. Con 0,18-0,3 da noi si muoveva a 0,38 s, così a 0,25
 // Sulle parate: tiene il pallone solo con probabilità `presa` quando potrebbe; delle respinte, `davanti` lo lascia in area
 // (poi va a riprenderlo), `angolo` lo manda di lato oltre la linea di fondo (più spesso vicino al palo)
 // `gira` = [metri, metri]: quando il suo posto è più lontano del primo numero e il pallone è a più del secondo dalla sua
@@ -444,7 +445,7 @@ export const PARATA = { presa: [.25], cambia: .25, uscita: .9, lancio: 1.9, rinv
 // `piedi`: retropassaggio al portiere del computer (Alex, 27/11: lo stoppa coi piedi). Lo tiene tra `tiene` secondi, poi
 // passa; con un avversario entro `pressato` metri, o senza nessuno libero, lo calcia lungo subito, al massimo `lungo` metri.
 // Va incontro al retropassaggio che viene verso la sua porta da meno di `zona` metri
-export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.18, .3], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30 } };
+export const PORTIERE = { linea: .9, area: 16.5, palo: [2.4, 1.5], reazione: [.05, .18], presa: .6, davanti: .3, angolo: .4, gira: [4, 30], piedi: { tiene: [.5, .9], pressato: 4, lungo: 55, zona: 30 } };
 // Il portiere col pallone in mano. attesa: secondi prima di rimetterlo in gioco; braccio e piede: quanto prima parte
 // l'animazione del lancio e del rinvio. corto: fin dove lancia con le mani, in metri. limite: quanto può avanzare dalla linea.
 // Il lancio con le mani: `mano` è la velocità media in m/s. Oltre `vicino` metri la palla tocca terra a `rimbalzo` della
