@@ -77,8 +77,8 @@ export const DEF = { far: 8.5, near: 2.4, hold: 2.3, danger: 24, slide: [1.6, 3.
 // distanza della barriera; quanto para il portiere su rigore rispetto a un tiro normale; quante volte l'arbitro lascia correre
 // quando chi subisce il fallo resta in piedi con campo davanti; probabilità di infortunio [in piedi, in scivolata] e quanto va piano chi si fa male
 // Alex, 29/11: anche con la partita più lunga al massimo 6 falli circa, perché ogni fallo ferma il gioco: da 0,08 e 0,3,
-// 0,45 e 1,2 a un decimo in meno (con la partita lunga erano 6,2-6,5)
-export const FOUL = { stand: [.07, .27], rate: [.4, 1.08], yellow: [.1, .4], wall: 9.15, penSave: .42, adv: .75, inj: [.03, .12], limp: .72 };
+// 0,45 e 1,2 a un quarto in meno (con la partita lunga erano 6,2-6,5, tutti in piedi; un decimo in meno non si vedeva)
+export const FOUL = { stand: [.06, .23], rate: [.34, .9], yellow: [.1, .4], wall: 9.15, penSave: .42, adv: .75, inj: [.03, .12], limp: .72 };
 // Peso di ogni evento nel voto in pagella (si parte da 6)
 export const VOTE = { g: 1.1, a: .7, kp: .12, sot: .15, tk: .2, int: .08, sv: .4, pass: 1.2, fl: -.15, og: -1, yel: -.4, red: -1.5, clean: .6, concGk: -.35, concD: -.22, win: .25 };
 // Gioco aereo: fin dove si arriva di testa, quanto si deve essere vicini, da dove si crossa (larghezza e profondità),
