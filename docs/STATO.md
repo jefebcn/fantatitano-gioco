@@ -52,6 +52,9 @@
   minuti veri invece di 4,8 (DLS circa 6). Diagnosi, semi 7 e 39: tiri 7,7 → 9,3 e 7,4 → 8,9, gol 2,7 → 2,6 e 2,4 → 2,9,
   passaggi per squadra 49 → 60, falli 5,0 → 6,2 e 5,6 → 6,5, 0 anomalie. Gli obiettivi per partita di `diagnosi.cjs`
   (passaggi 30-45, falli fino a 6) erano pensati per 4 minuti: chiedere ad Alex se rifarli in proporzione.
+  Alex, 29/11: i passaggi in proporzione (×6/4: obiettivo 45-67 in `diagnosi.cjs` e `partita.cjs`; in DLS un calcio ogni
+  0,85 s, il nostro ritmo è più tranquillo), i falli no: al massimo 6 circa, ogni fallo ferma il gioco. `FOUL.stand` e
+  `FOUL.rate` un quarto in meno (i falli sono tutti in piedi): 6,2-6,5 → 5,7 e 5,5. Gol 3,0 e 3,7, 0 anomalie.
 - **Passo 5, telecamera (FATTO):** `CAMERA` alta 14 m (12,5), dietro 42 (36,8), inclinata 20,8° (21,75), fovOriz 52,4°
   (58,7): al calcio d'inizio lo schermo è lo stesso (inquadratura.cjs tutta verde), la prospettiva più piatta. In gioco
   (misure.cjs): alta 14 (DLS 14), dal pallone 46 m (45), 20,8° (20), fov verticale 25,6° (27), campo visibile 47 m (46).
@@ -67,7 +70,9 @@
   `TONI` in `src/divisa.js` ora sono otto. Le figure della home non cambiano (nota in `docs/ponte-partita.md`).
   Diagnosi, semi 7 e 39: gol 2,6 → 2,9 e 2,9 → 3,2, tiri 9,3 → 9,4 e 8,9 → 9,8 (portieri e difensori più alti: colpi di
   testa), 0 anomalie.
-- Da fare se Alex lo chiede: esterni bassi (1,70-1,78) distinti dai centrali (oggi il ruolo dice solo il reparto).
+- **FATTO (29/11):** chi gioca sulla fascia (terzini, esterni, ali: posto nel modulo a più di `ALTEZZA.fascia` metri dal
+  centro) è `E`, alto 1,70-1,78 e da snello a normale; difensori centrali 1,84-1,90, centrocampisti 1,76-1,84, punte
+  1,78-1,88. Alex: le altezze per ruolo sono una sua proposta di stile, non una misura di DLS (lì sembravano tutte simili).
 - La guida di Alex è in `docs/guida-personaggi.md`: corpo base 1,80 m (Blender + MPFB), varianti per ruolo, divisa con
   maschera RGBA, numeri disegnati, 8 carnagioni, rig Mixamo senza dita, LOD, glb compresso, ombre a macchia su iPhone.
 - Prima di cominciare: confrontarla col corpo di oggi (`FORME_CORPO`, statura, `public/anim.js`); le animazioni Mixamo

@@ -24,11 +24,12 @@ const N = +process.argv[2] || 3, DIFFI = process.argv[3] || 'normale', SEME = +p
 // passaggi è quello di un gioco, non quello della realtà.
 // Sono la direzione verso cui tarare l'IA; quelli ancora lontani escono segnati con ✗ ma non bloccano, salvo SEVERO=1.
 // Gol, tiri e passaggi sono gli obiettivi dati da Alex il 23/11 dalle sue statistiche di Dream League, abbassati per
-// computer contro computer: 4-6 gol, 10-14 tiri in tutto, 30-45 passaggi per squadra.
+// computer contro computer: 4-6 gol, 10-14 tiri in tutto, 45-67 passaggi per squadra.
 const OBIETTIVI = {
   gol: [4, 6],
   tiri: [10, 14],
-  'passaggi per squadra': [30, 45],
+  // passaggi: i limiti di prima (30-45) erano per partite da 4 minuti; Alex, 29/11: in proporzione alla durata, 6/4
+  'passaggi per squadra': [45, 67],
   'passaggi riusciti %': [70, 90],
   angoli: [.3, 3],
   // Alex, 26/11: in Dream League i giocatori del computer rincorrono sempre il pallone che sta per uscire, anche quando la

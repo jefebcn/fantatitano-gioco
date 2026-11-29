@@ -29,7 +29,8 @@ const N = +process.argv[2] || 3, DIFFI = process.argv[3] || 'normale', SEME = +p
 const OBIETTIVI = {
   gol: [4, 6],
   tiri: [10, 14],
-  'passaggi per squadra': [30, 45],
+  // passaggi: i limiti di prima (30-45) erano per partite da 4 minuti; Alex, 29/11: in proporzione alla durata, 6/4
+  'passaggi per squadra': [45, 67],
   'passaggi riusciti %': [70, 90],
   angoli: [.3, 3],
   // Alex, 26/11: in Dream League i giocatori del computer rincorrono sempre il pallone che sta per uscire, anche quando la

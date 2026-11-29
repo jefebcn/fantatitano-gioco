@@ -19,13 +19,14 @@ export const PALLA_VISTA = { scala: 1.3, vicino: 13, luce: .45, ombra: [1.25, .8
 // Giocatori a grandezza vera: alti in media 1,80 m, da 1,70 a 1,95 secondo il giocatore; i portieri da `portiere` in su.
 // `passi`: quante stature diverse ci sono tra min e max (26 = una ogni centimetro)
 // `ruoli`: in partita la statura dipende dal ruolo (guida di Alex, docs/guida-personaggi.md): [da, a] in metri per portiere,
-// difensore, centrocampista, attaccante. Senza ruolo (figure della home, ufficiali di gara) vale min-max come prima
-export const ALTEZZA = { min: 1.70, max: 1.95, media: 1.80, portiere: 1.84, passi: 26, ruoli: { P: [1.86, 1.92], D: [1.80, 1.90], C: [1.74, 1.84], A: [1.76, 1.88] } };
+// difensore, centrocampista, attaccante ed E, chi gioca sulla fascia (terzini, esterni, ali): il suo posto nel modulo è a
+// più di `fascia` metri dal centro. Senza ruolo (figure della home, ufficiali di gara) vale min-max come prima
+export const ALTEZZA = { min: 1.70, max: 1.95, media: 1.80, portiere: 1.84, passi: 26, ruoli: { P: [1.86, 1.92], D: [1.84, 1.90], C: [1.76, 1.84], A: [1.78, 1.88], E: [1.70, 1.78] }, fascia: 16 };
 // Corporature del corpo nuovo: quanto pesano le due forme del modello [snello, robusto] (0 e 0 è il corpo normale)
 // `CORPORATURA`: quali di queste (prima e ultima, comprese) per ruolo: portieri e difensori da normale a robusto,
-// centrocampisti da snello a poco robusto, attaccanti da quasi snello a robusto
+// centrocampisti da snello a poco robusto, attaccanti da quasi snello a robusto, chi gioca sulla fascia da snello a normale
 export const FORME_CORPO = [[1, 0], [0.5, 0], [0, 0], [0, 0.5], [0, 1]];
-export const CORPORATURA = { P: [2, 4], D: [2, 4], C: [0, 3], A: [1, 4] };
+export const CORPORATURA = { P: [2, 4], D: [2, 4], C: [0, 3], A: [1, 4], E: [0, 2] };
 // Le linee: area di rigore 16,5 × 40,32, area piccola 5,5 × 18,32, dischetto a 11 m, cerchio di centrocampo e lunetta 9,15
 export const LINEE = { area: [16.5, 40.32], piccola: [5.5, 18.32], dischetto: 11, cerchio: 9.15 };
 // Ritmo come Dream League: il cronometro corre `gioco` volte il tempo vero quando si gioca e `fermo` volte durante le palle
@@ -75,7 +76,9 @@ export const DEF = { far: 8.5, near: 2.4, hold: 2.3, danger: 24, slide: [1.6, 3.
 // al portatore [di fronte, da dietro]; probabilità del giallo [in piedi, in scivolata];
 // distanza della barriera; quanto para il portiere su rigore rispetto a un tiro normale; quante volte l'arbitro lascia correre
 // quando chi subisce il fallo resta in piedi con campo davanti; probabilità di infortunio [in piedi, in scivolata] e quanto va piano chi si fa male
-export const FOUL = { stand: [.08, .3], rate: [.45, 1.2], yellow: [.1, .4], wall: 9.15, penSave: .42, adv: .75, inj: [.03, .12], limp: .72 };
+// Alex, 29/11: anche con la partita più lunga al massimo 6 falli circa, perché ogni fallo ferma il gioco: da 0,08 e 0,3,
+// 0,45 e 1,2 a un quarto in meno. Con la partita lunga erano 6,2-6,5, tutti in piedi, e un decimo in meno non si vedeva
+export const FOUL = { stand: [.06, .23], rate: [.34, .9], yellow: [.1, .4], wall: 9.15, penSave: .42, adv: .75, inj: [.03, .12], limp: .72 };
 // Peso di ogni evento nel voto in pagella (si parte da 6)
 export const VOTE = { g: 1.1, a: .7, kp: .12, sot: .15, tk: .2, int: .08, sv: .4, pass: 1.2, fl: -.15, og: -1, yel: -.4, red: -1.5, clean: .6, concGk: -.35, concD: -.22, win: .25 };
 // Gioco aereo: fin dove si arriva di testa, quanto si deve essere vicini, da dove si crossa (larghezza e profondità),
