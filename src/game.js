@@ -1029,12 +1029,17 @@ function capitanoDi(club, mia) {
   if (mia && K && K.mio && K.mio.capitano && club.xi.some((x) => x[0] === K.mio.capitano)) return K.mio.capitano;
   const c = club.xi.slice(1).sort((a, b) => b[3] - a[3])[0]; return c ? c[0] : null;
 }
+/** Il ruolo che decide statura e corporatura: quello del giocatore, o E se il suo posto nel modulo è sulla fascia. */
+function ruoloFigura(t, i, role) {
+  const posti = t.form || t.postiCrea, z = posti && posti[i] ? Math.abs(posti[i][1]) : 0;
+  return role !== 'P' && z > ALTEZZA.fascia ? 'E' : role;
+}
 function creaGiocatore(t, i, [name, role, num, q]) {
   // la figura si costruisce con numeri casuali suoi: ne consuma di più la prima volta (quando prepara cose in comune) e
   // spostava quelli della partita, così la prima partita dopo il caricamento era diversa dalle successive
   // In prova ogni figura ha un generatore che dipende solo da chi è.
   if (PROVA.semi) PROVA.semi.figura = generatore(hash(t.club.id + name) % 2147483000 + 1);
-  const club = t.club, fig = colSeme('figura', () => (MODEL ? makeSkinned : makeFigure)(i === 0 ? t.gkit : t.kit, hash(club.id + name), num, i === 0 ? null : club.id, name, { capitano: name === t.capitano, ruolo: role })); scene.add(fig.root);
+  const club = t.club, fig = colSeme('figura', () => (MODEL ? makeSkinned : makeFigure)(i === 0 ? t.gkit : t.kit, hash(club.id + name), num, i === 0 ? null : club.id, name, { capitano: name === t.capitano, ruolo: ruoloFigura(t, i, role) })); scene.add(fig.root);
   fig.root.traverse((o) => { if (o.isMesh && !(o.material && o.material.transparent) && !(fig.vicini && fig.vicini.includes(o))) o.castShadow = true; }); // ombra vera del sole (l'ombra di contatto resta)
   const base = VELOCITA.corsa + clamp((q - 20) / 40, -.5, .6) * VELOCITA.qualita + (club.str - 3) * VELOCITA.squadra;
   return { team: t, i, role, nat: role, name, num, q, x: 0, z: 0, vx: 0, vz: 0, dir: t.side > 0 ? Math.PI / 2 : -Math.PI / 2, fig, st: 'run', stT: 0, cool: 0, stun: 0, shield: 0, ph: rnd(6), tx: 0, tz: 0, sprint: false, maxV: i === 0 ? VELOCITA.portiere : base, thinkT: 0, hold: 0, diveS: 0, hit: false, saveId: -1, run: null, mark: null, jock: false, slideCd: 0, inj: false, yel: 0, red: false, en: 1, by: null, s: { g: 0, a: 0, kp: 0, sh: 0, sot: 0, pa: 0, pc: 0, tk: 0, int: 0, sv: 0, fl: 0, og: 0 }, massa: 72 + ({ P: 6, D: 5, C: -1, A: 2 }[role] || 0) + (hash(name + club.id) % 9) - 4, sbil: 0 }; // la massa conta nei duelli spalla a spalla
@@ -1080,8 +1085,10 @@ function nuovaPartita(home, away) {
     const t = { club, side, human, score: 0, players: [], off: [], idx: side > 0 ? 0 : 1, chaser: null, cover: null, ment: 0 };
     if (human && scarpe && (!G.auto || club.richiesta)) { kit = { ...kit, boots: scarpe[0], suola: scarpe[1] }; gkit = { ...gkit, boots: scarpe[0], suola: scarpe[1] }; }
     t.kit = kit; t.gkit = gkit; t.capitano = capitanoDi(club, human); t.bench = (club.pan || []).map(([name, role, num, q]) => ({ name, role, num, q, used: false })); t.subs = 0; t.out = [];
+    // il modulo prima dei giocatori: dal posto si sa chi gioca sulla fascia (statura e corporatura della figura)
+    const modulo = human ? sel.form : club.modulo || aiForm(club); t.postiCrea = (FORMS[modulo] || FORMS['4-3-3']).pos;
     club.xi.forEach((rec, i) => t.players.push(creaGiocatore(t, i, rec)));
-    setTactics(t, human ? sel.form : club.modulo || aiForm(club), human ? sel.ment : 0);
+    setTactics(t, modulo, human ? sel.ment : 0);
     if (club.richiesta) datiDaRichiesta(t, club.richiesta);
     return t;
   };
