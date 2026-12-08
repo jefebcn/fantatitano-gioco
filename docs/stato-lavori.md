@@ -153,6 +153,13 @@ Regole e numeri: `docs/home-spec.md` §5. Qui cosa c'è da sapere per riprendere
   due vittorie a stagione in più, senza cambiare questi tempi.
 - **Moduli** (23/11): da 8 a 15, i sette nuovi in coda a `FORMS` partendo dalla tabella MIT citata in `docs/crediti.md`.
   Il Centro allenamento ne apre 4, 6, 8, 10, 12, 15 secondo le stelle. La finestra di scelta li mostra su cinque colonne.
+- **Schermata d'ingresso «FTG 27»** (08/12, `src/casa/ingresso.js`, valori in `INGRESSO` di `src/config.js`): la prima
+  cosa che si vede aprendo il gioco, sopra la home già pronta. In alto «Fantatitano Game 2027», al centro «FTG» bianco
+  e «27» oro, ai lati i due ragazzi delle foto di Alex vestiti da calciatori, il pallone in basso, dietro le Tre Torri.
+  Un tocco dovunque la chiude (e fa partire la musica). Due immagini (fondo a tutto schermo, centro alto l'88%), le
+  scritte piccole sono testo vero. Nelle prove automatiche non compare (`?ingresso=1` per vederla). Prova:
+  `node scripts/prove/ingresso.cjs` (anche nel controllo automatico). Sorgenti e come rifarla con maglie nuove:
+  `assets/arrivo/ingresso/LEGGIMI.md`; fonti in `docs/crediti.md`. Da decidere con Alex: le maglie dei due ragazzi.
 - **Musica della home** (23/11, `src/audio.js`, valori in `AUDIO` di `src/config.js`): «Rise Up (Fantatitano)» al posto
   della musica sintetizzata di prima. Parte al primo tocco, gira in tutte le schermate fuori dalla partita, a fine brano
   ricomincia da capo (un lettore solo che si ripete da sé, più un controllo ogni secondo che lo rimette in moto se si
