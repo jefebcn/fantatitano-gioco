@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;font-weight:600;src:url(../../../public/font/montserrat-600-latin.woff2)}
+@font-face{font-family:Mont;font-weight:800;src:url(../../../public/font/montserrat-800-latin.woff2)}
+@font-face{font-family:Anton;src:url(../../../public/font/anton-400-latin.woff2)}
+*{margin:0;box-sizing:border-box}
+body{width:1398px;height:645px;overflow:hidden;background:#0B1530;font-family:Mont}
+#t{position:relative;width:1398px;height:645px;overflow:hidden}
+#t>*{position:absolute}
+.sfondo{inset:0;background:url(../../../public/img/illustrazioni/sfondo-sfida@3x.webp) center 70%/cover;filter:saturate(.55) brightness(.75) hue-rotate(8deg)}
+.velo{inset:0;background:linear-gradient(rgba(16,28,66,.82),rgba(16,30,70,.55) 45%,rgba(8,14,34,.78)),radial-gradient(ellipse 50% 60% at 50% 45%,rgba(60,90,170,.35),transparent 70%)}
+.raggi{inset:0;background:repeating-linear-gradient(-58deg,rgba(255,255,255,.035) 0 3px,transparent 3px 26px);mask-image:linear-gradient(90deg,#000,transparent 28%,transparent 72%,#000)}
+.croci{left:430px;right:430px;top:90px;bottom:60px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M17 12v10M12 17h10' stroke='%23ffffff' stroke-opacity='.22' stroke-width='1.6'/%3E%3C/svg%3E");mask-image:radial-gradient(ellipse 60% 55% at 50% 45%,#000 30%,transparent 75%)}
+.ombra-lati{inset:0;background:linear-gradient(90deg,rgba(14,24,56,.55),transparent 22%,transparent 78%,rgba(14,24,56,.55))}
+.sopra{top:42px;left:0;right:0;text-align:center;font-weight:600;font-size:17px;letter-spacing:.66em;text-indent:.66em;color:#eef2ff}
+.lato{top:54%;left:28px;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.lato i{display:block;width:12px;height:130px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.45) 0 2px,transparent 2px 6px)}
+.lato span{writing-mode:vertical-rl;font-weight:600;font-size:11px;letter-spacing:.55em;color:rgba(238,242,255,.8);white-space:nowrap}
+.lato.d{left:auto;right:28px}
+.lato.d span{transform:rotate(180deg)}
+.ftg{top:78px;left:0;right:0;text-align:center;font-weight:800;font-size:194px;line-height:1;letter-spacing:0;text-indent:0;font-kerning:none;transform:scaleX(1.16);
+  background:linear-gradient(180deg,#ffffff 0,#ffffff 47%,#e2e7f1 53%,#c3cbdc 100%);-webkit-background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #9aa6bf) drop-shadow(0 7px 0 rgba(10,18,42,.65)) drop-shadow(0 20px 28px rgba(0,0,0,.55))}
+.ftg-luce{top:78px;left:0;right:0;text-align:center;font-weight:800;font-size:194px;line-height:1;letter-spacing:0;text-indent:0;font-kerning:none;transform:scaleX(1.16);
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.0) 44%,rgba(255,255,255,.9) 50%,rgba(255,255,255,0) 56%,transparent 70%);-webkit-background-clip:text;color:transparent;mix-blend-mode:screen}
+.anno-bordo{top:196px;left:0;right:0;text-align:center;font-weight:800;font-size:400px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;color:transparent;-webkit-text-stroke:14px #6e4308;
+  filter:drop-shadow(0 6px 0 #4a2c04) drop-shadow(0 22px 30px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(255,190,70,.35))}
+.anno-filo{top:196px;left:0;right:0;text-align:center;font-weight:800;font-size:400px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;color:transparent;-webkit-text-stroke:5px #FFE9A0}
+.anno{top:196px;left:0;right:0;text-align:center;font-weight:800;font-size:400px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;
+  background:linear-gradient(180deg,#FFF8D6 0%,#FFE48A 14%,#F6C445 30%,#D9961F 46%,#A8670E 52%,#E9B13A 60%,#FFE17C 74%,#F2BC3F 86%,#9C600C 100%);-webkit-background-clip:text;color:transparent}
+.anno-trama{top:196px;left:0;right:0;text-align:center;font-weight:800;font-size:400px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.10) 3px 4px),repeating-linear-gradient(90deg,rgba(120,70,0,0) 0 9px,rgba(120,70,0,.06) 9px 10px);-webkit-background-clip:text;color:transparent;mix-blend-mode:overlay}
+.anno-luce{top:196px;left:0;right:0;text-align:center;font-weight:800;font-size:400px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;
+  background:linear-gradient(118deg,transparent 22%,rgba(255,255,240,0) 34%,rgba(255,255,240,.95) 40%,rgba(255,255,240,0) 46%,transparent 58%,rgba(255,255,240,0) 66%,rgba(255,255,240,.55) 69%,rgba(255,255,240,0) 72%);-webkit-background-clip:text;color:transparent;mix-blend-mode:screen}
+.schizzi{width:330px;top:170px;opacity:.9}.schizzi.sa{left:190px}.schizzi.sb{right:200px;transform:scaleX(-1)}
+.corpo{bottom:10px;filter:drop-shadow(0 0 2px #FFE08A) drop-shadow(0 0 10px rgba(242,190,80,.85)) drop-shadow(0 22px 22px rgba(0,0,0,.55))}
+.corpo.a{left:284px;height:540px}.corpo.b{right:302px;height:558px}
+.palla{left:50%;bottom:10px;width:96px;margin-left:-48px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
+.marchio{left:96px;bottom:84px;width:150px;text-align:center}
+.marchio img{width:84px;display:block;margin:0 auto 6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.marchio b{font-family:Anton;font-weight:400;font-size:24px;letter-spacing:.06em;color:#fff}
+.bozza{right:12px;bottom:8px;font-weight:800;font-size:12px;letter-spacing:.2em;color:rgba(255,255,255,.5)}
+.ftg span,.ftg-luce span{display:inline-block;white-space:nowrap}
+.dietro{inset:0;pointer-events:none}
+.torri img{position:absolute;left:-40px;right:-40px;width:calc(100% + 80px);bottom:-70px;filter:grayscale(1) brightness(1.15) contrast(1.1);opacity:.42;mix-blend-mode:luminosity;mask-image:linear-gradient(90deg,#000 0,#000 30%,rgba(0,0,0,.35) 50%,#000 70%,#000 100%)}
+</style></head><body><div id="t">
+<div class="sfondo"></div><div class="velo"></div><div class="raggi"></div>
+<div class="ombra-lati"></div>
+<div class="croci"></div>
+<div class="sopra">FANTATITANO GAME 2027</div>
+<div class="lato"><i></i><span>FANTATITANO GAME 2027</span><i></i></div>
+<div class="lato d"><i></i><span>FANTATITANO GAME 2027</span><i></i></div>
+<div class="ftg">FTG</div><div class="ftg-luce">FTG</div>
+<div class="dietro torri"><img src="../../../public/img/illustrazioni/tre-torri@3x.webp"></div>
+<div class="anno-bordo">27</div><div class="anno-filo">27</div><div class="anno">27</div><div class="anno-trama">27</div><div class="anno-luce">27</div>
+<img class="schizzi sa" src="schizzi.png"><img class="schizzi sb" src="schizzi.png">
+<div class="marchio"><img src="../../../public/img/logo-fantatitano.png"><b>FANTATITANO</b></div>
+<img class="corpo a" src="a-corpo.png"><img class="corpo b" src="b-corpo.png">
+<img class="palla" src="pallone-ftg.png">
+</div><script>
+document.fonts.ready.then(()=>{
+  const c=document.createElement('canvas').getContext('2d'); c.font='800 194px Mont'; const gap=30;
+  for(const el of document.querySelectorAll('.ftg,.ftg-luce')){
+    el.innerHTML=[...'FTG'].map((ch,i)=>{const m=c.measureText(ch),L=m.actualBoundingBoxLeft,Rr=m.actualBoundingBoxRight;
+      return `<span style="width:${L+Rr}px;text-indent:${L}px;margin-right:${i<2?gap:0}px">${ch}</span>`}).join('');
+  }
+});
+</script></body></html>

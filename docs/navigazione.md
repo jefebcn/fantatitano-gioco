@@ -40,7 +40,7 @@ Stato di ogni schermata: in fondo, §6.
 ## 2. Albero completo
 
 ```
-AVVIO
+AVVIO → schermata d'ingresso «FTG 27» («Tocca per entrare»)
 ├── prima volta → Benvenuto → Crea il club → Ingaggia il capitano → HOME
 └── carriera già iniziata → HOME
 
@@ -92,7 +92,8 @@ Livello: 0 home, 1 sezione, 2 e 3 schermate interne. «da dove sei venuto» = la
 
 | Schermata | Si entra da | Indietro | Cosa si tocca |
 |---|---|---|---|
-| Benvenuto | apertura del gioco senza carriera | — | «Inizia la carriera» → Crea il club; «Accedi con l'account Fantatitano» (se c'è una carriera salvata la riprende → Home) |
+| Ingresso «FTG 27» | apertura del gioco, una volta sola | — | un tocco dovunque → Benvenuto o Home (e parte la musica) |
+| Benvenuto | apertura del gioco senza carriera, dopo l'ingresso | — | «Inizia la carriera» → Crea il club; «Accedi con l'account Fantatitano» (se c'è una carriera salvata la riprende → Home) |
 | Crea il club | Benvenuto | Benvenuto | nome del manager, nome e sigla del club, colori, divisa → «Avanti» |
 | Ingaggia il capitano | Crea il club | Crea il club | 9 carte; il pulsante «Ingaggia …» sta in basso, fuori dalle carte → Home |
 

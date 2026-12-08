@@ -846,6 +846,11 @@ export const PANNELLI = {
 // trascina: di quanti punti deve muoversi il dito perché una carta o un incarico cominci a seguirlo.
 // lungo: dopo quanti millesimi un dito fermo su una carta apre la scheda del giocatore.
 export const SQUADRA = { carta: .055, aria: 2, stretto: 27.5, trascina: 10, lungo: 520 };
+// La schermata d'ingresso (src/casa/ingresso.js, Alex 08/12).
+// centro: quanta parte dell'altezza dello schermo prende l'immagine del centro, sotto resta la fascia della scritta.
+// entra, esce: in quanti millesimi la schermata compare e in quanti sfuma al tocco.
+// pulsa: ogni quanti secondi la scritta «Tocca per entrare» si accende e si spegne.
+export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.
 // interno: la scala di lavoro, dal giocatore più debole al più forte del suo reparto (portieri, difensori,

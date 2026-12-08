@@ -33,6 +33,7 @@ import { panStagione } from './vista-stagione.js';
 import { panBacheca } from './vista-bacheca.js';
 import { pronta, figura, stemmaPronto } from './immagini.js';
 import { icona, MO, DI } from './icone.js';
+import { ingresso } from './ingresso.js';
 
 // le schermate della home e i loro stili entrano nella pagina prima di tutto il resto, nel punto dov'erano
 document.head.insertAdjacentHTML('beforeend', `<style id="casaStili">${CSS_CASA}</style><style id="casaStiliNuovi">${CSS_NUOVO}</style>`);
@@ -464,7 +465,9 @@ function panImp() {
 }
 // Torna ai menu. Senza carriera: il benvenuto. Con la carriera: la schermata da cui si era partiti, che all'avvio è la
 // Home. Dopo una partita la Sfida non serve più e si torna a quella sotto: Carriera, Amichevole e così via.
-const casa = () => { if (K) tornaSotto('sfida', 'sfidaLibera'); else { drawHome(); show('#home'); } };
+// la home: la prima volta che si apre il gioco ci si arriva dalla schermata d'ingresso (src/casa/ingresso.js)
+const apriCasa = () => { if (K) tornaSotto('sfida', 'sfidaLibera'); else { drawHome(); show('#home'); } };
+const casa = () => ingresso(apriCasa);
 function drawHome() { $('#home').classList.toggle('illustrata', pronta('tre-torri')); $('#carr').textContent = K ? 'Continua la carriera' : 'Inizia la carriera'; const u = CLOUD.info().utente; $('#hAcc').textContent = u ? `Connesso come ${u.nome || u.email}` : 'Accedi con l\'account Fantatitano'; }
 
 /* --- salvataggio: sempre sul dispositivo, e sull'account se c'è l'accesso */
