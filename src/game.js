@@ -1987,7 +1987,7 @@ function valoreTiro(p) {
     }
     if (pericolo < best) { best = pericolo; tz = bz; }
   }
-  const q = clamp((ang - .1) / .55, 0, 1) * clamp((32 - d) / 20, 0, 1) * Math.pow(.75, muro);
+  const q = clamp((ang - .1) / .55, 0, 1) * clamp((Z.portata[0] - d) / Z.portata[1], 0, 1) * Math.pow(.75, muro);
   return { q, tz, d };
 }
 /**
