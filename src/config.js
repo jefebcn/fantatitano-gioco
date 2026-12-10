@@ -414,7 +414,9 @@ export const RIVEDI = { secs: 3, vel: .85, stacco: .3, min: 1.5, porta: { dietro
    con l'avversario a meno di 2,5 m; soglia: di quanto il passaggio deve battere il portare palla; diPrima: in
    più, se la palla è appena arrivata (passaggio di prima solo verso un compagno davvero libero); negli ultimi `area` metri
    si decide al più ogni `inArea` secondi. */
-export const TENUTA = { primo: [1.2, 2], primoAddosso: .5, pensa: [1.2, 2], addosso: .45, scarico: 5, soglia: 6, diPrima: 8, appena: .4, area: 28, inArea: .25 };
+// avanti: negli ultimi `avanti[0]` metri dalla porta avversaria la soglia cresce di `avanti[1]`: si porta palla verso la
+// porta invece di scaricare (prima, oltre i 25 metri, si passava quasi sempre e i tiri da vicino erano pochi).
+export const TENUTA = { primo: [1.2, 2], primoAddosso: .5, pensa: [1.2, 2], addosso: .45, scarico: 5, soglia: 6, diPrima: 8, appena: .4, area: 28, inArea: .25, avanti: [32, 5] };
 // Al momento del calcio (dopo il caricamento del gesto, 0,1-0,27 s dalla decisione) l'avversario può essersi messo davanti al
 // pallone: allora l'IA cambia compagno se ce n'è uno con la linea libera, se no (e per l'utente) alza un pallonetto corto
 export const PASSA = { addosso: 1.6, cono: 40, scavalca: 3.6 };
