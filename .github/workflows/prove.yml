@@ -59,3 +59,5 @@ jobs:
         run: node scripts/prove/gira.cjs
       - name: Musica della home (primo tocco, muto e volumi, cambio in dissolvenza, partita e ritorno)
         run: node scripts/prove/musica.cjs
+      - name: Schermata d'ingresso (tre misure di iPhone, scritte leggibili, un tocco porta alla home)
+        run: node scripts/prove/ingresso.cjs

@@ -70,6 +70,21 @@ Le fonti dei modelli e delle animazioni della partita sono nel README; quelle de
 Tutti gli altri suoni del gioco (calci, pali, rete, fischietto, pubblico) non vengono da file: li genera `src/audio.js`
 al momento.
 
+## Immagini
+
+### La schermata d'ingresso «FTG 27»
+- Cosa: `public/img/ingresso/` (fondo e centro, a 1x e 2x), usata da `src/casa/ingresso.js`; le sorgenti e come
+  rifarla sono in `assets/arrivo/ingresso/LEGGIMI.md`.
+- I due calciatori: foto dei due ragazzi mandate da Alex l'8 dicembre 2026, vestiti da calciatori con il generatore di
+  immagini di **Canva** (account di Alex); il ragazzo in bianco rigenerato in piedi a braccia incrociate. Ritagliati da
+  noi in locale (rembg, modelli BiRefNet), senza mandare le foto ad altri servizi. Il generatore aveva disegnato segni
+  simili a marchi veri (un baffo e tre strisce su scarpini, spalle e pantaloncini): cancellati da noi.
+- Il pallone: da una foto mandata da Alex; tolti i tre loghi che aveva e fatte diventare oro le strisce verdi.
+- Il resto è grafica nostra: lo stadio di notte (`sfondo-sfida`), le Tre Torri, il logo di Fantatitano, i caratteri
+  Montserrat e Anton (licenza SIL Open Font) già nel gioco, le scritte, gli schizzi d'oro e le crocette.
+- Lo schema (scritta in alto, sigla bianca, anno oro, due giocatori ai lati, pallone in basso) richiama le copertine
+  dei giochi di calcio; nessun file, carattere o marchio di First Touch Games.
+
 ## Solo studiato: idee, nessun codice e nessun file
 
 - **openfootmanager** (GPL v3), https://github.com/openfootmanager/openfootmanager — come un gestionale modella

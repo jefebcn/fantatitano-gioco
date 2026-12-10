@@ -21,6 +21,11 @@ const IT = {
   'barra.diamanti': 'Diamanti: come guadagnarli',
   'barra.monete': 'Monete: come guadagnarle',
   'barra.profilo': 'Profilo',
+  // schermata d'ingresso (src/casa/ingresso.js)
+  'ingresso.titolo': 'Fantatitano Game 2027',
+  'ingresso.marchio': 'Fantatitano',
+  'ingresso.tocca': 'Tocca per entrare',
+  'ingresso.immagine': 'FTG 27: due calciatori di Fantatitano col pallone, davanti alle Tre Torri di San Marino',
   // home: titoli delle carte
   'home.carriera': 'Carriera',
   'home.scenario': 'Scenario',
