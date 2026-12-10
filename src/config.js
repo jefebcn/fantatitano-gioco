@@ -582,8 +582,9 @@ export const SCIVOLATA = { v0: 8.5, spinta: 1.1, attrito: 2.2, durata: 0.75, att
 // all'arrivo dell'avversario), sempre da vicino (`minima` entro `vicino` metri) e ogni tanto da fuori (`daFuori`: entro
 // quanti metri, con che probabilità). Dove mira (idea di GameplayFootball, docs/studio-ia.md e docs/crediti.md): prova tre
 // bersagli, i due pali a `bersagli` della mezza porta e il centro, e sceglie quello dove gli avversari, portiere compreso,
-// arrivano più tardi sulla traiettoria. `velocita`: la velocità del tiro usata nel conto, in m/s.
-export const TIRO_IA = { buona: .12, pressato: [.06, .9], minima: .03, vicino: 20, daFuori: [30, .8], bersagli: .8, velocita: 27 };
+// arrivano più tardi sulla traiettoria. `velocita`: la velocità del tiro usata nel conto, in m/s. `portata`: oltre quanti
+// metri il tiro non vale più niente, e in quanti metri sale fino al pieno.
+export const TIRO_IA = { buona: .12, pressato: [.06, .9], minima: .03, vicino: 20, daFuori: [30, .8], bersagli: .8, velocita: 27, portata: [32, 20] };
 
 // Le punte quando la squadra ha palla: aspettano `sullaLinea` metri dietro la linea del fuorigioco (l'ultimo difensore),
 // mai oltre `massimo` metri dal centro del campo verso la porta avversaria.
