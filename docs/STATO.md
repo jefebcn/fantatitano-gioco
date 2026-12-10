@@ -60,6 +60,20 @@
   (misure.cjs): alta 14 (DLS 14), dal pallone 46 m (45), 20,8° (20), fov verticale 25,6° (27), campo visibile 47 m (46).
   La diagnosi è identica a prima (la telecamera non tocca il gioco).
 
+## Gol e tiri ritarati (Alex, 10/12: «parti dal punto 1, ritara gol e tiri»)
+- Obiettivi (computer contro computer, `diagnosi.cjs`): 4-6 gol e 10-14 tiri a partita. Partenza, semi 7, 39 e 71:
+  gol 3,00 · 3,72 · 3,31, tiri 9,06 · 8,63 · 8,94; tiri in gol 33-43 su 100, quindi il problema era tirare poco.
+- Dove si perdeva: chi ha palla arriva entro 25 m dalla porta 3-4 volte a partita e lì tira sempre; tra 25 e 36 m ci
+  arriva una dozzina di volte, quasi sempre pressato (avversario a meno di 0,6 s), e passava perché il tiro valeva zero
+  oltre 32 m. Annotato con una copia di prova di `ownerThink` (decisione, distanza, valore del tiro).
+- Provati e **scartati**: tirare più volentieri (`buona` 0,09: tiri 8,6 e 8,2, scendono), tirare sempre entro 24 m
+  (partite identiche), contrasti un quinto meno facili (`steal`: gol 2,7 e 3,0), solo portieri più deboli (quasi niente:
+  la parata con `save` decide pochi tiri).
+- **Tenuto:** `TIRO_IA.portata` (nuova, prima 32 e 20 scritti nel codice) a 40 e 24, `daFuori` a 38 m; `save` 0,36 a
+  normale e 0,38 per il portiere di chi gioca (prima 0,42 e 0,44). Semi 7, 39, 71: gol 3,91 · 3,41 · 3,59 (media da
+  3,34 a 3,64), tiri 11,13 · 10,63 · 11,91 (da 8,88 a 11,22), tiri in gol 30-35 su 100, 0 anomalie.
+- I gol restano sotto 4. Il prossimo passo è creare occasioni da vicino (oggi i tiri oltre 18 m sono più della metà).
+
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK»; cominciato il 28/11 su sua richiesta)
 - **Confronto con la guida:** gran parte c'era già dal 23/11 (corpo MPFB, tre livelli di dettaglio 12.000/1.500/600
   triangoli, una texture, divisa a maschera con numeri disegnati, 11 capigliature, 5 corporature, scheletro con le

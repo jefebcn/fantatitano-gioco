@@ -51,11 +51,13 @@ export const ARRIVO = { frena: 1, coda: 8, ricevi: 4 };
 export const HALF_SECS = 45 * 60 / RITMO.gioco;
 export const DIFF = {
   facile:    { spd: .88, steal: .7,  save: .48, err: 1.7, think: .6, wait: 1.2, slide: 1.5 },
-  normale:   { spd: .97, steal: 1.25, save: .42, err: 1.0, think: .4, wait: 1.0, slide: 4 },
+  normale:   { spd: .97, steal: 1.25, save: .36, err: 1.0, think: .4, wait: 1.0, slide: 4 },
   difficile: { spd: 1.04, steal: 1.9, save: .8, err: .6, think: .26, wait: .6, slide: 6 },
 };
-export const MATE = { spd: 1, steal: .95, save: .44, err: 1, think: .4, wait: .9, slide: 4 };
+export const MATE = { spd: 1, steal: .95, save: .38, err: 1, think: .4, wait: .9, slide: 4 };
 // `save`: quanto para il portiere (da 0 a 1). Quello di MATE è il portiere della squadra di chi gioca.
+// 10/12: `save` a normale da 0,42 a 0,36, quello di MATE da 0,44 a 0,38. Coi tiri da lontano in più i portieri
+// parano 3 tiri su 10, e i gol restavano quelli di prima.
 // `wait`: secondi in cui chi difende temporeggia prima di andare sul pallone; `slide`: scivolate al secondo quando ce n'è l'occasione
 // Inserimento a condizione (idea di GameplayFootball, docs/crediti.md): ogni `ogni` secondi si guarda il punto `avanti`
 // metri davanti al portatore. Parte il compagno più vicino a quel punto se il voto supera `soglia`: il voto scende con la
@@ -584,7 +586,9 @@ export const SCIVOLATA = { v0: 8.5, spinta: 1.1, attrito: 2.2, durata: 0.75, att
 // bersagli, i due pali a `bersagli` della mezza porta e il centro, e sceglie quello dove gli avversari, portiere compreso,
 // arrivano più tardi sulla traiettoria. `velocita`: la velocità del tiro usata nel conto, in m/s. `portata`: oltre quanti
 // metri il tiro non vale più niente, e in quanti metri sale fino al pieno.
-export const TIRO_IA = { buona: .12, pressato: [.06, .9], minima: .03, vicino: 20, daFuori: [30, .8], bersagli: .8, velocita: 27, portata: [32, 20] };
+// 10/12: portata da 32 a 40 m e tiro da fuori fino a 38 m. Tra 25 e 36 m chi aveva palla era quasi sempre pressato e
+// passava, perché lì il tiro valeva zero: in Dream League da lì si tira. Su 96 partite i tiri vanno da 8,9 a 11,2.
+export const TIRO_IA = { buona: .12, pressato: [.06, .9], minima: .03, vicino: 20, daFuori: [38, .8], bersagli: .8, velocita: 27, portata: [40, 24] };
 
 // Le punte quando la squadra ha palla: aspettano `sullaLinea` metri dietro la linea del fuorigioco (l'ultimo difensore),
 // mai oltre `massimo` metri dal centro del campo verso la porta avversaria.
