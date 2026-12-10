@@ -72,6 +72,8 @@
 - **Tenuto:** `TIRO_IA.portata` (nuova, prima 32 e 20 scritti nel codice) a 40 e 24, `daFuori` a 38 m; `save` 0,36 a
   normale e 0,38 per il portiere di chi gioca (prima 0,42 e 0,44). Semi 7, 39, 71: gol 3,91 · 3,41 · 3,59 (media da
   3,34 a 3,64), tiri 11,13 · 10,63 · 11,91 (da 8,88 a 11,22), tiri in gol 30-35 su 100, 0 anomalie.
+- Piede e testa separati (`tiri.cjs`, semi 7-38): tiri di piede da 5,7 a 7,7 a partita, in gol da 30 a 34 su 100;
+  colpi di testa 3,4 come prima. Prove del controllo automatico tutte a posto.
 - I gol restano sotto 4. Il prossimo passo è creare occasioni da vicino (oggi i tiri oltre 18 m sono più della metà).
 
 ## Ricostruire i personaggi (Alex, 28/11: «PER DOPO COME TASK»; cominciato il 28/11 su sua richiesta)
