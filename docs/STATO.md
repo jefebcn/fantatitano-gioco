@@ -324,6 +324,11 @@ Fuori: pubblicità, acquisti in-app, online P2P (gioco non pubblico).
 - **Passo 1 FATTO:** negli ultimi 32 m il passaggio deve battere il portare palla di 5 punti in più (`TENUTA.avanti`).
   Tiri 9,06 → 9,78 e 8,63 → 9,75, gol 3,00 → 3,22 e 3,72 → 3,50 (media 3,36 uguale), di piede 5,2 → 5,9; 0 anomalie.
 - Alex, 10/12: si continua cambiando come attacca il computer (non piccole tarature), una PR per passo.
+- Passo 2, prime prove sopra il passo 1 (seme 7, passo 1 da solo: tiri 9,78, gol 3,22), tutte scartate: portare palla
+  dagli ultimi 40 m con soglia +8 (9,03, 2,47), decidere spesso già da 36 m (`TENUTA.area`, 9,78, 3,09), difensori che
+  vanno sul pallone solo sotto 1,8 m (`DEF.near`, 8,88, 2,41), difesa che aspetta fino a 16 m dalla porta (`DEF.danger`,
+  9,88, 3,28), filtranti e inserimenti premiati il doppio (8,66, 2,59), più inserimenti (`INSERIMENTO.soglia` .35, 9,13,
+  2,59). Il gioco tiene 9-10 tiri qualunque manopola si giri: servono cambi nella costruzione dell'azione, non nelle soglie.
 
 ## Gol, tiri e difetti della partita (stato al 23/11)
 - Obiettivi di Alex (23/11, dalle sue statistiche di Dream League, abbassati per computer contro computer): 10–14 tiri,
