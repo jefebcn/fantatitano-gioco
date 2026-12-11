@@ -404,3 +404,36 @@ Brevi clip (20-60 s ciascuna), con il microfono acceso per dire cosa si sta face
 ---
 
 *Analisi fatta con Claude il 28/11/2026 sulla registrazione «ScreenRecording_11-28-2026 10-45-02» (cartella Drive con 8 clip). Metodo: tracking a colori + strisce dell'erba come metro (OpenCV/ffmpeg).*
+
+---
+
+## Partite registrate l'11/12 (due partite intere, analizzate col prompt di `docs/analisi-video-dls.md`)
+Rapporti completi in `docs/dls-video/partita-1-parte{1,2,3}.md` e `partita-2-parte{1,2,3}.md`. In queste partite l'erba
+ha cerchi concentrici: il metro viene dalle linee del campo (`scripts/video/omografia.py`, dall'area di rigore) o
+dall'altezza dei giocatori. Errori: ±0,1 m lungo la corsa, ±0,3 m in profondità, velocità ±20%.
+
+**Conduzione palla al piede** (25 tratti a 20 fps, circa 690 letture):
+
+| Misura | Partita 1 | Partita 2 | Da usare |
+|---|---|---|---|
+| Pallone dal bacino, mediana | 0,55-0,68 m | 0,61-0,86 m | **0,6-0,8 m** |
+| p90 / massimo in corsa | 0,97-1,0 / 1,1 m | 0,95-1,1 / 1,2 m | **oltre 1,2 m mai in corsa** |
+| Un tocco ogni | 0,47-0,55 s | 0,55-0,60 s | **0,55 s**, uno ogni due appoggi, sempre lo stesso piede |
+| Tocchi in scatto | non si allungano come distanza dal corpo | uguale | il tocco va più lontano sul campo, non dal corpo |
+| Pallone alle spalle | mai | 0-1% (solo inversioni) | **mai in corsa** |
+| Curva in corsa | pallone più vicino, 0,25-0,4 m | fino a ~75° senza frenare, pallone a ~0,23 m | il pallone si avvicina in curva |
+| Inversione 180° | va sul pallone, il pallone gira per primo, il corpo dopo; 0,7-0,8 s | uguale; frenata 11-16 m/s² fino a < 1 m/s | il corpo non gira mai attorno al pallone |
+| Taglio a 90° | velocità al ~60% | al 40-60% per ~0,25 s | |
+| Accelerazione col pallone | 5-6 m/s² | 2-7 m/s² | più lenta che senza (~9) |
+
+Altre regole confermate nelle due partite:
+- Linea difensiva a elastico: linea ≈ 0,83 × baricentro degli attaccanti − 9 m (circa 15 m dietro), niente trappola del
+  fuorigioco; vale anche per i compagni di chi gioca. Le squadre stanno in circa 30 m di lunghezza.
+- Il computer non pressa chi conduce nella propria metà campo; entra subito su chi riceve. I difensori accompagnano chi
+  corre forte a 1-5 m senza contrasto, anche per decine di metri.
+- Il controllo passa a chi riceve appena parte il passaggio; dopo un tiro o una palla persa i tasti passano alla difesa
+  entro 0,1-0,2 s.
+- Barra di carica fino a 0,6-0,75 s, mentre si continua a correre; il calcio parte entro 0,1 s dal rilascio (corregge
+  il §0, che diceva 0,1-0,4 s). La croce gialla segna dove scende il pallone.
+- Portiere: tuffo 0,2-0,65 s dopo il tiro; esce sui piedi di chi entra centrale; sta alto quando la sua squadra attacca.
+- Cronometro circa 22× in gioco, 3-5× a palla ferma; nel recupero resta fermo su 45:00 o 90:00 con «+N».
