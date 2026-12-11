@@ -71,8 +71,16 @@
 - **FATTO: `scripts/prove/conduzione.cjs`** nelle prove automatiche. Obiettivi DLS segnati con ✗ (non bloccano) e un
   cricchetto `LIMITI` sui valori di oggi che blocca la PR se la conduzione peggiora; si abbassa a ogni passo che migliora.
   Oggi, levetta: mediana 0,75 m, massimo 1,52, alle spalle 13%; partite: 0,73, 1,62, 17%. Prima del 28/11: 8% e 7%.
-- Prossimo: sistemare la conduzione con le velocità nuove (pallone più vicino, curve e inversioni come DLS, accelerazione
-  più lenta col pallone), poi il pressing come Dream League (Alex, 11/12: «portalo come Dream League»).
+- **FATTO (passo 1, 11/12): niente più giri attorno al pallone.** Col pallone oltre 90 gradi rispetto alla corsa (e a
+  più di 0,3 m) chi conduce frena a 1,2 m/s, ci va sopra e riparte (`COND.dietro`, `dietroV`, `dietroDa`); prima frenava
+  solo a 3 m/s e col pallone già dietro, così correndo gli girava attorno anche per un secondo prima di toccarlo (zig-zag:
+  primo tocco a 1,38 s, ora a 0,63). Guinzaglio da 1,5 a 1,2 m (DLS: mai oltre 1,2). Levetta: massimo 1,52 → 1,29 m,
+  alle spalle 13% → 6%; partite: massimo 1,62 → 1,35, alle spalle 17% → 6%, mediana uguale (0,73). Cricchetto abbassato.
+  Provato e scartato: frenare già oltre 70 gradi (alle spalle 1% ma pallone più lontano, mediana 0,81), toccare
+  `insegue` o il recupero con la suola (nessun guadagno).
+- Prossimo: il pallone resta ancora dietro per un attimo nei tagli in scatto (zig-zag 16%: il pallone parte nella
+  direzione nuova e il corpo a 8 m/s ci mette 0,2 s a girare); tocco in scatto (`passoScatto` come `passo`, DLS);
+  accelerazione più lenta col pallone. Poi il pressing come Dream League (Alex, 11/12: «portalo come Dream League»).
 
 ## Gol e tiri ritarati (Alex, 10/12: «parti dal punto 1, ritara gol e tiri»)
 - Obiettivi (computer contro computer, `diagnosi.cjs`): 4-6 gol e 10-14 tiri a partita. Partenza, semi 7, 39 e 71:

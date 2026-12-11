@@ -16,14 +16,15 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
 
 // obiettivi di Dream League: mediana, 9 su 10 e massimo in metri, percentuali oltre 1,2 m e alle spalle
 const DLS = { mediana: .8, p90: 1.1, massimo: 1.2, oltre: 2, spalle: 1 };
-// il cricchetto: i valori dell'11/12 con un piccolo margine, prima di sistemare la conduzione. Allora, con la levetta
-// tutti i modi insieme: mediana 0,75, 9 su 10 1,13, massimo 1,52, oltre 1,2 m 7%, alle spalle 13%, e in un modo solo
-// fino al 26% alle spalle; nelle partite: 0,73, 1,06, 1,62, 5%, 17%. Prima delle velocità nuove del 28/11 erano 0,71,
-// 0,93, 1,39, 4%, 8% e 0,73, 1,01, 1,58, 3%, 7%. `modo` vale per ognuno dei sei modi
+// il cricchetto: i valori di oggi con un piccolo margine. Il 12/12, col guinzaglio a 1,2 m e la frenata col pallone
+// alle spalle (COND.dietro), con la levetta tutti i modi insieme: mediana 0,73, 9 su 10 1,04, massimo 1,29, oltre 1,2 m
+// 3%, alle spalle 6%, e in un modo solo fino al 16% alle spalle (zig-zag, nei tagli in scatto); nelle partite 0,75, 1,08,
+// 1,33, 4%, 5%. L'11/12, prima: 0,75, 1,13, 1,52, 7%, 13% (un modo fino al 26%) e 0,73, 1,06, 1,62, 5%, 17%. Prima delle
+// velocità nuove del 28/11: 0,71, 0,93, 1,39, 4%, 8% e 0,73, 1,01, 1,58, 3%, 7%. `modo` vale per ognuno dei sei modi
 const LIMITI = {
-  modo: { massimo: 1.6, spalle: 30 },
-  levetta: { mediana: .8, p90: 1.2, massimo: 1.6, oltre: 9, spalle: 15 },
-  partite: { mediana: .8, p90: 1.15, massimo: 1.75, oltre: 7, spalle: 19 },
+  modo: { massimo: 1.4, spalle: 20 },
+  levetta: { mediana: .8, p90: 1.1, massimo: 1.4, oltre: 5, spalle: 9 },
+  partite: { mediana: .8, p90: 1.15, massimo: 1.45, oltre: 7, spalle: 9 },
 };
 
 /** Riassunto di una serie di letture: distanze in metri e quante volte il pallone era alle spalle. */
