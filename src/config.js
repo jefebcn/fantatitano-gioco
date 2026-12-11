@@ -130,9 +130,17 @@ for (const f of Object.values(FORMS)) f.pos = f.pos.map(([x, z]) => [x * HL / 50
 // Più avanti il primo uomo lo accompagna soltanto, come fa il computer in Dream League. Era zero, cioè dalla metà campo:
 // dieci dal 25/11 (Alex: «un po' di più sul portatore, non eccessivamente»)
 // Il secondo uomo raddoppia quando il primo è a meno di `primo` metri dal portatore e lui a meno di `raggio`, stringendo a
-// `stretto` metri. `utente`: quando la palla ce l'ha il giocatore comandato da chi gioca, il computer va sul portatore fin
-// da qui, cioè da tutto il campo, come in Dream League (Alex, 25/11: «gli avversari non attaccano mai il pallone»)
-export const PRESSING = { da: 10, primo: 3.5, raggio: 16, stretto: 2.2, utente: 60 };
+// `stretto` metri. `utente`: quando la palla ce l'ha il giocatore comandato da chi gioca, il computer va sul portatore da
+// qui. Dal 25/11 era 60, cioè da tutto il campo, perché Alex diceva «gli avversari non attaccano mai il pallone». Dall'11/12
+// è 5 come nelle partite di Dream League dell'11/12 (Alex: «pressing portalo come Dream League»): nella sua metà campo chi conduce
+// non viene attaccato, il più vicino lo accompagna a 3-5 m; il pressing parte quando entra nel blocco, verso metà campo.
+// `accompagna`: a quanti metri, verso la propria porta, il primo uomo accompagna il portatore [chi gioca, il computer]; era
+// 6,5 per tutti. `addosso`: sotto questa distanza ci va comunque, anche dove non si pressa (chi conduce addosso a lui).
+// `ricevi`, solo su chi gioca: per tanti secondi dopo che ha ricevuto si entra comunque, se il primo uomo ci arriva entro
+// tanto (la stessa misura di `addosso`, il tempo per arrivarci in metri di scatto: 5 è poco più di mezzo secondo). In
+// Dream League entra subito su chi riceve vicino a lui, anche sul portiere dopo un retropassaggio; chi gli corre dietro da
+// lontano invece lo accompagna
+export const PRESSING = { da: 10, primo: 3.5, raggio: 16, stretto: 2.2, utente: 5, accompagna: [4.5, 6.5], addosso: 4, ricevi: [0.5, 5] };
 export const MENT = { names: ['Difensiva', 'Equilibrata', 'Offensiva'], hud: ['In difesa', 'Equilibrata', 'In attacco'], push: 4, stay: 6, runs: .3, press: .4, cover: 12, guard: 3, hold: 14, back: 9 };
 
 /* ---------------------------------------------------------------- telecamera di gioco */
@@ -522,7 +530,7 @@ export const FIS = {
  *           25/11: in corsa il pallone sta a 0,8-1 m davanti ai piedi, un tocco ogni mezzo secondo circa
  *           Con l'erba come DLS (FIS.rotola 3,2) il pallone rallenta prima: da 1,12 e 1,2 a 1,16 e 1,24 per gli stessi tocchi
  *  perde:   oltre questa distanza dal giocatore la palla non è più sua
- *  guinzaglio: in conduzione la palla non va mai più lontano di così. Era 1,5 m (Alex, 21/11); 1,2 dal 12/12: nelle due
+ *  guinzaglio: in conduzione la palla non va mai più lontano di così. Era 1,5 m (Alex, 21/11), 1,2 dall'11/12: nelle due
  *           partite di Dream League dell'11/12 il pallone in corsa non va mai oltre 1,2 m dal bacino
  *  fermo:   sotto questa velocità si tiene la palla sotto la suola
  *  errore:  di quanto (radianti) può andare storto un tocco per chi ha la tecnica più bassa
