@@ -3,13 +3,22 @@
 # fuori dal repository: i video non si salvano mai su GitHub.
 #
 # uso: scripts/video/scarica.sh <link> [nome]
-#   link: Google Drive («Chiunque abbia il link»), Dropbox, oppure un indirizzo diretto al file
+#   link: un file o una cartella di Google Drive («Chiunque abbia il link»), Dropbox, oppure un indirizzo diretto al file
 #   nome: come chiamarlo nella cartella (di norma quello del file)
 # La cartella è VIDEO, di norma /home/user/video. Se il download si interrompe, rilanciando riparte da dove era.
 set -euo pipefail
 link="${1:?serve il link del video}"
 dir="${VIDEO:-/home/user/video}"
 mkdir -p "$dir"
+
+# una cartella di Drive condivisa col link: si scaricano uno dopo l'altro i video che contiene (quelli già scaricati e
+# completi vengono saltati da curl, che riparte da dove era)
+if [[ "$link" =~ drive\.google\.com/drive/(u/[0-9]+/)?folders/([A-Za-z0-9_-]+) ]]; then
+  elenco=$(curl -sL "https://drive.google.com/embeddedfolderview?id=${BASH_REMATCH[2]}" | grep -o 'file/d/[A-Za-z0-9_-]*' | sort -u | cut -d/ -f3 || true)
+  [[ -n "$elenco" ]] || { echo "la cartella è vuota, o non è condivisa con «Chiunque abbia il link»" >&2; exit 1; }
+  for f in $elenco; do "$0" "$f"; done
+  exit 0
+fi
 
 # Google Drive: dal link si prende l'identificativo del file e si usa l'indirizzo di download diretto, che per i file
 # grandi salta la pagina «impossibile controllare i virus»
