@@ -82,6 +82,20 @@
   direzione nuova e il corpo a 8 m/s ci mette 0,2 s a girare); tocco in scatto (`passoScatto` come `passo`, DLS);
   accelerazione più lenta col pallone. Poi il pressing come Dream League (Alex, 11/12: «portalo come Dream League»).
 
+## Pressing come Dream League (Alex, 11/12: «Pressing portalo come Dream League»)
+- Prima (25/11, Alex: «gli avversari non attaccano mai il pallone») il computer andava sul portatore di chi gioca da
+  tutto il campo (`PRESSING.utente: 60`). Nelle due partite di DLS dell'11/12 invece: nella sua metà chi conduce non viene
+  attaccato, il più vicino lo accompagna a 3-5 m; il pressing parte quando entra nel blocco, verso metà campo; su chi
+  riceve vicino a un avversario si entra subito (anche sul portiere dopo un retropassaggio).
+- **FATTO**: quando la palla ce l'ha chi gioca: `utente` 60 → 5; il primo uomo lo accompagna a 4,5 m invece di 6,5
+  (`accompagna[0]`); nuovo `ricevi`: per mezzo secondo dopo la ricezione, se il primo uomo ci arriva in poco più di mezzo
+  secondo, entra e continua finché quello tiene il pallone (così pressa anche il portiere dopo un retropassaggio, come
+  in DLS). Tra computer non cambia nulla: con «entra su chi riceve» anche lì il possesso si accorciava troppo (tenuta
+  0,96 → 0,85 s, falli 5,2 → 6,7, provate quattro tarature). `pressing.cjs` riscritto: nella propria metà nessun
+  intervento in 10 s ma accompagnato entro 8 m (oggi 4,7-6,1 m); appena oltre metà campo contrasto entro 8 s (1,7-3,3 s).
+- Da chiedere ad Alex: i compagni di chi gioca pressano il computer da 10 m dentro la sua metà (`PRESSING.da`, scelta di
+  Alex del 25/11); in DLS forse anche loro solo dal blocco (5 m).
+
 ## Gol e tiri ritarati (Alex, 10/12: «parti dal punto 1, ritara gol e tiri»)
 - Obiettivi (computer contro computer, `diagnosi.cjs`): 4-6 gol e 10-14 tiri a partita. Partenza, semi 7, 39 e 71:
   gol 3,00 · 3,72 · 3,31, tiri 9,06 · 8,63 · 8,94; tiri in gol 33-43 su 100, quindi il problema era tirare poco.

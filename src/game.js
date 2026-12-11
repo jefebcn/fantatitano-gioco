@@ -1225,7 +1225,7 @@ function gain(p) {
   const lp = G.lastPass, lk = G.lastKicker; G.lastPass = null; p.by = null;
   if (G.state === 'play') { if (lp && lp.team === p.team && lp !== p) { lp.s.pc++; p.by = lp; } else if (!G.ball.owner && lk && lk.team !== p.team && p.i) p.s.int++; }
   // chi recupera palla nella metà avversaria (misura del pressing)
-  const b = G.ball, prev = G.poss; if (prev && prev !== p.team && G.state === 'play') { prev.persaT = G.t; if (p.x * p.team.side > 0) G.stats.recAlti[p.team.idx]++; } b.owner = p; G.lastTouch = p; G.intended = null; G.poss = p.team; p.shield = .45; p.hold = 0;
+  const b = G.ball, prev = G.poss; if (prev && prev !== p.team && G.state === 'play') { prev.persaT = G.t; if (p.x * p.team.side > 0) G.stats.recAlti[p.team.idx]++; } b.owner = p; p.presoT = G.t; G.lastTouch = p; G.intended = null; G.poss = p.team; p.shield = .45; p.hold = 0;
   { let pr = 9; for (const o of p.team.opp.players) pr = Math.min(pr, hyp(o.x - p.x, o.z - p.z)); p.thinkT = diffOf(p).think / .4 * (pr < 2.5 ? TENUTA.primoAddosso : rnd(...TENUTA.primo) * (pr < 5 ? .5 : 1)); p.conduci = null; } // con l'avversario addosso si decide subito (TENUTA)
   // lo stop che aspetta il piede (smorza) vale solo per la presa decisa adesso in contacts
   if (p.smorza !== G.t) p.smorza = null;
@@ -1872,11 +1872,18 @@ function think(p, dt) {
   } else if (own.team !== t) {
     // NON POSSESSO. Pressing: da dove si va sul portatore lo decide la mentalità (offensiva ovunque e in due, equilibrata
     // dalla metà campo, difensiva solo vicino alla propria area); più in là il primo uomo lo accompagna a distanza senza buttarsi
-    const gx = -s * HL, bxT = own.x * s, pressa = t.ment > 0 || (t.ment < 0 ? bxT < -10 : bxT < (userDrives(own) ? PRESSING.utente : PRESSING.da));
+    // in più, come in Dream League, su chi gioca e ha appena ricevuto si entra subito se si è vicini, dovunque sia (anche
+    // sul portiere dopo un retropassaggio): per PRESSING.ricevi[0] secondi, se il primo uomo ci arriva entro ricevi[1]. Una
+    // volta partiti si continua finché quello tiene quel pallone (t.suChi, t.suChiT). Tra computer no: il possesso si
+    // accorciava troppo (tenuta mediana da 0,96 a 0,85 s, falli da 5,2 a 6,7 a partita)
+    const utente = userDrives(own);
+    if (utente && G.t - (own.presoT ?? -9) < PRESSING.ricevi[0] && t.chaserD < PRESSING.ricevi[1]) { t.suChi = own; t.suChiT = own.presoT; }
+    const gx = -s * HL, bxT = own.x * s, appena = t.suChi === own && own.presoT === t.suChiT;
+    const pressa = appena || t.ment > 0 || (t.ment < 0 ? bxT < -10 : bxT < (utente ? PRESSING.utente : PRESSING.da));
     p.stato = 'posizione';
     if (p === t.chaser && (!t.human || G.auto || t.chaserD < 15)) {
-      if (pressa || t.chaserD < 4) { p.stato = 'pressing'; return chase(p, own, dt); }
-      const dx = gx - own.x, dz = -own.z, d = hyp(dx, dz) || 1; p.tx = own.x + dx / d * 6.5; p.tz = own.z + dz / d * 6.5; p.jock = true; p.stato = 'accompagna'; return;
+      if (pressa || t.chaserD < PRESSING.addosso) { p.stato = 'pressing'; return chase(p, own, dt); }
+      const dx = gx - own.x, dz = -own.z, d = hyp(dx, dz) || 1, k = PRESSING.accompagna[utente ? 0 : 1]; p.tx = own.x + dx / d * k; p.tz = own.z + dz / d * k; p.jock = true; p.stato = 'accompagna'; return;
     }
     if (p === t.cover) {
       // secondo uomo: quando il primo è già sul portatore, il più vicino dopo di lui stringe dal lato della porta e chiude
