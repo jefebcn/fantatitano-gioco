@@ -60,6 +60,20 @@
   (misure.cjs): alta 14 (DLS 14), dal pallone 46 m (45), 20,8° (20), fov verticale 25,6° (27), campo visibile 47 m (46).
   La diagnosi è identica a prima (la telecamera non tocca il gioco).
 
+## Conduzione rovinata dalle velocità nuove (video di Alex dell'11/12) e controllo fisso
+- Alex: «i giocatori girano intorno al pallone, il pallone non viene seguito a contatto con il piede». Misurato su
+  cinque versioni (prima del 28/11, dopo velocità, frenate, pallone, oggi): il guasto viene dalle velocità del 28/11
+  (#226) e dalle frenate (#227). Nelle curve il pallone oltre 0,95 m dal corpo dal 18% al 38%, spinte senza piede da 1,2
+  a 2,0 a passaggio; il pallone, la durata e la telecamera non c'entrano.
+- Dream League, due partite registrate l'11/12 (`docs/dls-video/`, riassunto in fondo a `docs/dls-misure.md`): pallone a
+  0,6-0,8 m dal bacino, in corsa mai oltre 1,2 m e mai alle spalle, un tocco ogni 0,55 s, più vicino in curva;
+  nell'inversione il pallone gira per primo e il corpo dopo.
+- **FATTO: `scripts/prove/conduzione.cjs`** nelle prove automatiche. Obiettivi DLS segnati con ✗ (non bloccano) e un
+  cricchetto `LIMITI` sui valori di oggi che blocca la PR se la conduzione peggiora; si abbassa a ogni passo che migliora.
+  Oggi, levetta: mediana 0,75 m, massimo 1,52, alle spalle 13%; partite: 0,73, 1,62, 17%. Prima del 28/11: 8% e 7%.
+- Prossimo: sistemare la conduzione con le velocità nuove (pallone più vicino, curve e inversioni come DLS, accelerazione
+  più lenta col pallone), poi il pressing come Dream League (Alex, 11/12: «portalo come Dream League»).
+
 ## Gol e tiri ritarati (Alex, 10/12: «parti dal punto 1, ritara gol e tiri»)
 - Obiettivi (computer contro computer, `diagnosi.cjs`): 4-6 gol e 10-14 tiri a partita. Partenza, semi 7, 39 e 71:
   gol 3,00 · 3,72 · 3,31, tiri 9,06 · 8,63 · 8,94; tiri in gol 33-43 su 100, quindi il problema era tirare poco.
