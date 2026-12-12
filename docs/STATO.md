@@ -77,6 +77,12 @@
   `tre-torri/grafica/vista.js`); in `tre-torri/grafica/arena.js` `piazza` fa paletti, corda, palo con lo scudo delle
   tre torri dipinto su tela e i nastri che ondeggiano, casse e barili, e `festoni` tende i fili di bandierine (una sola
   geometria per tutte) tra punti scritti in `VISTA.contorno.festoni.fili`, anche fuori dallo schermo.
+- **Barra in alto come nel genere (12/12).** Alex: «guarda la parte alta nel video e modifica tempo, corone e posizione
+  del nome avversario». Il video è tagliato in alto: si vedono solo un cartellino col nome in alto a sinistra, sopra il
+  campo, e il bollino «×2» in alto a destra. Da noi (`barraAlta` in `tre-torri/app/hud.js`): niente fascia nera, un
+  velo che sfuma sul campo; nome a sinistra, tempo a destra, bollino viola «×2» sotto il tempo col fiato doppio,
+  corone in due riquadri sul bordo destro all'altezza del fossato (le sue sopra, le tue sotto). Da far confermare ad
+  Alex con una foto del gioco vero, se ce l'ha.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.
