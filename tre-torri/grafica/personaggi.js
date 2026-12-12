@@ -57,8 +57,11 @@ function attacca(corpo, obj, nome, inVolo = false) {
   // In volo l'ala non segue la schiena: resta in piano sopra il corpo disteso, attaccata alla figura.
   if (inVolo) {
     const S = VISTA.statura, P = VISTA.posaVolo, ala = modello.clone();
-    ala.scale.setScalar(o.misura * S);
+    ala.scale.setScalar(o.misura * P.alaMisura * S);
     ala.position.set(0, S * (0.5 + P.ala), S * P.alaAvanti);
+    ala.rotation.x = P.alaPiega * Math.PI / 180;
+    // Chi vola non fa ombra vera: a terra ha la sua macchia scura, dritta sotto di lui.
+    ala.traverse((n) => { if (n.isMesh) n.castShadow = false; });
     corpo.add(ala);
     return;
   }
@@ -74,6 +77,38 @@ function attacca(corpo, obj, nome, inVolo = false) {
   const copia = modello.clone();
   mOsso.decompose(copia.position, copia.quaternion, copia.scale);
   osso.add(copia);
+}
+
+/* La posa di volo si fa girando le ossa, non con una clip: ogni pezzo di braccio o di gamba punta nella direzione
+   scritta in VISTA.posaVolo (braccia in avanti, gambe tese indietro), qualunque sia lo scheletro. Le direzioni sono
+   nel sistema del modello in piedi: x verso fuori, y verso la testa, z verso dove guarda. */
+const ARTI = [['Arm', 'ForeArm', 'braccio'], ['ForeArm', 'Hand', 'avambraccio'], ['UpLeg', 'Leg', 'coscia'], ['Leg', 'Foot', 'gamba'], ['Foot', 'ToeBase', 'piede']];
+const vDa = new T.Vector3(), vA = new T.Vector3(), vDir = new T.Vector3();
+const qGiro = new T.Quaternion(), qMondo = new T.Quaternion(), qPadre = new T.Quaternion(), qModello = new T.Quaternion();
+// Mette qGiro, una rotazione nel mondo, sopra la posa che l'osso ha adesso. Il peso va da 0, niente, a 1, tutta.
+function gira(osso, peso) {
+  osso.getWorldQuaternion(qMondo);
+  qGiro.multiply(qMondo);
+  osso.parent.getWorldQuaternion(qPadre).invert().multiply(qGiro);
+  osso.quaternion.slerp(qPadre, peso);
+}
+function distendi(f, peso) {
+  const P = VISTA.posaVolo, O = f.ossa;
+  f.modello.getWorldQuaternion(qModello);
+  for (const [lato, s] of [['Left', f.sinistra], ['Right', -f.sinistra]]) {
+    for (const [da, a, quale] of ARTI) {
+      const osso = O[lato + da], figlio = O[lato + a], d = P[quale];
+      if (!osso || !figlio) continue;
+      osso.getWorldPosition(vDa); figlio.getWorldPosition(vA);
+      qGiro.setFromUnitVectors(vA.sub(vDa).normalize(), vDir.set(d[0] * s, d[1], d[2]).normalize().applyQuaternion(qModello));
+      gira(osso, peso);
+    }
+  }
+  // La testa si alza per guardare avanti invece che a terra.
+  if (O.Head) {
+    qGiro.setFromAxisAngle(vDir.set(1, 0, 0).applyQuaternion(qModello), -P.testa * Math.PI / 180);
+    gira(O.Head, peso);
+  }
 }
 
 // Carica il modello di un giocatore, provando le cartelle una dopo l'altra; null se non c'è.
@@ -149,13 +184,28 @@ export function creaFigura(idCard, colore, inVolo = false) {
   if (!m) { corpo.add(capsula(c.nome, colore, VISTA.statura)); return { radice, corpo, mixer: null, tipo: 'capsula' }; }
   const obj = SkeletonUtils.clone(m.scena);
   obj.scale.multiplyScalar((VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / m.altezza);
-  obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  // Ogni figura ha i suoi materiali: così può accendersi da sola quando prende un colpo.
+  const materiali = [];
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = !inVolo; o.frustumCulled = false;
+    o.material = o.material.clone();
+    // Alcuni modelli sono dipinti solo con la luce propria: lì il lampo alza quella, negli altri ne accende una bianca.
+    if (o.material.emissive) materiali.push({ m: o.material, dipinto: !!o.material.emissiveMap, forza: o.material.emissiveIntensity, colore: o.material.emissive.clone() });
+  });
   // In volo il corpo si distende girando attorno al suo centro: tra la figura e il modello c'è un gruppo che si inclina.
-  let posa = null;
+  let posa = null, ossa = null, sinistra = 1;
   if (inVolo) {
     const meta = (VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / 2;
     posa = new T.Group(); posa.position.y = meta; obj.position.y -= meta;
     posa.add(obj); corpo.add(posa);
+    // Le ossa da girare per la posa, e da che parte sta la sinistra del modello.
+    ossa = {};
+    obj.traverse((n) => { if (n.isBone) ossa[n.name] = n; });
+    if (ossa.LeftArm && ossa.RightArm) {
+      radice.updateMatrixWorld(true);
+      sinistra = Math.sign(ossa.LeftArm.getWorldPosition(vDa).x - ossa.RightArm.getWorldPosition(vA).x) || 1;
+    }
   } else corpo.add(obj);
   if (c.oggetto) attacca(corpo, obj, c.oggetto, inVolo);
   const mixer = new T.AnimationMixer(obj), azioni = {};
@@ -168,7 +218,8 @@ export function creaFigura(idCard, colore, inVolo = false) {
   for (const nome of CICLI) if (azioni[nome]) { azioni[nome].play(); azioni[nome].setEffectiveWeight(nome === 'fermo' ? 1 : 0); }
   // Chi vola non cammina: in aria si passa da fermo a corsa.
   const vola = c.classe === 'mascotte' || c.tratto === 'vola';
-  return { radice, corpo, mixer, azioni, tipo: 'modello', vola, posa, inclina: c.classe === 'mascotte' ? VISTA.posaVolo.mascotte : VISTA.posaVolo.inclina,
+  return { radice, corpo, mixer, azioni, tipo: 'modello', vola, posa, ossa, sinistra, modello: obj, disteso: 1, materiali, lampo: 0,
+    inclina: c.classe === 'mascotte' ? VISTA.posaVolo.mascotte : VISTA.posaVolo.inclina,
     pesi: { fermo: 1, camminata: 0, corsa: 0 }, gesto: 0, attivo: null };
 }
 
@@ -182,6 +233,16 @@ export function anima(f, v, dt) {
     return;
   }
   const A = f.azioni;
+  // Il lampo di chi ha preso un colpo si spegne da solo.
+  if (f.lampo > 0) {
+    f.lampo = Math.max(0, f.lampo - dt);
+    const L = VISTA.lampo, k = f.lampo / L.dura;
+    for (const x of f.materiali) {
+      if (x.dipinto) x.m.emissiveIntensity = x.forza * (1 + k * L.dipinto);
+      else if (k > 0) { x.m.emissive.set(L.colore); x.m.emissiveIntensity = k * L.forza; }
+      else { x.m.emissive.copy(x.colore); x.m.emissiveIntensity = x.forza; }
+    }
+  }
   if (f.gesto > 0) f.gesto -= dt;
   const inGesto = f.gesto > 0;
   if (!inGesto && f.attivo) { const a = A[f.attivo]; if (a && f.attivo !== 'caduta') { a.stop(); f.attivo = null; } }
@@ -202,6 +263,11 @@ export function anima(f, v, dt) {
   if (A.camminata) A.camminata.timeScale = Math.max(0.6, v / VISTA.camminataNormale);
   if (A.corsa) A.corsa.timeScale = Math.max(0.6, v / VISTA.corsaNormale);
   f.mixer.update(dt);
+  // Dopo la clip, le ossa della posa di volo; durante un gesto si lascia vedere il gesto.
+  if (f.posa) {
+    f.disteso += ((inGesto ? 0 : 1) - f.disteso) * Math.min(1, dt * 8);
+    if (f.disteso > 0.01) distendi(f, f.disteso);
+  }
 }
 
 /* Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso), «scivolata», «tuffo», «caduta» o
@@ -215,6 +281,11 @@ export function gesto(f, nome) {
   if (nome === 'tiro') { a.timeScale = VISTA.tiroRitmo; a.time = Math.max(0, VISTA.tiroContatto - 0.35); f.gesto = (a.getClip().duration - a.time) / a.timeScale * 0.55; }
   else { a.timeScale = 1; f.gesto = a.getClip().duration; }
   f.attivo = nome;
+}
+
+// Chi prende un colpo si accende per un attimo.
+export function colpito(f) {
+  if (f.materiali) f.lampo = VISTA.lampo.dura;
 }
 
 // true se il personaggio ha quel gesto, per scegliere un'alternativa quando manca.

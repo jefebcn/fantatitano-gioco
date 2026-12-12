@@ -57,5 +57,6 @@ coda né fallita), `create_deployment` con `gitSource` github, `ref` del ramo e 
 `node scripts/prove/mischia.mjs /tmp/mischia.json` (sceglie tra cinque seed fissi la mischia più fitta) |
 `npm run build && node scripts/prove/foto-mischia.cjs /tmp/mischia.json <cartella>` | con `STATURE=2,2.6,3.2` la stessa
 foto a più stature | trappole: la foto è al passo della mischia più uno o due (la pausa scatta al fotogramma dopo); da
-dietro e dall'alto un corpo disteso in avanti sembra in piedi, quindi la posa di volo si giudica dall'ala e dal
-movimento, non dalla foto | la prossima volta: guardare sempre il ritaglio ingrandito del centro, non la foto intera.
+dietro e dall'alto un corpo disteso in avanti sembra in piedi (inclinato di 56° come la telecamera è lungo quanto
+uno in piedi): che uno vola lo dicono la distanza dalla sua macchia d'ombra, dritta sotto, e braccia e gambe; l'ombra
+vera del sole cade vicino al corpo e lo fa sembrare a terra | la prossima volta: guardare sempre il ritaglio ingrandito del centro, non la foto intera.

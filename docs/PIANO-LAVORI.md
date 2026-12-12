@@ -80,9 +80,9 @@ giocate dalla home, poi controlla coppe, monete, busta, statistiche e che il men
 |---|---|
 | 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex. **Foto mandate il 12/12** (A oggi 23 punti, B 30, C 37; consiglio C): si aspetta la scelta |
 | 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano). **Fatto il 12/12** per anello e barre (`impilaBarre`); resta il contorno del corpo, da valutare dopo la scelta della misura |
-| 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione |
+| 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione. **Fatto il 12/12 il lampo di chi è colpito** (`VISTA.lampo`: subito da vicino, all'arrivo del pallone da lontano); restano preparazione e particelle |
 | 2.4 | Niente corpi in orizzontale mentre si attacca: scivolata e tuffo restano solo dove si capiscono; caduta breve e chiara per chi esce |
-| 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria) |
+| 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria). **Volo rifatto il 12/12 sul video mandato da Alex** (vedi «Fonti guardate»): quota più alta, macchia d'ombra dritta sotto, niente ombra vera di fianco, braccia avanti e gambe tese girando le ossa, barra della vita più su |
 | 2.6 | Ogni carta si riconosce in piccolo (sagoma e segno distintivo); Tito in mezzo secondo |
 | 2.7 | Esultanza a torre caduta e a fine partita; ombre che aiutano a capire dove sta l'unità |
 | 2.8 | Prestazioni su telefono vero in mischia: prima si tolgono effetti, mai leggibilità |
@@ -171,6 +171,25 @@ allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
   regole). Idee di struttura che abbiamo già o che si possono valutare dopo il lancio: carte che si sbloccano arena
   per arena, buste con numero di carte e monete che crescono con l'arena, livelli del giocatore che rinforzano le
   torri, tasto «mazzo a caso».
+
+- 12/12, mandato da Alex: il video di una partita intera di un gioco del genere (3 minuti scarsi, telefono in
+  verticale). **Si prendono misure e comportamenti, non immagini.** Il flusso è già il nostro: tempo regolamentare,
+  fiato doppio nell'ultimo minuto con avviso a 60 e 30 secondi, conto alla rovescia degli ultimi 10, supplementare
+  dove la prima corona decide, torre principale che si sveglia quando cade una laterale, zona di schieramento che
+  avanza, un secondo per entrare in gioco. Sulla truppa che vola, misurato sui fotogrammi (una casella = 19 punti):
+  | Cosa | Nel video | Da noi dopo il 12/12 |
+  |---|---|---|
+  | Distanza sullo schermo tra corpo e ombra | 2,5–2,8 caselle | circa 2,3 (`VISTA.volo` 3,2; prima 1,8) |
+  | Ombra | macchia scura e morbida dritta sotto, larga circa 2 caselle | `VISTA.ombraVolo`, niente ombra vera di fianco |
+  | Percorso | dritto sul bersaglio, sopra il fossato, senza passare dai ponti | già così (`tappa` in `partita.js`) |
+  | Velocità | circa 1,5 caselle al secondo | Azzurro «veloce» 1,5; Tito «lenta» 0,8 |
+  | Con chi è a terra | gli passa sopra, non si urtano | già così |
+  | Quando arriva a tiro | si ferma in aria a distanza e tira, sempre in movimento sul posto | già così, con dondolo e rollio |
+  | Quando è colpita | tutto il corpo si accende per un attimo | `VISTA.lampo`, per tutte le unità |
+  | Barra della vita | sopra il corpo, del colore della squadra | `posaVolo.barra` |
+  Da valutare dopo: il nome della carta e l'orologio dell'entrata disegnati sul campo nel punto dove si schiera,
+  il velo rosso sulla metà dove non si può schierare mentre si trascina una carta, le corone che compaiono al
+  centro quando cade una torre.
 
 ## Decisioni che servono da Alex
 

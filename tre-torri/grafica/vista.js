@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, X, Z } from './arena.js';
-import { creaFigura, anima, gesto, haGesto } from './personaggi.js';
+import { creaFigura, anima, gesto, haGesto, colpito } from './personaggi.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -17,6 +17,18 @@ function creaPallone() {
   const m = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), new T.MeshStandardMaterial({ map: t, roughness: 0.5 }));
   m.castShadow = true;
   return m;
+}
+
+// La macchia dell'ombra di chi vola: nera al centro, sfumata verso il bordo. Una sola tela per tutti.
+let telaMacchia = null;
+function macchia() {
+  if (telaMacchia) return telaMacchia;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), s = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(0.55, 'rgba(0,0,0,.85)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = s; g.fillRect(0, 0, 64, 64);
+  telaMacchia = new T.CanvasTexture(c);
+  return telaMacchia;
 }
 
 export function creaVista(tela) {
@@ -57,7 +69,7 @@ export function creaVista(tela) {
     effetti.push({ m, da: ora, durata });
   };
 
-  const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map();
+  const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map(), lampi = [];
   const pallone = () => deposito.pop() || (() => { const p = creaPallone(); scena.add(p); return p; })();
   function calcia(a, b, ora, durata, alto) {
     const p = pallone(); p.visible = true;
@@ -137,7 +149,9 @@ export function creaVista(tela) {
     a.rotation.x = -Math.PI / 2; a.position.y = 0.05; scena.add(a);
     f.anello = a;
     if (u.tipo === 'aria') {
-      const ombra = new T.Mesh(new T.CircleGeometry(r * 0.9, 24), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+      // Chi vola ha a terra una macchia scura e morbida, dritta sotto di lui: più è lontana dal corpo, più si capisce che è in alto.
+      const O = VISTA.ombraVolo, S = VISTA.statura * (CARTE[u.carta].classe === 'mascotte' ? VISTA.mascotte : 1);
+      const ombra = new T.Mesh(new T.PlaneGeometry(S * O.larga, S * O.fonda), new T.MeshBasicMaterial({ map: macchia(), transparent: true, opacity: O.scura, depthWrite: false }));
       ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
     }
     scena.add(f.radice);
@@ -200,12 +214,16 @@ export function creaVista(tela) {
         }
         // Chi ha tirato può essere uscito dal campo nello stesso passo: senza figura e senza torre non c'è da dove
         // far partire il pallone.
+        // Chi è colpito si accende: subito se il colpo è da vicino, quando arriva il pallone se è da lontano.
+        let arriva = ora;
         if ((e.lontano || t) && (f || t)) {
           const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.gruppo.position.x, t.cima + 0.3, t.gruppo.position.z);
-          const contro = torri.get(e.a), quota = contro ? contro.cima * 0.6 : 0.9;
-          const b = new T.Vector3(X(e.x), quota, Z(e.y));
-          calcia(da, b, ora, Math.max(0.12, da.distanceTo(b) * VISTA.pallone), da.distanceTo(b) * VISTA.arco);
+          const contro = torri.get(e.a), colpita = figure.get(e.a), quota = contro ? contro.cima * 0.6 : colpita ? colpita.radice.position.y + 0.9 : 0.9;
+          const b = new T.Vector3(X(e.x), quota, Z(e.y)), durata = Math.max(0.12, da.distanceTo(b) * VISTA.pallone);
+          calcia(da, b, ora, durata, da.distanceTo(b) * VISTA.arco);
+          arriva = ora + durata;
         }
+        if (figure.has(e.a)) lampi.push({ id: e.a, quando: arriva });
       } else if (e.t === 'torre') {
         const v = torri.get(e.id);
         if (v && v.viva) {
@@ -217,6 +235,11 @@ export function creaVista(tela) {
       else if (e.t === 'fallo') anello('#FFD23F', AZIONI.fallo.area / 1000, 0.6, X(e.x), Z(e.y), ora);
       else if (e.t === 'contropiede') anello(COLORI[e.lato], AZIONI.contropiede.raggio / 1000, 0.9, X(e.x), Z(e.y), ora);
       else if (e.t === 'cura') { const f = figure.get(e.id); if (f) anello('#5BE37A', 1.4, 0.5, f.radice.position.x, f.radice.position.z, ora); }
+    }
+    for (let i = lampi.length - 1; i >= 0; i--) {
+      if (lampi[i].quando > ora) continue;
+      const f = figure.get(lampi[i].id); if (f) colpito(f);
+      lampi.splice(i, 1);
     }
     // La Rovesciata in arrivo: il pallone scende dal cielo sul punto scelto.
     for (const a of s.attese) {
@@ -266,7 +289,7 @@ export function creaVista(tela) {
     for (const t of torri.values()) scena.remove(t.gruppo);
     torri.clear();
     scena.children.filter((o) => o.userData.macerie).forEach((o) => scena.remove(o));
-    cadute.clear();
+    cadute.clear(); lampi.length = 0;
   }
 
   const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);

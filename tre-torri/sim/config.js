@@ -183,14 +183,24 @@ export const VISTA = {
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
-  // Altezza dei personaggi in caselle; le unità in volo stanno a quella quota.
+  // Altezza dei personaggi in caselle. Le unità in volo stanno a quella quota: caselle da terra ai piedi.
   statura: 2.0,
-  volo: 1.8,
-  /* Chi vola non cammina in aria: il corpo sta disteso in avanti (gradi dalla verticale; la mascotte meno, vola da
-     sola), si raddrizza un po' quando colpisce, dondola piano su e giù (caselle, giri al secondo) e si piega di lato
-     (gradi). L'oggetto del volo (il deltaplano) resta in piano sopra di lui: sta a `ala` stature sopra il centro del
-     corpo e `alaAvanti` stature più avanti. */
-  posaVolo: { inclina: 74, mascotte: 50, colpo: 35, dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.2, alaAvanti: 0.14 },
+  volo: 3.2,
+  // La macchia d'ombra a terra sotto chi vola: larga e profonda in stature, e quanto è scura.
+  ombraVolo: { larga: 1.25, fonda: 0.95, scura: 0.42 },
+  /* Chi vola non cammina in aria: il corpo sta disteso in avanti (gradi dalla verticale; la mascotte vola da sola),
+     si raddrizza un po' quando colpisce, dondola piano su e giù (caselle, giri al secondo) e si piega di lato (gradi).
+     Braccia e gambe prendono la posa girando le ossa: per ogni pezzo la direzione [fuori, verso la testa, verso dove
+     guarda] nel modello in piedi; la testa si alza di `testa` gradi per guardare avanti.
+     L'oggetto del volo (il deltaplano) resta in piano sopra di lui: sta a `ala` stature sopra il centro del corpo e
+     `alaAvanti` stature più avanti (meno di zero: più indietro), grande `alaMisura` volte la sua misura a terra e
+     piegata di `alaPiega` gradi col muso in giù, perché il modello nasce col muso in su. */
+  posaVolo: {
+    inclina: 84, mascotte: 80, colpo: 35, dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 1.15, alaPiega: 18,
+    braccio: [0.45, 1, 0.3], avambraccio: [0.1, 1, 0.2], coscia: [0.08, -1, -0.05], gamba: [0.06, -1, -0.3], piede: [0, -1, -0.1], testa: 40,
+    // La barra della vita di chi vola sta più su: il corpo disteso arriva più avanti di uno in piedi (caselle in più).
+    barra: 1.3,
+  },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
   corsaNormale: 2.2,
   // Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», e quanto la si accelera.
@@ -232,6 +242,9 @@ export const VISTA = {
     rocce: { da: 0.45, a: 2.05, profonde: 1.6 },
     torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
   },
+  /* Chi prende un colpo si accende per un attimo: colore e forza della luce che gli si accende addosso, per quanti
+     secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. */
+  lampo: { colore: '#FFFFFF', forza: 0.4, dipinto: 1.2, dura: 0.16 },
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
   caduta: 1.1,
