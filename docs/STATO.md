@@ -57,6 +57,17 @@
   dentro quei file è un fotogramma, non la posa di legame (per questo il porting corregge la direzione di braccia e
   gambe e lascia bacino, schiena e testa com'erano nel mondo); niente dissolvenza in entrata sui colpi (coi cicli a
   peso zero three.js mescolerebbe con la posa di riposo). Solo grafica, la simulazione non cambia.
+- **Numero del danno, colpo di chi vola, festa (12/12).** Alex ha chiesto di guardare nel video se sopra chi è colpito
+  compare il danno: no, nessun numero sulle unità (solo barra della vita col livello e lampo del corpo); i numeri sono
+  la vita delle torri e il conto alla rovescia finale. Quindi niente numeri. Chi vola ha il suo colpo
+  (`posaVolo.<posa>.attacco`, `inAttacco` e `distendi` in `tre-torri/grafica/personaggi.js`): la posa si piega verso
+  braccia e gambe dell'attacco e torna, il gesto si chiama «volo» e parte in anticipo del suo `tocco` come gli altri.
+  La festa (`VISTA.festa`) scatta solo con i motivi di fine scritti lì (Guaita, tempo, golden gol, torri ai
+  supplementari), non con la resa: `festeggia` fa ripetere a ognuno una delle quattro esultanze (portate da
+  `scripts/animazioni-tre-torri.mjs` nello stesso file dei colpi, 15 fotogrammi al secondo), chi vola gira, Tito batte
+  le ali più forte, e la vista fa piovere i coriandoli. Trappola: l'inclinazione di chi vola durante il colpo va
+  messa diretta, con l'inseguimento morbido di prima arrivava a metà quando il colpo era già finito. `npm run replay`
+  controlla anche che i nomi delle esultanze ci siano nel file.
   Da fare: contorno più ricco (festoni, oggetti, pubblico), poi sentire Alex su colori e sentieri.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e

@@ -162,7 +162,8 @@ barra.onclick = (e) => {
 function fine() {
   finita = true;
   const e = s.esito;
-  if (vista && e.vince >= 0) vista.esulta(s, e.vince);
+  // Si fa festa solo a partita vinta sul campo: Guaita abbattuta o tempo scaduto, non dopo una resa.
+  if (vista && e.vince >= 0 && VISTA.festa.motivi.includes(e.motivo)) vista.esulta(s, e.vince);
   // La resa non è una giocata: si segna a che passo è arrivata, così il replay finisce dove è finita la partita.
   if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
   barra.hidden = true;

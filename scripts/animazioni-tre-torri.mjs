@@ -1,4 +1,4 @@
-// Prepara public/tre-torri/animazioni/colpi.json: i colpi dei personaggi di Tre Torri, presi dalla libreria della
+// Prepara public/tre-torri/animazioni/colpi.json: i colpi e le esultanze dei personaggi di Tre Torri, presi dalla libreria della
 // partita di calcio (public/anim.js e public/anim-gf.js, già sullo scheletro di modelli/calciatore.glb) e portati
 // sullo scheletro da 24 ossa dei personaggi di Tre Torri.
 // Uso: node scripts/animazioni-tre-torri.mjs
@@ -23,6 +23,17 @@ const CLIP = {
   contrasto: ['contrasto_fermo'],
   rimessa: ['rimessa'],
   rinvio: ['rinvio', 0.73],
+};
+// Le esultanze di chi vince la partita: nome in Tre Torri -> [clip della libreria, quanti secondi tenerne]. Non hanno
+// un contatto. Si tagliano perché la festa dura poco, e si tiene un fotogramma ogni `FESTA_OGNI`, visto che il gioco
+// riempie i passaggi: le clip lunghe peserebbero sul file. Pugno e tifo della libreria nei primi tre secondi stanno quasi
+// fermi e dall'alto non si legge la festa: per questo non ci sono.
+const FESTA_OGNI = 2;
+const ESULTANZE = {
+  vittoria: ['vittoria', 4],
+  ginocchio: ['ginocchio', 2.8],
+  applauso: ['applauso', 1.2],
+  saltello: ['esulta', 1.03],
 };
 // osso del calciatore -> osso di Tre Torri (lì la schiena si conta dall'alto: Spine02 è il pezzo più basso)
 const OSSA = { pelvis: 'Hips', spine_01: 'Spine02', spine_02: 'Spine01', spine_03: 'Spine', neck_01: 'neck', Head: 'Head',
@@ -72,11 +83,16 @@ const sAnca = mondoP(sb.pelvis).y - mondoP(sb.thigh_l).y, tAnca = mondoP(tb.Hips
 const tBacino = mondoP(tb.Hips), tRadice = tb.Hips.parent;
 
 const out = { fps: A.fps, ossa: SRC.map((s) => OSSA[s]), clip: {} };
-for (const [nome, [da, tocco]] of Object.entries(CLIP)) {
-  const c = GF.clip[da] || A.clip[da], info = (GF.info && GF.info[da]) || {};
+const tutte = [...Object.entries(CLIP).map(([nome, [da, tocco]]) => [nome, da, tocco, false, 0]),
+  ...Object.entries(ESULTANZE).map(([nome, [da, secondi]]) => [nome, da, null, true, secondi])];
+for (const [nome, da, tocco, festa, secondi] of tutte) {
+  // le esultanze si prendono dalla libreria Mixamo, i colpi prima da quella di GameplayFootball
+  const c = festa ? A.clip[da] : GF.clip[da] || A.clip[da], info = (!festa && GF.info && GF.info[da]) || {};
   if (!c) throw new Error(`clip non trovata: ${da}`);
+  const passo = festa ? FESTA_OGNI : 1, n = festa ? Math.floor((Math.min(c.n, Math.round(secondi * A.fps)) - 1) / passo) + 1 : c.n;
   const p = [], q = [], prima = SRC.map(() => null);
-  for (let i = 0; i < c.n; i++) {
+  for (let j = 0; j < n; j++) {
+    const i = j * passo;
     sb[A.bacino].position.set(c.p[i * 3] / 10000, c.p[i * 3 + 1] / 10000, c.p[i * 3 + 2] / 10000);
     SRC.forEach((s, n) => sb[s].quaternion.set(c.q[(i * B + n) * 4] / 10000, c.q[(i * B + n) * 4 + 1] / 10000, c.q[(i * B + n) * 4 + 2] / 10000, c.q[(i * B + n) * 4 + 3] / 10000).normalize());
     src.updateMatrixWorld(true);
@@ -95,10 +111,10 @@ for (const [nome, [da, tocco]] of Object.entries(CLIP)) {
     const loc = tRadice.worldToLocal(new T.Vector3(tBacino.x, y, tBacino.z));
     p.push(Math.round(loc.x * 100), Math.round(loc.y * 100), Math.round(loc.z * 100));
   }
-  const contatto = info.tocco != null ? info.tocco : tocco;
-  if (contatto == null) throw new Error(`${nome}: manca il momento del contatto`);
-  out.clip[nome] = { n: c.n, tocco: contatto, p, q };
-  console.log(nome.padEnd(12), da.padEnd(18), c.n, 'fotogrammi, contatto a', contatto, 's');
+  const contatto = festa ? null : info.tocco != null ? info.tocco : tocco;
+  if (contatto == null && !festa) throw new Error(`${nome}: manca il momento del contatto`);
+  out.clip[nome] = { n, tocco: contatto, p, q, ...(passo > 1 ? { fps: A.fps / passo } : {}) };
+  console.log(nome.padEnd(12), da.padEnd(18), n, 'fotogrammi,', festa ? 'esultanza' : `contatto a ${contatto} s`);
 }
 const testo = JSON.stringify(out);
 writeFileSync('public/tre-torri/animazioni/colpi.json', testo);
