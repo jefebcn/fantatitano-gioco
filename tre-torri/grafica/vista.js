@@ -139,7 +139,9 @@ export function creaVista(tela) {
       }
       d = hi;
       const b = prova(d);
-      centro.z -= ((b.y0 + b.y1) / 2 - (sopra + sotto) / 2) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
+      // Lo spazio che avanza va sotto il campo, dove sta la piazza in festa, per la parte detta in VISTA.contorno.sotto.
+      const meta = (sopra + sotto) / 2 + (VISTA.contorno.sotto * (sopra - sotto - (b.y1 - b.y0))) / 2;
+      centro.z -= ((b.y0 + b.y1) / 2 - meta) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
     }
     prova(d);
   }

@@ -69,6 +69,14 @@
   messa diretta, con l'inseguimento morbido di prima arrivava a metà quando il colpo era già finito. `npm run replay`
   controlla anche che i nomi delle esultanze ci siano nel file.
   Da fare: contorno più ricco (festoni, oggetti, pubblico), poi sentire Alex su colori e sentieri.
+- **Contorno del campo come nel video (12/12).** Alex: «la folla può anche non esserci, guarda come usano il contorno».
+  Nel video il contorno è fermo: in alto solo il bordo del campo, ai lati quasi niente, in basso una piazza lastricata
+  con due paletti uniti da una corda, festoni che passano davanti, un palo decorato al centro, casse a sinistra e
+  barili a destra; nessun pubblico. Da noi: tolte le gradinate con le figurine; la telecamera mette sotto il campo
+  tutto lo spazio che avanza tra la barra in alto e le carte (`VISTA.contorno.sotto`, in `inquadra` di
+  `tre-torri/grafica/vista.js`); in `tre-torri/grafica/arena.js` `piazza` fa paletti, corda, palo con lo scudo delle
+  tre torri dipinto su tela e i nastri che ondeggiano, casse e barili, e `festoni` tende i fili di bandierine (una sola
+  geometria per tutte) tra punti scritti in `VISTA.contorno.festoni.fili`, anche fuori dallo schermo.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.
