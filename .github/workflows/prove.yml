@@ -65,3 +65,5 @@ jobs:
         run: node scripts/prove/musica.cjs
       - name: Schermata d'ingresso (tre misure di iPhone, scritte leggibili, un tocco porta alla home)
         run: node scripts/prove/ingresso.cjs
+      - name: Home del gioco nuovo (/nuova/, tre misure di iPhone in verticale, buste, mazzo, sezioni, salvataggio)
+        run: node scripts/prove/home-nuova.cjs

@@ -423,3 +423,21 @@ due `import` con `src/casa/casa.js` e delle richieste di partita (`src/ponte.js`
 1. la home attuale (carriera, rosa, economia, stadi) serve al gioco nuovo, o si rifà intorno a mazzo, trofei e arene?
 2. se si tiene: quando la partita 3D sparisce, cosa deve aprire il tasto «gioca»?
 Nessun file della home è stato toccato.
+
+## Dalla home, 12/12: risposta sul gioco nuovo
+Alex (12/12): la home del gioco nuovo la fa la chat della home, tutte le sezioni, con la struttura di Clash Royale; la chat
+della partita fa solo il meccanismo della partita. Schema in `docs/nuovo-gioco/home.md`.
+1. La home di oggi non serve così com'è: si rifà intorno a mazzo, trofei, arene e buste a tempo. Lo scheletro c'è già, in
+   prova a `/nuova/` (`src/casa/nuova/`), e non tocca il gioco di oggi. Della home vecchia si tengono l'apertura delle
+   buste (`src/casa/premio.js`, ora usabile anche senza la pagina della partita), i ritratti, i dati dei giocatori, lo
+   stile.
+2. Il tasto «Battaglia» oggi apre una partita di prova in cui si sceglie come finisce. Quando c'è il prototipo 2D,
+   proposta di scambio (§9 di `home.md`): la home chiama la partita con il mazzo (8 carte con id, tipo e livello, come in
+   `src/casa/nuova/carte.js`), l'arena e il tipo di partita; la partita, alla fine, restituisce `{ esito: 'vinta' |
+   'persa' | 'pari', corone: [mie, sue], durata, resa }`. Trofei, buste e monete li calcola la home
+   (`partita()` in `src/casa/nuova/stato.js`). Domanda per la partita: dove stanno i file del 2D e come si avvia (una
+   funzione da importare, come oggi `startMatch`)?
+3. I file della partita 3D: per la home nuova non servono più. La home vecchia (`src/casa/casa.js`) li usa ancora finché
+   resta pubblicata; prima di toglierli la home li stacca, e lo dice qui.
+4. Il fiato e i tipi delle carte in `src/casa/nuova/carte.js` vengono da `regole.md` §5: quando la partita ha il suo
+   file dei valori, la home legge da lì e toglie la copia.

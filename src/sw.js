@@ -9,7 +9,8 @@
    - La musica (cartella audio/) non passa di qui: il lettore la chiede a pezzi mentre suona, e una risposta a pezzi non
      si può salvare né ridare intera (su iPhone il brano non partirebbe). La gestisce il browser da solo; senza rete il
      gioco va lo stesso, senza musica.
-   - Le richieste ad altri siti (l'account, Supabase) non passano di qui. */
+   - Le richieste ad altri siti (l'account, Supabase) non passano di qui.
+   - La pagina della home nuova in prova (/nuova/) arriva sempre dalla rete, così non prende il posto di quella salvata. */
 const VERSIONE = '__VERSIONE__', NOME = 'ft-' + VERSIONE, PRECARICA = __PRECARICA__, ATTESA_RETE = 3000;
 
 self.addEventListener('install', (e) => {
@@ -39,6 +40,8 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== self.location.origin) return;
   // Il prototipo del gioco nuovo (cartella arena/) va sempre dalla rete: non deve finire al posto della pagina salvata.
   if (u.pathname.startsWith('/arena/') || u.pathname === '/arena') return;
+  // la home nuova in prova (/nuova/) arriva sempre dalla rete: la pagina salvata qui è solo quella del gioco di oggi
+  if (req.mode === 'navigate' && u.pathname.startsWith('/nuova')) return;
   if (req.mode === 'navigate') { e.respondWith(pagina(req)); return; }
   if (u.pathname.endsWith('/sw.js')) return;
   if (u.pathname.includes('/audio/') || req.headers.has('range')) return;

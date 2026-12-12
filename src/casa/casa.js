@@ -12,6 +12,7 @@ import { aiForm, $, rnd, clamp, hash, IMGX, img, G, renderer, cv, SCARPE_NEGOZIO
 import HTML_CASA from './casa.html';
 import CSS_CASA from './casa.css';
 import CSS_NUOVO from './stile.css';
+import CSS_PREMIO from './premio.css';
 import { creaDati, coloreStat } from '../dati/scala.js';
 import { creaDivisioni } from '../dati/divisioni.js';
 import { GIOCATORI } from '../dati/giocatori.js';
@@ -36,7 +37,7 @@ import { icona, MO, DI } from './icone.js';
 import { ingresso } from './ingresso.js';
 
 // le schermate della home e i loro stili entrano nella pagina prima di tutto il resto, nel punto dov'erano
-document.head.insertAdjacentHTML('beforeend', `<style id="casaStili">${CSS_CASA}</style><style id="casaStiliNuovi">${CSS_NUOVO}</style>`);
+document.head.insertAdjacentHTML('beforeend', `<style id="casaStili">${CSS_CASA}</style><style id="casaStiliNuovi">${CSS_NUOVO}${CSS_PREMIO}</style>`);
 document.getElementById('vs').insertAdjacentHTML('beforebegin', HTML_CASA);
 
 // le schermate in cui si vede la barra in alto, quando c'è una carriera (in partita e nel benvenuto non c'è)
