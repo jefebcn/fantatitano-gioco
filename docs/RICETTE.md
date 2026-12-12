@@ -60,3 +60,14 @@ foto a più stature | trappole: la foto è al passo della mischia più uno o due
 dietro e dall'alto un corpo disteso in avanti sembra in piedi (inclinato di 56° come la telecamera è lungo quanto
 uno in piedi): che uno vola lo dicono la distanza dalla sua macchia d'ombra, dritta sotto, e braccia e gambe; l'ombra
 vera del sole cade vicino al corpo e lo fa sembrare a terra | la prossima volta: guardare sempre il ritaglio ingrandito del centro, non la foto intera.
+
+## Tre Torri: aggiungere un colpo o cambiarlo a una carta
+Cambiare chi fa cosa: solo `VISTA.colpi.diCarta` in `tre-torri/sim/config.js` (due o più nomi, si alternano) |
+colpo nuovo: una riga nell'elenco `CLIP` di `scripts/animazioni-tre-torri.mjs` (nome → clip di `public/anim.js` o
+`public/anim-gf.js`; il contatto lo prende da `info.tocco`, se manca si scrive a mano), poi
+`node scripts/animazioni-tre-torri.mjs` e `npm run build` | trappole: un nome che non c'è nel file farebbe tornare al tiro
+di sempre senza errori: lo ferma `npm run replay`; un gesto lungo dopo il contatto fa strisciare i piedi (`colpi.coda`);
+chi vola e Tito tengono la loro posa, il gesto quasi non si vede; le fonti (`public/anim*.js`,
+`modelli/calciatore.glb`) sono nell'elenco dei file del vecchio gioco da togliere: finché servono colpi nuovi
+restano, dopo si riprendono dal tag d'archivio | la prossima volta: guardare il gesto ingrandito su un personaggio
+prima che in partita, da tre quarti, quattro fotogrammi attorno al contatto.

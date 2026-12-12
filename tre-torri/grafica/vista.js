@@ -3,8 +3,8 @@
    Il giocatore che guarda è sempre il lato 0, in basso. */
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
-import { montaArena, creaTorre, macerie, X, Z } from './arena.js';
-import { creaFigura, anima, gesto, haGesto, colpito, posaDi } from './personaggi.js';
+import { montaArena, creaTorre, macerie, semi, X, Z } from './arena.js';
+import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo } from './personaggi.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -68,6 +68,19 @@ export function creaVista(tela) {
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); scena.add(m);
     effetti.push({ m, da: ora, durata });
   };
+
+  /* Le scintille dell'impatto: pochi pezzetti chiari che schizzano dal punto colpito e ricadono. Sono sempre gli
+     stessi, rimessi in giro a ogni colpo; le direzioni vengono da un generatore suo, che non tocca la partita. */
+  const SC = VISTA.scintille, scintille = [], ferme = [], casoScintille = semi(5519);
+  const formaScintilla = new T.OctahedronGeometry(SC.grande), coloreScintilla = new T.MeshBasicMaterial({ color: SC.colore });
+  function schizza(x, y, z, ora) {
+    for (let i = 0; i < SC.quante; i++) {
+      const m = ferme.pop() || (() => { const n = new T.Mesh(formaScintilla, coloreScintilla); scena.add(n); return n; })();
+      const giro = casoScintille() * Math.PI * 2, su = 0.4 + casoScintille() * 0.6, v = SC.veloci * (0.6 + casoScintille() * 0.4);
+      m.visible = true;
+      scintille.push({ m, da: ora, x, y, z, vx: Math.cos(giro) * v, vy: su * v, vz: Math.sin(giro) * v });
+    }
+  }
 
   const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map(), lampi = [];
   const pallone = () => deposito.pop() || (() => { const p = creaPallone(); scena.add(p); return p; })();
@@ -137,6 +150,19 @@ export function creaVista(tela) {
     torri.set(t.id, { gruppo, cima, viva: true });
   }
 
+  /* Il gesto di un colpo sul punto x, y: chi ha la carica entra in scivolata al primo colpo; il portiere si tuffa
+     su chi gli arriva addosso, ma solo al primo colpo che gli dà (poi respinge di piede: un corpo disteso a ogni
+     colpo non si capisce); per il resto ognuno alterna i suoi colpi (VISTA.colpi), e chi non ne ha tira. colpi:
+     quanti ne ha dati in tutto, suQuesto: quanti a questo bersaglio, contando quello che sta per dare. */
+  function sceltaGesto(f, x, y, colpi, suQuesto) {
+    const c = CARTE[f.carta];
+    if (c.tratto === 'carica' && colpi === 1 && haGesto(f, 'scivolata')) return 'scivolata';
+    const vicino = Math.hypot(X(x) - f.radice.position.x, Z(y) - f.radice.position.z) < VISTA.tuffoEntro;
+    if (c.classe === 'portiere' && vicino && suQuesto === 1 && haGesto(f, 'tuffo')) return 'tuffo';
+    const lista = VISTA.colpi.diCarta[f.carta] || VISTA.colpi.diClasse[c.classe], nome = lista && lista[(colpi - 1) % lista.length];
+    return nome && haGesto(f, nome) ? nome : 'tiro';
+  }
+
   function nuovaFigura(u) {
     const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria');
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
@@ -155,7 +181,7 @@ export function creaVista(tela) {
       ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
     }
     scena.add(f.radice);
-    f.x = u.x; f.y = u.y; f.carta = u.carta; f.colpi = 0;
+    f.x = u.x; f.y = u.y; f.carta = u.carta; f.colpi = 0; f.mira = 0; f.suMira = 0; f.preparato = false;
     return f;
   }
 
@@ -190,6 +216,13 @@ export function creaVista(tela) {
       const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
       if (v > 0.2) guarda(f.radice, dx, dy, Math.min(1, dt * 10));
       else if (b) guarda(f.radice, (b.x - x) / 1000, (b.y - y) / 1000, Math.min(1, dt * 8));
+      /* La preparazione: chi è a tiro e sta per colpire comincia il suo gesto un attimo prima, quanto gli serve per
+         arrivare al contatto insieme al colpo. Scivolata e tuffo partono sul colpo, come prima. */
+      if (f.mira !== u.bersaglio) { f.mira = u.bersaglio; f.suMira = 0; f.preparato = false; }
+      if (b && u.ingaggio && !f.preparato) {
+        const nome = sceltaGesto(f, b.x, b.y, f.colpi + 1, f.suMira + 1), prima = anticipo(nome);
+        if (prima > 0 && (u.colpoOgni * 100 - u.carica) / 100 / PASSI_SECONDO <= prima) { gesto(f, nome); f.preparato = true; }
+      }
       anima(f, s.passo < u.fermoFino ? 0 : v, dt);
     }
     for (const [id, f] of figure) if (!visti.has(id)) { figure.delete(id); togliFigura(f, ora); }
@@ -203,14 +236,11 @@ export function creaVista(tela) {
     for (const e of eventi) {
       if (e.t === 'colpo') {
         const f = figure.get(e.da), t = torri.get(e.da);
-        // Il gesto: chi ha la carica entra in scivolata al primo colpo, il portiere si tuffa su chi gli arriva addosso,
-        // tutti gli altri tirano.
         if (f) {
-          f.colpi++;
-          const c = CARTE[f.carta], vicino = Math.hypot(X(e.x) - f.radice.position.x, Z(e.y) - f.radice.position.z) < VISTA.tuffoEntro;
-          if (c.tratto === 'carica' && f.colpi === 1 && haGesto(f, 'scivolata')) gesto(f, 'scivolata');
-          else if (c.classe === 'portiere' && vicino && haGesto(f, 'tuffo')) gesto(f, 'tuffo');
-          else gesto(f, 'tiro');
+          f.colpi++; f.suMira++;
+          // Chi aveva già cominciato il tiro in anticipo non lo ricomincia.
+          if (f.preparato) f.preparato = false;
+          else gesto(f, sceltaGesto(f, e.x, e.y, f.colpi, f.suMira));
         }
         // Chi ha tirato può essere uscito dal campo nello stesso passo: senza figura e senza torre non c'è da dove
         // far partire il pallone.
@@ -223,7 +253,7 @@ export function creaVista(tela) {
           calcia(da, b, ora, durata, da.distanceTo(b) * VISTA.arco);
           arriva = ora + durata;
         }
-        if (figure.has(e.a)) lampi.push({ id: e.a, quando: arriva });
+        lampi.push({ id: e.a, quando: arriva });
       } else if (e.t === 'torre') {
         const v = torri.get(e.id);
         if (v && v.viva) {
@@ -238,8 +268,16 @@ export function creaVista(tela) {
     }
     for (let i = lampi.length - 1; i >= 0; i--) {
       if (lampi[i].quando > ora) continue;
-      const f = figure.get(lampi[i].id); if (f) colpito(f);
+      const f = figure.get(lampi[i].id), t = torri.get(lampi[i].id);
+      if (f) { colpito(f); schizza(f.radice.position.x, f.radice.position.y + VISTA.statura * 0.5, f.radice.position.z, ora); }
+      else if (t && t.viva) schizza(t.gruppo.position.x, t.cima * 0.6, t.gruppo.position.z + 0.6, ora);
       lampi.splice(i, 1);
+    }
+    for (let i = scintille.length - 1; i >= 0; i--) {
+      const c = scintille[i], t = ora - c.da;
+      if (t >= SC.dura) { c.m.visible = false; ferme.push(c.m); scintille.splice(i, 1); continue; }
+      c.m.position.set(c.x + c.vx * t, Math.max(0.05, c.y + c.vy * t - SC.peso * t * t / 2), c.z + c.vz * t);
+      c.m.scale.setScalar(1 - t / SC.dura * 0.7);
     }
     // La Rovesciata in arrivo: il pallone scende dal cielo sul punto scelto.
     for (const a of s.attese) {
@@ -291,6 +329,8 @@ export function creaVista(tela) {
     torri.clear();
     scena.children.filter((o) => o.userData.macerie).forEach((o) => scena.remove(o));
     cadute.clear(); lampi.length = 0;
+    for (const c of scintille) { c.m.visible = false; ferme.push(c.m); }
+    scintille.length = 0;
   }
 
   const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);

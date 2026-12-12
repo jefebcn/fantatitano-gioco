@@ -31,6 +31,12 @@ funzionare. La home nuova su `/nuova/` invece è già staccata (`src/casa/nuova/
 - Valori della partita in `src/config.js` (CAMERA, PASSA, PRESSING, PORTIERE…), lasciando quelli della home.
 - `docs/archivio-partita-3d.md` resta: dice dove ritrovare tutto.
 
+## Attenzione: le fonti dei colpi di Tre Torri
+`scripts/animazioni-tre-torri.mjs` legge `public/anim.js`, `public/anim-gf.js` e `modelli/calciatore.glb` per
+generare `public/tre-torri/animazioni/colpi.json`. Il gioco usa solo il file generato: le fonti si possono togliere,
+ma per aggiungere un colpo dopo vanno riprese dal tag d'archivio. Meglio portare prima tutti i gesti che servono
+(esultanze comprese, passo 2.7).
+
 ## Si tengono
 - Tre Torri: `tre-torri/`, `public/tre-torri/`, `docs/tre-torri/`.
 - Server: `server/`, `docs/nuovo-gioco/server.md`.

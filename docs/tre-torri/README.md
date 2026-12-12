@@ -18,8 +18,12 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
 
 ## Modelli 3D (pacchetto 2 di Alex, 12/12, con Tito)
 - Animazioni condivise in `public/tre-torri/animazioni/`: fermo, camminata, corsa (si mescolano con la velocità),
-  tiro (ogni colpo), scivolata (primo colpo di chi ha la carica), tuffo (portiere su chi gli arriva addosso),
-  caduta (chi muore), esultanza (fine partita).
+  tiro (il colpo di chi non ha gesti suoi), scivolata (primo colpo di chi ha la carica), tuffo (portiere, primo
+  colpo su chi gli arriva addosso), caduta (chi muore), esultanza (fine partita).
+- I colpi di ognuno stanno in un file solo, `public/tre-torri/animazioni/colpi.json`: destro, sinistro, piatto,
+  lancio, testa, testa_salto, contrasto, rimessa, rinvio, ognuno col suo momento di contatto (`tocco`). Lo genera
+  `node scripts/animazioni-tre-torri.mjs` dalla libreria libera del repo. Chi usa quali: `VISTA.colpi` in
+  `config.js` (per carta, poi per classe). Il gesto parte in anticipo, così il contatto cade sul colpo.
 - Torri e rocce in `public/tre-torri/arena/`. Al centro (Alex, 12/12: niente struttura da attraversare) c'è il
   fossato dipinto sul prato, con sponde di pietra e due ponti di assi sui varchi (`VISTA.fossato`); del modello
   `cresta.glb` restano i due capi fuori dal campo, chiusi da un torrione.

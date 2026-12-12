@@ -44,6 +44,19 @@
   piano a parte che scorre (`montaArena` restituisce `anima`, la vista la chiama a ogni fotogramma). Attorno al campo
   una cornice di pietra con la fascia del colore di chi difende quella metà (`cornice`), al posto dei cartelloni
   viola. Valori in `VISTA.campo`. Deltaplano di Azzurro più piccolo (`posaVolo.alaMisura` 0,62). Solo grafica.
+- **Un colpo per ognuno (12/12), Alex: «ognuno al momento ha la stessa gesture… sarebbe più bello se ognuno avesse
+  il proprio colpo, o almeno più colpi non solo uno in database».** I gesti non si sono cercati fuori: il repo ha già
+  la libreria del calcio 3D (`public/anim.js`, `public/anim-gf.js`, fonti libere). `scripts/animazioni-tre-torri.mjs`
+  ne porta nove sullo scheletro di Tre Torri e scrive `public/tre-torri/animazioni/colpi.json` (88 KB), ognuno col
+  suo momento di contatto. Chi fa cosa sta in `VISTA.colpi` (`diCarta`, poi `diClasse`, se no il tiro di sempre): due
+  gesti per carta, alternati. `sceltaGesto` in `tre-torri/grafica/vista.js` decide, `anticipo` in `personaggi.js`
+  dice quanto prima deve partire il gesto perché il contatto cada sul colpo (la vista guarda `u.carica`). Dopo il
+  contatto si vedono ancora 0,4 s di clip (`colpi.coda`), poi si torna a camminare. Insieme: scintille all'impatto
+  (`VISTA.scintille`), sobbalzo di chi è colpito, tuffo del portiere solo al primo colpo su ogni avversario, caduta
+  più breve. Trappole: i file delle clip di Tre Torri non hanno ossa vere, solo nodi coi nomi delle ossa; la posa
+  dentro quei file è un fotogramma, non la posa di legame (per questo il porting corregge la direzione di braccia e
+  gambe e lascia bacino, schiena e testa com'erano nel mondo); niente dissolvenza in entrata sui colpi (coi cicli a
+  peso zero three.js mescolerebbe con la posa di riposo). Solo grafica, la simulazione non cambia.
   Da fare: contorno più ricco (festoni, oggetti, pubblico), poi sentire Alex su colori e sentieri.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e

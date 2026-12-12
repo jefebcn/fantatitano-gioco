@@ -1,7 +1,8 @@
 /* Prova automatica del replay (documento di Alex, §6 e §9): si gioca una partita bot contro bot registrando seed,
    mazzi e giocate; poi la si rigioca solo da quei dati e l'impronta dello stato finale deve essere identica.
    Si prova anche che un seed diverso dia una partita diversa, e che una partita rigiocata a metà coincida. */
-import { CARTE, MAZZO } from '../sim/config.js';
+import { readFileSync } from 'node:fs';
+import { CARTE, MAZZO, VISTA } from '../sim/config.js';
 import { nuovaPartita, passo, improntaStato, rigioca } from '../sim/partita.js';
 import { nuovoBot, pensa } from '../sim/bot.js';
 import { mescola } from '../sim/casuale.js';
@@ -31,5 +32,12 @@ for (let k = 0; k < 30; k++) {
   impronte.add(fine);
 }
 if (impronte.size < provate) { errori++; console.log('due seed diversi hanno dato la stessa partita'); }
+// I colpi assegnati alle carte devono esserci nel file dei colpi: un nome sbagliato farebbe tornare al tiro di sempre
+// senza dire niente.
+const colpi = JSON.parse(readFileSync(new URL('../../public/tre-torri/animazioni/colpi.json', import.meta.url), 'utf8')).clip;
+for (const [chi, lista] of [...Object.entries(VISTA.colpi.diClasse), ...Object.entries(VISTA.colpi.diCarta)]) {
+  for (const nome of lista) if (!colpi[nome]) { errori++; console.log(`colpi di ${chi}: «${nome}» non è nel file dei colpi`); }
+}
+for (const carta of Object.keys(VISTA.colpi.diCarta)) if (!CARTE[carta]) { errori++; console.log(`colpi: la carta «${carta}» non esiste`); }
 console.log(`${provate} partite rigiocate dal replay: ${errori ? errori + ' errori' : 'stesso stato finale, sempre'}`);
 process.exit(errori ? 1 : 0);

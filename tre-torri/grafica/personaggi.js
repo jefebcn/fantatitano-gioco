@@ -14,10 +14,12 @@ const clip = {};
 const oggetti = new Map();
 // I cicli che si ripetono; gli altri gesti si fermano all'ultimo fotogramma.
 const CICLI = new Set(['fermo', 'camminata', 'corsa']);
+// Dei colpi letti dal file: il momento del contatto, in secondi dall'inizio.
+const contatti = {};
 
 // Le animazioni condivise. Il movimento lo fa il gioco: della traslazione delle anche resta solo l'altezza.
 export async function caricaAnimazioni(base = '') {
-  await Promise.all(PERSONAGGI.clip.map(async (nome) => {
+  await Promise.all([...PERSONAGGI.clip.map(async (nome) => {
     try {
       const g = await caricatore.loadAsync(base + PERSONAGGI.animazioni + nome + '.glb');
       const c = g.animations[0];
@@ -28,7 +30,39 @@ export async function caricaAnimazioni(base = '') {
       }
       clip[nome] = c;
     } catch (e) { console.warn('animazione non caricata', nome, e); }
-  }));
+  }), caricaColpi(base)]);
+}
+
+/* I colpi: un file solo con le rotazioni di ogni osso a ogni fotogramma (numeri interi, diecimillesimi) e l'altezza
+   delle anche. Di ogni colpo si tiene anche dopo quanti secondi arriva il contatto. Se il file manca restano i
+   gesti di prima. */
+async function caricaColpi(base) {
+  try {
+    const r = await fetch(base + PERSONAGGI.animazioni + PERSONAGGI.colpi);
+    if (!r.ok) throw new Error('risposta ' + r.status);
+    const d = await r.json(), B = d.ossa.length;
+    for (const [nome, c] of Object.entries(d.clip)) {
+      const tempi = new Float32Array(c.n), pos = new Float32Array(c.n * 3);
+      for (let i = 0; i < c.n; i++) {
+        tempi[i] = i / d.fps;
+        pos[i * 3] = c.p[0] / 100; pos[i * 3 + 1] = c.p[i * 3 + 1] / 100; pos[i * 3 + 2] = c.p[2] / 100;
+      }
+      const tracce = [new T.VectorKeyframeTrack('Hips.position', tempi, pos)];
+      d.ossa.forEach((osso, n) => {
+        const v = new Float32Array(c.n * 4);
+        for (let i = 0; i < c.n; i++) for (let j = 0; j < 4; j++) v[i * 4 + j] = c.q[(i * B + n) * 4 + j] / 10000;
+        tracce.push(new T.QuaternionKeyframeTrack(osso + '.quaternion', tempi, v));
+      });
+      clip[nome] = new T.AnimationClip(nome, (c.n - 1) / d.fps, tracce);
+      contatti[nome] = c.tocco;
+    }
+  } catch (e) { console.warn('colpi non caricati', e); }
+}
+
+// Dopo quanti secondi dall'inizio del gesto arriva il contatto: zero per i gesti che partono sul colpo.
+export function anticipo(nome) {
+  if (nome === 'tiro') return VISTA.tiroRincorsa / VISTA.tiroRitmo;
+  return contatti[nome] != null ? contatti[nome] / VISTA.colpi.ritmo : 0;
 }
 
 /* Gli oggetti dei tratti, messi una volta per tutte con il centro nell'origine e il lato lungo lungo 1, così poi
@@ -256,6 +290,7 @@ export function anima(f, v, dt) {
       else if (k > 0) { x.m.emissive.set(L.colore); x.m.emissiveIntensity = k * L.forza; }
       else { x.m.emissive.copy(x.colore); x.m.emissiveIntensity = x.forza; }
     }
+    f.corpo.scale.setScalar(1 + k * L.gonfia);
   }
   if (f.gesto > 0) f.gesto -= dt;
   const inGesto = f.gesto > 0;
@@ -292,7 +327,8 @@ export function gesto(f, nome) {
   const a = f.azioni[nome];
   for (const n of CICLI) if (f.azioni[n]) f.azioni[n].setEffectiveWeight(0);
   a.reset(); a.paused = false; a.setEffectiveWeight(1); a.play();
-  if (nome === 'tiro') { a.timeScale = VISTA.tiroRitmo; a.time = Math.max(0, VISTA.tiroContatto - 0.35); f.gesto = (a.getClip().duration - a.time) / a.timeScale * 0.55; }
+  if (nome === 'tiro') { a.timeScale = VISTA.tiroRitmo; a.time = Math.max(0, VISTA.tiroContatto - VISTA.tiroRincorsa); f.gesto = (a.getClip().duration - a.time) / a.timeScale * 0.55; }
+  else if (contatti[nome] != null) { a.timeScale = VISTA.colpi.ritmo; f.gesto = Math.min(a.getClip().duration, contatti[nome] + VISTA.colpi.coda) / a.timeScale; }
   else { a.timeScale = 1; f.gesto = a.getClip().duration; }
   f.attivo = nome;
 }
