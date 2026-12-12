@@ -10,6 +10,7 @@
    Nelle prove automatiche (browser comandato da programma) non compare, a meno di chiederla con ?ingresso=1. */
 import { HOME_NUOVA as H } from '../../config.js';
 import { T } from './testi.js';
+import { margineSu } from './altezza.js';
 
 // i dieci personaggini: cinque nella metà blu (a sinistra) e cinque nella rossa; il posto di ognuno è nello stile
 const ARCHIVIO = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/';
@@ -56,15 +57,17 @@ export function ingresso() {
   for (const [k, v] of [['--iN-entra', H.ingresso.entra + 'ms'], ['--iN-esce', H.ingresso.esce + 'ms'], ['--iN-pulsa', H.ingresso.pulsa + 's']]) radice.style.setProperty(k, v);
   radice.focus({ preventScroll: true });
 
-  // la tavola si rimpicciolisce per stare intera; le misure si rileggono a ogni fotogramma (girando l'iPhone arrivano tardi)
+  // la tavola si rimpicciolisce per stare intera; le misure si rileggono a ogni fotogramma (girando l'iPhone arrivano tardi).
+  // In alto si lascia libera la barra di stato (ora, batteria), meno lo spazio vuoto che la tavola ha già sopra «FTG».
   let misura = '';
   (function adatta() {
     if (!radice.isConnected) return;
-    const w = radice.clientWidth, h = radice.clientHeight;
-    if (`${w}x${h}` !== misura) {
-      misura = `${w}x${h}`;
-      const s = Math.min(w / H.ingresso.tavola[0], h / H.ingresso.tavola[1]);
-      tavola.style.transform = `translate(${(w - H.ingresso.tavola[0] * s) / 2}px,${(h - H.ingresso.tavola[1] * s) / 2}px) scale(${s})`;
+    const w = radice.clientWidth, h = radice.clientHeight, [lw, la] = H.ingresso.tavola;
+    const su = Math.max(0, margineSu() - H.ingresso.sottoBarra);
+    if (`${w}x${h}x${su}` !== misura) {
+      misura = `${w}x${h}x${su}`;
+      const s = Math.min(w / lw, (h - su) / la);
+      tavola.style.transform = `translate(${(w - lw * s) / 2}px,${su + (h - su - la * s) / 2}px) scale(${s})`;
     }
     requestAnimationFrame(adatta);
   })();
