@@ -27,15 +27,16 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
 - Le card 2D dei giocatori (menu del mazzo e mano) si leggono dall'indirizzo pubblico del bucket «personaggi»
   dell'app (`PERSONAGGI.ritratti`); il percorso di ognuna (`ritratto` nella carta) viene da `PERSONAGGI_ATTIVI` di
   `src/config.js` del repo dell'app, mai costruito dall'id (alcuni file hanno una «b»). Non si carica niente lì.
-- I GLB dei giocatori veri: per ora solo nella cartella locale ignorata; dove metterli in produzione si decide dopo il
-  prototipo.
+- I GLB dei giocatori veri si leggono dal bucket «personaggi» dell'app (`personaggi/3d/<id>.glb`, indirizzo pubblico,
+  solo lettura), come le card 2D.
 
 ## Bilanciamento (12/12)
 Costo dei tratti, classi di Bernardi e Babboni e numeri dell'Ala: vedi `docs/ponte-partita.md`, sezione «carte di Tre
 Torri cambiate dopo il simulatore». Con 1000 partite tutte le carte stanno tra il 47% e il 53%.
-- I giocatori veri (`<id>.glb`) **non** vanno nel repo: in sviluppo in `public/tre-torri/personaggi/` (ignorata da git),
-  in produzione dal bucket Supabase «personaggi» (`personaggi/3d/<id>.glb`) appena Alex ne dà l'indirizzo
-  (`PERSONAGGI.cartelle` in `config.js`). Senza file compare la capsula col nome.
+- I giocatori veri (`<id>.glb`) **non** vanno nel repo: si caricano dal bucket Supabase «personaggi»
+  (`personaggi/3d/<id>.glb`, `PERSONAGGI.cartelle` in `config.js`), in sviluppo e in produzione. La cartella
+  `public/tre-torri/personaggi/` resta ignorata da git, così un file messo lì per sbaglio non finisce nel repo.
+  Senza file compare la capsula col nome.
 
 ## Prove
 - `npm run replay` — 30 partite rigiocate dal replay danno lo stesso stato finale (e a metà partita).
