@@ -52,10 +52,10 @@ function misure() {
 }
 // La telecamera guarda il gruppo intero: più è stretta la vetrina, più si allontana.
 function inquadra() {
-  const n = Math.max(1, figure.length), largoGruppo = (n - 1) * V.spazio + VISTA.statura;
+  const n = Math.max(1, figure.length), largoGruppo = (n - 1) * V.spazio + V.statura;
   const lontano = Math.max(V.telecamera.lontano, largoGruppo / (2 * Math.tan(T.MathUtils.degToRad(V.telecamera.ampiezza) / 2) * camera.aspect) * 1.25);
   camera.position.set(0, V.telecamera.alto, lontano);
-  camera.lookAt(0, VISTA.statura * 0.55, 0);
+  camera.lookAt(0, V.statura * 0.55, 0);
 }
 
 function giro() {
@@ -90,6 +90,8 @@ async function monta(el, carte) {
     const x = figure.length === 1 ? 0 : figure.length === 2 ? (i ? 0.5 : -0.5) * V.spazio : ordine[i] * V.spazio;
     f.radice.position.set(x, CARTE[f.carta].classe === 'mascotte' ? V.titoSu : 0, Math.abs(x) * -0.25);
     f.radice.rotation.y = -x * 0.12;
+    // in partita le unità sono più grandi: qui restano alla misura della vetrina
+    f.radice.scale.setScalar(V.statura / VISTA.statura);
     gruppo.add(f.radice);
   });
   el.classList.toggle('con3d', figure.length > 0);

@@ -18,12 +18,33 @@
   alla fine Rivedi o Home. La resa è salvata nel replay col suo passo (`resa`), così il replay finisce come la partita.
   Rivedere non tocca statistiche né premi. Della Fase 1 resta solo 1.6 (salvataggio per utente: aspetta Alex).
   Prossimo: Fase 2 (misura e leggibilità delle unità, barre vita, movenze), partendo da 2.1.
-- **Fase 2 cominciata (12/12):** 2.1 foto delle tre misure mandate ad Alex (statura 2 / 2,6 / 3,2; si aspetta la
-  scelta: basta cambiare `VISTA.statura` e `sopraUnita`). 2.2 barre della vita che non si coprono e anello pieno.
+- **Fase 2 cominciata (12/12):** 2.1 misura delle unità: **Alex ha scelto la C** (`VISTA.statura` 3,2 e `sopraUnita`
+  3,8; la vetrina della home resta a 2 con `HOME_NUOVA.vetrina.statura`). 2.2 barre della vita che non si coprono e anello pieno.
   Su richiesta di Alex (con una foto di esempio del genere): **centro del campo** = fossato con due ponti, strutture
   solo ai lati (`fossato` in `tre-torri/grafica/arena.js`; le regole non cambiano, la fascia e i varchi sono gli
   stessi); **chi vola** ha la posa di volo (`posaVolo`). Solo grafica: `npm run replay` e `npm run sim` uguali a prima.
   Come rifare le foto: `docs/RICETTE.md`, «foto di una mischia».
+- **Volo rifatto sul video di Alex (12/12):** Alex ha mandato il video di una partita intera del genere; misure e
+  confronto in `docs/PIANO-LAVORI.md`, «Fonti guardate». Chi vola ora sta più in alto (`posaVolo.disteso.quota` 3,2), ha a
+  terra una macchia d'ombra dritta sotto (`ombraVolo`) e non fa ombra vera, tiene braccia avanti e gambe tese
+  (`distendi` in `tre-torri/grafica/personaggi.js` gira le ossa dopo la clip: vale per ogni scheletro), barra della
+  vita più su. Chi prende un colpo si accende (`VISTA.lampo`, `colpito`): attenzione, Tito è dipinto solo con la
+  luce propria, gli altri no, e il lampo tratta i due casi a parte. Solo grafica, la simulazione non cambia.
+  Alex, 12/12: per altri modelli 3D ci si può aiutare con Higgsfield (solo mascotte e oggetti, mai i giocatori veri).
+- **Tito in partita (12/12), Alex: «mi sembra troppo grande», con la foto di una creatura volante del genere** (tozza,
+  dritta in aria, ali piccole, ombra subito sotto). Le pose di volo sono due e stanno in `VISTA.posaVolo`: `disteso`
+  (Azzurro col deltaplano) e `sospeso` (la mascotte); quale tocca a chi lo dice `diClasse`, e `posaDi` in
+  `tre-torri/grafica/personaggi.js` la restituisce. Tito ora è grande come un giocatore (`VISTA.mascotte` 1,05, prima
+  1,3), sta dritto a quota 1,8 con le gambe raccolte e batte le ali (`batte`: le ali sono pesate sulle spalle, si
+  girano quelle). La quota non è più `VISTA.volo`: è `quota` di ogni posa. Solo grafica.
+- **Campo ridipinto (12/12), Alex: «sistemare il campo per renderlo più bello», prendendo spunto dal video per
+  delinearlo, anche con generatori di immagini.** Quattro immagini dipinte generate con Higgsfield (prato, lastre,
+  acqua, muro: `public/tre-torri/arena/*.webp`, 512 punti, ripetibili) riempiono la tela del terreno (`prato` in
+  `tre-torri/grafica/arena.js`) e i pezzi 3D (`dipinto`); se un'immagine manca resta il colore pieno. L'acqua è un
+  piano a parte che scorre (`montaArena` restituisce `anima`, la vista la chiama a ogni fotogramma). Attorno al campo
+  una cornice di pietra con la fascia del colore di chi difende quella metà (`cornice`), al posto dei cartelloni
+  viola. Valori in `VISTA.campo`. Deltaplano di Azzurro più piccolo (`posaVolo.alaMisura` 0,62). Solo grafica.
+  Da fare: contorno più ricco (festoni, oggetti, pubblico), poi sentire Alex su colori e sentieri.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.

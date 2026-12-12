@@ -183,14 +183,32 @@ export const VISTA = {
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
-  // Altezza dei personaggi in caselle; le unità in volo stanno a quella quota.
-  statura: 2.0,
-  volo: 1.8,
-  /* Chi vola non cammina in aria: il corpo sta disteso in avanti (gradi dalla verticale; la mascotte meno, vola da
-     sola), si raddrizza un po' quando colpisce, dondola piano su e giù (caselle, giri al secondo) e si piega di lato
-     (gradi). L'oggetto del volo (il deltaplano) resta in piano sopra di lui: sta a `ala` stature sopra il centro del
-     corpo e `alaAvanti` stature più avanti. */
-  posaVolo: { inclina: 74, mascotte: 50, colpo: 35, dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.2, alaAvanti: 0.14 },
+  // Altezza dei personaggi in caselle. A che quota sta chi vola lo dice la sua posa (posaVolo).
+  statura: 3.2,
+  // La macchia d'ombra a terra sotto chi vola: larga e profonda in stature, e quanto è scura.
+  ombraVolo: { larga: 0.8, fonda: 0.6, scura: 0.42 },
+  /* Chi vola non cammina in aria. Ci sono due pose, scelte dalla classe della carta (diClasse, le altre «disteso»):
+     «disteso» per chi vola appeso al deltaplano, «sospeso» per la mascotte, che sta dritta in aria e batte le ali.
+     Di ogni posa: la quota dei piedi in caselle da terra, di quanti gradi il corpo si inclina in avanti (anche
+     mentre colpisce), dove sta la barra della vita (stature sopra la quota) e, per ogni pezzo di braccio e di gamba,
+     la direzione [fuori, verso la testa, verso dove guarda] nel modello in piedi; la testa si alza di `testa` gradi.
+     batte: di quanti gradi si aprono e chiudono le spalle, a cui sono attaccate le ali, e quante volte al secondo.
+     Per tutti: il dondolo su e giù (caselle, giri al secondo) e la piega di lato (gradi).
+     L'oggetto del volo (il deltaplano) resta in piano sopra chi è disteso: sta a `ala` stature sopra il centro del
+     corpo e `alaAvanti` stature più avanti, grande `alaMisura` volte la sua misura a terra e piegato di `alaPiega`
+     gradi col muso in giù, perché il modello nasce col muso in su. */
+  posaVolo: {
+    dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 0.62, alaPiega: 18,
+    diClasse: { mascotte: 'sospeso' },
+    disteso: {
+      quota: 3.2, inclina: 84, colpo: 35, barra: 1.75, testa: 40,
+      braccio: [0.45, 1, 0.3], avambraccio: [0.1, 1, 0.2], coscia: [0.08, -1, -0.05], gamba: [0.06, -1, -0.3], piede: [0, -1, -0.1],
+    },
+    sospeso: {
+      quota: 1.8, inclina: 16, colpo: 8, barra: 1.4, testa: -8, batte: { gradi: 24, ritmo: 3 },
+      braccio: [0.75, -0.7, 0.25], avambraccio: [0.3, -0.45, 0.85], coscia: [0.18, -1, 0.5], gamba: [0.05, -1, -0.65], piede: [0, -1, 0.2],
+    },
+  },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
   corsaNormale: 2.2,
   // Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», e quanto la si accelera.
@@ -203,7 +221,7 @@ export const VISTA = {
   ombre: 2048,
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
-  sopraUnita: 2.6,
+  sopraUnita: 3.8,
   /* Barre della vita delle unità (punti dello schermo): spessore, larghezza minima, bordo del colore della squadra,
      e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra
      l'altra invece di coprirla (al massimo `pila` volte). */
@@ -221,6 +239,21 @@ export const VISTA = {
   discoVisto: 0.45,
   // Le rocce ai lati del fossato vengono dal modello della cresta: quanto è alta la luce dei suoi archi (caselle).
   crestaLuce: 1.5,
+  /* Il terreno dipinto e la cornice (caselle). punti: quanti punti di tela per casella. passo: ogni quante caselle
+     si ripete ciascuna immagine dipinta. Sul prato: il velo che ne smorza il verde, quanto scuriscono le strisce di
+     taglio e schiariscono gli scacchi delle caselle, fin dove arriva l'ombra della cornice. I sentieri lastricati:
+     larghezza, bordo scuro e il velo chiaro che li avvicina alla pietra delle torri. L'acqua: il colore che la scurisce verso la parete lontana e quante ripetizioni scorre al secondo.
+     La cornice: quanto sta fuori dal campo, larga e alta, la fascia colorata sopra, i pilastri d'angolo. Attorno, la
+     piazza lastricata (lato e tinta che la scurisce) e il colore dei gradoni. */
+  campo: {
+    punti: 48,
+    passo: { erba: 4, lastre: 3, acqua: 3.2, muro: 2.4 },
+    velo: 'rgba(98,190,72,.5)', striscia: 0.16, scacco: 0.13, ombra: 0.8,
+    sentiero: 1.3, sentieroBordo: 0.09, sentieroVelo: 'rgba(255,244,214,.22)',
+    acqua: { fondo: '#5E8FA6', scorre: 0.012 },
+    cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
+    piazza: 80, piazzaTinta: '#8E8474', gradoni: '#857A6A',
+  },
   /* Il centro del campo (caselle). Il fossato sta nella fascia CAMPO.crestaDa–crestaA: sul prato si dipingono la
      parete della sponda lontana (parete), l'acqua e il bordo di quella vicina (bordo); sopra, un cordolo di pietra
      (sponda alta, spondaLarga). I ponti stanno sui due varchi: piano più basso dell'anello delle unità, quanto
@@ -232,12 +265,15 @@ export const VISTA = {
     rocce: { da: 0.45, a: 2.05, profonde: 1.6 },
     torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
   },
+  /* Chi prende un colpo si accende per un attimo: colore e forza della luce che gli si accende addosso, per quanti
+     secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. */
+  lampo: { colore: '#FFFFFF', forza: 0.4, dipinto: 1.2, dura: 0.16 },
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
   caduta: 1.1,
   tuffoEntro: 2.5,
-  // Tito è più grande di un giocatore: quante stature.
-  mascotte: 1.3,
+  // Tito rispetto a un giocatore: quante stature.
+  mascotte: 1.05,
   // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
   esultaFine: 2.2,
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
