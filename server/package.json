@@ -1,0 +1,13 @@
+{
+  "name": "fantatitano-server",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Server delle partite in tempo reale (Cloudflare Workers + Durable Objects)",
+  "scripts": {
+    "prova": "wrangler dev",
+    "carica": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.168.0"
+  }
+}

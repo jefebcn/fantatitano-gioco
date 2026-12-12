@@ -1,9 +1,12 @@
 # Il gioco nuovo: regole della partita (bozza 1, 12/12/2026)
 
-Richiesta di Alex (12/12): un gioco in **tempo reale contro un'altra persona**, in **verticale**, in **2D**, con partite
-brevi, basato sulla struttura di Clash Royale ma con lo stile e i giocatori di Fantatitano.
+> **Superata (12/12):** la fonte di verità ora è il documento di Alex `docs/tre-torri/progetto-fase1.md`
+> (Fantatitano Tre Torri). Questa bozza resta solo come storia del prototipo su `/arena/`.
 
-Da Clash Royale prendiamo **solo le meccaniche**: arena divisa in due, carte da giocare con un'energia che si ricarica,
+Richiesta di Alex (12/12): un gioco in **tempo reale contro un'altra persona**, in **verticale**, in **2D**, con partite
+brevi, con le meccaniche generiche dei giochi di strategia a card con torri, ma con lo stile e i giocatori di Fantatitano.
+
+Dal genere prendiamo **solo le meccaniche generiche**: arena divisa in due, carte da giocare con un'energia che si ricarica,
 torri da abbattere, partite di 3 minuti. Il nome, i personaggi, la grafica, i suoni e le schermate sono nostri: non
 copiamo niente di riconoscibile, né lo citiamo nel gioco.
 
@@ -14,7 +17,7 @@ file di configurazione.
 
 ## 1. Il nome (da decidere)
 
-Senza «Clash»: è una parola che Supercell difende. Proposte:
+Niente parole che richiamino marchi altrui. Proposte:
 - **Tre Torri**: le tre torri del Titano sono proprio quello che si difende in partita (vedi §3);
 - **Arena del Titano**;
 - **Titani in Campo**.
@@ -132,6 +135,26 @@ All'inizio bastano **12-15 carte in tutto**; se ne aggiungono altre quando il gi
 - Il sito resta su **Vercel**, come oggi.
 
 ## 10. Lo stile (dall'app Fantatitano)
+
+**Obiettivo finale (Alex, 12/12)**: una resa di qualità (vista, personaggi 3D, animazioni, schermo ordinato) nello
+stile di Fantatitano. Alex ha mandato due schermate di riferimento di un altro gioco: non vanno nel repository e
+non si cita il gioco.
+Cosa si vede:
+- arena vista dall'alto e un po' di lato, con telecamera fissa;
+- torri e personaggi in 3D con ombre;
+- corsie che collegano ponti e torri;
+- in alto il nome dell'avversario e il tempo in un riquadro;
+- sul bordo destro le corone;
+- in basso le 4 carte con il costo, la prossima carta a sinistra e la barra dell'energia sotto.
+
+Si prende l'idea di resa, mai disegni, impaginazione, icone, nomi o personaggi di altri giochi.
+
+**Come ci si arriva (scelta di Alex, 12/12)**:
+- le regole restano in 2D;
+- il disegno è in 3D con telecamera fissa;
+- si riusano i calciatori 3D del progetto, con le divise e le animazioni;
+- le torri del Monte Titano sono modellate apposta;
+- il campo è da calcio.
 
 - **Colori**: nero inchiostro `#0A0A0C`, lime `#D9F51F`, viola `#4B06FC`, bianco; i colori dei ruoli dell'app (P oro,
   D verde, C azzurro, A rosso). La tua metà ha il lime, quella dell'avversario il viola.

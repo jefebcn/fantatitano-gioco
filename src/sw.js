@@ -38,6 +38,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;
+  // I prototipi del gioco nuovo (arena/ e tre-torri/) vanno sempre dalla rete: non devono finire al posto della pagina salvata.
+  if (/^\/(arena|tre-torri)(\/|$)/.test(u.pathname)) return;
   // la home nuova in prova (/nuova/) arriva sempre dalla rete: la pagina salvata qui è solo quella del gioco di oggi
   if (req.mode === 'navigate' && u.pathname.startsWith('/nuova')) return;
   if (req.mode === 'navigate') { e.respondWith(pagina(req)); return; }

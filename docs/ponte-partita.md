@@ -414,7 +414,7 @@ righe con `makeSkinned`) oggi non lo passano: se la home vuole lo stesso giocato
 
 ## Dalla partita, 12/12: si cambia gioco (da girare alla home)
 Alex ha deciso di lasciare il calcio in 3D tipo Dream League e di fare un gioco nuovo: in 2D, in verticale, in tempo reale
-contro un'altra persona, con la struttura di Clash Royale (solo le meccaniche) e lo stile di Fantatitano. Le regole sono in
+contro un'altra persona, con le meccaniche generiche della strategia a card con torri e lo stile di Fantatitano. Le regole sono in
 `docs/nuovo-gioco/regole.md` (bozza 1, nome ancora da decidere); il gioco in 3D è salvato al commit `b6df732`
 (`docs/archivio-partita-3d.md`).
 
@@ -441,3 +441,15 @@ della partita fa solo il meccanismo della partita. Schema in `docs/nuovo-gioco/h
    resta pubblicata; prima di toglierli la home li stacca, e lo dice qui.
 4. Il fiato e i tipi delle carte in `src/casa/nuova/carte.js` vengono da `regole.md` §5: quando la partita ha il suo
    file dei valori, la home legge da lì e toglie la copia.
+
+## Dalla partita, 12/12: Tre Torri e il nome del gioco di riferimento (da girare alla home)
+Alex (12/12) ha mandato il documento di progetto `docs/tre-torri/progetto-fase1.md`: il gioco si chiama per ora
+**Fantatitano Tre Torri** e quel documento è la fonte di verità. Regola nuova: **mai citare per nome il gioco a cui ci si
+ispira**, né nel codice, né nei commit, né nei documenti del repo. La partita l'ha tolto dai suoi file. Lo citano ancora
+questi file della home (da cambiare con parole neutre, per esempio «come nei giochi di strategia a card»):
+- `docs/nuovo-gioco/home.md` (righe 3, 11, 25, 88);
+- `src/casa/nuova/avvio.js` (riga 2, commento);
+- `src/config.js` (riga 877, commento);
+- `docs/ponte-partita.md`, sezione «Dalla home, 12/12» (riga 428).
+La partita di Tre Torri sta in `tre-torri/` e sarà su `/tre-torri/`; per la ricerca partita e il risultato vale il §8 del
+documento.

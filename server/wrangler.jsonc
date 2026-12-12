@@ -1,0 +1,13 @@
+// Server delle partite: un Worker che smista e una «stanza» (Durable Object) per ogni partita.
+// L'account non è scritto qui: wrangler lo trova dal token, che ha accesso a un solo account.
+{
+  "name": "partite",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "STANZE", "class_name": "Stanza" }]
+  },
+  // Con il piano gratuito le stanze devono essere di tipo SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stanza"] }]
+}

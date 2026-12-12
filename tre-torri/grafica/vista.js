@@ -1,0 +1,269 @@
+/* La vista 3D di Tre Torri. Legge lo stato della simulazione e non lo cambia mai: le posizioni arrivano già mediate fra
+   due passi (pos), gli eventi dei passi appena fatti fanno partire animazioni ed effetti.
+   Il giocatore che guarda è sempre il lato 0, in basso. */
+import * as T from 'three';
+import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
+import { montaArena, creaTorre, macerie, X, Z } from './arena.js';
+import { creaFigura, anima, gesto, haGesto } from './personaggi.js';
+
+const COLORI = [VISTA.mio, VISTA.suo];
+
+// Un pallone bianco con macchie scure.
+function creaPallone() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 32); g.fillStyle = '#1b1b22';
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(i * 11 + 5, i % 2 ? 9 : 23, 4.5, 0, Math.PI * 2); g.fill(); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  const m = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), new T.MeshStandardMaterial({ map: t, roughness: 0.5 }));
+  m.castShadow = true;
+  return m;
+}
+
+export function creaVista(tela) {
+  const renderer = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  // Serve per tagliare la cresta dove esce dal campo.
+  renderer.localClippingEnabled = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+  const scena = new T.Scene();
+  scena.background = new T.Color('#101016');
+  const camera = new T.PerspectiveCamera(VISTA.apertura, 1, 1, 220);
+  scena.add(new T.HemisphereLight('#E8EEFF', '#3A4A2A', 1.4));
+  const sole = new T.DirectionalLight('#FFF6E6', 2.4);
+  sole.position.set(-9, 24, 10);
+  sole.castShadow = true; sole.shadow.mapSize.set(VISTA.ombre, VISTA.ombre);
+  Object.assign(sole.shadow.camera, { left: -16, right: 16, top: 21, bottom: -21, near: 1, far: 70 });
+  sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.03;
+  scena.add(sole, sole.target);
+  montaArena(scena, COLORI);
+
+  // Segni sul prato: la zona dove si può schierare, il mirino, gli anelli degli effetti.
+  const piatto = (w, h, colore, opacita) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: opacita, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; scena.add(m); return m;
+  };
+  const zona = piatto(CAMPO.largo / 1000, (CAMPO.lungo - CAMPO.crestaA) / 1000, VISTA.mio, 0.16);
+  zona.position.set(0, 0.03, Z((CAMPO.crestaA + CAMPO.lungo) / 2));
+  const avanti = CAMPO.varchi.map(() => piatto(CAMPO.largo / 2000, CAMPO.avanzaDopoTorre / 1000 + (CAMPO.crestaA - CAMPO.crestaDa) / 1000, VISTA.mio, 0.16));
+  avanti.forEach((m, i) => m.position.set(X(i ? CAMPO.largo * 0.75 : CAMPO.largo * 0.25), 0.2, Z(CAMPO.crestaA - (CAMPO.avanzaDopoTorre + CAMPO.crestaA - CAMPO.crestaDa) / 2)));
+  const mirino = new T.Mesh(new T.RingGeometry(0.9, 1, 48), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false }));
+  mirino.rotation.x = -Math.PI / 2; mirino.visible = false; scena.add(mirino);
+
+  const effetti = [];
+  const anello = (colore, r, durata, x, z, ora) => {
+    const m = new T.Mesh(new T.RingGeometry(r * 0.8, r, 40), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.85, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); scena.add(m);
+    effetti.push({ m, da: ora, durata });
+  };
+
+  const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map();
+  const pallone = () => deposito.pop() || (() => { const p = creaPallone(); scena.add(p); return p; })();
+  function calcia(a, b, ora, durata, alto) {
+    const p = pallone(); p.visible = true;
+    palloni.push({ p, a, b, da: ora, durata, alto });
+  }
+
+  let larghezza = 1, altezza = 1;
+  /* Inquadra il campo nella fascia tra la barra in alto (alto pixel) e il pannello delle carte (basso pixel). */
+  function inquadra(w, h, alto = 0, basso = 0) {
+    larghezza = w; altezza = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const a = (VISTA.angolo * Math.PI) / 180, dir = new T.Vector3(0, Math.sin(a), Math.cos(a));
+    const sopra = 1 - (2 * alto) / h, sotto = -1 + (2 * basso) / h;
+    const m = VISTA.margine, l = CAMPO.largo / 2000, lu = CAMPO.lungo / 2000, punti = [];
+    for (const x of [-l - m, l + m]) for (const z of [-lu - m, lu + m]) punti.push(new T.Vector3(x, 0, z));
+    // La barra della Guaita lontana deve restare sotto la fascia in alto.
+    punti.push(new T.Vector3(0, VISTA.torri.guaita * VISTA.torri.cima + VISTA.sopraTorre + 1, Z(CAMPO.lungo - TORRI.guaita.y)));
+    const centro = new T.Vector3();
+    const prova = (dist) => {
+      camera.position.copy(centro).addScaledVector(dir, dist); camera.lookAt(centro); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const p of punti) { const q = p.clone().project(camera); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+      return { x0, x1, y0, y1 };
+    };
+    let d = 40;
+    for (let giro = 0; giro < 8; giro++) {
+      let lo = 5, hi = 220;
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2, b = prova(mid);
+        if (b.x0 < -1 || b.x1 > 1 || b.y1 - b.y0 > sopra - sotto) lo = mid; else hi = mid;
+      }
+      d = hi;
+      const b = prova(d);
+      centro.z -= ((b.y0 + b.y1) / 2 - (sopra + sotto) / 2) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
+    }
+    prova(d);
+  }
+
+  // Da un punto del campo (millesimi) e una quota (caselle) ai pixel dello schermo.
+  const proietta = (x, y, h = 0) => {
+    const v = new T.Vector3(X(x), h, Z(y)).project(camera);
+    return [(v.x + 1) / 2 * larghezza, (1 - v.y) / 2 * altezza];
+  };
+  const raggio = new T.Raycaster(), piano = new T.Plane(new T.Vector3(0, 1, 0), 0), punto = new T.Vector3();
+  // Dal punto dello schermo al punto del campo sotto il dito, in millesimi di casella.
+  const suCampo = (px, py) => {
+    raggio.setFromCamera(new T.Vector2((px / larghezza) * 2 - 1, -(py / altezza) * 2 + 1), camera);
+    if (!raggio.ray.intersectPlane(piano, punto)) return null;
+    return [Math.round((punto.x + CAMPO.largo / 2000) * 1000), Math.round((punto.z + CAMPO.lungo / 2000) * 1000)];
+  };
+
+  const guarda = (o, dx, dz, k) => {
+    if (dx * dx + dz * dz < 1e-8) return;
+    let d = Math.atan2(dx, dz) - o.rotation.y;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    o.rotation.y += d * k;
+  };
+
+  function nuovaTorre(t) {
+    const { gruppo, cima } = creaTorre(t.nome, COLORI[t.lato]);
+    gruppo.position.set(X(t.x), 0, Z(t.y));
+    if (t.lato === 1) gruppo.rotation.y = Math.PI;
+    scena.add(gruppo);
+    torri.set(t.id, { gruppo, cima, viva: true });
+  }
+
+  function nuovaFigura(u) {
+    const f = creaFigura(u.carta, COLORI[u.lato]);
+    f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
+    // L'anello sotto l'unità, del colore della squadra.
+    const r = u.raggio / 1000;
+    const a = new T.Mesh(new T.RingGeometry(r * 0.8, r * 1.05, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: 0.9, depthWrite: false }));
+    a.rotation.x = -Math.PI / 2; a.position.y = 0.05; scena.add(a);
+    f.anello = a;
+    if (u.tipo === 'aria') {
+      const ombra = new T.Mesh(new T.CircleGeometry(r * 0.9, 24), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+      ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
+    }
+    scena.add(f.radice);
+    f.x = u.x; f.y = u.y; f.carta = u.carta; f.colpi = 0;
+    return f;
+  }
+
+  // Chi esce dal campo cade (se ha l'animazione) e poi si rimpicciolisce fino a sparire.
+  function togliFigura(f, ora) {
+    scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra);
+    const cade = haGesto(f, 'caduta');
+    if (cade) gesto(f, 'caduta');
+    uscite.push({ f, da: ora + (cade ? VISTA.caduta : 0) });
+  }
+
+  /* Aggiorna la scena: s è lo stato, pos le posizioni mediate (id → [x, y]), eventi quelli dei passi appena fatti,
+   ora l'orologio della pagina in secondi, dt il tempo dal fotogramma prima. mira: [x, y, valida] o null mentre si
+   trascina una carta (scelta). */
+  function aggiorna(s, pos, eventi, ora, dt, scelta, mira) {
+    for (const t of s.torri) if (!torri.has(t.id)) nuovaTorre(t);
+    const visti = new Set();
+    for (const u of s.unita) {
+      visti.add(u.id);
+      let f = figure.get(u.id);
+      if (!f) { f = nuovaFigura(u); figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+      const [x, y] = pos.get(u.id) || [u.x, u.y];
+      const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
+      const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
+      f.x = x; f.y = y;
+      // Mentre entra in gioco cade dall'alto ed è un po' trasparente.
+      const entra = Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
+      const quota = (u.tipo === 'aria' ? VISTA.volo : 0) + entra * entra * 4;
+      f.radice.position.set(X(x), quota, Z(y));
+      f.anello.position.set(X(x), 0.05, Z(y));
+      if (f.ombra) f.ombra.position.set(X(x), 0.04, Z(y));
+      const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
+      if (v > 0.2) guarda(f.radice, dx, dy, Math.min(1, dt * 10));
+      else if (b) guarda(f.radice, (b.x - x) / 1000, (b.y - y) / 1000, Math.min(1, dt * 8));
+      anima(f, s.passo < u.fermoFino ? 0 : v, dt);
+    }
+    for (const [id, f] of figure) if (!visti.has(id)) { figure.delete(id); togliFigura(f, ora); }
+    // Chi esce: si rimpicciolisce e sparisce.
+    for (let i = uscite.length - 1; i >= 0; i--) {
+      const c = uscite[i], t = ora - c.da;
+      c.f.radice.scale.setScalar(Math.max(0.01, 1 - Math.max(0, t) * 1.4));
+      if (c.f.mixer) c.f.mixer.update(dt);
+      if (t > 0.75) { scena.remove(c.f.radice); uscite.splice(i, 1); }
+    }
+    for (const e of eventi) {
+      if (e.t === 'colpo') {
+        const f = figure.get(e.da), t = torri.get(e.da);
+        // Il gesto: chi ha la carica entra in scivolata al primo colpo, il portiere si tuffa su chi gli arriva addosso,
+        // tutti gli altri tirano.
+        if (f) {
+          f.colpi++;
+          const c = CARTE[f.carta], vicino = Math.hypot(X(e.x) - f.radice.position.x, Z(e.y) - f.radice.position.z) < VISTA.tuffoEntro;
+          if (c.tratto === 'carica' && f.colpi === 1 && haGesto(f, 'scivolata')) gesto(f, 'scivolata');
+          else if (c.classe === 'portiere' && vicino && haGesto(f, 'tuffo')) gesto(f, 'tuffo');
+          else gesto(f, 'tiro');
+        }
+        if (e.lontano || t) {
+          const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.gruppo.position.x, t.cima + 0.3, t.gruppo.position.z);
+          const contro = torri.get(e.a), quota = contro ? contro.cima * 0.6 : 0.9;
+          const b = new T.Vector3(X(e.x), quota, Z(e.y));
+          calcia(da, b, ora, Math.max(0.12, da.distanceTo(b) * VISTA.pallone), da.distanceTo(b) * VISTA.arco);
+        }
+      } else if (e.t === 'torre') {
+        const v = torri.get(e.id);
+        if (v && v.viva) {
+          v.viva = false; scena.remove(v.gruppo);
+          const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.gruppo.position); m.userData.macerie = true; scena.add(m);
+          anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.gruppo.position.x, v.gruppo.position.z, ora);
+        }
+      } else if (e.t === 'rovesciata') anello('#FFFFFF', AZIONI.rovesciata.area / 1000, 0.6, X(e.x), Z(e.y), ora);
+      else if (e.t === 'fallo') anello('#FFD23F', AZIONI.fallo.area / 1000, 0.6, X(e.x), Z(e.y), ora);
+      else if (e.t === 'contropiede') anello(COLORI[e.lato], AZIONI.contropiede.raggio / 1000, 0.9, X(e.x), Z(e.y), ora);
+      else if (e.t === 'cura') { const f = figure.get(e.id); if (f) anello('#5BE37A', 1.4, 0.5, f.radice.position.x, f.radice.position.z, ora); }
+    }
+    // La Rovesciata in arrivo: il pallone scende dal cielo sul punto scelto.
+    for (const a of s.attese) {
+      if (a.azione !== 'rovesciata' || cadute.has(a.id)) continue;
+      const resta = (a.scatta - s.passo) / PASSI_SECONDO;
+      const b = new T.Vector3(X(a.x), 0.2, Z(a.y)), da = b.clone().add(new T.Vector3(0, 9, 3));
+      calcia(da, b, ora, Math.max(0.1, resta), 0);
+      cadute.set(a.id, true);
+    }
+    for (let i = palloni.length - 1; i >= 0; i--) {
+      const b = palloni[i], k = (ora - b.da) / b.durata;
+      if (k >= 1) { b.p.visible = false; deposito.push(b.p); palloni.splice(i, 1); continue; }
+      b.p.position.lerpVectors(b.a, b.b, k); b.p.position.y += Math.sin(k * Math.PI) * b.alto;
+      b.p.rotation.x += dt * 14;
+    }
+    for (let i = effetti.length - 1; i >= 0; i--) {
+      const e = effetti[i], k = (ora - e.da) / e.durata;
+      if (k >= 1) { scena.remove(e.m); e.m.geometry.dispose(); effetti.splice(i, 1); continue; }
+      e.m.material.opacity = 0.85 * (1 - k);
+      e.m.scale.setScalar(0.6 + k * 0.6);
+    }
+    // Mentre si trascina una carta: la zona dove si può schierare e il punto dove cade.
+    const c = scelta ? CARTE[scelta] : null;
+    const unita = !!c && !c.azione;
+    zona.visible = unita;
+    CAMPO.varchi.forEach((v, i) => { avanti[i].visible = unita && !s.torri.some((t) => t.lato === 1 && t.viva && t.nome === (i ? 'montale' : 'cesta')); });
+    mirino.visible = !!(c && mira);
+    if (mirino.visible) {
+      const r = c.azione ? (AZIONI[c.azione].area || AZIONI[c.azione].raggio) / 1000 : 0.9;
+      mirino.scale.setScalar(r); mirino.position.set(X(mira[0]), 0.08, Z(mira[1]));
+      mirino.material.color.set(mira[2] ? VISTA.mio : '#FF4D5E');
+    }
+    renderer.render(scena, camera);
+  }
+
+  // A fine partita chi ha vinto esulta.
+  function esulta(s, lato) {
+    for (const u of s.unita) if (u.lato === lato) { const f = figure.get(u.id); if (f) gesto(f, 'esultanza'); }
+  }
+
+  // Ripulisce la scena per una partita nuova.
+  function azzera() {
+    for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); }
+    figure.clear();
+    for (const c of uscite) scena.remove(c.f.radice);
+    uscite.length = 0;
+    for (const t of torri.values()) scena.remove(t.gruppo);
+    torri.clear();
+    scena.children.filter((o) => o.userData.macerie).forEach((o) => scena.remove(o));
+    cadute.clear();
+  }
+
+  const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);
+  return { inquadra, aggiorna, proietta, suCampo, esulta, azzera, cimaTorre };
+}
