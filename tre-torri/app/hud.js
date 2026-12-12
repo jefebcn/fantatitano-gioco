@@ -1,13 +1,28 @@
 /* Quello che si legge sopra la scena 3D, disegnato su una tela 2D trasparente: in alto avversario, corone e tempo;
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
-import { CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA } from '../sim/config.js';
+import { CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
 import { fiato, costo } from '../sim/partita.js';
 
 export const COLORI = { inchiostro: '#0A0A0C', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
   ruoli: { P: '#E8B64C', D: '#5BE37A', C: '#3FC6FF', A: '#FF4D5E', L: '#B57BFF', azione: '#F2F2F2' } };
 const ANTON = 'Anton, Impact, sans-serif', MONT = 'Montserrat, sans-serif';
 const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO', regista: 'REGISTA', ala: 'ALA', bomber: 'BOMBER', mascotte: 'LEGGENDARIA', terzino: 'TERZINO', curva: 'CURVA' };
+
+/* La card 2D del giocatore, scaricata la prima volta che serve. Finché non è arrivata, o se non arriva, si vede la
+   sigla del ruolo. */
+const foto = new Map();
+export const urlRitratto = (id) => (CARTE[id] && CARTE[id].ritratto ? PERSONAGGI.ritratti + CARTE[id].ritratto : null);
+function ritratto(id) {
+  const url = urlRitratto(id);
+  if (!url) return null;
+  if (!foto.has(url)) { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = url; foto.set(url, im); }
+  const im = foto.get(url);
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+// Le card di tutti i giocatori scaricate all'avvio, così menu, mazzo e mano le hanno già.
+export const precaricaRitratti = (ids) => ids.forEach(ritratto);
 
 /* Dove sta ogni cosa: barra in alto, pannello in basso con fiato e carte (la prossima a destra, più piccola). */
 export function impagina(w, h) {
@@ -77,9 +92,23 @@ function carta(g, box, id, pronta, scelta) {
   g.fillStyle = '#17171C'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill();
   g.fillStyle = colore; g.beginPath(); g.roundRect(x + 3, y + 3, w - 6, h * 0.5, 8); g.fill();
   g.fillStyle = COLORI.inchiostro; g.textAlign = 'center'; g.textBaseline = 'middle';
-  // Nella parte colorata la sigla del ruolo (o l'iniziale dell'azione), sotto il nome.
-  g.font = `${Math.round(h * 0.24)}px ${ANTON}`;
-  g.fillText(c.azione ? c.nome[0] : c.ruolo === 'L' ? '★' : c.ruolo, x + w / 2, y + 3 + h * 0.25);
+  // Nella parte colorata il giocatore, viso e busto della sua card. Senza card la sigla del ruolo, o l'iniziale
+  // dell'azione. Sotto il nome.
+  const im = ritratto(id);
+  if (im) {
+    const fw = w - 6, fh = h * 0.5, sh = im.naturalWidth * (fh / fw);
+    g.save(); g.beginPath(); g.roundRect(x + 3, y + 3, fw, fh, 8); g.clip();
+    g.drawImage(im, 0, 0, im.naturalWidth, Math.min(sh, im.naturalHeight), x + 3, y + 3, fw, fh);
+    g.restore();
+    // La sigla del ruolo piccola, in alto a destra.
+    const rr = Math.min(11, w * 0.13);
+    g.fillStyle = colore; g.beginPath(); g.arc(x + w - 4 - rr, y + 4 + rr, rr, 0, Math.PI * 2); g.fill();
+    g.fillStyle = COLORI.inchiostro; g.font = `${Math.round(rr * 1.4)}px ${ANTON}`;
+    g.fillText(c.ruolo, x + w - 4 - rr, y + 5 + rr);
+  } else {
+    g.font = `${Math.round(h * 0.24)}px ${ANTON}`;
+    g.fillText(c.azione ? c.nome[0] : c.ruolo === 'L' ? '★' : c.ruolo, x + w / 2, y + 3 + h * 0.25);
+  }
   if (box.prossima) {
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = `600 ${Math.round(w * 0.2)}px ${MONT}`;
     g.fillText('POI', x + w / 2, y - 9);

@@ -39,9 +39,12 @@ button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
 .carta{position:relative;display:flex;flex-direction:column;align-items:center;background:#17171C;border:2px solid transparent;border-radius:12px;padding:4px 3px 8px;margin:0;box-shadow:none;font-family:Montserrat,sans-serif;text-transform:none;letter-spacing:0;opacity:.55}
 .carta.dentro{border-color:#7B4DFF;opacity:1}
 .carta .testa{width:100%;border-radius:8px;font:400 26px Anton,Impact,sans-serif;color:#0A0A0C;padding:6px 0}
+.carta .testa.foto{position:relative;height:64px;padding:0;overflow:hidden}
+.carta .testa.foto img{width:100%;height:auto;display:block}
+.carta .testa.foto b{color:#0A0A0C;position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:inherit;font:400 13px/18px Anton,Impact,sans-serif}
 .carta .nome{font:800 11px Montserrat,sans-serif;margin-top:5px;color:#fff}
 .carta .tipo{font:600 9px Montserrat,sans-serif;color:rgba(255,255,255,.55);margin-top:2px}
-.carta .costo{position:absolute;left:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#4B06FC;border:2px solid #fff;font:400 14px/24px Anton,Impact,sans-serif;color:#fff}
+.carta .costo{z-index:2;position:absolute;left:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#4B06FC;border:2px solid #fff;font:400 14px/24px Anton,Impact,sans-serif;color:#fff}
 .vs .tu{font:400 34px Anton,Impact,sans-serif;color:#7B4DFF;margin:0}
 .vs .lui{font:400 30px Anton,Impact,sans-serif;color:#FF4B2B;margin:0}
 .rotella{width:46px;height:46px;margin:14px auto;border:5px solid #22222A;border-top-color:#7B4DFF;border-radius:50%;animation:gira 0.9s linear infinite}

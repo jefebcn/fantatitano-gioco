@@ -9,8 +9,9 @@
   per ora una stanza che fa da eco (`docs/nuovo-gioco/server.md`).
 - **Prototipo giocabile fase 1 su `/tre-torri/`** (codice in `tre-torri/`, guida `docs/tre-torri/README.md`):
   partita intera contro il bot a 3 livelli, mazzo 8 su 12, replay. Prove: `npm run replay`, `npm run sim -- --partite 1000`.
-  Da decidere con Alex: ruolo di Pesciarelli, indirizzo del bucket «personaggi», correzione ±1 di costo per i tratti,
-  Bernardi (59%) e Babboni (43%) fuori dal 45–55%.
+  In produzione dal 12/12 (PR #242). Bilanciate il 12/12: tutte le carte tra il 47% e il 53%. Card 2D dal bucket
+  pubblico dell'app; i GLB dei giocatori per ora solo in locale. Pulizia del vecchio gioco 3D: passo A quando Alex
+  dice che il tag `archivio-gioco-3d` c'è, passo B quando la home è tutta su `/nuova/`, poi CLAUDE.md riscritto.
 - Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
 - Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).
