@@ -79,3 +79,37 @@ export const COMPUTER = {
   // Tira da fuori se toglie almeno tanta vita in tutto ai calciatori nell'area.
   tiroSu: 500,
 };
+
+/* La vista 3D: telecamera fissa dall'alto e un po' di lato, come nelle schermate di riferimento di Alex
+   (docs/nuovo-gioco/regole.md §10). Una casella è un'unità del mondo 3D. */
+export const VISTA = {
+  // Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale.
+  angolo: 58,
+  apertura: 30,
+  // Quanto spazio lasciare attorno al campo quando lo si inquadra (in caselle).
+  margine: 0.4,
+  // Altezza dei calciatori in caselle, e di quelli in cima alle torri.
+  statura: 1.9,
+  staturaTorre: 1.5,
+  // Velocità del corpo per le animazioni: caselle al secondo × questo = metri al secondo di un calciatore vero.
+  passoAnimazione: 1.25,
+  // Quanto dura il volo di un pallone calciato, in secondi per casella, e quanto sale.
+  volo: 0.045,
+  arco: 0.18,
+  // Ombre: lato della mappa in pixel (sui telefoni lenti si dimezza).
+  ombre: 2048,
+  // Quanto sopra la cima di una torre e sopra un calciatore sta la sua barra della vita (caselle).
+  sopraTorre: 1.7,
+  sopraCalciatore: 2.5,
+};
+
+export const DIVISE = {
+  // In basso la squadra lime, in alto quella viola. Il portiere ha i guanti e la maglia del colore opposto.
+  0: { shirt: '#D9F51F', shorts: '#0A0A0C', socks: '#D9F51F', sleeve: '#D9F51F', c2: '#0A0A0C', ink: '#111', stile: null, colletto: 'giro' },
+  1: { shirt: '#4B06FC', shorts: '#FFFFFF', socks: '#4B06FC', sleeve: '#4B06FC', c2: '#FFFFFF', ink: '#fff', stile: null, colletto: 'v' },
+  portiere0: { shirt: '#0A0A0C', shorts: '#0A0A0C', socks: '#D9F51F', sleeve: '#0A0A0C', c2: '#D9F51F', ink: '#fff', stile: null, colletto: 'giro', gloves: '#D9F51F' },
+  portiere1: { shirt: '#FFFFFF', shorts: '#4B06FC', socks: '#FFFFFF', sleeve: '#FFFFFF', c2: '#4B06FC', ink: '#111', stile: null, colletto: 'giro', gloves: '#4B06FC' },
+};
+
+// Il gesto di ogni carta quando colpisce: tiro (calcio al pallone) o contrasto.
+export const GESTI = { attaccante: 'calcia_fermo', ala: 'contrasto_fermo', centrocampista: 'calcia_fermo', difensore: 'contrasto_fermo', terzini: 'contrasto_fermo', torre: 'calcia_fermo' };

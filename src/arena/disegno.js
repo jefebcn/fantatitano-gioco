@@ -1,7 +1,7 @@
 /* Disegno della partita su una tela 2D: campo, torri, calciatori, colpi e la parte bassa con fiato e carte.
    Legge lo stato delle regole e non lo cambia mai. Colori e caratteri di Fantatitano: inchiostro, lime, viola,
    Anton per i numeri e i titoli, Montserrat per i testi. */
-import { CAMPO, CARTE, FIATO, MANO } from './valori.js';
+import { CAMPO, CARTE, FIATO, MANO, VISTA } from './valori.js';
 import { nellaMeta, tempoRestante } from './regole.js';
 
 export const COLORI = {
@@ -342,6 +342,45 @@ export function disegna(g, L, s, io, pos, lista, ora, scelta, mira) {
     g.globalAlpha = 1;
   }
   contaCorone(g, L, s, io);
+  barraAlta(g, L, s, io);
+  barraBassa(g, L, s, io, scelta);
+}
+
+/* Con la vista 3D sotto, su questa tela restano solo le cose da leggere: vita e nomi delle torri, vita dei
+   calciatori colpiti, le scritte, e sopra tutto le barre in alto e in basso con tempo, corone, carte e fiato.
+   «vista» dà proietta (da casella e quota a pixel) e cimaTorre (quanto è alta una torre). */
+export function disegnaSopra(g, L, s, io, vista, pos, lista, ora, scelta) {
+  g.clearRect(0, 0, L.w, L.h);
+  const k = L.w / CAMPO.largo;
+  for (const t of s.torri) {
+    if (!t.viva) continue;
+    const mia = t.lato === io, colore = mia ? COLORI.lime : COLORI.violaChiaro;
+    const [x, y] = vista.proietta(t.x, t.y, vista.cimaTorre(t.id) + VISTA.sopraTorre);
+    const larga = t.raggio * k * 1.3;
+    barraVita(g, x, y, larga, t.vita / t.vitaMax, t.sveglia ? colore : COLORI.grigio);
+    g.font = `${Math.max(10, Math.round(k * 0.45))}px ${ANTON}`;
+    g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = COLORI.bianco;
+    g.fillText(String(Math.ceil(t.vita)), x, y - 1);
+  }
+  for (const u of s.unita) {
+    if (s.t < u.compare || u.vita >= u.vitaMax) continue;
+    const p = pos.get(u.id) || [u.x, u.y];
+    const [x, y] = vista.proietta(p[0], p[1], VISTA.sopraCalciatore);
+    barraVita(g, x, y, Math.max(16, u.raggio * k * 1.6), u.vita / u.vitaMax, u.lato === io ? COLORI.lime : COLORI.violaChiaro);
+  }
+  for (const e of lista) {
+    if (e.tipo !== 'scritta') continue;
+    const p = (ora - e.da) / e.dura;
+    if (p < 0 || p > 1) continue;
+    const [px, py] = vista.proietta(e.a[0], e.a[1], 3);
+    g.globalAlpha = 1 - p;
+    g.font = `${Math.round(k * 1.1)}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 4; g.strokeStyle = COLORI.inchiostro; g.strokeText(e.testo, px, py - p * k * 2);
+    g.fillStyle = e.colore; g.fillText(e.testo, px, py - p * k * 2);
+    g.globalAlpha = 1;
+  }
+  const [, ym] = vista.proietta(CAMPO.largo / 2, CAMPO.lungo / 2, 0);
+  contaCorone(g, { ...L, cx: 0, cw: L.w, scala: k * 0.85, cy: ym - (CAMPO.lungo / 2) * k * 0.85 }, s, io);
   barraAlta(g, L, s, io);
   barraBassa(g, L, s, io, scelta);
 }

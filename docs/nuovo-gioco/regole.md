@@ -133,6 +133,27 @@ All'inizio bastano **12-15 carte in tutto**; se ne aggiungono altre quando il gi
 
 ## 10. Lo stile (dall'app Fantatitano)
 
+**Obiettivo finale (Alex, 12/12)**: il risultato deve somigliare il più possibile a Clash Royale come resa, cioè
+grafica, animazioni, personaggi e disposizione dello schermo, ma nello stile di Fantatitano. Alex ha mandato due
+schermate di riferimento di una partita di Clash Royale. Le schermate non vanno nel repository: sono di Supercell.
+Cosa si vede:
+- arena vista dall'alto e un po' di lato, con telecamera fissa;
+- torri e personaggi in 3D con ombre;
+- corsie che collegano ponti e torri;
+- in alto il nome dell'avversario e il tempo in un riquadro;
+- sul bordo destro le corone;
+- in basso le 4 carte con il costo, la prossima carta a sinistra e la barra dell'energia sotto.
+
+Si prende questa resa, non i loro disegni. Il fiume, i ponti di legno, le torri rosse e blu con il re, la goccia
+rosa e i loro personaggi restano fuori.
+
+**Come ci si arriva (scelta di Alex, 12/12)**:
+- le regole restano in 2D;
+- il disegno è in 3D con telecamera fissa, come fa Clash Royale;
+- si riusano i calciatori 3D del progetto, con le divise e le animazioni;
+- le torri del Monte Titano sono modellate apposta;
+- il campo è da calcio.
+
 - **Colori**: nero inchiostro `#0A0A0C`, lime `#D9F51F`, viola `#4B06FC`, bianco; i colori dei ruoli dell'app (P oro,
   D verde, C azzurro, A rosso). La tua metà ha il lime, quella dell'avversario il viola.
 - **Caratteri**: Anton per i titoli grandi e i numeri del tempo, Montserrat per i testi.
