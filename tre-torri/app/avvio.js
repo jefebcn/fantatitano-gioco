@@ -10,12 +10,14 @@ import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personagg
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura } from './hud.js';
 import * as P from '../../src/ponte-tre-torri.js';
+import { HOME_NUOVA } from '../../src/config.js';
 
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
 const schermo = document.getElementById('schermo');
 const barra = document.getElementById('barra-replay');
+const pausa = document.getElementById('pausa'), uscita = document.getElementById('esci-partita');
 
 // Il mazzo salvato nel telefono (fase 1: solo localStorage, con try/catch).
 const CHIAVE_MAZZO = 'tretorri.mazzo', CHIAVE_REPLAY = P.CHIAVE_REPLAY;
@@ -61,7 +63,7 @@ function nomeInventato(seme) {
 }
 
 // ---------- schermate ----------
-function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; }
+function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; pausa.hidden = true; uscita.hidden = true; }
 
 function menu() {
   finita = true; s = null; barra.hidden = true;
@@ -127,7 +129,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false;
   scelta = null; mira = null; trascina = false;
   if (vista) vista.azzera();
-  schermo.hidden = true;
+  schermo.hidden = true; pausa.hidden = !!dati; uscita.hidden = true;
   velocita = 1; fermo = false; resaAl = null;
   barra.hidden = !dati; scriviBarra();
   mazzoPartita = mazzi;
@@ -284,9 +286,22 @@ tela.addEventListener('pointerup', (e) => {
   const c = casella(x, y - SOPRA);
   if (c) prova(c); else mira = null;
 });
-/* Alex, 12/12: nel video il tasto per arrendersi non c'è, e non c'è più neanche qui. La resa resta per rigiocare le
-   partite già salvate con una resa e per le prove automatiche, che la chiedono da window.treTorri. */
-function resaOra() { if (s && s.fase !== 'fine' && !replay) { resaAl = s.passo; arrenditi(s, 0); fine(); } }
+/* Alex, 12/12: il tasto per arrendersi non c'è (non c'è nel video). C'è il tasto della pausa, che però non ferma la
+   partita: apre un riquadro da cui si continua o si esce, e uscire vale come una sconfitta (si perdono le coppe di
+   una partita persa, mai sotto zero). Sotto il riquadro la partita va avanti. */
+function resaOra() { if (s && s.fase !== 'fine' && !replay) { uscita.hidden = true; resaAl = s.passo; arrenditi(s, 0); fine(); } }
+pausa.onclick = () => {
+  if (!s || s.fase === 'fine' || replay) return;
+  const perdi = Math.min(HOME_NUOVA.coppe.sconfitta, richiesta && richiesta.giocatore ? richiesta.giocatore.coppe : HOME_NUOVA.coppe.sconfitta);
+  document.getElementById('esci-testo').textContent = perdi > 0
+    ? `Se esci adesso vale come una partita persa: perdi ${perdi} coppe.` : 'Se esci adesso vale come una partita persa.';
+  uscita.hidden = false;
+};
+uscita.onclick = (e) => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.fa === 'esci') resaOra();
+  else if (b || e.target === uscita) uscita.hidden = true;
+};
 
 // ---------- avvio ----------
 document.fonts.ready.then(async () => {
@@ -320,4 +335,4 @@ document.fonts.ready.then(async () => {
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, arrenditi: resaOra, senzaFigura, VISTA };
+window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };
