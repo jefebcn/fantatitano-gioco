@@ -17,9 +17,12 @@ const DOVE = 'img/illustrazioni/', M = PREMIO.misure;
 const figura = (nome, largo, classe) => `<img${classe ? ` class="${classe}"` : ''} src="${DOVE}${nome}@2x.webp" srcset="${[1, 2, 3].map((k) => `${DOVE}${nome}@${k}x.webp ${ILLUSTRAZIONI[nome][0] * k}w`).join(', ')}" sizes="${Math.round(largo)}vh" alt="" draggable="false">`;
 const numero = (n) => n.toLocaleString('it-IT');
 // un premio: la sua figura, col riflesso ritagliato sulla sua sagoma, il numero e che cos'è
-const premio = (p, lato) => `<span class="pPremio"><span class="pFig" style="--img:url(${DOVE}${p.figura}@2x.webp)">${figura(p.figura, lato)}<i class="pRifl"><b></b></i></span><b>+${numero(p.quanti)}</b><i>${p.nota}</i></span>`;
+// con `src` al posto di `figura` (per esempio il ritratto di una carta) si mostra quell'immagine
+const premio = (p, lato) => `<span class="pPremio"><span class="pFig" style="--img:url(${p.src || `${DOVE}${p.figura}@2x.webp`})">${p.src ? `<img src="${p.src}" alt="" draggable="false">` : figura(p.figura, lato)}<i class="pRifl"><b></b></i></span><b>+${numero(p.quanti)}</b><i>${p.nota}</i></span>`;
 
-document.getElementById('vs').insertAdjacentHTML('beforebegin', `<div id="premio" class="nas" role="dialog" aria-modal="true">
+// sta prima del tabellone della partita; nella home nuova (src/casa/nuova), che non ce l'ha, in fondo alla pagina
+const PRIMA = document.getElementById('vs');
+(PRIMA || document.body).insertAdjacentHTML(PRIMA ? 'beforebegin' : 'beforeend', `<div id="premio" class="nas" role="dialog" aria-modal="true">
   <i class="pRaggi" aria-hidden="true"></i><i class="pAlone" aria-hidden="true"></i><span class="pBusta"></span><i class="pLampo" aria-hidden="true"></i><span class="pScintille" aria-hidden="true"></span><div class="pUno nas"></div>
   <div class="pDentro nas"><h3 id="prT"></h3><p id="prS"></p><div class="pLista" id="prL"></div><button class="bottone" id="prOk">${t('dopo.continua')}</button></div></div>`);
 const radice = document.getElementById('premio'), el = (s) => radice.querySelector(s), FORMA = ILLUSTRAZIONI['busta-giorno'];

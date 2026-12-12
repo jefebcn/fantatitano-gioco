@@ -4,6 +4,8 @@ public/app.js
 *.log
 public/index.html
 public/sw.js
+public/nuova/app.js
+public/nuova/index.html
 
 # Python
 __pycache__/

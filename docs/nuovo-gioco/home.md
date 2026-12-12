@@ -132,7 +132,8 @@ La home chiede la partita e la partita restituisce il risultato. Proposta per la
 
 1. **Prova visiva** delle sezioni in verticale, da guardare sul telefono (questa bozza).
 2. **Lo scheletro della home nuova** in verticale: barra in alto, barra delle 5 sezioni, Gioca con buste a tempo e
-   trofei, Mazzo. Tutto salvato sul telefono, senza server.
+   trofei, Mazzo. Tutto salvato sul telefono, senza server. **Fatto il 12/12**: si prova a `/nuova/` (codice in
+   `src/casa/nuova/`); «Battaglia» apre una partita di prova in cui si sceglie come finisce.
 3. **Collegamento alla partita 2D** contro il computer, appena la chat della partita ha il prototipo.
 4. **Account** su un progetto Supabase di prova: amici e classifiche vere (prima non si possono fare davvero).
 5. Negozio, leghe, eventi, rifiniture.

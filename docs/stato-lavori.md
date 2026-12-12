@@ -160,6 +160,16 @@ Regole e numeri: `docs/home-spec.md` §5. Qui cosa c'è da sapere per riprendere
   scritte piccole sono testo vero. Nelle prove automatiche non compare (`?ingresso=1` per vederla). Prova:
   `node scripts/prove/ingresso.cjs` (anche nel controllo automatico). Sorgenti e come rifarla con maglie nuove:
   `assets/arrivo/ingresso/LEGGIMI.md`; fonti in `docs/crediti.md`. Da decidere con Alex: le maglie dei due ragazzi.
+- **Home del gioco nuovo, scheletro** (12/12, `src/casa/nuova/`, valori in `HOME_NUOVA` di `src/config.js`, schema in
+  `docs/nuovo-gioco/home.md`): pagina a parte, `/nuova/`, in verticale, mentre il gioco di oggi resta com'è. Cinque
+  sezioni in basso (Negozio, Mazzo, Gioca al centro, Amici, Classifiche) che si cambiano toccando o scorrendo col dito.
+  Gioca: arena con trofei e barra, «Battaglia» (per ora una partita di prova in cui si sceglie come finisce), percorso
+  dei trofei, busta delle corone, quattro posti per le buste a tempo (una alla volta, si aprono subito coi diamanti, si
+  aprono con l'animazione di `src/casa/premio.js`). Mazzo: tre mazzi, otto carte coi giocatori veri, fiato medio, scheda
+  della carta, migliora, usa nel mazzo, collezione e carte da trovare. Negozio, Amici e Classifiche dicono cosa ci
+  sarà. Stato salvato sul telefono. Icone di prova disegnate da noi (`public/img/nuova`). Prove:
+  `node scripts/prova-home-nuova.mjs` (in `npm run prova`) e `node scripts/prove/home-nuova.cjs` (anche nel controllo
+  automatico). Da decidere con Alex: nomi delle arene e delle leghe, tempi delle buste, nome del gioco.
 - **Musica della home** (23/11, `src/audio.js`, valori in `AUDIO` di `src/config.js`): «Rise Up (Fantatitano)» al posto
   della musica sintetizzata di prima. Parte al primo tocco, gira in tutte le schermate fuori dalla partita, a fine brano
   ricomincia da capo (un lettore solo che si ripete da sé, più un controllo ogni secondo che lo rimette in moto se si
