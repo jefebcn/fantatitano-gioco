@@ -3,7 +3,8 @@
    - il livello del bot scelto nella home arriva alla partita, che non lo chiede una seconda volta: il menu del
      prototipo non compare mai, né all'arrivo né alla fine;
    - mazzo, seed e nome dell'avversario sono quelli della richiesta; le carte Azione e Tito hanno il loro disegno;
-   - una resa torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate);
+   - in partita non c'è il tasto Arrenditi (non c'è nel video); una resa, chiesta da window.treTorri, torna alla home
+     come sconfitta (coppe mai sotto zero, statistiche aggiornate);
    - una vittoria, dopo una carta giocata davvero col dito, dà coppe, monete, busta e la carta più giocata;
    - la fine partita è una sola, nella home, con i tasti Rigioca (riparte la ricerca), Rivedi e Home;
    - Rivedi rigioca l'ultima partita con pausa, velocità (×1, ×2, ×4) ed esci, finisce come la partita vera (anche
@@ -79,7 +80,8 @@ srv.listen(0, async () => {
   await foto('1-partita');
   // qualche secondo di partita prima della resa, così c'è qualcosa da rivedere
   await pg.waitForTimeout(3000);
-  await pg.tap('#resa');
+  ok(!(await pg.$('#resa')), 'in partita c\'è ancora il tasto Arrenditi');
+  await pg.evaluate(() => window.treTorri.arrenditi());
   const persa = await tornaAllaHome('sconfitta');
   await foto('2-sconfitta');
   let ora = await home();
@@ -95,7 +97,6 @@ srv.listen(0, async () => {
   await pg.waitForURL('**/tre-torri/?rivedi', { timeout: 20000 }).catch(() => guai.push(`il tasto Rivedi non apre il replay (${pg.url()})`));
   await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && !document.querySelector('#barra-replay').hidden, null, { timeout: 90000 })
     .catch(() => guai.push('nel replay non compaiono i tasti (pausa, velocità, esci)'));
-  ok(await pg.$eval('#resa', (e) => e.hidden), 'nel replay c\'è il tasto Arrenditi');
   await pg.tap('#barra-replay [data-fa="pausa"]');
   const fermoA = await pg.evaluate(() => window.treTorri.stato().passo);
   await pg.waitForTimeout(600);

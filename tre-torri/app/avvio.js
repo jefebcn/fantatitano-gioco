@@ -15,7 +15,6 @@ const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
 const schermo = document.getElementById('schermo');
-const resa = document.getElementById('resa');
 const barra = document.getElementById('barra-replay');
 
 // Il mazzo salvato nel telefono (fase 1: solo localStorage, con try/catch).
@@ -62,7 +61,7 @@ function nomeInventato(seme) {
 }
 
 // ---------- schermate ----------
-function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; resa.hidden = true; }
+function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; }
 
 function menu() {
   finita = true; s = null; barra.hidden = true;
@@ -128,7 +127,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false;
   scelta = null; mira = null; trascina = false;
   if (vista) vista.azzera();
-  schermo.hidden = true; resa.hidden = !!dati;
+  schermo.hidden = true;
   velocita = 1; fermo = false; resaAl = null;
   barra.hidden = !dati; scriviBarra();
   mazzoPartita = mazzi;
@@ -285,7 +284,9 @@ tela.addEventListener('pointerup', (e) => {
   const c = casella(x, y - SOPRA);
   if (c) prova(c); else mira = null;
 });
-resa.onclick = () => { if (s && s.fase !== 'fine' && !replay && confirm('Ti arrendi? Vale come sconfitta per 3 corone.')) { resaAl = s.passo; arrenditi(s, 0); fine(); } };
+/* Alex, 12/12: nel video il tasto per arrendersi non c'è, e non c'è più neanche qui. La resa resta per rigiocare le
+   partite già salvate con una resa e per le prove automatiche, che la chiedono da window.treTorri. */
+function resaOra() { if (s && s.fase !== 'fine' && !replay) { resaAl = s.passo; arrenditi(s, 0); fine(); } }
 
 // ---------- avvio ----------
 document.fonts.ready.then(async () => {
@@ -319,4 +320,4 @@ document.fonts.ready.then(async () => {
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };
+window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, arrenditi: resaOra, senzaFigura, VISTA };

@@ -83,6 +83,9 @@
   velo che sfuma sul campo; nome a sinistra, tempo a destra, bollino viola «×2» sotto il tempo col fiato doppio,
   corone in due riquadri sul bordo destro all'altezza del fossato (le sue sopra, le tue sotto). Da far confermare ad
   Alex con una foto del gioco vero, se ce l'ha.
+  Tolto anche il tasto «Arrenditi» (Alex: nel video non esiste). La resa resta per rigiocare le partite salvate con una
+  resa e per `scripts/prove/giro-tre-torri.cjs`, che la chiede da `window.treTorri.arrenditi`. Da decidere con Alex:
+  chi chiude la pagina a metà partita oggi non perde niente.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.

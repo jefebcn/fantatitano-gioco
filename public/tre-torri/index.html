@@ -12,8 +12,6 @@
 @font-face{font-family:Montserrat;font-weight:800;src:url(../font/montserrat-800-latin.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;background:#0A0A0C;color:#fff;overflow:hidden;font-family:Montserrat,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #tela,#tela3d{position:fixed;left:0;top:env(safe-area-inset-top);width:100vw;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));touch-action:none;display:block}
-#resa{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:8px;background:rgba(10,10,12,.7);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.25);border-radius:10px;font:600 9px Montserrat,sans-serif;padding:4px 6px;letter-spacing:.06em;box-shadow:none;margin:0;text-transform:uppercase}
-#resa[hidden]{display:none}
 #barra-replay{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;box-sizing:border-box}
 #barra-replay[hidden]{display:none}
 #barra-replay span{font:400 20px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-right:4px}
@@ -59,7 +57,6 @@ button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
 <body>
 <canvas id="tela3d"></canvas>
 <canvas id="tela"></canvas>
-<button id="resa" type="button" hidden>Arrenditi</button>
 <div id="barra-replay" hidden><span>Replay</span><button type="button" data-fa="pausa">Pausa</button><button type="button" data-fa="veloce">1x</button><button type="button" data-fa="esci">Esci</button></div>
 <div id="schermo" hidden></div>
 <script src="app.js"></script>
