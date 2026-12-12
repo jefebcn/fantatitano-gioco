@@ -218,6 +218,8 @@ export const VISTA = {
   mascotte: 1.3,
   // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
   esultaFine: 2.2,
+  // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
+  replayVelocita: [1, 2, 4],
 };
 
 // L'indirizzo pubblico del bucket «personaggi» dell'app: solo lettura, il gioco non ci carica mai niente.

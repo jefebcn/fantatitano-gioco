@@ -237,9 +237,8 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
   barraAlta(g, L, s, nome);
   pannello(g, L, s, scelta);
   if (replay) {
-    g.fillStyle = 'rgba(10,10,12,.55)'; g.fillRect(0, L.h - L.basso, L.w, L.basso);
-    g.fillStyle = COLORI.bianco; g.font = `${Math.round(L.basso * 0.22)}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('REPLAY', L.w / 2, L.h - L.basso / 2);
+    // nel replay le carte non si toccano: un velo sopra; la scritta e i tasti li porta la barra della pagina
+    g.fillStyle = 'rgba(10,10,12,.86)'; g.fillRect(0, L.h - L.basso, L.w, L.basso);
   }
 }
 

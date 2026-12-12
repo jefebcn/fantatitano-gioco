@@ -89,6 +89,13 @@ ok(P.erroriRichiesta({ ...richiesta, mazzo: [...MAZZO_INIZIALE.slice(0, 7), 'pes
 ok(P.erroriRichiesta({ ...richiesta, seed: 0 }, CARTE).length > 0, 'un seed zero non va');
 const esito = { versione: P.VERSIONE, seed: 12345, esito: 'vittoria', motivo: 'tempo', corone: [2, 1], durata: 181, cardUsate: { azzurro: 3 } };
 ok(P.erroriEsito(esito).length === 0, 'l\'esito della partita va bene');
+// la partita salvata per rivederla: forma giusta, mazzi da 8 carte vere, la resa (se c'è) è un passo
+const salvata = { seme: 77, mazzi: [MAZZO_INIZIALE.slice(), MAZZO_INIZIALE.slice()], giocate: [{ passo: 40, lato: 0, carta: MAZZO_INIZIALE[0], x: 5, y: 20 }], livello: 'facile', nomeBot: 'Rocca_Kid7' };
+ok(P.erroriReplay(salvata, Object.keys(TUTTE)).length === 0, 'la partita salvata va bene: ' + P.erroriReplay(salvata, Object.keys(TUTTE)).join(', '));
+ok(P.erroriReplay({ ...salvata, resa: 120 }, Object.keys(TUTTE)).length === 0, 'una partita salvata con la resa va bene');
+ok(P.erroriReplay({ ...salvata, mazzi: [MAZZO_INIZIALE.slice(0, 7), MAZZO_INIZIALE.slice()] }).length > 0, 'una partita salvata con un mazzo da 7 non va');
+ok(P.erroriReplay({ ...salvata, mazzi: [[...MAZZO_INIZIALE.slice(0, 7), 'inventata'], MAZZO_INIZIALE.slice()] }, Object.keys(TUTTE)).length > 0, 'una partita salvata con una carta che non esiste non va');
+ok(P.erroriReplay({ ...salvata, giocate: 'no' }).length > 0 && P.erroriReplay(null).length > 0 && P.erroriReplay({ ...salvata, resa: 'x' }).length > 0, 'una partita salvata rovinata non va');
 ok(P.erroriEsito({ ...esito, corone: [4, 0] }).length > 0, 'più di tre corone non va');
 ok(P.erroriEsito({ ...esito, esito: 'vinta' }).length > 0, 'un esito sconosciuto non va');
 ok(P.nomeBot(12345) === P.nomeBot(12345) && P.nomeBot(12345) !== P.nomeBot(54321), 'il nome del bot dipende solo dal seed');

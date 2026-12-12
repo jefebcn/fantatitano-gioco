@@ -515,7 +515,7 @@ del 12/12, `docs/PIANO-LAVORI.md`, fase 1 passo 1.1):
 - A fine partita (anche con la resa) scrive `tretorri.esito` e, dopo l'esultanza (`VISTA.esultaFine`), fa
   `location.replace(ritorno)`: col tasto indietro non si torna sul campo. La schermata di risultato è quella della home.
 - Pagina ricaricata a partita già finita: l'esito con lo stesso seed c'è già, si va subito alla home.
-- Senza richiesta resta il menu del prototipo (per le prove), fino al passo 1.5 del piano.
+- Senza richiesta la partita porta alla home (`INGRESSO`); il menu del prototipo c'è solo con `/tre-torri/?prova` (passo 1.5, fatto il 12/12).
 Nessun file della home è stato toccato. Prova nuova, nella CI: `scripts/prove/giro-tre-torri.cjs`.
 I prossimi passi della fase 1 toccano anche file della home (pulsanti della fine partita, replay dalla home): prima di
 farli lo si dice ad Alex, come da regola.
@@ -527,3 +527,12 @@ unisca `main` prima di cominciare (il 12/12 la #247 è entrata mentre si lavorav
 Passo 1.2: la home ha due classi in più sui nomi delle carte (`.nome.l10`, `.l11` in `stile.css`, messe da `cartaHtml`);
 i tre disegni delle azioni (`public/img/nuova/azione-*.svg`) hanno ora larghezza e altezza scritte, perché la partita li
 disegna sulla tela.
+
+## 12/12 (sera): rivedere l'ultima partita (passo 1.4)
+- La partita, finita, salva in `localStorage` `tretorri.replay` (`CHIAVE_REPLAY`):
+  `{ seme, mazzi: [[8], [8]], giocate, livello, nomeBot, resa? }`; `resa` è il passo a cui ci si è arresi. La forma la
+  controlla `erroriReplay`, la legge `leggiReplay` (tutte e due in `src/ponte-tre-torri.js`).
+- La home apre `/tre-torri/?rivedi` (`RIVEDI`) dal tasto Rivedi della fine partita (solo se la partita salvata ha lo
+  stesso seed dell'esito) e dalla pagina Premi. Senza una partita salvata fatta bene la pagina porta alla home.
+- Uscendo dal replay la partita lascia `tretorri.ritorno` in `sessionStorage` (`CHIAVE_RITORNO`): la home lo legge una
+  volta e non rimostra la schermata d'ingresso. Dal replay non parte mai un esito: statistiche e premi non cambiano.

@@ -62,9 +62,9 @@ Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
 |---|---|---|
 | 1.1 | La partita legge la richiesta della home (mazzo, livello, seed, nome dell'avversario), salta menu e ricerca, a fine partita lascia l'esito e torna alla home. Corretto il blocco della scena (difetto 1). Prova automatica del giro intero | **fatto** (12/12) |
 | 1.2 | Carte in mano in partita: disegno delle azioni come nella home, niente metà nera vuota, nomi lunghi interi (CONTROPIEDE, FALLO TATTICO) alle tre misure di iPhone | **fatto** (12/12) |
-| 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | da fare |
-| 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | da fare |
-| 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | da fare |
+| 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | **fatto** (12/12) |
+| 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | **fatto** (12/12) |
+| 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | **fatto** (12/12) |
 | 1.6 | Salvataggio per l'utente Fantatitano: l'ospite gioca subito (sul telefono, come oggi); con l'accesso il progresso va sul server e l'ospite non perde niente. **Serve una decisione di Alex** (vedi «Decisioni») | da decidere entro il 20/12 |
 
 **Criterio di accettazione:** dalla home nuova una partita intera contro il bot aggiorna home e statistiche; il livello
@@ -158,12 +158,18 @@ restano per dopo.
 
 Non si taglia: giro completo, leggibilità in mischia, tutorial, prima partita gentile, link della sfida.
 
+**Alex, 12/12 (sera), sui punti 1–5:** «per queste cose poi dobbiamo valutarle meglio in secondo momento quando gioco
+è più pronto per capire come aggiungerle, per ora andiamo avanti». Quindi su partita in diretta o sfida a distanza,
+Squadra ed Eventi, classifica globale, carta della settimana e torneo, avvisi sul telefono **non si decide e non si
+costruisce niente adesso**: se ne riparla con Alex quando il giro e la partita sono a posto (fine fase 2). Fino ad
+allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
+
 ## Decisioni che servono da Alex
 
 | Entro | Domanda |
 |---|---|
 | 20/12 | Come entra l'utente Fantatitano nel gioco: dentro l'app e il sito con lo stesso accesso (quale?), o al lancio progresso sul telefono e account subito dopo? |
-| 20/12 | Sfida un amico al lancio: va bene la versione a distanza dichiarata? |
+| rimandata da Alex il 12/12 | Sfida un amico al lancio (a distanza dichiarata o in diretta): se ne riparla a gioco più pronto, insieme ai punti 1–5 dei tagli |
 | 5/1 | Misura delle unità: scelta tra le tre foto della fase 2 |
 | 10/1 | Animazioni nuove: quali può preparare Alex e per quando |
 | 15/1 | Le 5 persone per la prova della prima partita; chi entra nella beta |

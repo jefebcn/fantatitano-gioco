@@ -5,8 +5,12 @@
    - mazzo, seed e nome dell'avversario sono quelli della richiesta; le carte Azione e Tito hanno il loro disegno;
    - una resa torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate);
    - una vittoria, dopo una carta giocata davvero col dito, dà coppe, monete, busta e la carta più giocata;
+   - la fine partita è una sola, nella home, con i tasti Rigioca (riparte la ricerca), Rivedi e Home;
+   - Rivedi rigioca l'ultima partita con pausa, velocità (×1, ×2, ×4) ed esci, finisce come la partita vera (anche
+     la resa) e non cambia statistiche né premi; si può rivedere anche dalla pagina Premi della home;
    - tornando dalla partita non compare la schermata d'ingresso, il progresso resta riaprendo la pagina e nessuna
-     pagina dà errori.
+     pagina dà errori;
+   - /tre-torri/ aperta da sola porta alla home; il menu del prototipo c'è solo con /tre-torri/?prova.
    La fine della partita vinta si forza dallo stato (Guaita avversaria giù): qui si prova il passaggio; le regole le
    provano «npm run replay» e «npm run sim».
    Uso: npm run build && node scripts/prove/giro-tre-torri.cjs [cartella per le foto] */
@@ -73,6 +77,8 @@ srv.listen(0, async () => {
   // 1. una resa col bot difficile, che non è la scelta di partenza né della home né del prototipo
   await vaiInPartita('difficile');
   await foto('1-partita');
+  // qualche secondo di partita prima della resa, così c'è qualcosa da rivedere
+  await pg.waitForTimeout(3000);
   await pg.tap('#resa');
   const persa = await tornaAllaHome('sconfitta');
   await foto('2-sconfitta');
@@ -80,7 +86,46 @@ srv.listen(0, async () => {
   ok(ora.partite.sconfitte === prima.partite.sconfitte + 1 && ora.partite.vittorie === prima.partite.vittorie, `dopo la resa le statistiche non contano una sconfitta (${JSON.stringify(ora.partite)})`);
   ok(ora.coppe === 0, `dopo la resa le coppe sono ${ora.coppe} (sotto zero non si scende)`);
   ok(/difficile/i.test(persa), `la fine partita non dice contro chi si è giocato: «${persa}»`);
-  await pg.tap('#schermoN [data-fa="continua"]');
+  // una sola schermata di risultato, con tre tasti: Rigioca, Rivedi e Home
+  const tasti = await pg.$$eval('#schermoN .fine .tasti button', (bb) => bb.map((b) => b.textContent.trim()));
+  ok(tasti.join('|') === 'Rigioca|Rivedi|Home', `i tasti della fine partita sono «${tasti.join('», «')}», non Rigioca, Rivedi e Home`);
+
+  // 1b. Rivedi: la partita appena persa si rivede con pausa, velocità ed esci, finisce con la stessa resa e non conta due volte
+  await pg.tap('#schermoN [data-fa="rivedi"]');
+  await pg.waitForURL('**/tre-torri/?rivedi', { timeout: 20000 }).catch(() => guai.push(`il tasto Rivedi non apre il replay (${pg.url()})`));
+  await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && !document.querySelector('#barra-replay').hidden, null, { timeout: 90000 })
+    .catch(() => guai.push('nel replay non compaiono i tasti (pausa, velocità, esci)'));
+  ok(await pg.$eval('#resa', (e) => e.hidden), 'nel replay c\'è il tasto Arrenditi');
+  await pg.tap('#barra-replay [data-fa="pausa"]');
+  const fermoA = await pg.evaluate(() => window.treTorri.stato().passo);
+  await pg.waitForTimeout(600);
+  const fermoB = await pg.evaluate(() => window.treTorri.stato().passo);
+  ok(fermoA === fermoB, `in pausa il replay va avanti (dal passo ${fermoA} al ${fermoB})`);
+  ok((await pg.$eval('#barra-replay [data-fa="pausa"]', (e) => e.textContent)) === 'Riprendi', 'in pausa il tasto non dice Riprendi');
+  await foto('2b-replay-fermo');
+  await pg.tap('#barra-replay [data-fa="veloce"]'); await pg.tap('#barra-replay [data-fa="veloce"]');
+  ok((await pg.$eval('#barra-replay [data-fa="veloce"]', (e) => e.textContent)) === '4x', 'due tocchi sulla velocità non portano a 4x');
+  await pg.tap('#barra-replay [data-fa="pausa"]');
+  await pg.waitForSelector('#schermo #rivedi', { timeout: 30000 }).catch(() => guai.push('il replay non arriva alla fine'));
+  const rivista = await pg.evaluate(() => { const s = window.treTorri.stato(), r = JSON.parse(localStorage.getItem('tretorri.replay')); return { passo: s.passo, resa: r.resa, motivo: s.esito && s.esito.motivo, vince: s.esito && s.esito.vince, menu: window.__menuVisto, rigioca: !!document.querySelector('#schermo #ancora') }; });
+  ok(rivista.motivo === 'resa' && rivista.vince === 1 && rivista.passo === rivista.resa, `il replay non finisce come la partita (${JSON.stringify(rivista)})`);
+  ok(!rivista.menu && !rivista.rigioca, 'alla fine del replay compare il menu o il Rigioca del prototipo');
+  await foto('2c-replay-finito');
+  await pg.tap('#schermo #menu');
+  await pg.waitForURL(/\/nuova\/$/, { timeout: 20000 }).catch(() => guai.push(`dal replay non si torna alla home (${pg.url()})`));
+  await pg.waitForSelector('#p-gioca .gioca');
+  ok(await pg.$eval('#schermoN', (e) => e.classList.contains('nas')), 'tornando dal replay compare di nuovo la fine partita');
+  const dopoReplay = await home();
+  ok(JSON.stringify(dopoReplay.partite) === JSON.stringify(ora.partite) && dopoReplay.coppe === ora.coppe && dopoReplay.monete === ora.monete, 'rivedere la partita cambia statistiche o premi');
+  // dalla home l'ultima partita si rivede dalla pagina Premi; Esci riporta alla home
+  await pg.tap('.giu .tab[data-va="premi"]');
+  await pg.tap('#p-premi [data-fa="rivedi"]').catch(() => guai.push('nella pagina Premi non c\'è il tasto per rivedere l\'ultima partita'));
+  await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && !document.querySelector('#barra-replay').hidden, null, { timeout: 90000 })
+    .catch(() => guai.push('dalla pagina Premi il replay non parte'));
+  await pg.tap('#barra-replay [data-fa="esci"]');
+  await pg.waitForURL(/\/nuova\/$/, { timeout: 20000 }).catch(() => guai.push(`il tasto Esci del replay non riporta alla home (${pg.url()})`));
+  await pg.waitForSelector('#p-gioca .gioca');
+  await pg.tap('.giu .tab[data-va="gioca"]');
   await pg.waitForTimeout(300);
 
   // 2. una vittoria col bot facile: una carta giocata davvero (tocco sulla carta, tocco nel campo), poi la Guaita giù
@@ -103,7 +148,11 @@ srv.listen(0, async () => {
   ok(ora.monete > prima.monete, `dopo la vittoria le monete non salgono (${prima.monete} → ${ora.monete})`);
   ok(ora.buste.filter(Boolean).length === 1, `dopo la vittoria le buste sono ${ora.buste.filter(Boolean).length}, non una`);
   ok(/pi[uù] giocata/i.test(vinta), `la fine partita non dice la carta più giocata: «${vinta}»`);
-  await pg.tap('#schermoN [data-fa="continua"]');
+  // Rigioca: si riparte dalla ricerca, senza passare dalla home; poi si annulla per tornare alla home
+  await pg.tap('#schermoN [data-fa="ancora"]');
+  await pg.waitForSelector('#schermoN .ricerca', { timeout: 5000 }).catch(() => guai.push('col tasto Rigioca non parte la ricerca dell\'avversario'));
+  await pg.evaluate(() => { window.__nuovaResta = true; });
+  await pg.tap('#schermoN [data-annulla]').catch(() => guai.push('la ricerca partita da Rigioca non si può annullare'));
   await pg.waitForTimeout(300);
   await foto('5-home-aggiornata');
   ok((await pg.$$('#p-gioca .posti .posto:not(.vuoto)')).length === 1, 'la busta vinta non si vede nella home');
@@ -113,6 +162,14 @@ srv.listen(0, async () => {
   await pg.waitForSelector('#p-gioca .gioca');
   const dopo = await home();
   ok(dopo.coppe === ora.coppe && dopo.partite.vittorie === ora.partite.vittorie && dopo.monete === ora.monete, 'riaprendo la home il progresso non c\'è più');
+
+  // 4. chi apre la partita senza passare dalla home finisce nella home; il menu del prototipo c'è solo con «?prova»
+  await pg.evaluate(() => { sessionStorage.removeItem('tretorri.richiesta'); sessionStorage.removeItem('tretorri.esito'); });
+  await pg.goto(`${base}/tre-torri/`, { waitUntil: 'load' });
+  await pg.waitForURL(/\/nuova\/$/, { timeout: 20000 }).catch(() => guai.push(`/tre-torri/ aperta da sola non porta alla home (resta su ${pg.url()})`));
+  ok(!(await pg.evaluate(() => window.__menuVisto)), '/tre-torri/ aperta da sola mostra il menu del prototipo');
+  await pg.goto(`${base}/tre-torri/?prova`, { waitUntil: 'load' });
+  await pg.waitForSelector('[data-livello]', { timeout: 20000 }).catch(() => guai.push('/tre-torri/?prova non mostra il menu del prototipo'));
 
   await br.close(); srv.close();
   if (guai.length) { console.error(`giro di Tre Torri: ${guai.length} problemi\n- ${guai.join('\n- ')}`); process.exit(1); }

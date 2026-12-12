@@ -18,7 +18,7 @@ concurrency:
 jobs:
   prove:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -71,5 +71,5 @@ jobs:
         run: node scripts/prove/ingresso.cjs
       - name: Home del gioco nuovo (/nuova/, tre misure di iPhone in verticale, buste, mazzo, sezioni, salvataggio)
         run: node scripts/prove/home-nuova.cjs
-      - name: Tre Torri - giro completo dalla home (livello scelto una volta sola, resa e vittoria, coppe, monete e busta nella home)
+      - name: Tre Torri - giro completo dalla home (livello scelto una volta sola, resa e vittoria, premi nella home, Rigioca, Rivedi, Home)
         run: node scripts/prove/giro-tre-torri.cjs

@@ -1,6 +1,6 @@
 # Fantatitano Tre Torri — prototipo fase 1
 
-Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si gioca su `/tre-torri/` (nascosto, noindex).
+Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si gioca entrando dalla home `/nuova/`; `/tre-torri/?prova` apre il menu del prototipo per le prove (nascosto, noindex).
 
 ## Cartelle
 - `tre-torri/sim/` — la partita vera: griglia 18×32, passi fissi da 50 ms, solo numeri interi, seed.

@@ -92,7 +92,7 @@ srv.listen(0, async () => {
     let S = await pg.evaluate(() => window.__nuova.stato());
     ok(S.coppe === 30 && S.buste[0] && S.partite.vittorie === 1 && S.ultimoSeed === 0, `${M}: dopo la vittoria ${JSON.stringify({ coppe: S.coppe, busta: S.buste[0] })}`);
     ok(await pg.evaluate(() => !sessionStorage.getItem('tretorri.esito') && !sessionStorage.getItem('tretorri.richiesta')), `${M}: l'esito resta nella memoria`);
-    await pg.tap('#schermoN [data-fa="continua"]');
+    await pg.tap('#schermoN [data-fa="casa"]');
     // un esito di un'altra partita (seed diverso) non vale; Annulla ferma la ricerca
     await pg.evaluate(() => sessionStorage.setItem('tretorri.esito', JSON.stringify({ versione: 1, seed: 999, esito: 'vittoria', motivo: 'tempo', corone: [3, 0], durata: 60, cardUsate: {} })));
     await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');

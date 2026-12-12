@@ -76,7 +76,8 @@ export const T = {
   rBusta: (tipo, posto) => `${BUSTE[tipo]} nel posto ${posto}`,
   rPieni: 'I posti delle buste sono pieni: questa volta niente busta.',
   rArena: (nome) => `Nuova arena: ${nome}!`,
-  rigioca: 'Gioca ancora',
+  rigioca: 'Rigioca', tornaHome: 'Home', rivedi: 'Rivedi',
+  ultimaPartita: (nome) => `Ultima partita: contro ${nome}`,
 
   // Mazzo
   ilMazzo: 'Il tuo mazzo', mazzoN: (n) => `Mazzo ${n}`,

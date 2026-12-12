@@ -198,8 +198,12 @@ function leggiEsito() {
   S.ultimoSeed = 0;
   return { x, r };
 }
+// Rivedere l'ultima partita: la pagina della partita la rigioca da sola, con pausa, velocità ed esci, e torna qui.
+function rivedi() { location.assign(`${H.partita.indirizzo}?${P.RIVEDI}`); }
 function finePartita({ x, r }) {
   const dato = N.registra(S, x.esito); salva();
+  // la partita appena finita si può rivedere, se la partita l'ha lasciata nella memoria del telefono
+  const salvata = P.leggiReplay(), siRivede = !!salvata && salvata.seme === x.seed;
   const piu = Object.entries(x.cardUsate).filter(([k, n]) => carta(k) && n > 0).sort((a, b) => b[1] - a[1])[0];
   const riga = (img, testo, cl = '') => `<div class="${cl}">${img ? `<img src="${img}" alt="">` : ''}<span>${testo}</span></div>`;
   const righe = [
@@ -216,12 +220,14 @@ function finePartita({ x, r }) {
     <p class="nota">${[T.motivi[x.motivo], T.durataPartita(x.durata)].filter(Boolean).join(' · ')}</p>
     ${piu ? `<p class="nota">${T.piuUsata(carta(piu[0]).nome, piu[1])}</p>` : ''}
     <div class="righe pannello">${righe}</div>
-    <div class="tasti"><button class="gioca" data-fa="ancora">${T.rigioca}</button><button class="tasto" data-fa="continua">${T.continua}</button></div></div>`;
+    <div class="tasti"><button class="gioca" data-fa="ancora">${T.rigioca}</button>
+      <div class="${siRivede ? 'due' : ''}">${siRivede ? `<button class="tasto" data-fa="rivedi">${T.rivedi}</button>` : ''}<button class="tasto" data-fa="casa">${T.tornaHome}</button></div></div></div>`;
   schermo.classList.remove('nas');
   schermo.onclick = (e) => {
     const f = e.target.closest('[data-fa]'); if (!f) return;
     chiudiSchermo(); disegnaTutto();
     if (f.dataset.fa === 'ancora') ricerca();
+    if (f.dataset.fa === 'rivedi') rivedi();
   };
 }
 
@@ -269,10 +275,13 @@ function schedaCarta(k) {
 
 // ---------- Premi: il percorso delle arene ----------
 function disegnaPremi() {
+  const ultima = P.leggiReplay();
   $('#p-premi').innerHTML = `<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
     <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(a.figura)}" alt=""><div><b>${a.nome}</b><small>${T.daCoppe(a.da)} · ${T.botArena(T.bot[a.bot])}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
-    <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p></div>`;
+    <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
+    ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
+$('#p-premi').addEventListener('click', (e) => { if (e.target.closest('[data-fa="rivedi"]')) rivedi(); });
 
 // ---------- le sezioni ancora da fare ----------
 for (const k of ['squadra', 'eventi']) {
@@ -284,9 +293,12 @@ function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPr
 const tornato = leggiEsito();
 disegnaTutto();
 vaiA('gioca', false);
+// chi torna dal replay ha lasciato un segno: si legge una volta sola
+const dalReplay = P.leggi(P.CHIAVE_RITORNO);
+P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
-// sopra la home appena pronta, la schermata d'ingresso (non quando si torna da una partita)
-else ingresso();
+// sopra la home appena pronta, la schermata d'ingresso (non quando si torna da una partita o dal replay)
+else if (!dalReplay) ingresso();
 caricaVetrina();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna

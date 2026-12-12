@@ -5,9 +5,19 @@
    e dalle prove: niente regole del gioco, niente pagina. */
 
 export const VERSIONE = 1;
+// da dove si entra nel gioco: chi apre la partita senza una richiesta viene portato qui
+export const INGRESSO = '/nuova/';
+// la parola da mettere nell'indirizzo della partita per avere il menu del prototipo (solo per le prove)
+export const PROVA = 'prova';
+// la parola nell'indirizzo della partita che fa rivedere l'ultima partita giocata
+export const RIVEDI = 'rivedi';
+// l'ultima partita giocata, lasciata dalla partita nella memoria del telefono (localStorage) per rivederla
+export const CHIAVE_REPLAY = 'tretorri.replay';
 // le chiavi nella memoria della scheda (sessionStorage): si cancellano chiudendo la scheda
 export const CHIAVE_RICHIESTA = 'tretorri.richiesta';
 export const CHIAVE_ESITO = 'tretorri.esito';
+// il segno che la partita lascia tornando alla home dal replay: la home non rimostra la schermata d'ingresso
+export const CHIAVE_RITORNO = 'tretorri.ritorno';
 export const LIVELLI_BOT = ['facile', 'medio', 'difficile'];
 export const ESITI = ['vittoria', 'sconfitta', 'pareggio'];
 
@@ -47,6 +57,29 @@ export function erroriEsito(x) {
   if (!intero(x.durata) || x.durata < 0) e.push('durata: secondi interi');
   if (!x.cardUsate || typeof x.cardUsate !== 'object' || Object.values(x.cardUsate).some((n) => !intero(n) || n < 0)) e.push('cardUsate: { carta: volte }');
   return e;
+}
+
+/**
+ * Controlla la partita salvata per rivederla. Torna l'elenco degli errori (vuoto se va bene).
+ * carte: tutte le chiavi delle carte della partita, comprese quelle solo del bot; senza, i mazzi non si controllano.
+ * Forma: { seme, mazzi: [[8 chiavi], [8 chiavi]], giocate: [{ passo, ... }], livello, nomeBot, resa?: passo }
+ */
+export function erroriReplay(r, carte = null) {
+  if (!r || typeof r !== 'object') return ['manca'];
+  const e = [];
+  if (!intero(r.seme) || r.seme <= 0) e.push('seme');
+  if (!Array.isArray(r.mazzi) || r.mazzi.length !== 2 || !r.mazzi.every((m) => Array.isArray(m) && m.length === 8 && m.every((k) => testo(k) && (!carte || carte.includes(k))))) e.push('mazzi');
+  if (!Array.isArray(r.giocate) || !r.giocate.every((g) => g && intero(g.passo))) e.push('giocate');
+  if (!LIVELLI_BOT.includes(r.livello)) e.push('livello');
+  if (!testo(r.nomeBot)) e.push('nomeBot');
+  if (r.resa !== undefined && r.resa !== null && !intero(r.resa)) e.push('resa');
+  return e;
+}
+// La partita salvata, se c'è ed è fatta bene; se no niente.
+export function leggiReplay(carte = null) {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(CHIAVE_REPLAY)); } catch { r = null; }
+  return r && !erroriReplay(r, carte).length ? r : null;
 }
 
 /* Il nome inventato del bot, dal seed della partita: sempre lo stesso per lo stesso seed, così home e partita mostrano
