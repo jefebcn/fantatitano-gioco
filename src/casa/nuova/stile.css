@@ -23,6 +23,7 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 #pagine{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #pagine::-webkit-scrollbar{display:none}
 .pagina{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 14px;display:flex;flex-direction:column;gap:10px}
+.pagina>*{flex:none}
 
 /* ---------- barra delle sezioni ---------- */
 .giu{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;align-items:end;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(#17104a,#0c0828);box-shadow:0 -1px 0 rgba(255,255,255,.12)}
@@ -74,34 +75,57 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 .posto.vuoto{justify-content:center;background:rgba(255,255,255,.03);border:2px dashed rgba(255,255,255,.18);box-shadow:none}
 
 /* ---------- Mazzo ---------- */
-.schede{display:flex;gap:6px}
-.scheda{flex:1;display:grid;place-items:center;min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);font:800 13px Montserrat,sans-serif;color:#bdb7e8}
-.scheda.si{background:var(--lime);color:var(--ink)}
+/* la fila dei mazzi: il numero di quello in uso è d'oro e più alto */
+.fila{display:flex;gap:6px;padding-top:4px}
+.numero{flex:1;min-height:48px;border-radius:12px;background:linear-gradient(#3a62c9,#22408f);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #122458;font:400 24px Anton,sans-serif;color:#dfe7ff;transition:transform .15s}
+.numero.si{background:linear-gradient(#ffe27a,#f2b51c);color:#3b2400;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 0 #a26b05,0 0 0 2px #fff3c2;transform:translateY(-2px)}
 .capo{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.fiato{display:flex;align-items:center;gap:4px;font:800 13px Montserrat,sans-serif}
-.fiato img{width:22px;height:22px}
-.carte{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:4px 0 8px}
-.carta{--r:var(--azz);position:relative;display:block;width:100%;aspect-ratio:.72;border-radius:10px;padding:3px;background:linear-gradient(160deg,var(--r),color-mix(in srgb,var(--r) 45%,#000));box-shadow:0 3px 0 rgba(0,0,0,.45);text-align:center}
-.carta .fig{position:absolute;inset:3px 3px 33px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--r) 55%,#fff),color-mix(in srgb,var(--r) 30%,#111))}
-.carta .fig img{position:absolute;left:50%;bottom:0;height:108%;transform:translateX(-50%)}
-.carta .fig img.az{bottom:auto;top:12%;height:76%}
-.carta .nome{position:absolute;left:2px;right:2px;bottom:17px;font:800 11px Montserrat,sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
-.carta .nome.lungo{font-size:9px;letter-spacing:-.2px}
-.carta .ruolo.lungo{font-size:7.5px;letter-spacing:-.2px}
-.carta .ruolo{position:absolute;left:2px;right:2px;bottom:6px;font:600 9px Montserrat,sans-serif;color:rgba(255,255,255,.9);white-space:nowrap;overflow:hidden}
-.carta .costo{position:absolute;left:-6px;top:-6px;z-index:3;width:26px;height:26px}
+.carte{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;padding:6px 0 4px}
+/* la carta: cornice del colore della rarità, fondo del colore del ruolo, goccia del fiato in alto, sotto la barra delle copie */
+.carta{--r:var(--azz);--c1:#9fb4d8;--c2:#3f5379;--lvc:#bfe0ff;position:relative;display:flex;flex-direction:column;gap:6px;width:100%;text-align:center}
+.carta.rara{--c1:#ffd36a;--c2:#c27a0c;--lvc:#ffc46b}
+.carta.epica{--c1:#e3a6ff;--c2:#7a2bd6;--lvc:#f0b8ff}
+.carta .cornice{position:relative;display:block;width:100%;aspect-ratio:.76;border-radius:10px;padding:3px;background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.35)}
+.carta.epica .cornice{animation:brilla 2.4s ease-in-out infinite}
+@keyframes brilla{50%{box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.35),0 0 14px rgba(214,140,255,.75)}}
+.carta .fig{position:absolute;inset:3px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--r) 55%,#fff),color-mix(in srgb,var(--r) 30%,#111))}
+.carta .fig::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(5,3,20,.88))}
+.carta .fig img{position:absolute;left:50%;bottom:0;height:104%;transform:translateX(-50%)}
+.carta .fig img.az{bottom:auto;top:10%;height:66%}
+.carta .nome{position:absolute;left:3px;right:3px;bottom:17px;z-index:1;font:800 10px Montserrat,sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
+.carta .nome.lungo{font-size:8.5px;letter-spacing:-.2px}
+.carta .lv{position:absolute;left:3px;right:3px;bottom:5px;z-index:1;font:800 10px Montserrat,sans-serif;color:var(--lvc);text-shadow:0 1px 2px #000,0 0 1px #000;white-space:nowrap}
+.carta .costo{position:absolute;left:-7px;top:-7px;z-index:3;width:28px;height:28px}
 .carta .costo img{position:absolute;inset:0;width:100%;height:100%}
-.carta .costo b{position:absolute;inset:3px 0 0;font:400 14px/22px Anton,sans-serif;text-shadow:0 1px 2px #000}
-.carta .lv{position:absolute;right:4px;top:5px;z-index:2;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.62);font:800 9px Montserrat,sans-serif}
-.carta .barra{position:absolute;left:5px;right:5px;bottom:-10px;z-index:2;height:12px;border-radius:6px;background:#1b1240;box-shadow:0 0 0 1.5px #0a0620;overflow:hidden;font:800 8px/12px Montserrat,sans-serif}
-.carta .barra i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7fd0ff,#2b7ce6)}
-.carta .barra span{position:relative}
+.carta .costo b{position:absolute;inset:3px 0 0;font:400 15px/24px Anton,sans-serif;text-shadow:0 1px 2px #000}
+.carta .barra{position:relative;display:flex;align-items:center;height:16px;margin:0 1px;border-radius:8px;background:#141033;box-shadow:inset 0 0 0 1.5px #2d2766}
+.carta .barra img{position:absolute;left:-3px;top:-3px;z-index:2;width:20px;height:20px}
+.carta .barra .pieno{position:absolute;inset:3px 3px 3px 14px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.08)}
+.carta .barra i{display:block;height:100%;background:linear-gradient(#7fd0ff,#2b7ce6)}
+.carta .barra .conto{position:relative;z-index:1;flex:1;padding-left:12px;font:800 9px/16px Montserrat,sans-serif;text-shadow:0 1px 1px #000;white-space:nowrap}
 .carta .barra.su i{background:linear-gradient(#7cf0a0,#1fa855)}
+.carta .barra.su img{filter:hue-rotate(-95deg) saturate(1.4)}
+.carta .barra.su{animation:pronto 1.2s ease-in-out infinite}
+@keyframes pronto{50%{box-shadow:inset 0 0 0 1.5px #5be37a,0 0 8px rgba(91,227,122,.6)}}
 .carta .nuovo{position:absolute;right:-5px;top:-6px;z-index:3;padding:1px 5px;border-radius:6px;background:var(--rosso);font:800 9px Montserrat,sans-serif}
 .carta.chiusa{filter:grayscale(1) brightness(.55)}
-.carta.trema{animation:trema .5s ease-in-out infinite}
+.carta.trema .cornice{animation:trema .5s ease-in-out infinite}
 @keyframes trema{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 .P{--r:var(--oro)}.D{--r:var(--verde)}.C{--r:var(--azz)}.A{--r:var(--rosso)}.M{--r:#9b6bff}
+/* sotto le carte: il fiato medio e la strada per la collezione */
+.sotto{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.goccia{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 6px;border-radius:22px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font:800 13px Montserrat,sans-serif}
+.goccia img{width:30px;height:30px}
+.goccia b{font:400 22px Anton,sans-serif}
+/* le tre torri, sul Titano di notte */
+.torri-mazzo{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px 10px 12px;border-radius:16px;overflow:hidden;background:linear-gradient(rgba(20,12,70,.55),rgba(10,8,30,.9)),url(img/illustrazioni/tre-torri@2x.webp) center 30%/cover}
+.torri-mazzo .tre{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;gap:6px}
+.torre{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+.torre .pietra{width:64px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.torre.grande .pietra{width:86px}
+.torre .capitano{height:74px;margin-bottom:-30px;position:relative;z-index:1;filter:drop-shadow(0 0 2px #FFE08A) drop-shadow(0 0 7px rgba(242,190,80,.7))}
+.torre .lv{padding:2px 8px;border-radius:8px;background:linear-gradient(#ffe27a,#f2b51c);color:#3b2400;font:800 12px Montserrat,sans-serif;box-shadow:0 2px 0 #a26b05}
+.torre b{font:400 16px Anton,sans-serif;letter-spacing:.4px;text-transform:uppercase}
 .riquadro{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05)}
 .scegli{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--lime);color:var(--ink);font:800 13px Montserrat,sans-serif}
 .scegli span{flex:1}
@@ -121,7 +145,7 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 .fin h2{font-size:22px}
 .fin p{font-size:14px;color:#e4e0ff}
 .fin .figura{height:120px;margin:0 auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
-.fin .carta{width:120px;margin:6px auto 14px}
+.fin .carta{width:120px;margin:6px auto 4px}
 .fin .righe{display:flex;flex-direction:column;gap:6px;text-align:left}
 .fin .righe>div{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);font:800 14px Montserrat,sans-serif}
 .fin .righe img{width:28px;height:28px}

@@ -16,7 +16,7 @@ export function nuovo() {
     corone: { n: 0, da: 0, aperta: false },
     buste: Array(H.posti).fill(null), giro: 0,
     carte: Object.fromEntries(MAZZO_INIZIALE.map((id) => [id, { livello: 1, copie: 0 }])),
-    mazzi: [MAZZO_INIZIALE.slice(), MAZZO_INIZIALE.slice(), MAZZO_INIZIALE.slice()], attivo: 0,
+    mazzi: Array.from({ length: H.mazzi }, () => MAZZO_INIZIALE.slice()), attivo: 0,
     partite: { vinte: 0, perse: 0, pari: 0 },
   };
 }
@@ -28,7 +28,10 @@ export function leggi(testo) {
     if (!s || s.v !== VERSIONE) return nuovo();
     const n = nuovo();
     const buste = Array.from({ length: H.posti }, (_, i) => (s.buste && s.buste[i] && H.buste[s.buste[i].tipo] ? s.buste[i] : null));
-    return { ...n, ...s, corone: { ...n.corone, ...s.corone }, partite: { ...n.partite, ...s.partite }, buste };
+    // i mazzi salvati restano; se ora se ne tengono di più, quelli nuovi partono dal mazzo iniziale
+    const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && s.mazzi[i] && s.mazzi[i].length === MAZZO_INIZIALE.length ? s.mazzi[i] : m));
+    const attivo = s.attivo >= 0 && s.attivo < H.mazzi ? s.attivo : 0;
+    return { ...n, ...s, corone: { ...n.corone, ...s.corone }, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo };
   } catch { return nuovo(); }
 }
 

@@ -85,6 +85,11 @@ ok(N.fiatoMedio(MAZZO_INIZIALE) === 3.3, `fiato medio del primo mazzo (${N.fiato
 // salvataggio: si rilegge uguale, uno rovinato riparte da capo
 S = N.nuovo(); N.partita(S, { esito: 'vinta', corone: 1 }, t);
 ok(JSON.stringify(N.leggi(JSON.stringify(S))) === JSON.stringify(S), 'lo stato salvato si rilegge uguale');
+// un salvataggio di quando i mazzi erano 3: i 3 restano, gli altri partono dal mazzo iniziale
+const vecchio = N.nuovo(); vecchio.mazzi = vecchio.mazzi.slice(0, 3); vecchio.mazzi[2] = [...MAZZO_INIZIALE].reverse(); vecchio.attivo = 2;
+const riletto = N.leggi(JSON.stringify(vecchio));
+ok(riletto.mazzi.length === H.mazzi && riletto.mazzi[2][0] === MAZZO_INIZIALE[7] && riletto.mazzi[4].join() === MAZZO_INIZIALE.join() && riletto.attivo === 2, 'i mazzi salvati restano e quelli nuovi si aggiungono');
+ok(N.leggi(JSON.stringify({ ...vecchio, attivo: 9 })).attivo === 0, 'un mazzo in uso che non c\'è torna al primo');
 ok(N.leggi('{rotto').trofei === H.inizio.trofei && N.leggi(null).monete === H.inizio.monete, 'uno stato rovinato riparte da capo');
 
 console.log(errori ? `home nuova: ${errori} errori` : 'home nuova: tutto a posto');

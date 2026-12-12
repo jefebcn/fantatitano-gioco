@@ -51,7 +51,11 @@ export const T = {
   amicoTitolo: 'Sfida un amico',
   amicoTesto: 'Le sfide con gli amici arrivano con gli account: ognuno avrà un codice da mandare agli altri. Le amichevoli non danno e non tolgono trofei.',
   // Mazzo
-  mazzoN: (n) => `Mazzo ${n}`, ilMazzo: 'Il tuo mazzo', fiatoMedio: (f) => `Fiato medio ${String(f).replace('.', ',')}`,
+  mazzoN: (n) => `Mazzo ${n}`, mazzi: 'I tuoi mazzi', ilMazzo: 'Il tuo mazzo', fiatoMedio: (f) => `Fiato medio ${String(f).replace('.', ',')}`,
+  fiatoMedioCorto: 'Fiato medio', decimale: (f) => String(f).replace('.', ','),
+  tutteNelMazzo: 'Tutte le carte che hai sono nel mazzo. Le altre si trovano nelle buste.',
+  torri: 'Le tue torri', guaita: 'Guaita', cesta: 'Cesta', montale: 'Montale',
+  torriNota: 'Le torri salgono di livello insieme a te. Il capitano difende la Guaita.',
   collezione: 'Collezione', trovate: (n, tot) => `${n} carte su ${tot} trovate`, daTrovare: 'Da trovare',
   arenaN: (n) => `Arena ${n}`, liv: (n) => `Livello ${n}`, massimo: 'Livello massimo',
   rarita: RARITA,

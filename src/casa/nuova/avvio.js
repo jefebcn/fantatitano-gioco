@@ -146,33 +146,43 @@ function percorso() {
 }
 
 // ---------- Mazzo ----------
+// Come l'esempio di Alex (docs/nuovo-gioco/home.md): in cima la fila dei mazzi, poi le 8 carte con fiato, livello e
+// copie, il fiato medio, le tre torri con il capitano sulla Guaita e sotto la collezione.
 let scelta = null;
 function cartaHtml(id, { chiusa = false, posto = -1, trema = false } = {}) {
   const c = carta(id), tipo = TIPI[c.tipo], mia = S.carte[id], serve = mia && N.perMigliorare(S, id);
+  const pronta = serve && mia.copie >= serve.copie;
   const barra = chiusa || !mia ? '' : serve
-    ? `<span class="barra${mia.copie >= serve.copie ? ' su' : ''}"><i style="width:${Math.min(1, mia.copie / serve.copie) * 100}%"></i><span>${mia.copie}/${serve.copie}</span></span>`
-    : `<span class="barra su"><i style="width:100%"></i><span>${T.massimo}</span></span>`;
-  return `<button class="carta ${tipo.ruolo}${chiusa ? ' chiusa' : ''}${trema ? ' trema' : ''}" data-carta="${id}"${posto >= 0 ? ` data-posto="${posto}"` : ''}${chiusa ? ' disabled' : ''}>
-    <span class="costo"><img src="${IC('fiato')}" alt=""><b>${fiatoDi(id)}</b></span>
-    <span class="fig"><img${c.squadra ? '' : ' class="az"'} src="${figuraDi(c)}" alt="" loading="lazy"></span>
-    <span class="lv">${chiusa ? T.arenaN(c.arena) : T.liv(mia.livello)}</span>${mia && mia.nuova ? `<span class="nuovo">${T.nuova}</span>` : ''}
-    <span class="nome${c.nome.length > 12 ? ' lungo' : ''}">${c.nome}</span><span class="ruolo${tipo.nome.length > 14 ? ' lungo' : ''}">${tipo.nome}</span>${barra}</button>`;
+    ? `<span class="barra${pronta ? ' su' : ''}"><img src="${IC('freccia')}" alt=""><span class="pieno"><i style="width:${Math.min(1, mia.copie / serve.copie) * 100}%"></i></span><span class="conto">${T.num(mia.copie)}/${T.num(serve.copie)}</span></span>`
+    : `<span class="barra su"><span class="pieno"><i style="width:100%"></i></span><span class="conto">${T.massimo}</span></span>`;
+  return `<button class="carta ${tipo.ruolo} ${c.rarita}${chiusa ? ' chiusa' : ''}${trema ? ' trema' : ''}" data-carta="${id}"${posto >= 0 ? ` data-posto="${posto}"` : ''}${chiusa ? ' disabled' : ''}>
+    <span class="cornice"><span class="fig"><img${c.squadra ? '' : ' class="az"'} src="${figuraDi(c)}" alt="" loading="lazy"></span>
+    <span class="nome${c.nome.length > 12 ? ' lungo' : ''}">${c.nome}</span><span class="lv">${chiusa ? T.arenaN(c.arena) : T.liv(mia.livello)}</span></span>
+    <span class="costo"><img src="${IC('fiato')}" alt=""><b>${fiatoDi(id)}</b></span>${mia && mia.nuova ? `<span class="nuovo">${T.nuova}</span>` : ''}${barra}</button>`;
+}
+// le tre torri: salgono con il livello del giocatore; sulla Guaita c'è il capitano
+function torriHtml() {
+  const liv = N.livelloGiocatore(S.esperienza);
+  const torre = (nome, figura, grande) => `<div class="torre${grande ? ' grande' : ''}">${grande ? `<img class="capitano" src="img/nuova/capitano.webp" alt="">` : ''}<img class="pietra" src="${IC(figura)}" alt=""><span class="lv">${T.liv(liv)}</span><b>${nome}</b></div>`;
+  return `<div class="torri-mazzo"><div class="capo"><h2>${T.torri}</h2></div><div class="tre">${torre(T.cesta, 'torre')}${torre(T.guaita, 'guaita', true)}${torre(T.montale, 'torre')}</div><p class="nota">${T.torriNota}</p></div>`;
 }
 function disegnaMazzo() {
   const m = S.mazzi[S.attivo], trovate = CARTE.filter((c) => S.carte[c.id]);
   const fuori = trovate.filter((c) => !m.includes(c.id)), mancanti = CARTE.filter((c) => !S.carte[c.id]);
   $('#p-mazzo').innerHTML = `
-    <div class="schede">${S.mazzi.map((_, k) => `<button class="scheda${k === S.attivo ? ' si' : ''}" data-mazzo="${k}">${T.mazzoN(k + 1)}</button>`).join('')}</div>
+    <div class="fila" role="tablist" aria-label="${T.mazzi}">${S.mazzi.map((_, k) => `<button class="numero${k === S.attivo ? ' si' : ''}" data-mazzo="${k}" role="tab" aria-selected="${k === S.attivo}" aria-label="${T.mazzoN(k + 1)}">${k + 1}</button>`).join('')}</div>
     ${scelta ? `<div class="scegli"><span>${T.scegliPosto}</span><button class="tasto" data-annulla>${T.annulla}</button></div>` : ''}
-    <div class="capo"><h2>${T.ilMazzo}</h2><span class="fiato"><img src="${IC('fiato')}" alt="">${T.fiatoMedio(N.fiatoMedio(m))}</span></div>
-    <div class="carte">${m.map((id, k) => cartaHtml(id, { posto: k, trema: !!scelta })).join('')}</div>
-    <div class="riquadro"><div class="capo"><h2>${T.collezione}</h2><span class="nota">${T.trovate(trovate.length, CARTE.length)}</span></div>
-      ${fuori.length ? `<div class="carte">${fuori.map((c) => cartaHtml(c.id)).join('')}</div>` : ''}
+    <div class="carte mazzo">${m.map((id, k) => cartaHtml(id, { posto: k, trema: !!scelta })).join('')}</div>
+    <div class="sotto"><span class="goccia"><img src="${IC('fiato')}" alt=""><span>${T.fiatoMedioCorto}</span><b>${T.decimale(N.fiatoMedio(m))}</b></span><button class="tasto" data-vai="collezione"><img src="${IC('mazzo')}" alt="">${T.collezione}</button></div>
+    ${torriHtml()}
+    <div class="riquadro" id="collezione"><div class="capo"><h2>${T.collezione}</h2><span class="nota">${T.trovate(trovate.length, CARTE.length)}</span></div>
+      ${fuori.length ? `<div class="carte">${fuori.map((c) => cartaHtml(c.id)).join('')}</div>` : `<p class="nota">${T.tutteNelMazzo}</p>`}
       ${mancanti.length ? `<h2>${T.daTrovare}</h2><div class="carte">${mancanti.map((c) => cartaHtml(c.id, { chiusa: true })).join('')}</div>` : ''}</div>`;
 }
 $('#p-mazzo').addEventListener('click', (e) => {
   const k = e.target.closest('[data-mazzo]'); if (k) { S.attivo = Number(k.dataset.mazzo); scelta = null; salva(); return disegnaMazzo(); }
   if (e.target.closest('[data-annulla]')) { scelta = null; return disegnaMazzo(); }
+  if (e.target.closest('[data-vai="collezione"]')) return $('#collezione').scrollIntoView({ behavior: 'smooth', block: 'start' });
   const c = e.target.closest('[data-carta]'); if (!c || c.disabled) return;
   // scegliendo il posto: la carta toccata nel mazzo lascia il posto a quella scelta
   if (scelta && c.dataset.posto !== undefined) { N.cambia(S, Number(c.dataset.posto), scelta); scelta = null; salva(); return disegnaMazzo(); }

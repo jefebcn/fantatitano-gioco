@@ -97,7 +97,7 @@ apertura, stessi colori.
 ## 4. Il Mazzo
 
 - **8 carte** in due file da 4. Sopra c'è il **fiato medio** del mazzo (per esempio 3,4).
-- **3 mazzi** salvabili, che si cambiano con un tocco (Mazzo 1, 2, 3).
+- **5 mazzi** salvabili, in fila in cima, che si cambiano con un tocco (da 1 a 5, come nell'esempio di Alex).
 - Toccando una carta si vedono: **Usa**, **Informazioni** (vita, danno, velocità, bersaglio) e **Migliora** se ci sono
   abbastanza copie e monete.
 - Sotto c'è la **collezione**: tutte le carte trovate, e in grigio quelle ancora da trovare con l'arena in cui si
@@ -162,6 +162,8 @@ La home chiede la partita e la partita restituisce il risultato. Proposta per la
 2. **Lo scheletro della home nuova** in verticale: barra in alto, barra delle 5 sezioni, Gioca con buste a tempo e
    trofei, Mazzo. Tutto salvato sul telefono, senza server. **Fatto il 12/12**: si prova a `/nuova/` (codice in
    `src/casa/nuova/`); «Battaglia» apre una partita di prova in cui si sceglie come finisce.
+   Il 12/12 il Mazzo è stato rifatto come l'esempio di Alex (5 mazzi, carte con fiato, livello e copie, torri) ed è
+   pronta una prima prova dell'ingresso verticale (`assets/arrivo/ingresso-verticale/`).
 3. **Collegamento alla partita 2D** contro il computer, appena la chat della partita ha il prototipo.
 4. **Account** su un progetto Supabase di prova: amici e classifiche vere (prima non si possono fare davvero).
 5. Negozio, leghe, eventi, rifiniture.

@@ -85,6 +85,15 @@ al momento.
 - Lo schema (scritta in alto, sigla bianca, anno oro, due giocatori ai lati, pallone in basso) richiama le copertine
   dei giochi di calcio; nessun file, carattere o marchio di First Touch Games.
 
+### La home del gioco nuovo e la prova d'ingresso verticale (12/12)
+- Icone di prova in `public/img/nuova/` (sezioni, fiato, freccia, torri, azioni): disegnate da noi in SVG.
+- `public/img/nuova/capitano.webp`: la parte alta del ragazzo in bianco dell'ingresso «FTG 27» (vedi sopra).
+- La coppa d'oro di `assets/arrivo/ingresso-verticale/coppa.png`: generata con **Figma** (generatore di immagini, account
+  di Alex, file «Fantatitano - prova ingresso») su fondo verde, scontornata da noi; senza scritte né marchi.
+- Nella prova d'ingresso verticale ci sono anche i due calciatori e gli schizzi d'oro dell'ingresso «FTG 27» e sei
+  ritratti delle carte (`public/img/ritratti-carte`), tutti già del gioco. L'impostazione (due metà divise da un lampo,
+  coppa in basso) viene dalle schermate di esempio mandate da Alex; nessun file, personaggio o marchio di Supercell.
+
 ## Solo studiato: idee, nessun codice e nessun file
 
 - **openfootmanager** (GPL v3), https://github.com/openfootmanager/openfootmanager — come un gestionale modella

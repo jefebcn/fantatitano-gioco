@@ -885,6 +885,7 @@ export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
 // livelli: le copie e le monete che servono per passare al livello dopo, per rarità; l'ultimo livello è la lunghezza
 //   dell'elenco più uno. esperienza: i punti che dà ogni miglioramento (per il nuovo livello della carta) e quanti punti
 //   servono per ogni livello del giocatore.
+// mazzi: quanti mazzi si possono tenere pronti (la fila di numeri in cima al Mazzo, come nell'esempio di Alex).
 export const HOME_NUOVA = {
   inizio: { monete: 500, diamanti: 60, trofei: 0 },
   trofei: { vinta: 30, persa: 25 },
@@ -897,6 +898,7 @@ export const HOME_NUOVA = {
     { nome: 'Arena 7', da: 2000, figura: 'stadio-alto' }, { nome: 'Arena 8', da: 2400, figura: 'sfondo-sfida' },
   ],
   posti: 4,
+  mazzi: 5,
   giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
   buste: {
     blu: { ore: 3, carte: [8, 10], rare: 0, epiche: 0, epica: 0, monete: [30, 50], diamanti: [0, 0], figura: 'busta-giorno', apertura: 'giorno' },
