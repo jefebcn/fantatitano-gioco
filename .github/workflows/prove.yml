@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: npm run controlla
       - run: npm run prova
+      - name: Gioco nuovo 2D - il computer contro sé stesso, 40 partite - finiscono, nessuno esce dal campo, rigiocate uguali
+        run: npm run arena
       - name: Browser per le partite simulate
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Partite simulate

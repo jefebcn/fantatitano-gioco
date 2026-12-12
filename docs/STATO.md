@@ -6,6 +6,8 @@
 - Nome da decidere, in inglese: «Titan Rush» è già preso su App Store e Google Play.
 - Server su Cloudflare (piano gratuito), codice in `server/`, acceso su https://partite.fantatitano-gioco.workers.dev:
   per ora una stanza che fa da eco (`docs/nuovo-gioco/server.md`).
+- Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
+- Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).
 
 23/11/2026 · tema: verso un gioco fluido "tipo Dream League" (meccaniche sì, grafica/file/codice DLS no)

@@ -37,6 +37,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;
+  // Il prototipo del gioco nuovo (cartella arena/) va sempre dalla rete: non deve finire al posto della pagina salvata.
+  if (u.pathname.startsWith('/arena/') || u.pathname === '/arena') return;
   if (req.mode === 'navigate') { e.respondWith(pagina(req)); return; }
   if (u.pathname.endsWith('/sw.js')) return;
   if (u.pathname.includes('/audio/') || req.headers.has('range')) return;
