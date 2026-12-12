@@ -9,6 +9,13 @@ Dal 12/12 il server del gioco nuovo sta su Cloudflare Workers, piano gratuito, c
 - Piano gratuito: solo stanze di tipo SQLite (`new_sqlite_classes`), 100.000 richieste al giorno,
   5 GB in tutto. Oltre il limite Cloudflare blocca, non addebita. Nessun metodo di pagamento salvato.
 
+## Dove stanno le stanze
+
+Ogni stanza nasce con `locationHint: 'weur'` (Europa occidentale), così sta vicino ai giocatori anche
+se la prima richiesta arriva da lontano. Funziona col piano gratuito: prova del 12/12 dagli Stati Uniti
+(Chicago), le stanze sono nate a Londra e Marsiglia. Francoforte di preciso non si può scegliere,
+Cloudflare sceglie il centro dati in quella zona. `/stanza/<nome>/dove` dice dove gira una stanza.
+
 ## Caricare una versione nuova
 
 Il token Cloudflare (nome «fantatitano-gioco-server», scade il 12/12/2027) è salvato come segreto

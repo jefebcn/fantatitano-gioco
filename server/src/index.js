@@ -11,6 +11,11 @@ export class Stanza extends DurableObject {
   }
 
   async fetch(req) {
+    // /dove: in che centro dati di Cloudflare sta girando la stanza (sigla tipo FRA = Francoforte).
+    if (new URL(req.url).pathname.endsWith('/dove')) {
+      const t = await (await fetch('https://cloudflare.com/cdn-cgi/trace')).text();
+      return new Response((t.match(/colo=(\w+)/) || [])[1] || '?');
+    }
     const [telefono, stanza] = Object.values(new WebSocketPair());
     // acceptWebSocket lascia dormire la stanza tra un messaggio e l'altro, così non consuma tempo.
     this.ctx.acceptWebSocket(stanza);
@@ -33,10 +38,13 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     // Indirizzo di una stanza: /stanza/<nome>, sempre con WebSocket.
-    const m = url.pathname.match(/^\/stanza\/([a-z0-9-]{1,40})$/);
+    const m = url.pathname.match(/^\/stanza\/([a-z0-9-]{1,40})(\/dove)?$/);
     if (m) {
+      // Le stanze nascono in Europa occidentale, vicino ai giocatori, anche se la prima richiesta arriva da lontano.
+      const stanza = env.STANZE.get(env.STANZE.idFromName(m[1]), { locationHint: 'weur' });
+      if (m[2]) return stanza.fetch(req);
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('serve un WebSocket', { status: 426 });
-      return env.STANZE.get(env.STANZE.idFromName(m[1])).fetch(req);
+      return stanza.fetch(req);
     }
     if (url.pathname === '/') return new Response('server delle partite: acceso', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     return new Response('non trovato', { status: 404 });
