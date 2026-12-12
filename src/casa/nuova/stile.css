@@ -92,7 +92,7 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 .carta .fig::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(5,3,20,.88))}
 .carta .fig img{position:absolute;left:50%;bottom:0;height:104%;transform:translateX(-50%)}
 .carta .fig img.az{bottom:auto;top:10%;height:66%}
-.carta .nome{position:absolute;left:3px;right:3px;bottom:17px;z-index:1;font:800 10px Montserrat,sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
+.carta .nome{position:absolute;left:3px;right:3px;bottom:17px;z-index:1;font:800 10px Montserrat,sans-serif;text-shadow:0 1px 2px #000;line-height:1.05;text-align:center}
 .carta .nome.lungo{font-size:8.5px;letter-spacing:-.2px}
 .carta .lv{position:absolute;left:3px;right:3px;bottom:5px;z-index:1;font:800 10px Montserrat,sans-serif;color:var(--lvc);text-shadow:0 1px 2px #000,0 0 1px #000;white-space:nowrap}
 .carta .costo{position:absolute;left:-7px;top:-7px;z-index:3;width:28px;height:28px}
