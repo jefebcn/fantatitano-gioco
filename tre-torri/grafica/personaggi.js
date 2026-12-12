@@ -51,9 +51,17 @@ export async function caricaOggetti(base = '') {
 /* Attacca l'oggetto del tratto all'osso giusto. Si mette dove deve stare nella posa ad A, rispetto alla figura,
    e si ricava dove sta rispetto all'osso: da lì in poi segue l'osso in ogni animazione. */
 const mDes = new T.Matrix4(), mOsso = new T.Matrix4(), qUno = new T.Quaternion(), vScala = new T.Vector3(), vPosto = new T.Vector3(), vOsso = new T.Vector3();
-function attacca(corpo, obj, nome) {
+function attacca(corpo, obj, nome, inVolo = false) {
   const o = OGGETTI[nome], modello = oggetti.get(nome);
   if (!o || !modello) return;
+  // In volo l'ala non segue la schiena: resta in piano sopra il corpo disteso, attaccata alla figura.
+  if (inVolo) {
+    const S = VISTA.statura, P = VISTA.posaVolo, ala = modello.clone();
+    ala.scale.setScalar(o.misura * S);
+    ala.position.set(0, S * (0.5 + P.ala), S * P.alaAvanti);
+    corpo.add(ala);
+    return;
+  }
   let osso = null;
   obj.traverse((n) => { if (!osso && n.isBone && n.name === o.osso) osso = n; });
   if (!osso) return;
@@ -130,8 +138,9 @@ function draghetto(colore) {
   return g;
 }
 
-/* Una figura per una carta: { radice, mixer, azioni, tipo } da muovere con anima(). colore = quello della squadra. */
-export function creaFigura(idCard, colore) {
+/* Una figura per una carta: { radice, mixer, azioni, tipo } da muovere con anima(). colore = quello della squadra.
+   inVolo: la figura sta in aria in partita e prende la posa di volo (nella vetrina della home resta in piedi). */
+export function creaFigura(idCard, colore, inVolo = false) {
   const c = CARTE[idCard];
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
@@ -141,8 +150,14 @@ export function creaFigura(idCard, colore) {
   const obj = SkeletonUtils.clone(m.scena);
   obj.scale.multiplyScalar((VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / m.altezza);
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  corpo.add(obj);
-  if (c.oggetto) attacca(corpo, obj, c.oggetto);
+  // In volo il corpo si distende girando attorno al suo centro: tra la figura e il modello c'è un gruppo che si inclina.
+  let posa = null;
+  if (inVolo) {
+    const meta = (VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / 2;
+    posa = new T.Group(); posa.position.y = meta; obj.position.y -= meta;
+    posa.add(obj); corpo.add(posa);
+  } else corpo.add(obj);
+  if (c.oggetto) attacca(corpo, obj, c.oggetto, inVolo);
   const mixer = new T.AnimationMixer(obj), azioni = {};
   for (const [nome, cl] of Object.entries(clip)) {
     const a = mixer.clipAction(cl);
@@ -153,7 +168,8 @@ export function creaFigura(idCard, colore) {
   for (const nome of CICLI) if (azioni[nome]) { azioni[nome].play(); azioni[nome].setEffectiveWeight(nome === 'fermo' ? 1 : 0); }
   // Chi vola non cammina: in aria si passa da fermo a corsa.
   const vola = c.classe === 'mascotte' || c.tratto === 'vola';
-  return { radice, corpo, mixer, azioni, tipo: 'modello', vola, pesi: { fermo: 1, camminata: 0, corsa: 0 }, gesto: 0, attivo: null };
+  return { radice, corpo, mixer, azioni, tipo: 'modello', vola, posa, inclina: c.classe === 'mascotte' ? VISTA.posaVolo.mascotte : VISTA.posaVolo.inclina,
+    pesi: { fermo: 1, camminata: 0, corsa: 0 }, gesto: 0, attivo: null };
 }
 
 /* Avanza le animazioni di dt secondi; v è la velocità in caselle al secondo. Fermo, camminata e corsa si mescolano
@@ -169,8 +185,16 @@ export function anima(f, v, dt) {
   if (f.gesto > 0) f.gesto -= dt;
   const inGesto = f.gesto > 0;
   if (!inGesto && f.attivo) { const a = A[f.attivo]; if (a && f.attivo !== 'caduta') { a.stop(); f.attivo = null; } }
-  const voglio = v < 0.15 ? 'fermo' : v < VISTA.cammina && !f.vola ? 'camminata' : 'corsa';
+  // Chi è in posa di volo non muove le gambe: sta disteso, dondola e si raddrizza un po' quando colpisce.
+  const voglio = f.posa ? 'fermo' : v < 0.15 ? 'fermo' : v < VISTA.cammina && !f.vola ? 'camminata' : 'corsa';
   const k = Math.min(1, dt * 10);
+  if (f.posa) {
+    const P = VISTA.posaVolo, gradi = Math.PI / 180;
+    f.fase = (f.fase || 0) + dt * P.ritmo * Math.PI * 2;
+    f.posa.rotation.x += ((inGesto ? P.colpo : f.inclina) * gradi - f.posa.rotation.x) * Math.min(1, dt * 6);
+    f.corpo.position.y = Math.sin(f.fase) * P.dondolo;
+    f.corpo.rotation.z = Math.sin(f.fase * 0.5) * P.rollio * gradi;
+  }
   for (const nome of CICLI) {
     f.pesi[nome] += ((nome === voglio ? 1 : 0) - f.pesi[nome]) * k;
     if (A[nome]) A[nome].setEffectiveWeight(inGesto || f.attivo === 'caduta' ? 0 : f.pesi[nome]);

@@ -58,6 +58,32 @@ function barra(g, x, y, larga, parte, colore) {
   g.fillStyle = colore; g.fillRect(x - larga / 2, y, larga * Math.max(0, parte), 5);
 }
 
+/* La barra della vita di un'unità: fondo scuro, bordo e parte piena del colore della squadra, così si capisce di chi
+   è anche quando l'anello sotto è coperto. */
+function barraUnita(g, x, y, larga, parte, colore) {
+  const B = VISTA.barra, sx = Math.round(x - larga / 2), sy = Math.round(y);
+  g.fillStyle = 'rgba(10,10,12,.85)'; g.fillRect(sx - B.bordo, sy - B.bordo, larga + B.bordo * 2, B.alta + B.bordo * 2);
+  g.fillStyle = colore; g.fillRect(sx, sy, Math.round(larga * Math.max(0, Math.min(1, parte))), B.alta);
+  g.strokeStyle = colore; g.lineWidth = B.bordo; g.strokeRect(sx - B.bordo / 2, sy - B.bordo / 2, larga + B.bordo, B.alta + B.bordo);
+}
+
+/* Dove mettere le barre perché non si coprano. barre: [{ x, y, larga }] col punto in alto al centro di ognuna.
+   Si sistemano dalla più lontana alla più vicina a chi guarda (y dello schermo che cresce; a pari y decide l'ordine
+   d'arrivo, che è sempre lo stesso): una barra che ne tocca una già messa sale sopra di lei. Cambia solo la y. */
+export function impilaBarre(barre) {
+  const B = VISTA.barra, passo = B.alta + B.bordo * 2 + B.stacco, messe = [];
+  const tocca = (a, b) => Math.abs(a.x - b.x) < (a.larga + b.larga) / 2 + B.bordo * 2 + B.stacco && Math.abs(a.y - b.y) < passo;
+  for (const b of barre.map((v, i) => ({ v, i })).sort((p, q) => p.v.y - q.v.y || p.i - q.i).map((p) => p.v)) {
+    for (let giro = 0; giro < B.pila; giro++) {
+      const sotto = messe.find((m) => tocca(b, m));
+      if (!sotto) break;
+      b.y = sotto.y - passo;
+    }
+    messe.push(b);
+  }
+  return barre;
+}
+
 // Una corona piena (quella del logo, stilizzata), larga d.
 function corona(g, x, y, d, colore) {
   const h = d * 0.75;
@@ -218,12 +244,15 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
     g.font = `${Math.max(10, Math.round(k * 0.45))}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = COLORI.bianco;
     g.fillText(String(t.vita), x, y - 1);
   }
+  // Le barre delle unità ferite: prima si decide dove stanno tutte, poi si disegnano, così non si coprono.
+  const barre = [];
   for (const u of s.unita) {
     if (u.vita >= u.vitaMax || s.passo < u.entraA) continue;
     const p = pos.get(u.id) || [u.x, u.y];
     const [x, y] = vista.proietta(p[0], p[1], VISTA.sopraUnita + (u.tipo === 'aria' ? VISTA.volo : 0));
-    barra(g, x, y, Math.max(16, u.raggio / 1000 * k * 1.6), u.vita / u.vitaMax, u.lato === 0 ? COLORI.mio : COLORI.suo);
+    barre.push({ x, y, larga: Math.round(Math.max(VISTA.barra.minima, u.raggio / 1000 * k * 1.6)), parte: u.vita / u.vitaMax, colore: u.lato === 0 ? COLORI.mio : COLORI.suo });
   }
+  for (const b of impilaBarre(barre)) barraUnita(g, b.x, b.y, b.larga, b.parte, b.colore);
   for (const e of scritte) {
     const p = (ora - e.da) / e.dura;
     if (p < 0 || p > 1) continue;

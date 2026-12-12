@@ -28,7 +28,7 @@ for (const k of CARTE) {
   ok(T.tondino[ruoloDi(k)] && T.ruoli[ruoloDi(k)], `ruolo della carta ${k}`);
   if (TUTTE[k].tratto) ok(sc.tratto && sc.tratto.nome && sc.tratto.fa, `tratto della carta ${k}`);
 }
-ok(schedaDi('azzurro').tratto.nome.includes('Deltaplano') && schedaDi('azzurro').tratto.nome.includes(T.tratti.vola.nome), 'Azzurro: deltaplano, vola sopra la cresta');
+ok(schedaDi('azzurro').tratto.nome.includes('Deltaplano') && schedaDi('azzurro').tratto.nome.includes(T.tratti.vola.nome), 'Azzurro: deltaplano, vola sopra il fossato');
 ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8 && MAZZO_INIZIALE.every((k) => CARTE.includes(k)), 'il mazzo iniziale ha 8 carte diverse');
 
 // ---------- tre mazzi ----------
