@@ -105,7 +105,7 @@ Le due pagine sono separate (`/nuova/` e `/tre-torri/`) e si passano due oggetti
 
 ## 7. Cosa manca
 
-1. La partita deve leggere la richiesta e lasciare l'esito (chiesto in `docs/ponte-partita.md`).
+1. (Fatto il 12/12: la partita legge la richiesta, lascia l'esito e torna alla home; prova `scripts/prove/giro-tre-torri.cjs`.)
 2. I GLB dei giocatori nel bucket `personaggi/3d/`: finché non ci sono, in produzione si vede solo Tito in 3D.
 3. Fase 2: sfide tra amici via link, ricerca vera con ripiego sul bot, partite segnate nel database.
 4. Fase 3: account, collezione e livelli delle carte, classifica per squadra, eventi, forma della settimana.

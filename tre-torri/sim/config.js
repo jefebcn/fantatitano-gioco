@@ -216,6 +216,8 @@ export const VISTA = {
   tuffoEntro: 2.5,
   // Tito è più grande di un giocatore: quante stature.
   mascotte: 1.3,
+  // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
+  esultaFine: 2.2,
 };
 
 // L'indirizzo pubblico del bucket «personaggi» dell'app: solo lettura, il gioco non ci carica mai niente.

@@ -9,6 +9,7 @@ import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti } from './hud.js';
+import * as P from '../../src/ponte-tre-torri.js';
 
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
@@ -29,6 +30,8 @@ function mazzoSalvato() {
 let vista = null, L = null, misura = '';
 let s = null, bot = null, registro = [], replay = null, nomeBot = '', livello = 'medio';
 let accumulo = 0, prima = 0, eventi = [], scritte = [];
+// La richiesta lasciata dalla home (mazzo, livello del bot, seed, nomi): con questa non si passa dal menu di prova.
+let richiesta = null;
 let scelta = null, mira = null, trascina = false, finita = false;
 const vecchie = new Map();
 
@@ -108,8 +111,9 @@ function ricerca() {
   }, attesa);
 }
 
-async function avvia(seme, dati = null) {
-  const mazzi = dati ? dati.mazzi : [mazzoSalvato(), mazzoBot(livello, seme)];
+// mazzo: quello scelto nella home; senza, quello salvato dal menu di prova.
+async function avvia(seme, dati = null, mazzo = null) {
+  const mazzi = dati ? dati.mazzi : [mazzo || mazzoSalvato(), mazzoBot(livello, seme)];
   await precarica([...mazzi[0], ...mazzi[1]]);
   s = nuovaPartita(seme, mazzi);
   bot = dati ? null : nuovoBot(1, livello, seme ^ 0x5bd1e995);
@@ -135,6 +139,15 @@ function fine() {
   const titolo = e.vince === -1 ? 'PAREGGIO' : e.vince === 0 ? 'HAI VINTO' : 'HAI PERSO';
   const come = { guaita: 'Guaita abbattuta', tempo: 'a fine tempo', golden: 'golden gol ai supplementari', torri: 'torre messa peggio', pari: 'tutto pari', resa: 'resa' }[e.motivo];
   const durata = Math.round(e.durata / PASSI_SECONDO);
+  /* Partita chiesta dalla home: l'esito resta nella memoria della scheda e, dopo l'esultanza, si torna alla home, che
+     mostra risultato e ricompense. Si sostituisce la pagina, così il tasto indietro non riporta sul campo. */
+  if (richiesta && !replay) {
+    const r = richiesta;
+    P.scrivi(P.CHIAVE_ESITO, { versione: P.VERSIONE, seed: r.seed, esito: e.vince === -1 ? 'pareggio' : e.vince === 0 ? 'vittoria' : 'sconfitta',
+      motivo: e.motivo, corone: [e.corone[0], e.corone[1]], durata, cardUsate: { ...G.carte } });
+    setTimeout(() => location.replace(r.ritorno), VISTA.esultaFine * 1000);
+    return;
+  }
   setTimeout(() => {
     mostra(`<div class="riquadro"><p class="piccolo">${replay ? 'Replay · ' : ''}contro ${nomeBot}</p><h1 class="${e.vince === 0 ? 'vinto' : ''}">${titolo}</h1>
       <p class="corone"><span class="mie">${e.corone[0]}</span> – <span class="sue">${e.corone[1]}</span></p><p>${come} · ${Math.floor(durata / 60)}:${String(durata % 60).padStart(2, '0')}</p>
@@ -143,7 +156,17 @@ function fine() {
     document.getElementById('ancora').onclick = ricerca;
     document.getElementById('rivedi').onclick = () => avviaReplay(leggi(CHIAVE_REPLAY));
     document.getElementById('menu').onclick = menu;
-  }, 2200);
+  }, VISTA.esultaFine * 1000);
+}
+
+/* La richiesta della home, se c'è ed è fatta bene (src/ponte-tre-torri.js). L'indirizzo di ritorno deve stare su
+   questo sito. */
+function leggiRichiesta() {
+  const r = P.leggi(P.CHIAVE_RICHIESTA);
+  if (!r) return null;
+  const errori = P.erroriRichiesta(r, giocabili);
+  if (errori.length || !/^\/(?!\/)/.test(r.ritorno)) { console.warn('richiesta della home scartata', errori); return null; }
+  return r;
 }
 
 // ---------- ciclo ----------
@@ -176,8 +199,10 @@ function ciclo(t) {
   const k = s.fase === 'fine' ? 1 : Math.min(1, accumulo / PASSO_MS);
   const pos = new Map();
   for (const u of s.unita) { const v = vecchie.get(u.id); pos.set(u.id, v ? [v[0] + (u.x - v[0]) * k, v[1] + (u.y - v[1]) * k] : [u.x, u.y]); }
-  vista.aggiorna(s, pos, eventi, ora, dt, scelta, mira);
+  // Gli eventi si svuotano prima di mostrarli: se uno fa inciampare la vista, non si ripete a ogni fotogramma.
+  const daMostrare = eventi;
   eventi = [];
+  vista.aggiorna(s, pos, daMostrare, ora, dt, scelta, mira);
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
   disegna(g, L, s, vista, pos, ora, scelta, nomeBot, scritte, !!replay);
 }
@@ -240,8 +265,16 @@ document.fonts.ready.then(async () => {
   misura = '';
   misure();
   requestAnimationFrame(ciclo);
-  menu();
+  richiesta = leggiRichiesta();
+  if (!richiesta) return menu();
+  // Tornati qui a partita già finita (pagina ricaricata): l'esito c'è già, si va alla home.
+  const gia = P.leggi(P.CHIAVE_ESITO);
+  if (gia && gia.seed === richiesta.seed) return location.replace(richiesta.ritorno);
+  // Dalla home: niente menu, niente seconda scelta del livello, niente seconda ricerca. Si parte subito.
+  livello = richiesta.livelloBot;
+  nomeBot = richiesta.avversario.nome.replace(/[&<>"']/g, '');
+  avvia(richiesta.seed, null, richiesta.mazzo.slice());
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, VISTA };
+window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, VISTA };

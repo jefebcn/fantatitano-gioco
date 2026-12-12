@@ -1,0 +1,170 @@
+# Tre Torri — piano dei lavori fino al rilascio (fine gennaio 2027)
+
+Roadmap di Alex del 12/12/2026, confrontata con il codice lo stesso giorno. Questo file dice **cosa si fa e quando**;
+`docs/STATO.md` dice dove siamo oggi; regole e valori della partita restano in `docs/tre-torri/progetto-fase1.md`.
+Si aggiorna a ogni passo chiuso: la riga passa da «da fare» a «fatto» con la data e il numero della PR.
+
+## Cosa deve essere il gioco al rilascio
+- Sta **dentro Fantatitano** (fantasy), non è un prodotto a parte. Serve a far entrare utenti nuovi e a far tornare
+  quelli che ci sono anche lontano dalle scadenze della formazione.
+- Identità: le Tre Torri Cesta, Montale e Guaita; arene Il Campetto, Stadio di Borgo, Stadio del Titano; carte con
+  giocatori e ruoli del calcio; Tito carta leggendaria; la risorsa si chiama Fiato.
+
+## Regole di prodotto (valgono per ogni passo)
+- Telefono in verticale prima di tutto; sul computer deve funzionare ma non decide le scelte.
+- Meccaniche generiche del genere, ma nomi, grafica, carte e testi nostri. Il gioco a cui ci si ispira non si nomina mai.
+- Nei testi del gioco mai «Campionato Sammarinese»: si scrive «fantacalcio del Titano» o «del Titano».
+- Niente si vince pagando: monete e diamanti servono a progressione e collezione.
+- Ogni schermata risponde a una domanda sola: gioco, miglioro il mazzo, invito un amico, torno al fantasy.
+- Una funzione non pronta al rilascio **si nasconde**: niente «in costruzione».
+- Finché il giro completo non funziona: niente arene nuove, niente carte nuove, niente sistemi complessi.
+- Passi piccoli, uno per PR: cosa è cambiato, come provarlo, prove fatte, cosa resta.
+
+## Cosa c'è oggi (controllato il 12/12 sul codice e giocando una partita da telefono, 390 × 844)
+
+| Cosa | Stato | Dove |
+|---|---|---|
+| Regole della partita, 12 carte, torri, fiato, supplementari | **fatto**, riproducibile dal seed | `tre-torri/sim/` |
+| Bot a 3 livelli (reazione, errore di posa, risposte giuste, gestione del fiato) | **fatto**, ma il facile è troppo forte | `tre-torri/sim/bot.js`, `BOT` in `config.js` |
+| Bilanciamento delle carte (1000 partite: tutte tra 47% e 53%, durata media 2:43) | **fatto** per bot contro bot | `npm run sim` |
+| Arena 3D, torri e cresta, 8 animazioni (fermo, camminata, corsa, tiro, scivolata, tuffo, caduta, esultanza) | **fatto**, poco leggibile | `tre-torri/grafica/` |
+| Comandi: tocca la carta e poi il campo, oppure trascina | **fatto**, non spiegato a chi gioca | `tre-torri/app/avvio.js` |
+| Home: arena, coppe, livello, monete, diamanti, 4 posti delle buste, 3 mazzi, scheda della carta | **fatto** | `src/casa/nuova/` |
+| Ricerca dell'avversario con Annulla e nome inventato del bot | **fatto** (entra sempre il bot) | `src/casa/nuova/avvio.js` |
+| Fine partita con coppe, monete, esperienza, busta, arena nuova; statistiche aggiornate | **fatto nella home**, ma non arriva mai l'esito | `finePartita`, `registra` in `stato.js` |
+| La home lascia alla partita mazzo, livello del bot, seed e nomi | **fatto** | `src/ponte-tre-torri.js` |
+| La partita legge la richiesta, lascia l'esito e torna alla home | mancava (livello chiesto due volte, a fine partita si restava sul menu del prototipo): **fatto il 12/12**, passo 1.1 | `tre-torri/app/avvio.js` |
+| Salvataggio di mazzo, coppe, buste, statistiche | **solo sul telefono** (localStorage); nessun account | `stato.js` |
+| Replay | **solo dell'ultima partita**, alla velocità normale, senza pausa né uscita, solo dal menu del prototipo | `avviaReplay` |
+| Squadra, Eventi | **segnaposto** «in costruzione» | `avvio.js` della home |
+| Sfida un amico, Classifica | **segnaposto** (una finestra che spiega) | idem |
+| Server delle partite | una stanza che fa da eco | `server/` |
+| Tutorial, audio e impostazioni di Tre Torri, collegamenti col fantasy, notifiche, misure d'uso | **mancano** | – |
+
+Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
+1. **La scena si bloccava** (corretto il 12/12, passo 1.1): se un'unità che tira da lontano usciva nello stesso passo in
+   cui tirava, la vista cercava una figura che non c'era più e l'errore si ripeteva a ogni fotogramma (`vista.js`,
+   evento «colpo»). La partita andava avanti ma non si vedeva.
+2. Le unità sono alte circa 30 punti su uno schermo largo 390: la telecamera inquadra sempre tutto il campo.
+3. In mano le carte Azione sono un riquadro quasi bianco con una lettera; la metà bassa di ogni carta è nera col nome.
+   Nella home le azioni hanno già il loro disegno: la partita non lo usa.
+4. Azzurro (vola a quota 1,8 caselle) attraversa la cresta, che è più alta degli archi (1,5): è la compenetrazione vista.
+5. Bot facile: in una prova con giocate semplici ha preso una torre laterale dopo 51 secondi e ha vinto 1-3 in 1:34.
+6. I corpi in orizzontale sono tre animazioni usate come colpo o uscita: scivolata (primo colpo di chi ha la carica),
+   tuffo (portiere), caduta (chi esce). In mischia sembrano giocatori a terra.
+
+---
+
+## FASE 1 — Chiudere il giro completo · 12 – 31 dicembre 2026
+**Obiettivo:** home → cerca partita → partita → risultato → ricompense → home aggiornata, senza salti né doppie scelte.
+
+| # | Passo | Stato |
+|---|---|---|
+| 1.1 | La partita legge la richiesta della home (mazzo, livello, seed, nome dell'avversario), salta menu e ricerca, a fine partita lascia l'esito e torna alla home. Corretto il blocco della scena (difetto 1). Prova automatica del giro intero | **fatto** (12/12) |
+| 1.2 | Carte in mano in partita: disegno delle azioni come nella home, niente metà nera vuota, nomi lunghi interi (CONTROPIEDE, FALLO TATTICO) alle tre misure di iPhone | da fare |
+| 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | da fare |
+| 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | da fare |
+| 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | da fare |
+| 1.6 | Salvataggio per l'utente Fantatitano: l'ospite gioca subito (sul telefono, come oggi); con l'accesso il progresso va sul server e l'ospite non perde niente. **Serve una decisione di Alex** (vedi «Decisioni») | da decidere entro il 20/12 |
+
+**Criterio di accettazione:** dalla home nuova una partita intera contro il bot aggiorna home e statistiche; il livello
+non viene chiesto due volte; non si torna mai al menu del prototipo sopra il campo.
+**Come si verifica:** `scripts/prove/giro-tre-torri.cjs` (browser vero, misura di iPhone: una vittoria e una resa
+giocate dalla home, poi controlla coppe, monete, busta, statistiche e che il menu del prototipo non compaia);
+`npm run replay`; `npm run sim -- --partite 1000`; a mano sul telefono di Alex dal link di anteprima.
+
+## FASE 2 — 3D, personaggi e animazioni · 28 dicembre 2026 – 15 gennaio 2027
+**Obiettivo:** capire la partita a colpo d'occhio sul telefono, anche in mischia.
+
+| # | Passo |
+|---|---|
+| 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex |
+| 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano) |
+| 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione |
+| 2.4 | Niente corpi in orizzontale mentre si attacca: scivolata e tuffo restano solo dove si capiscono; caduta breve e chiara per chi esce |
+| 2.5 | Compenetrazioni: chi vola passa sopra la cresta, non dentro; unità e torri non si attraversano; percorso chiaro nelle due corsie |
+| 2.6 | Ogni carta si riconosce in piccolo (sagoma e segno distintivo); Tito in mezzo secondo |
+| 2.7 | Esultanza a torre caduta e a fine partita; ombre che aiutano a capire dove sta l'unità |
+| 2.8 | Prestazioni su telefono vero in mischia: prima si tolgono effetti, mai leggibilità |
+
+**Criterio di accettazione:** da una foto in mischia si capisce chi è mio, chi è nemico, chi sta attaccando e quale
+torre è in pericolo.
+**Come si verifica:** foto automatiche della stessa mischia (stesso seed) prima e dopo; misura in punti dell'altezza
+delle unità sullo schermo; fotogrammi al secondo sul telefono di Alex; la simulazione non cambia (`npm run replay`).
+**Dipende da Alex:** animazioni nuove (colpo subito, attacco con preparazione) se quelle di oggi non bastano.
+
+## FASE 3 — Prima partita, tutorial e bilanciamento · 11 – 20 gennaio 2027
+**Obiettivo:** un utente nuovo capisce e si diverte nei primi 3 minuti.
+
+| # | Passo |
+|---|---|
+| 3.1 | Prima partita contro un bot molto gentile: chi è nuovo vince o ci va vicino e prende la prima busta |
+| 3.2 | Tutorial di 30-60 secondi dentro la prima partita: Fiato, scegli o trascina la carta, schiera nella tua metà, difendi Cesta e Montale, attacca la Guaita |
+| 3.3 | Tre livelli davvero diversi per reazione, errori e scelte (mai più danno); misurati con un giocatore di prova che gioca semplice |
+| 3.4 | Ritmo: partite di 2-3 minuti, rimonte possibili, nessuna torre laterale che cade nei primi secondi col bot facile |
+| 3.5 | Scheda della carta completa: ruolo, costo, vita, danno, velocità, gittata, bersagli, abilità in una frase, rarità |
+| 3.6 | Mazzo pieno e tocco un'altra carta: avviso e sostituzione guidata (oggi c'è solo da «Usa nel mazzo») |
+
+**Criterio di accettazione:** 5 persone che non conoscono il genere finiscono la prima partita senza spiegazioni.
+**Come si verifica:** `npm run sim` con il giocatore di prova contro ogni livello (vittorie, durata, prima torre caduta);
+prova con 5 persone scelte da Alex, guardando dove si fermano.
+
+## FASE 4 — Sfida un amico e collegamento al fantasy · 15 – 26 gennaio 2027
+**Obiettivo:** il gioco porta utenti dentro Fantatitano e li fa tornare.
+
+| # | Passo |
+|---|---|
+| 4.1 | Sfida un amico con un link da mandare (WhatsApp): chi lo riceve entra, gioca, può chiedere la rivincita |
+| 4.2 | Dal gioco alla formazione e alla lega; dal fantasy al gioco quando non c'è una scadenza vicina |
+| 4.3 | Classifica tra amici o della lega (prima di quella globale) |
+| 4.4 | Un evento semplice che si ripete: la sfida del giorno |
+| 4.5 | Avvisi solo utili: sfida ricevuta, rivincita, busta pronta, evento in scadenza |
+
+**Proposta per stare nei tempi (da confermare con Alex):** la sfida al lancio è **a distanza, non in diretta**. Chi
+sfida gioca contro il mazzo e il nome dell'amico, **guidati dal bot e dichiarati come tali** («il mazzo di Marco,
+guidato dal bot»); l'amico fa lo stesso dal link; i due risultati si confrontano e parte la rivincita. La partita in
+diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
+**Criterio di accettazione:** un utente invita un amico, l'amico entra dal link, gioca ed entrambi vedono risultato e rivincita.
+
+## FASE 5 — Beta, misure e rilascio · 25 – 31 gennaio 2027
+- **Dal 24 gennaio nessuna funzione nuova**: solo blocchi, errori, cose che non si capiscono, squilibri evidenti.
+- Beta chiusa con utenti veri di Fantatitano su iPhone e Android.
+- Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
+  durata media, vittorie per livello.
+- Lista del rilascio: account e progresso, mazzo salvato, ricompense, link della sfida, tutorial, prestazioni sul
+  telefono, audio acceso/spento, impostazioni, privacy e termini se servono, come si torna indietro se va male.
+- Annuncio Instagram/Stories con sondaggio: la modalità Tre Torri dentro Fantatitano, la prima sfida, la carta Tito.
+
+**Criterio di accettazione:** rilascio a fine gennaio col giro completo stabile, anche se Squadra ed Eventi avanzati
+restano per dopo.
+
+---
+
+## Fine gennaio è a rischio? Sì, su quattro punti
+1. **Account e progresso dentro Fantatitano.** Oggi tutto sta sul telefono. Il fantasy vive in un altro repository
+   (`jefebcn/fantasyfootballrsm`), che da qui non si vede: serve sapere come il gioco riconosce l'utente.
+2. **Partita in diretta tra due persone.** Server, attese, disconnessioni e imbrogli in cinque settimane, con le feste
+   in mezzo, non ci stanno insieme al resto.
+3. **3D e animazioni.** Ingrandire e chiarire si fa col codice; animazioni nuove dipendono dai file che prepara Alex.
+4. **Ricompense legate al campionato vero e avvisi sul telefono.** Servono dati e permessi dell'app.
+
+## Cosa si taglia per proteggere il rilascio (in quest'ordine)
+1. Partita in diretta → sfida a distanza dichiarata (fase 4, proposta sopra).
+2. Squadra ed Eventi: nascoste al lancio; resta solo la sfida del giorno se è pronta.
+3. Classifica globale: solo amici o lega.
+4. Carta della settimana sulla forma reale e torneo del weekend: dopo il lancio.
+5. Avvisi sul telefono: al lancio solo il segno dentro il gioco e il link della sfida.
+6. Numeri del danno, collezione e livelli delle carte, replay oltre l'ultima partita.
+
+Non si taglia: giro completo, leggibilità in mischia, tutorial, prima partita gentile, link della sfida.
+
+## Decisioni che servono da Alex
+
+| Entro | Domanda |
+|---|---|
+| 20/12 | Come entra l'utente Fantatitano nel gioco: dentro l'app e il sito con lo stesso accesso (quale?), o al lancio progresso sul telefono e account subito dopo? |
+| 20/12 | Sfida un amico al lancio: va bene la versione a distanza dichiarata? |
+| 5/1 | Misura delle unità: scelta tra le tre foto della fase 2 |
+| 10/1 | Animazioni nuove: quali può preparare Alex e per quando |
+| 15/1 | Le 5 persone per la prova della prima partita; chi entra nella beta |
+| 20/1 | Testo dell'annuncio, privacy e termini |

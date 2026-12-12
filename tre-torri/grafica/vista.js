@@ -195,7 +195,9 @@ export function creaVista(tela) {
           else if (c.classe === 'portiere' && vicino && haGesto(f, 'tuffo')) gesto(f, 'tuffo');
           else gesto(f, 'tiro');
         }
-        if (e.lontano || t) {
+        // Chi ha tirato può essere uscito dal campo nello stesso passo: senza figura e senza torre non c'è da dove
+        // far partire il pallone.
+        if ((e.lontano || t) && (f || t)) {
           const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.gruppo.position.x, t.cima + 0.3, t.gruppo.position.z);
           const contro = torri.get(e.a), quota = contro ? contro.cima * 0.6 : 0.9;
           const b = new T.Vector3(X(e.x), quota, Z(e.y));

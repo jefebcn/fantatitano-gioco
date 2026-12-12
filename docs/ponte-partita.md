@@ -506,3 +506,16 @@ niente regole). Le due pagine si parlano con la memoria della scheda (sessionSto
 Se cambi uno di questi, scrivilo qui: la prova `scripts/prove/home-nuova.cjs` controlla che la vetrina arrivi senza
 errori. Quando Alex carica i GLB nel bucket `personaggi/3d/`, basta aggiungere quell'indirizzo a `PERSONAGGI.cartelle`
 e la home li prende da lì senza toccare niente.
+
+## Dalla partita, 12/12 (sera): la partita legge la richiesta e torna alla home
+Fatto quello che la home chiedeva qui sopra (punti 1-3 di «Cosa chiedo alla partita»), su richiesta di Alex (roadmap
+del 12/12, `docs/PIANO-LAVORI.md`, fase 1 passo 1.1):
+- `tre-torri/app/avvio.js`, all'avvio: con una richiesta valida niente menu, niente ricerca, si parte con `seed`,
+  `mazzo`, `livelloBot` e il nome `avversario.nome`. `ritorno` deve essere un indirizzo di questo sito.
+- A fine partita (anche con la resa) scrive `tretorri.esito` e, dopo l'esultanza (`VISTA.esultaFine`), fa
+  `location.replace(ritorno)`: col tasto indietro non si torna sul campo. La schermata di risultato è quella della home.
+- Pagina ricaricata a partita già finita: l'esito con lo stesso seed c'è già, si va subito alla home.
+- Senza richiesta resta il menu del prototipo (per le prove), fino al passo 1.5 del piano.
+Nessun file della home è stato toccato. Prova nuova, nella CI: `scripts/prove/giro-tre-torri.cjs`.
+I prossimi passi della fase 1 toccano anche file della home (pulsanti della fine partita, replay dalla home): prima di
+farli lo si dice ad Alex, come da regola.
