@@ -1,8 +1,9 @@
 # Stato — Fantatitano, La Partita (gioco)
 
 ## Gioco nuovo (dal 12/12/2026)
-- Si lascia il calcio 3D (salvato al commit `b6df732`, `docs/archivio-partita-3d.md`) per un gioco 2D, verticale,
-  in tempo reale con le meccaniche di Clash Royale e lo stile di Fantatitano: regole in `docs/nuovo-gioco/regole.md`.
+- Si lascia il calcio 3D (salvato al commit `b6df732`, `docs/archivio-partita-3d.md`) per **Fantatitano Tre Torri**:
+  strategia a card con torri, in verticale, in tempo reale. Fonte di verità: `docs/tre-torri/progetto-fase1.md`
+  (documento di Alex, 12/12). La bozza `docs/nuovo-gioco/regole.md` è superata.
 - Nome da decidere, in inglese: «Titan Rush» è già preso su App Store e Google Play.
 - Server su Cloudflare (piano gratuito), codice in `server/`, acceso su https://partite.fantatitano-gioco.workers.dev:
   per ora una stanza che fa da eco (`docs/nuovo-gioco/server.md`).
