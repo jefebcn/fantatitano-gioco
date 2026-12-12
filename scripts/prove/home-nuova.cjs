@@ -35,6 +35,8 @@ srv.listen(0, async () => {
   for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage(), M = `${w}x${h}`;
+    // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
+    pg.on('request', (r) => { if (/\/personaggi\/3d\//.test(r.url()) && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
     // la schermata d'ingresso (nelle prove si chiede con ?ingresso=1): la tavola sta intera nello schermo, le scritte
     // si leggono (almeno 12 punti come si vedono, cioè per quanto è rimpicciolita la tavola), un tocco porta alla home
