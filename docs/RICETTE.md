@@ -40,3 +40,9 @@ PR e merge senza `gh` | più semplice: API di GitHub con la credenziale di git (
    naso, capelli, barba, età): con la stessa descrizione Gemini rifà quasi la stessa faccia.
 5. Se si aggiungono o si tolgono volti: `node scripts/volti.mjs` riscrive `src/dati/volti.json` dalla cartella;
    `npm run prova` si ferma se a un volto manca il file da 512 o da 256, o se c'è un file che l'elenco non conosce.
+
+## Tre Torri: provare il giro intero (home → partita → ricompense)
+`npm run build && node scripts/prove/giro-tre-torri.cjs /cartella/foto` | browser a 390 × 844 | trappole: la home conta
+un esito solo se il seed è quello dell'ultima richiesta; la partita torna con `location.replace`; nella prova la fine
+si forza dallo stato (`treTorri.stato()`), le regole le provano `npm run replay` e `npm run sim` | la prossima volta:
+per vedere cosa cambia a schermo, confrontare le foto `giro-*.png` prima e dopo.

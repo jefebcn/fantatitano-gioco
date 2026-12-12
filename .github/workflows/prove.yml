@@ -71,3 +71,5 @@ jobs:
         run: node scripts/prove/ingresso.cjs
       - name: Home del gioco nuovo (/nuova/, tre misure di iPhone in verticale, buste, mazzo, sezioni, salvataggio)
         run: node scripts/prove/home-nuova.cjs
+      - name: Tre Torri - giro completo dalla home (livello scelto una volta sola, resa e vittoria, coppe, monete e busta nella home)
+        run: node scripts/prove/giro-tre-torri.cjs

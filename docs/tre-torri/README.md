@@ -42,4 +42,6 @@ Torri cambiate dopo il simulatore». Con 1000 partite tutte le carte stanno tra 
 - `npm run replay` — 30 partite rigiocate dal replay danno lo stesso stato finale (e a metà partita).
 - `npm run sim -- --partite 1000 [--livello facile|medio|difficile] [--seme N]` — vittorie per card (obiettivo 45–55%),
   durata media, anomalie (esce con errore se ce n'è una). Entrambe girano nella CI «prove».
-- In partita, dalla console: `treTorri.stato` è lo stato della simulazione.
+- `node scripts/prove/giro-tre-torri.cjs [cartella foto]` (dopo `npm run build`) — il giro intero in un browser a misura
+  di iPhone: home, ricerca, partita col livello scelto nella home, resa e vittoria, ricompense nella home. Nella CI.
+- In partita, dalla console: `treTorri.stato()` è lo stato della simulazione, `treTorri.livello()` il livello del bot.

@@ -1,0 +1,117 @@
+/* Prova del giro completo di Tre Torri in un browser vero, a misura di iPhone in verticale:
+   home (/nuova/) → ricerca dell'avversario → partita (/tre-torri/) → risultato e ricompense nella home.
+   - il livello del bot scelto nella home arriva alla partita, che non lo chiede una seconda volta: il menu del
+     prototipo non compare mai, né all'arrivo né alla fine;
+   - mazzo, seed e nome dell'avversario sono quelli della richiesta;
+   - una resa torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate);
+   - una vittoria, dopo una carta giocata davvero col dito, dà coppe, monete, busta e la carta più giocata;
+   - tornando dalla partita non compare la schermata d'ingresso, il progresso resta riaprendo la pagina e nessuna
+     pagina dà errori.
+   La fine della partita vinta si forza dallo stato (Guaita avversaria giù): qui si prova il passaggio; le regole le
+   provano «npm run replay» e «npm run sim».
+   Uso: npm run build && node scripts/prove/giro-tre-torri.cjs [cartella per le foto] */
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..', '..', 'public'), out = process.argv[2];
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary' };
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+
+srv.listen(0, async () => {
+  const br = await chromium.launch(), guai = [], base = `http://localhost:${srv.address().port}`;
+  const ok = (cond, cosa) => { if (!cond) guai.push(cosa); };
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  // in ogni pagina si segna se compare il menu del prototipo (i tasti del livello)
+  await ctx.addInitScript(() => {
+    window.__menuVisto = false;
+    new MutationObserver(() => { if (document.querySelector('[data-livello]')) window.__menuVisto = true; }).observe(document, { childList: true, subtree: true });
+  });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', (e) => guai.push(`errore nella pagina: ${e.message}`));
+  pg.on('dialog', (d) => d.accept());
+  const foto = async (n) => { if (out) await pg.screenshot({ path: `${out}/giro-${n}.png` }); };
+  const home = () => pg.evaluate(() => {
+    const S = window.__nuova.stato();
+    return { coppe: S.coppe, monete: S.monete, partite: { ...S.partite }, buste: S.buste.map((b) => b && b.tipo), bot: document.querySelector('#p-gioca .bot').textContent };
+  });
+
+  // dalla home alla partita col livello chiesto: torna quello che la partita ha ricevuto
+  async function vaiInPartita(livello) {
+    for (let i = 0; i < 3 && !(await home()).bot.includes(livello); i++) { await pg.tap('#p-gioca .bot'); await pg.waitForTimeout(150); }
+    ok((await home()).bot.includes(livello), `la home non passa al bot ${livello}`);
+    await pg.tap('#p-gioca .gioca');
+    await pg.waitForURL('**/tre-torri/**', { timeout: 20000 });
+    await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && document.querySelector('#schermo').hidden, null, { timeout: 90000 });
+    const p = await pg.evaluate(() => {
+      const s = window.treTorri.stato(), G = s.giocatori[0];
+      return { richiesta: JSON.parse(sessionStorage.getItem('tretorri.richiesta')), livello: window.treTorri.livello(), nome: window.treTorri.nomeBot(),
+        mazzo: [...G.mano, ...G.coda].sort(), seme: s.seme, menu: window.__menuVisto };
+    });
+    ok(!p.menu, `col bot ${livello}: all'arrivo compare il menu del prototipo`);
+    ok(p.livello === livello && p.richiesta.livelloBot === livello, `il livello scelto nella home (${livello}) non è quello della partita (${p.livello})`);
+    ok(p.nome === p.richiesta.avversario.nome, `il nome dell'avversario non è quello della ricerca (${p.nome} / ${p.richiesta.avversario.nome})`);
+    ok(JSON.stringify(p.mazzo) === JSON.stringify(p.richiesta.mazzo.slice().sort()), 'il mazzo in partita non è quello della home');
+    ok(p.seme === p.richiesta.seed, 'il seed della partita non è quello della richiesta');
+    return p;
+  }
+  // dalla partita finita alla fine partita della home: torna le sue scritte
+  async function tornaAllaHome(esito) {
+    const menu = await pg.evaluate(() => window.__menuVisto);
+    ok(!menu, `prima della ${esito} compare il menu del prototipo`);
+    await pg.waitForURL('**/nuova/**', { timeout: 20000 }).catch(() => guai.push(`dopo la ${esito} non si torna alla home (${pg.url()})`));
+    await pg.waitForSelector(`#schermoN .fine.${esito}`, { timeout: 10000 }).catch(() => guai.push(`la home non mostra la fine partita (${esito})`));
+    ok(!(await pg.$('#ingressoN')), `tornando dalla partita (${esito}) compare la schermata d'ingresso`);
+    return pg.evaluate(() => (document.querySelector('#schermoN .fine') || { innerText: '' }).innerText.replace(/\s+/g, ' '));
+  }
+
+  await pg.goto(`${base}/nuova/?vetrina=0`, { waitUntil: 'load' });
+  await pg.waitForSelector('#p-gioca .gioca');
+  const prima = await home();
+
+  // 1. una resa col bot difficile, che non è la scelta di partenza né della home né del prototipo
+  await vaiInPartita('difficile');
+  await foto('1-partita');
+  await pg.tap('#resa');
+  const persa = await tornaAllaHome('sconfitta');
+  await foto('2-sconfitta');
+  let ora = await home();
+  ok(ora.partite.sconfitte === prima.partite.sconfitte + 1 && ora.partite.vittorie === prima.partite.vittorie, `dopo la resa le statistiche non contano una sconfitta (${JSON.stringify(ora.partite)})`);
+  ok(ora.coppe === 0, `dopo la resa le coppe sono ${ora.coppe} (sotto zero non si scende)`);
+  ok(/difficile/i.test(persa), `la fine partita non dice contro chi si è giocato: «${persa}»`);
+  await pg.tap('#schermoN [data-fa="continua"]');
+  await pg.waitForTimeout(300);
+
+  // 2. una vittoria col bot facile: una carta giocata davvero (tocco sulla carta, tocco nel campo), poi la Guaita giù
+  await vaiInPartita('facile');
+  const carte = [0, 1, 2, 3].map((i) => 6.24 + i * (74.7 + 6.24) + 37);
+  let giocate = 0;
+  for (let i = 0; i < 16 && !giocate; i++) {
+    await pg.touchscreen.tap(carte[i % 4], 790); await pg.waitForTimeout(200);
+    await pg.touchscreen.tap(i % 2 ? 300 : 95, 540); await pg.waitForTimeout(900);
+    giocate = await pg.evaluate(() => window.treTorri.stato().giocatori[0].giocate);
+  }
+  ok(giocate > 0, 'toccando una carta e poi il campo non si gioca nessuna carta');
+  await foto('3-carta-giocata');
+  await pg.evaluate(() => { const s = window.treTorri.stato(), g = s.torri.find((t) => t.lato === 1 && t.principale); g.vita = 0; g.viva = false; s.giocatori[0].corone = 3; });
+  const vinta = await tornaAllaHome('vittoria');
+  await foto('4-vittoria');
+  ora = await home();
+  ok(ora.partite.vittorie === prima.partite.vittorie + 1, `dopo la vittoria le statistiche non la contano (${JSON.stringify(ora.partite)})`);
+  ok(ora.coppe > 0, `dopo la vittoria le coppe sono ${ora.coppe}`);
+  ok(ora.monete > prima.monete, `dopo la vittoria le monete non salgono (${prima.monete} → ${ora.monete})`);
+  ok(ora.buste.filter(Boolean).length === 1, `dopo la vittoria le buste sono ${ora.buste.filter(Boolean).length}, non una`);
+  ok(/pi[uù] giocata/i.test(vinta), `la fine partita non dice la carta più giocata: «${vinta}»`);
+  await pg.tap('#schermoN [data-fa="continua"]');
+  await pg.waitForTimeout(300);
+  await foto('5-home-aggiornata');
+  ok((await pg.$$('#p-gioca .posti .posto:not(.vuoto)')).length === 1, 'la busta vinta non si vede nella home');
+
+  // 3. riaprendo la home il progresso c'è ancora
+  await pg.reload({ waitUntil: 'load' });
+  await pg.waitForSelector('#p-gioca .gioca');
+  const dopo = await home();
+  ok(dopo.coppe === ora.coppe && dopo.partite.vittorie === ora.partite.vittorie && dopo.monete === ora.monete, 'riaprendo la home il progresso non c\'è più');
+
+  await br.close(); srv.close();
+  if (guai.length) { console.error(`giro di Tre Torri: ${guai.length} problemi\n- ${guai.join('\n- ')}`); process.exit(1); }
+  console.log(`giro di Tre Torri: a posto (resa e vittoria dalla home; coppe ${ora.coppe}, monete ${prima.monete} → ${ora.monete}, busta ${ora.buste.filter(Boolean).join(', ')})`);
+});

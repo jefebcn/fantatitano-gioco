@@ -1,6 +1,12 @@
 # Stato — Fantatitano, La Partita (gioco)
 
 ## Gioco nuovo (dal 12/12/2026)
+- **Piano fino al rilascio (fine gennaio 2027): `docs/PIANO-LAVORI.md`**, roadmap di Alex del 12/12 in 5 fasi con date,
+  criteri di accettazione, tagli possibili e decisioni che servono da lui.
+- **Fase 1, passo 1.1 fatto (12/12):** la partita legge la richiesta della home (mazzo, livello, seed, nome), non mostra
+  più il suo menu, a fine partita lascia l'esito e torna a `/nuova/` (risultato e ricompense della home). Corretto il
+  blocco della scena su un colpo a distanza di chi esce nello stesso passo. Prova: `scripts/prove/giro-tre-torri.cjs`.
+  Prossimo: 1.2, carte in mano in partita (azioni col disegno, niente metà nera, nomi interi).
 - Si lascia il calcio 3D (salvato al commit `b6df732`, `docs/archivio-partita-3d.md`) per **Fantatitano Tre Torri**:
   strategia a card con torri, in verticale, in tempo reale. Fonte di verità: `docs/tre-torri/progetto-fase1.md`
   (documento di Alex, 12/12). La bozza `docs/nuovo-gioco/regole.md` è superata.
@@ -13,7 +19,8 @@
   pubblico dell'app (personaggi/3d/<id>.glb). Pulizia del vecchio gioco 3D: passo A quando Alex
   dice che il tag `archivio-gioco-3d` c'è, passo B quando la home è tutta su `/nuova/`, poi CLAUDE.md riscritto.
 - **Home di Tre Torri su `/nuova/`** (chat della home, `docs/nuovo-gioco/home.md`): menu, mazzo, ricerca e fine partita;
-  passa alla partita con `src/ponte-tre-torri.js`. La partita deve ancora leggere la richiesta (`docs/ponte-partita.md`).
+  passa alla partita con `src/ponte-tre-torri.js` (`docs/ponte-partita.md`). Aperta da sola, `/tre-torri/` mostra
+  ancora il menu del prototipo: serve per le prove, sparisce col passo 1.5 del piano.
 - Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
 - Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).
