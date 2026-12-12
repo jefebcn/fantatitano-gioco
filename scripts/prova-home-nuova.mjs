@@ -1,8 +1,13 @@
-// Prove delle regole della home nuova (src/casa/nuova/stato.js), senza browser: trofei e arene, buste a tempo,
-// corone, contenuto delle buste, miglioramenti, mazzo. Uso: node scripts/prova-home-nuova.mjs
+// Prove delle regole della home di Tre Torri (src/casa/nuova/stato.js e carte.js) e del passaggio con la partita
+// (src/ponte-tre-torri.js), senza browser: coppe e arene, buste a tempo, tre mazzi, carte lette dal file della partita.
+// Uso: node scripts/prova-home-nuova.mjs
 import { HOME_NUOVA as H } from '../src/config.js';
-import { CARTE, MAZZO_INIZIALE } from '../src/casa/nuova/carte.js';
+import { CARTE, MAZZO_INIZIALE, carta, figuraDi, schedaDi, fiatoDi, ruoloDi } from '../src/casa/nuova/carte.js';
+import { CARTE as TUTTE } from '../tre-torri/sim/config.js';
+import { costo } from '../tre-torri/sim/partita.js';
 import * as N from '../src/casa/nuova/stato.js';
+import * as P from '../src/ponte-tre-torri.js';
+import { T } from '../src/casa/nuova/testi.js';
 import { existsSync } from 'node:fs';
 
 let errori = 0;
@@ -11,30 +16,55 @@ const ok = (cond, cosa) => { if (!cond) { errori++; console.log('✗ ' + cosa); 
 const seme = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ORA = 3600e3;
 
-// le carte: figure esistenti, mazzo iniziale di 8 carte dell'arena 1
-for (const c of CARTE) ok(existsSync(c.squadra ? `public/img/ritratti-carte/${c.squadra}-${c.id}-256.webp` : `public/img/nuova/azione-${c.tipo}.svg`), `figura della carta ${c.id}`);
-ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8, 'il mazzo iniziale ha 8 carte diverse');
-ok(MAZZO_INIZIALE.every((id) => CARTE.find((c) => c.id === id).arena === 1), 'il mazzo iniziale è tutto dell\'arena 1');
+// ---------- le carte: quelle della partita, senza copiarne i numeri ----------
+ok(CARTE.length === 12, `12 carte nella home (${CARTE.length})`);
+ok(CARTE.every((k) => TUTTE[k] && !TUTTE[k].soloBot), 'le carte della home sono quelle della partita, senza quelle solo del bot');
+ok(CARTE.every((k) => fiatoDi(k) === costo(k)), 'il fiato è quello che calcola la partita');
+for (const k of CARTE) {
+  const f = figuraDi(k);
+  ok(f && (f.startsWith('http') || existsSync('public/' + f)), `figura della carta ${k}`);
+  const sc = schedaDi(k);
+  ok(sc.classe && sc.numeri.length >= 2 && sc.fa, `scheda della carta ${k}`);
+  ok(T.tondino[ruoloDi(k)] && T.ruoli[ruoloDi(k)], `ruolo della carta ${k}`);
+  if (TUTTE[k].tratto) ok(sc.tratto && sc.tratto.nome && sc.tratto.fa, `tratto della carta ${k}`);
+}
+ok(schedaDi('azzurro').tratto.nome.includes('Deltaplano') && schedaDi('azzurro').tratto.nome.includes(T.tratti.vola.nome), 'Azzurro: deltaplano, vola sopra la cresta');
+ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8 && MAZZO_INIZIALE.every((k) => CARTE.includes(k)), 'il mazzo iniziale ha 8 carte diverse');
 
-// vittoria: trofei, monete, busta nel primo posto libero secondo il giro
-let S = N.nuovo(), t = 1e12;
-let r = N.partita(S, { esito: 'vinta', corone: 3 }, t);
-ok(r.trofei === H.trofei.vinta && S.trofei === H.trofei.vinta, 'una vittoria dà i trofei');
-ok(r.busta === H.giro[0] && S.buste[0] && S.buste[0].tipo === H.giro[0], 'una vittoria dà la prima busta del giro');
-ok(S.corone.n === 3, 'le corone si contano');
-// sconfitta: non si scende sotto l'arena raggiunta
-S.trofei = H.arene[1].da + 10; S.arenaMax = N.arenaDi(S.trofei);
-r = N.partita(S, { esito: 'persa' }, t);
-ok(S.trofei === H.arene[1].da && r.trofei === -10, 'perdendo non si scende sotto l\'arena raggiunta');
-// arena nuova
-S.trofei = H.arene[2].da - 5; r = N.partita(S, { esito: 'vinta' }, t);
+// ---------- tre mazzi ----------
+let S = N.nuovo();
+ok(S.mazzi.length === H.mazzi && S.mazzi.every(N.mazzoValido), 'tre mazzi validi all\'inizio');
+const fuori = N.fuori(S);
+ok(fuori.length === 4, 'quattro carte fuori dal mazzo');
+ok(N.cambia(S, 0, fuori[0]) && N.mazzo(S)[0] === fuori[0] && N.mazzoValido(N.mazzo(S)), 'una carta fuori prende il posto di una del mazzo');
+const m1 = N.mazzo(S).slice(); ok(N.cambia(S, 0, m1[3]) && N.mazzo(S)[3] === m1[0], 'una carta già nel mazzo si scambia di posto');
+S.attivo = 1; ok(JSON.stringify(N.mazzo(S)) !== JSON.stringify(m1), 'il secondo mazzo non cambia col primo');
+ok(N.fiatoMedio(MAZZO_INIZIALE) === Math.round(MAZZO_INIZIALE.reduce((s, k) => s + costo(k), 0) / 8 * 10) / 10, 'fiato medio a un decimale');
+// il salvataggio: si rilegge uguale; uno rovinato o vecchio non rompe niente
+ok(JSON.stringify(N.leggi(JSON.stringify(S))) === JSON.stringify(S), 'lo stato si rilegge uguale');
+ok(N.leggi('{rotto').v === N.VERSIONE, 'un salvataggio rovinato riparte da capo');
+ok(N.leggi(JSON.stringify({ v: 1, monete: 77, trofei: 900 })).monete === 77, 'da un salvataggio vecchio si tengono le monete');
+
+// ---------- coppe, arene, bot ----------
+S = N.nuovo();
+let r = N.registra(S, 'vittoria');
+ok(r.coppe === H.coppe.vittoria && S.coppe === H.coppe.vittoria, 'una vittoria dà le coppe');
+ok(r.busta === H.giro[0] && r.posto === 0 && S.buste[0].tipo === H.giro[0], 'una vittoria dà la prima busta del giro nel primo posto');
+ok(r.monete === H.monete.vittoria && r.xp === H.esperienza.vittoria, 'monete ed esperienza della vittoria');
+r = N.registra(S, 'pareggio'); ok(r.coppe === 0 && r.busta === null && S.partite.pareggi === 1, 'il pareggio non toglie coppe e non dà buste');
+S.coppe = H.arene[1].da + 10; S.arenaMax = N.arenaDi(S.coppe);
+r = N.registra(S, 'sconfitta');
+ok(S.coppe === H.arene[1].da && r.coppe === -10, 'perdendo non si scende sotto l\'arena raggiunta');
+S.coppe = H.arene[2].da - 5; r = N.registra(S, 'vittoria');
 ok(r.arena === 2 && S.arenaMax === 2, 'si passa all\'arena dopo');
-// posti pieni: niente busta
-S = N.nuovo(); for (let i = 0; i < H.posti; i++) N.partita(S, { esito: 'vinta' }, t);
-r = N.partita(S, { esito: 'vinta' }, t);
-ok(r.pieni && r.busta === null && S.buste.every(Boolean), 'con i posti pieni la vittoria non dà buste');
+ok(N.botDi(N.nuovo()) === H.arene[0].bot, 'il bot di partenza è quello dell\'arena');
+const S2 = N.nuovo(); N.cambiaBot(S2); ok(N.botDi(S2) !== H.arene[0].bot && P.LIVELLI_BOT.includes(N.botDi(S2)), 'il livello del bot si cambia');
+S = N.nuovo(); for (let i = 0; i < H.posti; i++) N.registra(S, 'vittoria');
+r = N.registra(S, 'vittoria');
+ok(r.pieni && r.busta === null && r.posto === -1 && S.buste.every(Boolean), 'con i posti pieni la vittoria non dà buste');
 
-// buste: una alla volta, tempo, apertura subito con i diamanti
+// ---------- buste: una alla volta, tempo, apertura subito con i diamanti; dentro solo monete e diamanti ----------
+const t = 1e12;
 ok(N.avvia(S, 0, t), 'si avvia la prima busta');
 ok(!N.avvia(S, 1, t), 'non se ne avvia una seconda mentre la prima si apre');
 ok(N.comeSta(S.buste[0], t + 1).stato === 'apre', 'la busta si sta aprendo');
@@ -45,52 +75,29 @@ const tipo1 = S.buste[1].tipo; S.diamanti = 1000;
 ok(N.subito(S, 1, t) && S.diamanti === 1000 - Math.ceil(H.buste[tipo1].ore * 60 / H.diamantiOra), 'aprire subito costa diamanti');
 const prima = S.monete, dentro = N.apri(S, 1, t, seme(7));
 ok(dentro && S.buste[1] === null && S.monete === prima + dentro.monete, 'una busta aperta lascia il posto libero e dà le monete');
-const tot = dentro.carte.reduce((s, c) => s + c.quanti, 0), B = H.buste[tipo1];
-ok(tot >= B.carte[0] && tot <= B.carte[1], `le carte della busta sono tra ${B.carte[0]} e ${B.carte[1]} (${tot})`);
-ok(dentro.carte.every((c) => CARTE.find((k) => k.id === c.id).arena <= S.arenaMax + 1), 'nelle buste solo carte delle arene raggiunte');
-
-// contenuto: rare sicure, nessuna carta di arene lontane, sempre uguale con lo stesso seme
-for (const [tipo, B] of Object.entries(H.buste)) for (let a = 0; a < H.arene.length; a++) for (let s = 1; s < 30; s++) {
-  const d = N.contenuto(tipo, a, seme(s)), n = d.carte.reduce((x, c) => x + c.quanti, 0);
-  if (n < B.carte[0] || n > B.carte[1]) { ok(false, `${tipo} arena ${a + 1}: ${n} carte`); break; }
-  const rare = d.carte.filter((c) => CARTE.find((k) => k.id === c.id).rarita !== 'comune').reduce((x, c) => x + c.quanti, 0);
-  if (rare < B.rare) { ok(false, `${tipo} arena ${a + 1}: ${rare} rare, ne servono ${B.rare}`); break; }
+for (const [tipo, B] of Object.entries(H.buste)) for (let s = 1; s < 30; s++) {
+  const d = N.contenuto(tipo, 0, seme(s));
+  if (d.monete < B.monete[0] || d.monete > B.monete[1] || d.diamanti < B.diamanti[0] || d.diamanti > B.diamanti[1]) { ok(false, `${tipo}: ${d.monete} monete, ${d.diamanti} diamanti`); break; }
 }
-ok(JSON.stringify(N.contenuto('oro', 3, seme(5))) === JSON.stringify(N.contenuto('oro', 3, seme(5))), 'stesso seme, stessa busta');
+ok(JSON.stringify(N.contenuto('oro', 2, seme(5))) === JSON.stringify(N.contenuto('oro', 2, seme(5))), 'stesso seme, stessa busta');
 
-// corone: si riempiono, si apre una volta, si ricomincia il giorno dopo
-S = N.nuovo();
-for (let i = 0; i < 4; i++) N.partita(S, { esito: 'vinta', corone: 3 }, t);
-ok(S.corone.n === H.corone.servono && N.coronePronte(S, t), 'la busta delle corone si riempie');
-ok(N.apriCorone(S, t, seme(3)) && !N.coronePronte(S, t), 'la busta delle corone si apre una volta');
-r = N.partita(S, { esito: 'vinta', corone: 3 }, t + 1);
-ok(r.corone === 0, 'aperta la busta, le corone di oggi non contano più');
-ok(N.partita(S, { esito: 'vinta', corone: 2 }, t + H.corone.ore * ORA).corone === 2 && S.corone.n === 2, 'il giorno dopo si ricomincia');
+// ---------- il passaggio con la partita ----------
+const richiesta = { versione: P.VERSIONE, seed: 12345, mazzo: MAZZO_INIZIALE, livelloBot: 'facile', avversario: { nome: P.nomeBot(12345) }, giocatore: { nome: 'Giocatore', livello: 1, coppe: 0 }, ritorno: H.partita.ritorno };
+ok(P.erroriRichiesta(richiesta, CARTE).length === 0, 'la richiesta della home va bene: ' + P.erroriRichiesta(richiesta, CARTE).join(', '));
+ok(P.erroriRichiesta({ ...richiesta, mazzo: MAZZO_INIZIALE.slice(0, 7) }, CARTE).length > 0, 'un mazzo da 7 non va');
+ok(P.erroriRichiesta({ ...richiesta, mazzo: [...MAZZO_INIZIALE.slice(0, 7), 'pesciarelli'] }, CARTE).length > 0, 'una carta solo del bot non va');
+ok(P.erroriRichiesta({ ...richiesta, seed: 0 }, CARTE).length > 0, 'un seed zero non va');
+const esito = { versione: P.VERSIONE, seed: 12345, esito: 'vittoria', motivo: 'tempo', corone: [2, 1], durata: 181, cardUsate: { azzurro: 3 } };
+ok(P.erroriEsito(esito).length === 0, 'l\'esito della partita va bene');
+ok(P.erroriEsito({ ...esito, corone: [4, 0] }).length > 0, 'più di tre corone non va');
+ok(P.erroriEsito({ ...esito, esito: 'vinta' }).length > 0, 'un esito sconosciuto non va');
+ok(P.nomeBot(12345) === P.nomeBot(12345) && P.nomeBot(12345) !== P.nomeBot(54321), 'il nome del bot dipende solo dal seed');
+// i nomi dei bot non sono mai cognomi delle carte
+const cognomi = Object.values(TUTTE).map((c) => c.nome.toLowerCase());
+let tuttiInventati = true;
+for (let s = 1; s < 2000; s++) if (cognomi.some((c) => P.nomeBot(s).toLowerCase().includes(c))) tuttiInventati = false;
+ok(tuttiInventati, 'i nomi dei bot non contengono cognomi dei giocatori');
+ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi per ogni esito');
 
-// migliorare: copie e monete, poi esperienza e livello del giocatore
-S = N.nuovo(); const p = N.perMigliorare(S, 'bernardi');
-ok(!N.migliora(S, 'bernardi'), 'senza copie non si migliora');
-S.carte.bernardi.copie = p.copie; S.monete = p.monete;
-ok(N.migliora(S, 'bernardi') && S.carte.bernardi.livello === 2 && S.monete === 0 && S.carte.bernardi.copie === 0, 'migliorare spende copie e monete');
-ok(S.esperienza > 0 && N.livelloGiocatore(0) === 1 && N.livelloGiocatore(H.esperienza.livelli[2]) === 3, 'esperienza e livello del giocatore');
-
-// mazzo: cambio di carta, scambio se è già nel mazzo, fiato medio
-S = N.nuovo(); S.carte.barriera = { livello: 1, copie: 0 };
-ok(N.cambia(S, 0, 'barriera') && S.mazzi[0][0] === 'barriera', 'una carta della collezione entra nel mazzo');
-ok(N.cambia(S, 1, 'barriera') && S.mazzi[0][1] === 'barriera' && S.mazzi[0][0] === MAZZO_INIZIALE[1], 'una carta già nel mazzo si scambia di posto');
-ok(!N.cambia(S, 0, 'rosso'), 'una carta non trovata non entra nel mazzo');
-ok(S.mazzi[1].join() === MAZZO_INIZIALE.join(), 'gli altri mazzi non cambiano');
-ok(N.fiatoMedio(MAZZO_INIZIALE) === 3.3, `fiato medio del primo mazzo (${N.fiatoMedio(MAZZO_INIZIALE)})`);
-
-// salvataggio: si rilegge uguale, uno rovinato riparte da capo
-S = N.nuovo(); N.partita(S, { esito: 'vinta', corone: 1 }, t);
-ok(JSON.stringify(N.leggi(JSON.stringify(S))) === JSON.stringify(S), 'lo stato salvato si rilegge uguale');
-// un salvataggio di quando i mazzi erano 3: i 3 restano, gli altri partono dal mazzo iniziale
-const vecchio = N.nuovo(); vecchio.mazzi = vecchio.mazzi.slice(0, 3); vecchio.mazzi[2] = [...MAZZO_INIZIALE].reverse(); vecchio.attivo = 2;
-const riletto = N.leggi(JSON.stringify(vecchio));
-ok(riletto.mazzi.length === H.mazzi && riletto.mazzi[2][0] === MAZZO_INIZIALE[7] && riletto.mazzi[4].join() === MAZZO_INIZIALE.join() && riletto.attivo === 2, 'i mazzi salvati restano e quelli nuovi si aggiungono');
-ok(N.leggi(JSON.stringify({ ...vecchio, attivo: 9 })).attivo === 0, 'un mazzo in uso che non c\'è torna al primo');
-ok(N.leggi('{rotto').trofei === H.inizio.trofei && N.leggi(null).monete === H.inizio.monete, 'uno stato rovinato riparte da capo');
-
-console.log(errori ? `home nuova: ${errori} errori` : 'home nuova: tutto a posto');
-process.exitCode = errori ? 1 : 0;
+if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }
+console.log('home nuova: tutto a posto');

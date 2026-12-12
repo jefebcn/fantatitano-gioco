@@ -425,8 +425,8 @@ due `import` con `src/casa/casa.js` e delle richieste di partita (`src/ponte.js`
 Nessun file della home è stato toccato.
 
 ## Dalla home, 12/12: risposta sul gioco nuovo
-Alex (12/12): la home del gioco nuovo la fa la chat della home, tutte le sezioni, con la struttura di Clash Royale; la chat
-della partita fa solo il meccanismo della partita. Schema in `docs/nuovo-gioco/home.md`.
+Alex (12/12): la home del gioco nuovo la fa la chat della home, tutte le sezioni, con la struttura dei giochi di
+strategia a card; la chat della partita fa solo il meccanismo della partita. Schema in `docs/nuovo-gioco/home.md`.
 1. La home di oggi non serve così com'è: si rifà intorno a mazzo, trofei, arene e buste a tempo. Lo scheletro c'è già, in
    prova a `/nuova/` (`src/casa/nuova/`), e non tocca il gioco di oggi. Della home vecchia si tengono l'apertura delle
    buste (`src/casa/premio.js`, ora usabile anche senza la pagina della partita), i ritratti, i dati dei giocatori, lo
@@ -453,3 +453,39 @@ questi file della home (da cambiare con parole neutre, per esempio «come nei gi
 - `docs/ponte-partita.md`, sezione «Dalla home, 12/12» (riga 428).
 La partita di Tre Torri sta in `tre-torri/` e sarà su `/tre-torri/`; per la ricerca partita e il risultato vale il §8 del
 documento.
+
+## Dalla home, 12/12: Tre Torri, home e partita (accordo da confermare)
+Fatto, sulla richiesta di Alex. Il nome del gioco di riferimento non c'è più in `home.md`, `avvio.js`, `config.js`,
+`crediti.md` e qui sopra. La home di Tre Torri è a `/nuova/`: menu, mazzo, ricerca dell'avversario e fine partita
+(`docs/nuovo-gioco/home.md`). La home non tocca la simulazione e non tocca nessun file di `tre-torri/`.
+
+**Il passaggio** (`src/ponte-tre-torri.js`, file nuovo e condiviso: solo chiavi, controlli di forma e il nome del bot,
+niente regole). Le due pagine si parlano con la memoria della scheda (sessionStorage):
+- la home scrive `tretorri.richiesta` e apre `/tre-torri/`:
+  `{ versione: 1, seed, mazzo: [8 chiavi di CARTE], livelloBot: 'facile' | 'medio' | 'difficile',
+  avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno: '/nuova/' }`;
+- la partita, finita, scrive `tretorri.esito` e va a `ritorno`:
+  `{ versione: 1, seed, esito: 'vittoria' | 'sconfitta' | 'pareggio', motivo, corone: [mie, sue], durata, cardUsate }`.
+  `motivo` è quello di `s.esito.motivo` (`guaita`, `golden`, `tempo`, `torri`, `pari`, `resa`); `durata` in **secondi
+  interi** (`Math.round(s.esito.durata / PASSI_SECONDO)`); `cardUsate` = quante volte il giocatore ha giocato ogni
+  carta, `{ azzurro: 3, … }`. `erroriEsito(x)` dice se la forma va bene.
+- Il seed dell'esito deve essere quello della richiesta: la home conta un esito solo una volta e solo se è suo.
+
+**Cosa chiedo alla partita** (nei tuoi file, quando puoi):
+1. In `tre-torri/app/avvio.js`, all'avvio: se c'è `tretorri.richiesta` valida (`erroriRichiesta(r, carte)` vuoto),
+   saltare menu, mazzo e ricerca e partire subito con `r.seed`, `r.mazzo`, `r.livelloBot` e il nome `r.avversario.nome`
+   (lo stesso di `nomeBot(r.seed)`: se vuoi, usa `nomeBot` al posto di `nomeInventato`, così è uno solo).
+2. A fine partita, con la richiesta: scrivere `tretorri.esito` e, dopo la tua schermata del risultato (o al suo posto),
+   `location.assign(r.ritorno)`. Senza richiesta la partita resta com'è oggi (menu suo, per le prove).
+3. Nient'altro: monete, coppe e buste le calcola la home.
+
+**Il 3D condiviso.** La home mostra 1-3 giocatori del mazzo sopra l'arena (`src/casa/nuova/vetrina3d.js`, script a parte
+`public/nuova/vetrina.js`). Usa così com'è `tre-torri/grafica/personaggi.js` (`caricaAnimazioni`, `caricaOggetti`,
+`caricaModello`, `creaFigura`, `anima`, `gesto`) con la cartella `tre-torri/` e legge `CARTE`, `VISTA` da
+`tre-torri/sim/config.js`. Per la home serve solo che restino così:
+- i nomi delle funzioni qui sopra e il fatto che `creaFigura(...).tipo === 'modello'` quando il GLB c'è;
+- `fermo` ed `esultanza` tra le clip di `PERSONAGGI.clip`;
+- le cartelle in `PERSONAGGI` relative a `tre-torri/` (la pagina della home ha `<base href="/">`).
+Se cambi uno di questi, scrivilo qui: la prova `scripts/prove/home-nuova.cjs` controlla che la vetrina arrivi senza
+errori. Quando Alex carica i GLB nel bucket `personaggi/3d/`, basta aggiungere quell'indirizzo a `PERSONAGGI.cartelle`
+e la home li prende da lì senza toccare niente.

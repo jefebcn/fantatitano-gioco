@@ -21,8 +21,12 @@ writeFileSync(join(P, 'index.html'), html);
 // Non passa dal service worker (src/sw.js), che tiene in memoria solo la pagina del gioco di oggi
 const NUOVA = join(P, 'nuova', 'app.js');
 mkdirSync(join(P, 'nuova'), { recursive: true });
+// la vetrina 3D (src/casa/nuova/vetrina3d.js) è uno script a parte che la home carica dopo: l'indirizzo sta in un meta
+const VETRINA = join(P, 'nuova', 'vetrina.js');
+const versioneDi = (f) => (existsSync(f) ? hash(readFileSync(f)) : 'dev');
 writeFileSync(join(P, 'nuova', 'index.html'), readFileSync('src/casa/nuova/pagina.html', 'utf8')
-  .replace('src="nuova/app.js"', `src="nuova/app.js?v=${existsSync(NUOVA) ? hash(readFileSync(NUOVA)) : 'dev'}"`));
+  .replace('src="nuova/app.js"', `src="nuova/app.js?v=${versioneDi(NUOVA)}"`)
+  .replace('content="nuova/vetrina.js"', `content="nuova/vetrina.js?v=${versioneDi(VETRINA)}"`));
 
 // da precaricare: la pagina, gli script, i font, le texture e le immagini che servono già alla prima schermata e alla
 // prima partita (gli stemmi piccoli, maschera della divisa, pelle e occhi). Gli stemmi grandi si salvano al primo uso.

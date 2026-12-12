@@ -95,7 +95,7 @@ al momento.
   (`PERSONAGGI_ATTIVI` nel repository dell'app). Non stanno in questo repository: la tavola li prende dal bucket
   pubblico «personaggi» dell'app, così se uno ritira il consenso basta togliere il file lì (e il suo nome qui).
 - L'impostazione (due metà divise da un lampo, capitano al centro, coppa in basso) viene dalle schermate di esempio
-  mandate da Alex; nessun file, personaggio o marchio di Supercell.
+  mandate da Alex; nessun file, personaggio o marchio di altri giochi.
 
 ## Solo studiato: idee, nessun codice e nessun file
 
