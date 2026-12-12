@@ -163,6 +163,18 @@ srv.listen(0, async () => {
   const pg = await br.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   await pg.goto(indirizzo, { waitUntil: 'load' }); await pg.waitForSelector('#gira');
   ok(await pg.isVisible('#gira'), 'col telefono girato non compare «Gira il telefono»');
+  // l'iPhone a tutto schermo che dà alla pagina l'altezza dello schermo meno la barra di stato (foto di Alex, 12/12):
+  // schermo 393×852, pagina alta 793, barra di stato 59. Le schermate fisse devono arrivare in fondo allo schermo
+  // e «FTG» deve stare sotto la barra.
+  const dif = await br.newPage({ viewport: { width: 393, height: 793 } });
+  await dif.addInitScript(() => {
+    Object.defineProperty(screen, 'height', { get: () => 852 }); Object.defineProperty(screen, 'width', { get: () => 393 });
+    document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#sondaN{height:59px!important}</style>'));
+  });
+  await dif.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' }); await dif.waitForTimeout(400);
+  const fondo = await dif.evaluate(() => ['#ingressoN', '#app'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom)).concat(Math.round(document.querySelector('.iN-ftg').getBoundingClientRect().top)));
+  ok(fondo[0] === 852 && fondo[1] === 852, `iPhone con la pagina corta: ingresso e home finiscono a ${fondo[0]} e ${fondo[1]}, non a 852`);
+  ok(fondo[2] >= 59, `iPhone con la pagina corta: «FTG» comincia a ${fondo[2]}, sotto la barra di stato (59)`);
   await br.close(); srv.close();
   for (const g of guai) console.log('✗ ' + g);
   console.log(guai.length ? `home nuova: ${guai.length} problemi` : 'home nuova: tutto a posto alle tre misure');

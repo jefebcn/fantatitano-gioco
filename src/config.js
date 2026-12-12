@@ -915,8 +915,9 @@ export const HOME_NUOVA = {
   partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
-  // di un respiro di «Tocca per entrare».
-  ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8 },
+  // di un respiro di «Tocca per entrare»; sottoBarra: quanti punti dello spazio vuoto sopra «FTG» possono stare sotto
+  // la barra di stato dell'iPhone (ora, batteria) senza che la scritta la tocchi.
+  ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8, sottoBarra: 20 },
 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.
