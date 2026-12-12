@@ -48,7 +48,7 @@ export function creaVista(tela) {
   Object.assign(sole.shadow.camera, { left: -16, right: 16, top: 21, bottom: -21, near: 1, far: 70 });
   sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.03;
   scena.add(sole, sole.target);
-  montaArena(scena, COLORI);
+  const arenaViva = montaArena(scena, COLORI);
 
   // Segni sul prato: la zona dove si può schierare, il mirino, gli anelli degli effetti.
   const piatto = (w, h, colore, opacita) => {
@@ -272,6 +272,7 @@ export function creaVista(tela) {
       mirino.scale.setScalar(r); mirino.position.set(X(mira[0]), 0.08, Z(mira[1]));
       mirino.material.color.set(mira[2] ? VISTA.mio : '#FF4D5E');
     }
+    arenaViva.anima(ora);
     renderer.render(scena, camera);
   }
 

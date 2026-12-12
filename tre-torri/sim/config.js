@@ -186,7 +186,7 @@ export const VISTA = {
   // Altezza dei personaggi in caselle. A che quota sta chi vola lo dice la sua posa (posaVolo).
   statura: 3.2,
   // La macchia d'ombra a terra sotto chi vola: larga e profonda in stature, e quanto è scura.
-  ombraVolo: { larga: 1, fonda: 0.75, scura: 0.42 },
+  ombraVolo: { larga: 0.8, fonda: 0.6, scura: 0.42 },
   /* Chi vola non cammina in aria. Ci sono due pose, scelte dalla classe della carta (diClasse, le altre «disteso»):
      «disteso» per chi vola appeso al deltaplano, «sospeso» per la mascotte, che sta dritta in aria e batte le ali.
      Di ogni posa: la quota dei piedi in caselle da terra, di quanti gradi il corpo si inclina in avanti (anche
@@ -198,7 +198,7 @@ export const VISTA = {
      corpo e `alaAvanti` stature più avanti, grande `alaMisura` volte la sua misura a terra e piegato di `alaPiega`
      gradi col muso in giù, perché il modello nasce col muso in su. */
   posaVolo: {
-    dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 1, alaPiega: 18,
+    dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 0.62, alaPiega: 18,
     diClasse: { mascotte: 'sospeso' },
     disteso: {
       quota: 3.2, inclina: 84, colpo: 35, barra: 1.75, testa: 40,
@@ -239,6 +239,21 @@ export const VISTA = {
   discoVisto: 0.45,
   // Le rocce ai lati del fossato vengono dal modello della cresta: quanto è alta la luce dei suoi archi (caselle).
   crestaLuce: 1.5,
+  /* Il terreno dipinto e la cornice (caselle). punti: quanti punti di tela per casella. passo: ogni quante caselle
+     si ripete ciascuna immagine dipinta. Sul prato: il velo che ne smorza il verde, quanto scuriscono le strisce di
+     taglio e schiariscono gli scacchi delle caselle, fin dove arriva l'ombra della cornice. I sentieri lastricati:
+     larghezza, bordo scuro e il velo chiaro che li avvicina alla pietra delle torri. L'acqua: il colore che la scurisce verso la parete lontana e quante ripetizioni scorre al secondo.
+     La cornice: quanto sta fuori dal campo, larga e alta, la fascia colorata sopra, i pilastri d'angolo. Attorno, la
+     piazza lastricata (lato e tinta che la scurisce) e il colore dei gradoni. */
+  campo: {
+    punti: 48,
+    passo: { erba: 4, lastre: 3, acqua: 3.2, muro: 2.4 },
+    velo: 'rgba(98,190,72,.5)', striscia: 0.16, scacco: 0.13, ombra: 0.8,
+    sentiero: 1.3, sentieroBordo: 0.09, sentieroVelo: 'rgba(255,244,214,.22)',
+    acqua: { fondo: '#5E8FA6', scorre: 0.012 },
+    cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
+    piazza: 80, piazzaTinta: '#8E8474', gradoni: '#857A6A',
+  },
   /* Il centro del campo (caselle). Il fossato sta nella fascia CAMPO.crestaDa–crestaA: sul prato si dipingono la
      parete della sponda lontana (parete), l'acqua e il bordo di quella vicina (bordo); sopra, un cordolo di pietra
      (sponda alta, spondaLarga). I ponti stanno sui due varchi: piano più basso dell'anello delle unità, quanto

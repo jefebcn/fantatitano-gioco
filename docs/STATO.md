@@ -37,6 +37,14 @@
   `tre-torri/grafica/personaggi.js` la restituisce. Tito ora è grande come un giocatore (`VISTA.mascotte` 1,05, prima
   1,3), sta dritto a quota 1,8 con le gambe raccolte e batte le ali (`batte`: le ali sono pesate sulle spalle, si
   girano quelle). La quota non è più `VISTA.volo`: è `quota` di ogni posa. Solo grafica.
+- **Campo ridipinto (12/12), Alex: «sistemare il campo per renderlo più bello», prendendo spunto dal video per
+  delinearlo, anche con generatori di immagini.** Quattro immagini dipinte generate con Higgsfield (prato, lastre,
+  acqua, muro: `public/tre-torri/arena/*.webp`, 512 punti, ripetibili) riempiono la tela del terreno (`prato` in
+  `tre-torri/grafica/arena.js`) e i pezzi 3D (`dipinto`); se un'immagine manca resta il colore pieno. L'acqua è un
+  piano a parte che scorre (`montaArena` restituisce `anima`, la vista la chiama a ogni fotogramma). Attorno al campo
+  una cornice di pietra con la fascia del colore di chi difende quella metà (`cornice`), al posto dei cartelloni
+  viola. Valori in `VISTA.campo`. Deltaplano di Azzurro più piccolo (`posaVolo.alaMisura` 0,62). Solo grafica.
+  Da fare: contorno più ricco (festoni, oggetti, pubblico), poi sentire Alex su colori e sentieri.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.
