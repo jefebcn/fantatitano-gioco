@@ -2,7 +2,7 @@
 
 Prova della schermata d'ingresso del gioco nuovo, in verticale, sull'impostazione delle schermate di esempio di Alex:
 due metà, blu e rossa, divise da un lampo; in alto «FTG 27» con lo stemma; al centro **Tito**, il capitano; ai lati
-**dieci personaggini** dell'app Fantatitano col loro nome, cinque per parte; in basso la coppa d'oro.
+**dieci personaggini** dell'app Fantatitano senza nome, cinque per parte; in basso la coppa d'oro.
 
 | File | Cosa |
 |---|---|
