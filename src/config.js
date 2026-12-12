@@ -868,6 +868,51 @@ export const SQUADRA = { carta: .055, aria: 2, stretto: 27.5, trascina: 10, lung
 // entra, esce: in quanti millesimi la schermata compare e in quanti sfuma al tocco.
 // pulsa: ogni quanti secondi la scritta «Tocca per entrare» si accende e si spegne.
 export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
+// ---------- La home del gioco nuovo in 2D (src/casa/nuova, docs/nuovo-gioco/home.md, Alex 12/12) ----------
+// Tutti numeri di partenza, da ritoccare provando.
+// inizio: con cosa parte chi apre il gioco la prima volta (monete, diamanti, trofei).
+// trofei: quanti se ne prendono vincendo e se ne perdono perdendo; il pareggio non ne muove.
+// monete: le monete di ogni vittoria. corone: quante corone servono per la busta delle corone, e in quante ore.
+// arene: nome e trofei da cui comincia ognuna. I nomi sono di prova: le arene le sceglie Alex (stadi del campionato).
+//   Sotto la soglia dell'arena raggiunta non si scende, come in Clash Royale. figura: lo sfondo nell'arena.
+// posti: quante buste si tengono in attesa. giro: l'ordine fisso delle buste vinte, che poi ricomincia.
+// buste: per ognuna le ore per aprirla, quante carte dal minimo al massimo, quante rare e epiche sicure, la probabilità
+//   di un'epica in più, le monete dal minimo al massimo, che crescono con l'arena, e i diamanti dal minimo al massimo.
+//   figura: l'illustrazione della busta. apertura: quella del premio di src/casa/premio.js, cioè giorno per la blu,
+//   percorso per l'argento, stagione per l'oro con l'apertura lunga.
+// perArena: quanto crescono le monete delle buste a ogni arena (0,15 vuol dire il 15% in più).
+// diamantiOra: ogni quanti minuti che mancano si spende un diamante per aprire subito una busta.
+// livelli: le copie e le monete che servono per passare al livello dopo, per rarità; l'ultimo livello è la lunghezza
+//   dell'elenco più uno. esperienza: i punti che dà ogni miglioramento (per il nuovo livello della carta) e quanti punti
+//   servono per ogni livello del giocatore.
+export const HOME_NUOVA = {
+  inizio: { monete: 500, diamanti: 60, trofei: 0 },
+  trofei: { vinta: 30, persa: 25 },
+  monete: 20,
+  corone: { servono: 10, ore: 24 },
+  arene: [
+    { nome: 'Arena 1', da: 0, figura: 'stadio-alto' }, { nome: 'Arena 2', da: 300, figura: 'sfondo-sfida' },
+    { nome: 'Arena 3', da: 600, figura: 'stadio-alto' }, { nome: 'Arena 4', da: 1000, figura: 'sfondo-sfida' },
+    { nome: 'Arena 5', da: 1300, figura: 'stadio-alto' }, { nome: 'Arena 6', da: 1600, figura: 'sfondo-sfida' },
+    { nome: 'Arena 7', da: 2000, figura: 'stadio-alto' }, { nome: 'Arena 8', da: 2400, figura: 'sfondo-sfida' },
+  ],
+  posti: 4,
+  giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
+  buste: {
+    blu: { ore: 3, carte: [8, 10], rare: 0, epiche: 0, epica: 0, monete: [30, 50], diamanti: [0, 0], figura: 'busta-giorno', apertura: 'giorno' },
+    argento: { ore: 8, carte: [18, 22], rare: 1, epiche: 0, epica: .1, monete: [90, 130], diamanti: [0, 0], figura: 'busta-percorso', apertura: 'percorso' },
+    oro: { ore: 12, carte: [40, 50], rare: 3, epiche: 0, epica: .35, monete: [250, 350], diamanti: [0, 0], figura: 'busta-stagione', apertura: 'stagione' },
+    corone: { ore: 0, carte: [16, 20], rare: 1, epiche: 0, epica: .1, monete: [100, 140], diamanti: [2, 5], figura: 'busta-stagione', apertura: 'stagione' },
+  },
+  perArena: .15,
+  diamantiOra: 10,
+  livelli: {
+    comune: { copie: [2, 4, 10, 20, 50, 100, 200, 400, 800, 1000], monete: [5, 20, 50, 150, 400, 1000, 2000, 4000, 8000, 20000] },
+    rara: { copie: [1, 2, 4, 10, 20, 50, 100, 200, 400, 600], monete: [20, 50, 150, 400, 1000, 2000, 4000, 8000, 16000, 30000] },
+    epica: { copie: [1, 1, 2, 4, 10, 20, 40, 60, 100, 150], monete: [100, 300, 800, 1500, 3000, 6000, 10000, 15000, 25000, 40000] },
+  },
+  esperienza: { carta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
+};
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.
 // interno: la scala di lavoro, dal giocatore più debole al più forte del suo reparto (portieri, difensori,
