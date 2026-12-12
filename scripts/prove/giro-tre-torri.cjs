@@ -4,7 +4,8 @@
      prototipo non compare mai, né all'arrivo né alla fine;
    - mazzo, seed e nome dell'avversario sono quelli della richiesta; le carte Azione e Tito hanno il loro disegno;
    - in partita non c'è il tasto Arrenditi (non c'è nel video): c'è la pausa, che non ferma la partita e da cui si
-     esce; uscire torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate);
+     esce; uscire torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate); uscendo dall'app e
+     rientrando la partita è andata avanti del tempo passato fuori;
    - una vittoria, dopo una carta giocata davvero col dito, dà coppe, monete, busta e la carta più giocata;
    - la fine partita è una sola, nella home, con i tasti Rigioca (riparte la ricerca), Rivedi e Home;
    - Rivedi rigioca l'ultima partita con pausa, velocità (×1, ×2, ×4) ed esci, finisce come la partita vera (anche
@@ -81,6 +82,16 @@ srv.listen(0, async () => {
   // qualche secondo di partita prima della resa, così c'è qualcosa da rivedere
   await pg.waitForTimeout(3000);
   ok(!(await pg.$('#resa')), 'in partita c\'è ancora il tasto Arrenditi');
+  // uscendo dall'app per 20 secondi e rientrando la partita è andata avanti di 20 secondi: l'orologio del telefono si finge
+  const fuoriA = await pg.evaluate(() => {
+    const vero = Date.now, vis = (v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); };
+    const passo = window.treTorri.stato().passo;
+    vis('hidden'); Date.now = () => vero() + 20000; vis('visible'); Date.now = vero;
+    return passo;
+  });
+  await pg.waitForTimeout(300);
+  const fuoriB = await pg.evaluate(() => window.treTorri.stato().passo);
+  ok(fuoriB - fuoriA >= 400, `rientrando dopo 20 secondi fuori dall'app la partita non è andata avanti (dal passo ${fuoriA} al ${fuoriB})`);
   await pg.tap('#pausa');
   ok(await pg.$eval('#esci-partita', (e) => !e.hidden), 'la pausa non apre il riquadro per uscire');
   const pausaA = await pg.evaluate(() => window.treTorri.stato().passo);

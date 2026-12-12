@@ -85,8 +85,12 @@
   Alex con una foto del gioco vero, se ce l'ha.
   Tolto anche il tasto «Arrenditi» (Alex: nel video non esiste). Al suo posto, idea di Alex, il tasto della pausa
   (`#pausa`), che però non ferma la partita: apre il riquadro «La partita non si ferma» con Continua ed Esci, e uscire
-  vale come una sconfitta (le coppe di `HOME_NUOVA.coppe.sconfitta`, mai sotto zero), con la resa di sempre. Resta
-  aperto: chi chiude la pagina a metà partita oggi non perde niente.
+  vale come una sconfitta (le coppe di `HOME_NUOVA.coppe.sconfitta`, mai sotto zero), con la resa di sempre.
+  Chiudere la pagina o ricaricarla non costa niente (Alex: dentro l'app di Fantatitano ricaricare non si potrà).
+  Uscire dall'app e rientrare poco dopo riporta alla partita col tempo andato avanti: quando la pagina non si vede il
+  ciclo sta fermo, e al ritorno `recupera` gioca in una volta i passi persi (misurati con `Date.now`), bot compreso,
+  tenendo solo le torri cadute tra gli eventi. Non coperto: l'app chiusa del tutto dal telefono (la partita sta nella
+  memoria della scheda, che si perde).
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.

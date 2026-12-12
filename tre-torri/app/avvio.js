@@ -206,6 +206,26 @@ function leggiRichiesta() {
 }
 
 // ---------- ciclo ----------
+/* Alex, 12/12: la partita non si ferma neanche se esci dall'app e ci rientri poco dopo. Quando la pagina non si vede il
+   telefono non disegna e il ciclo sta fermo: al ritorno si recupera tutto il tempo passato fuori, in una volta sola,
+   e intanto il bot ha giocato. Il tempo si misura con l'orologio del telefono, che va avanti anche quando la pagina
+   dorme. Nel replay no: lì si guarda e basta. */
+let nascostaDa = null, recupero = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { nascostaDa = Date.now(); return; }
+  if (nascostaDa !== null && s && !replay && s.fase !== 'fine') recupero += Math.max(0, Date.now() - nascostaDa);
+  nascostaDa = null;
+  // il primo fotogramma dopo il ritorno non conta il tempo fuori una seconda volta
+  prima = 0;
+});
+// I passi persi fuori: di quei passi si tengono solo le torri cadute, colpi e lampi già passati non si mostrano.
+function recupera(ora) {
+  const quanti = Math.floor(recupero / PASSO_MS);
+  recupero = 0;
+  for (let i = 0; i < quanti && s.fase !== 'fine'; i++) unPasso(ora);
+  eventi = eventi.filter((e) => e.t === 'torre');
+  vecchie.clear();
+}
 function unPasso(ora) {
   for (const u of s.unita) vecchie.set(u.id, [u.x, u.y]);
   if (replay) {
@@ -229,6 +249,7 @@ function ciclo(t) {
   const ora = t / 1000, dt = Math.min(0.25, ora - (prima || ora));
   prima = ora;
   if (!s || !vista) return;
+  if (recupero > 0 && !replay && s.fase !== 'fine') recupera(ora);
   if (s.fase !== 'fine' && schermo.hidden) {
     // il replay può andare più svelto o stare fermo; la partita vera va sempre al suo passo
     accumulo += dt * 1000 * (replay ? (fermo ? 0 : velocita) : 1);
