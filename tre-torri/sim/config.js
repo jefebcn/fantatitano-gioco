@@ -183,23 +183,31 @@ export const VISTA = {
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
-  // Altezza dei personaggi in caselle. Le unità in volo stanno a quella quota: caselle da terra ai piedi.
+  // Altezza dei personaggi in caselle. A che quota sta chi vola lo dice la sua posa (posaVolo).
   statura: 3.2,
-  volo: 3.2,
   // La macchia d'ombra a terra sotto chi vola: larga e profonda in stature, e quanto è scura.
   ombraVolo: { larga: 1, fonda: 0.75, scura: 0.42 },
-  /* Chi vola non cammina in aria: il corpo sta disteso in avanti (gradi dalla verticale; la mascotte vola da sola),
-     si raddrizza un po' quando colpisce, dondola piano su e giù (caselle, giri al secondo) e si piega di lato (gradi).
-     Braccia e gambe prendono la posa girando le ossa: per ogni pezzo la direzione [fuori, verso la testa, verso dove
-     guarda] nel modello in piedi; la testa si alza di `testa` gradi per guardare avanti.
-     L'oggetto del volo (il deltaplano) resta in piano sopra di lui: sta a `ala` stature sopra il centro del corpo e
-     `alaAvanti` stature più avanti (meno di zero: più indietro), grande `alaMisura` volte la sua misura a terra e
-     piegata di `alaPiega` gradi col muso in giù, perché il modello nasce col muso in su. */
+  /* Chi vola non cammina in aria. Ci sono due pose, scelte dalla classe della carta (diClasse, le altre «disteso»):
+     «disteso» per chi vola appeso al deltaplano, «sospeso» per la mascotte, che sta dritta in aria e batte le ali.
+     Di ogni posa: la quota dei piedi in caselle da terra, di quanti gradi il corpo si inclina in avanti (anche
+     mentre colpisce), dove sta la barra della vita (stature sopra la quota) e, per ogni pezzo di braccio e di gamba,
+     la direzione [fuori, verso la testa, verso dove guarda] nel modello in piedi; la testa si alza di `testa` gradi.
+     batte: di quanti gradi si aprono e chiudono le spalle, a cui sono attaccate le ali, e quante volte al secondo.
+     Per tutti: il dondolo su e giù (caselle, giri al secondo) e la piega di lato (gradi).
+     L'oggetto del volo (il deltaplano) resta in piano sopra chi è disteso: sta a `ala` stature sopra il centro del
+     corpo e `alaAvanti` stature più avanti, grande `alaMisura` volte la sua misura a terra e piegato di `alaPiega`
+     gradi col muso in giù, perché il modello nasce col muso in su. */
   posaVolo: {
-    inclina: 84, mascotte: 80, colpo: 35, dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 1, alaPiega: 18,
-    braccio: [0.45, 1, 0.3], avambraccio: [0.1, 1, 0.2], coscia: [0.08, -1, -0.05], gamba: [0.06, -1, -0.3], piede: [0, -1, -0.1], testa: 40,
-    // La barra della vita di chi vola: quante stature sopra la quota di volo. Il corpo disteso arriva più avanti di uno in piedi.
-    barra: 1.75,
+    dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 1, alaPiega: 18,
+    diClasse: { mascotte: 'sospeso' },
+    disteso: {
+      quota: 3.2, inclina: 84, colpo: 35, barra: 1.75, testa: 40,
+      braccio: [0.45, 1, 0.3], avambraccio: [0.1, 1, 0.2], coscia: [0.08, -1, -0.05], gamba: [0.06, -1, -0.3], piede: [0, -1, -0.1],
+    },
+    sospeso: {
+      quota: 1.8, inclina: 16, colpo: 8, barra: 1.4, testa: -8, batte: { gradi: 24, ritmo: 3 },
+      braccio: [0.75, -0.7, 0.25], avambraccio: [0.3, -0.45, 0.85], coscia: [0.18, -1, 0.5], gamba: [0.05, -1, -0.65], piede: [0, -1, 0.2],
+    },
   },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
   corsaNormale: 2.2,
@@ -249,8 +257,8 @@ export const VISTA = {
   // questa distanza (caselle), da più lontano tira.
   caduta: 1.1,
   tuffoEntro: 2.5,
-  // Tito è più grande di un giocatore: quante stature.
-  mascotte: 1.3,
+  // Tito rispetto a un giocatore: quante stature.
+  mascotte: 1.05,
   // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
   esultaFine: 2.2,
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).

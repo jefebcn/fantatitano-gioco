@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, X, Z } from './arena.js';
-import { creaFigura, anima, gesto, haGesto, colpito } from './personaggi.js';
+import { creaFigura, anima, gesto, haGesto, colpito, posaDi } from './personaggi.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -183,7 +183,7 @@ export function creaVista(tela) {
       f.x = x; f.y = y;
       // Mentre entra in gioco cade dall'alto ed è un po' trasparente.
       const entra = Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
-      const quota = (u.tipo === 'aria' ? VISTA.volo : 0) + entra * entra * 4;
+      const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + entra * entra * 4;
       f.radice.position.set(X(x), quota, Z(y));
       f.anello.position.set(X(x), 0.05, Z(y));
       if (f.ombra) f.ombra.position.set(X(x), 0.04, Z(y));

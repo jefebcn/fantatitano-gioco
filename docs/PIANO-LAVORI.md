@@ -82,7 +82,7 @@ giocate dalla home, poi controlla coppe, monete, busta, statistiche e che il men
 | 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano). **Fatto il 12/12** per anello e barre (`impilaBarre`); resta il contorno del corpo, da valutare ora che la misura è scelta |
 | 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione. **Fatto il 12/12 il lampo di chi è colpito** (`VISTA.lampo`: subito da vicino, all'arrivo del pallone da lontano); restano preparazione e particelle |
 | 2.4 | Niente corpi in orizzontale mentre si attacca: scivolata e tuffo restano solo dove si capiscono; caduta breve e chiara per chi esce |
-| 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria). **Volo rifatto il 12/12 sul video mandato da Alex** (vedi «Fonti guardate»): quota più alta, macchia d'ombra dritta sotto, niente ombra vera di fianco, braccia avanti e gambe tese girando le ossa, barra della vita più su |
+| 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria). **Volo rifatto il 12/12 sul video mandato da Alex** (vedi «Fonti guardate»): quota più alta, macchia d'ombra dritta sotto, niente ombra vera di fianco, braccia avanti e gambe tese girando le ossa, barra della vita più su. **Tito rifatto il 12/12 su richiesta di Alex** («troppo grande», con la foto di una creatura volante del genere): le pose di volo sono due (`posaVolo.disteso` per chi ha il deltaplano, `posaVolo.sospeso` per la mascotte), Tito sta dritto in aria a quota bassa con le gambe raccolte e le ali che battono, grande come un giocatore (`VISTA.mascotte` 1,05; prima 1,3) |
 | 2.6 | Ogni carta si riconosce in piccolo (sagoma e segno distintivo); Tito in mezzo secondo |
 | 2.7 | Esultanza a torre caduta e a fine partita; ombre che aiutano a capire dove sta l'unità |
 | 2.8 | Prestazioni su telefono vero in mischia: prima si tolgono effetti, mai leggibilità |
@@ -179,14 +179,14 @@ allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
   avanza, un secondo per entrare in gioco. Sulla truppa che vola, misurato sui fotogrammi (una casella = 19 punti):
   | Cosa | Nel video | Da noi dopo il 12/12 |
   |---|---|---|
-  | Distanza sullo schermo tra corpo e ombra | 2,5–2,8 caselle | circa 2,3 (`VISTA.volo` 3,2; prima 1,8) |
+  | Distanza sullo schermo tra corpo e ombra | 2,5–2,8 caselle | Azzurro circa 2,3 (`posaVolo.disteso.quota` 3,2); Tito più basso, ombra subito sotto (`posaVolo.sospeso.quota` 1,8) |
   | Ombra | macchia scura e morbida dritta sotto, larga circa 2 caselle | `VISTA.ombraVolo`, niente ombra vera di fianco |
   | Percorso | dritto sul bersaglio, sopra il fossato, senza passare dai ponti | già così (`tappa` in `partita.js`) |
   | Velocità | circa 1,5 caselle al secondo | Azzurro «veloce» 1,5; Tito «lenta» 0,8 |
   | Con chi è a terra | gli passa sopra, non si urtano | già così |
   | Quando arriva a tiro | si ferma in aria a distanza e tira, sempre in movimento sul posto | già così, con dondolo e rollio |
   | Quando è colpita | tutto il corpo si accende per un attimo | `VISTA.lampo`, per tutte le unità |
-  | Barra della vita | sopra il corpo, del colore della squadra | `posaVolo.barra` |
+  | Barra della vita | sopra il corpo, del colore della squadra | `barra` di ognuna delle due pose di volo |
   Da valutare dopo: il nome della carta e l'orologio dell'entrata disegnati sul campo nel punto dove si schiera,
   il velo rosso sulla metà dove non si può schierare mentre si trascina una carta, le corone che compaiono al
   centro quando cade una torre.

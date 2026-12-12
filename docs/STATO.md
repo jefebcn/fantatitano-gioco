@@ -25,12 +25,18 @@
   stessi); **chi vola** ha la posa di volo (`posaVolo`). Solo grafica: `npm run replay` e `npm run sim` uguali a prima.
   Come rifare le foto: `docs/RICETTE.md`, «foto di una mischia».
 - **Volo rifatto sul video di Alex (12/12):** Alex ha mandato il video di una partita intera del genere; misure e
-  confronto in `docs/PIANO-LAVORI.md`, «Fonti guardate». Chi vola ora sta più in alto (`VISTA.volo` 3,2), ha a
+  confronto in `docs/PIANO-LAVORI.md`, «Fonti guardate». Chi vola ora sta più in alto (`posaVolo.disteso.quota` 3,2), ha a
   terra una macchia d'ombra dritta sotto (`ombraVolo`) e non fa ombra vera, tiene braccia avanti e gambe tese
   (`distendi` in `tre-torri/grafica/personaggi.js` gira le ossa dopo la clip: vale per ogni scheletro), barra della
   vita più su. Chi prende un colpo si accende (`VISTA.lampo`, `colpito`): attenzione, Tito è dipinto solo con la
   luce propria, gli altri no, e il lampo tratta i due casi a parte. Solo grafica, la simulazione non cambia.
   Alex, 12/12: per altri modelli 3D ci si può aiutare con Higgsfield (solo mascotte e oggetti, mai i giocatori veri).
+- **Tito in partita (12/12), Alex: «mi sembra troppo grande», con la foto di una creatura volante del genere** (tozza,
+  dritta in aria, ali piccole, ombra subito sotto). Le pose di volo sono due e stanno in `VISTA.posaVolo`: `disteso`
+  (Azzurro col deltaplano) e `sospeso` (la mascotte); quale tocca a chi lo dice `diClasse`, e `posaDi` in
+  `tre-torri/grafica/personaggi.js` la restituisce. Tito ora è grande come un giocatore (`VISTA.mascotte` 1,05, prima
+  1,3), sta dritto a quota 1,8 con le gambe raccolte e batte le ali (`batte`: le ali sono pesate sulle spalle, si
+  girano quelle). La quota non è più `VISTA.volo`: è `quota` di ogni posa. Solo grafica.
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.

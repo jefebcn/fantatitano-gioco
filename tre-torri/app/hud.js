@@ -249,9 +249,10 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
   for (const u of s.unita) {
     if (u.vita >= u.vitaMax || s.passo < u.entraA) continue;
     const p = pos.get(u.id) || [u.x, u.y];
-    // Chi vola sta disteso: la sua barra sta sopra la quota di volo, più su quanto più è grande il corpo.
-    const corpo = VISTA.statura * (CARTE[u.carta].classe === 'mascotte' ? VISTA.mascotte : 1);
-    const [x, y] = vista.proietta(p[0], p[1], u.tipo === 'aria' ? VISTA.volo + corpo * VISTA.posaVolo.barra : VISTA.sopraUnita);
+    // La barra di chi vola sta sopra la sua quota di volo, dove dice la sua posa, più su quanto più è grande il corpo.
+    const classe = CARTE[u.carta].classe, corpo = VISTA.statura * (classe === 'mascotte' ? VISTA.mascotte : 1);
+    const volo = VISTA.posaVolo[VISTA.posaVolo.diClasse[classe] || 'disteso'];
+    const [x, y] = vista.proietta(p[0], p[1], u.tipo === 'aria' ? volo.quota + corpo * volo.barra : VISTA.sopraUnita);
     barre.push({ x, y, larga: Math.round(Math.max(VISTA.barra.minima, u.raggio / 1000 * k * 1.6)), parte: u.vita / u.vitaMax, colore: u.lato === 0 ? COLORI.mio : COLORI.suo });
   }
   for (const b of impilaBarre(barre)) barraUnita(g, b.x, b.y, b.larga, b.parte, b.colore);

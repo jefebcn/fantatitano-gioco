@@ -79,8 +79,14 @@ function attacca(corpo, obj, nome, inVolo = false) {
   osso.add(copia);
 }
 
+// La posa di volo di una carta: la sceglie la sua classe.
+export function posaDi(idCard) {
+  const P = VISTA.posaVolo;
+  return P[P.diClasse[CARTE[idCard].classe] || 'disteso'];
+}
+
 /* La posa di volo si fa girando le ossa, non con una clip: ogni pezzo di braccio o di gamba punta nella direzione
-   scritta in VISTA.posaVolo (braccia in avanti, gambe tese indietro), qualunque sia lo scheletro. Le direzioni sono
+   scritta nella sua posa (VISTA.posaVolo), qualunque sia lo scheletro. Le direzioni sono
    nel sistema del modello in piedi: x verso fuori, y verso la testa, z verso dove guarda. */
 const ARTI = [['Arm', 'ForeArm', 'braccio'], ['ForeArm', 'Hand', 'avambraccio'], ['UpLeg', 'Leg', 'coscia'], ['Leg', 'Foot', 'gamba'], ['Foot', 'ToeBase', 'piede']];
 const vDa = new T.Vector3(), vA = new T.Vector3(), vDir = new T.Vector3();
@@ -93,8 +99,16 @@ function gira(osso, peso) {
   osso.quaternion.slerp(qPadre, peso);
 }
 function distendi(f, peso) {
-  const P = VISTA.posaVolo, O = f.ossa;
+  const P = f.posaVolo, O = f.ossa;
   f.modello.getWorldQuaternion(qModello);
+  // Le ali stanno attaccate alle spalle: si aprono e si chiudono girandole attorno alla direzione in cui guarda.
+  if (P.batte && O.LeftShoulder && O.RightShoulder) {
+    const giro = Math.sin(f.fase * P.batte.ritmo / VISTA.posaVolo.ritmo) * P.batte.gradi * Math.PI / 180;
+    for (const [osso, s] of [[O.LeftShoulder, f.sinistra], [O.RightShoulder, -f.sinistra]]) {
+      qGiro.setFromAxisAngle(vDir.set(0, 0, 1).applyQuaternion(qModello), giro * s);
+      gira(osso, peso);
+    }
+  }
   for (const [lato, s] of [['Left', f.sinistra], ['Right', -f.sinistra]]) {
     for (const [da, a, quale] of ARTI) {
       const osso = O[lato + da], figlio = O[lato + a], d = P[quale];
@@ -219,7 +233,7 @@ export function creaFigura(idCard, colore, inVolo = false) {
   // Chi vola non cammina: in aria si passa da fermo a corsa.
   const vola = c.classe === 'mascotte' || c.tratto === 'vola';
   return { radice, corpo, mixer, azioni, tipo: 'modello', vola, posa, ossa, sinistra, modello: obj, disteso: 1, materiali, lampo: 0,
-    inclina: c.classe === 'mascotte' ? VISTA.posaVolo.mascotte : VISTA.posaVolo.inclina,
+    posaVolo: inVolo ? posaDi(idCard) : null,
     pesi: { fermo: 1, camminata: 0, corsa: 0 }, gesto: 0, attivo: null };
 }
 
@@ -252,7 +266,7 @@ export function anima(f, v, dt) {
   if (f.posa) {
     const P = VISTA.posaVolo, gradi = Math.PI / 180;
     f.fase = (f.fase || 0) + dt * P.ritmo * Math.PI * 2;
-    f.posa.rotation.x += ((inGesto ? P.colpo : f.inclina) * gradi - f.posa.rotation.x) * Math.min(1, dt * 6);
+    f.posa.rotation.x += ((inGesto ? f.posaVolo.colpo : f.posaVolo.inclina) * gradi - f.posa.rotation.x) * Math.min(1, dt * 6);
     f.corpo.position.y = Math.sin(f.fase) * P.dondolo;
     f.corpo.rotation.z = Math.sin(f.fase * 0.5) * P.rollio * gradi;
   }
