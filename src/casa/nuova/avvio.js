@@ -10,6 +10,7 @@ import { T } from './testi.js';
 import { CARTE, TIPI, carta, fiatoDi, figuraDi } from './carte.js';
 import * as N from './stato.js';
 import { apriPremio } from '../premio.js';
+import { ingresso } from './ingresso.js';
 
 const CHIAVE = 'ftg-nuova';
 const SEZIONI = ['negozio', 'mazzo', 'gioca', 'amici', 'classifiche'];
@@ -209,6 +210,8 @@ for (const k of ['negozio', 'amici', 'classifiche']) {
 function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); }
 disegnaTutto();
 vaiA('gioca', false);
+// sopra la home appena pronta, la schermata d'ingresso: si entra con un tocco
+ingresso();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna
 setInterval(() => {

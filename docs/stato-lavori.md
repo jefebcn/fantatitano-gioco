@@ -175,7 +175,9 @@ Regole e numeri: `docs/home-spec.md` §5. Qui cosa c'è da sapere per riprendere
   freccia che diventa verde quando si può migliorare; sotto, fiato medio e «Collezione»; poi le tre torri (Cesta,
   Guaita con Tito capitano, Montale) col livello del giocatore. I salvataggi con tre mazzi ne ritrovano cinque. Prova
   dell'ingresso verticale (blu contro rosso, Tito capitano, dieci personaggini dell'app senza nome, coppa) in
-  `assets/arrivo/ingresso-verticale/`, non ancora nel gioco.
+  `assets/arrivo/ingresso-verticale/`. Su richiesta di Alex è la prima schermata di `/nuova/`
+  (`src/casa/nuova/ingresso.js`, valori in `HOME_NUOVA.ingresso`): la tavola si rimpicciolisce per stare intera,
+  i fondi coprono i bordi, un tocco porta alla home. Le prove la chiedono con `?ingresso=1`.
 - **Musica della home** (23/11, `src/audio.js`, valori in `AUDIO` di `src/config.js`): «Rise Up (Fantatitano)» al posto
   della musica sintetizzata di prima. Parte al primo tocco, gira in tutte le schermate fuori dalla partita, a fine brano
   ricomincia da capo (un lettore solo che si ripete da sé, più un controllo ogni secondo che lo rimette in moto se si

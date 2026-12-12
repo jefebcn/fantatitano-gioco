@@ -167,3 +167,39 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 @media (orientation:landscape) and (max-height:500px){
   #gira{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--ink);font:400 24px Anton,sans-serif;text-transform:uppercase;text-align:center;padding:20px}
 }
+
+/* ---------- La schermata d'ingresso (ingresso.js), dalla tavola di assets/arrivo/ingresso-verticale ----------
+   La tavola misura 430×932 e viene rimpicciolita da ingresso.js; i fondi blu e rosso escono di 500 punti per lato,
+   così coprono i bordi di ogni telefono. La metà rossa ha per bordo la linea del fulmine. */
+#ingressoN{position:fixed;inset:0;z-index:70;overflow:hidden;background:#050a24;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none;animation:iNentra var(--iN-entra) ease-out both}
+#ingressoN.esce{animation:iNesce var(--iN-esce) ease-in forwards;pointer-events:none}
+.iN-tavola{position:absolute;left:0;top:0;width:430px;height:932px;transform-origin:0 0}
+.iN-tavola>*{position:absolute}
+.iN-blu{inset:-500px;background:radial-gradient(ellipse 387px 560px at 586px 854px,#2f6dff 0,#1640b8 35%,#0a1f6b 70%,#050c30 100%)}
+.iN-rosso{inset:-500px;background:radial-gradient(ellipse 387px 560px at 844px 854px,#ff4a5c 0,#c8182f 35%,#6e0a1a 70%,#2a040b 100%);
+  clip-path:polygon(732px 0,100% 0,100% 100%,715px 100%,715px 1200px,736px 1060px,696px 970px,746px 830px,704px 730px,750px 610px,732px 500px)}
+.iN-stadio{inset:0;background:url(img/illustrazioni/sfondo-sfida@3x.webp) center 60%/cover;mix-blend-mode:luminosity;opacity:.22}
+.iN-raggi{inset:0;background:repeating-conic-gradient(from 0deg at 50% 86%,rgba(255,255,255,.06) 0 4deg,transparent 4deg 12deg);-webkit-mask-image:radial-gradient(circle at 50% 86%,#000 0,transparent 70%);mask-image:radial-gradient(circle at 50% 86%,#000 0,transparent 70%)}
+.iN-lampo{left:0;top:0}
+.iN-ftg,.iN-anno{left:0;right:0;text-align:center;font-family:Montserrat,system-ui,sans-serif;font-weight:800;line-height:1;-webkit-background-clip:text;background-clip:text;color:transparent}
+.iN-ftg{top:30px;font-size:84px;transform:scaleX(1.12);background-image:linear-gradient(180deg,#fff 0,#fff 47%,#e2e7f1 53%,#c3cbdc 100%);
+  filter:drop-shadow(0 2px 0 #9aa6bf) drop-shadow(0 4px 0 rgba(10,18,42,.7)) drop-shadow(0 10px 14px rgba(0,0,0,.6))}
+.iN-anno{top:96px;font-size:150px;letter-spacing:-.06em;text-indent:-.06em;background-image:linear-gradient(180deg,#FFF8D6 0%,#FFE48A 14%,#F6C445 30%,#D9961F 46%,#A8670E 52%,#E9B13A 60%,#FFE17C 74%,#F2BC3F 86%,#9C600C 100%);
+  filter:drop-shadow(0 3px 0 #6e4308) drop-shadow(0 12px 16px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(255,190,70,.4))}
+.iN-stemma{top:44px;right:18px;width:58px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.iN-tito{left:50%;top:214px;height:330px;transform:translateX(-50%);filter:drop-shadow(0 0 3px #e8ff6a) drop-shadow(0 0 14px rgba(217,245,31,.55)) drop-shadow(0 18px 20px rgba(0,0,0,.6))}
+/* «Capitano» è più grande che nella tavola: sullo schermo più piccolo la tavola scende a circa 7 decimi e resta sopra i 12 px */
+.iN-fascia{left:50%;top:520px;transform:translateX(-50%);padding:3px 16px;border-radius:10px;background:linear-gradient(#efff7a,var(--lime));color:var(--ink);font:800 17px/1.2 Montserrat,sans-serif;letter-spacing:.16em;text-indent:.16em;text-transform:uppercase;box-shadow:0 3px 0 #7f8f0a;white-space:nowrap}
+.iN-alone{left:50%;top:560px;width:420px;height:420px;margin-left:-210px;background:radial-gradient(circle,rgba(255,250,220,.95) 0,rgba(255,214,120,.55) 18%,rgba(255,190,80,.18) 40%,transparent 66%)}
+.iN-schizzi{width:170px;top:640px;opacity:.85}.iN-schizzi.sa{left:40px}.iN-schizzi.sb{right:40px;transform:scaleX(-1)}
+.iN-tavola .pg{display:block;filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 10px 12px rgba(0,0,0,.55))}
+.pg.p1,.pg.p2{top:220px;height:140px}.pg.p2{top:392px}.pg.p3{top:562px;height:128px}.pg.p4{top:728px;height:128px}.pg.p5{top:656px;height:112px}
+.pg.bl.p1{left:8px}.pg.bl.p2{left:-4px}.pg.bl.p3{left:2px}.pg.bl.p4{left:-6px}.pg.bl.p5{left:94px}
+.pg.rs.p1{right:0}.pg.rs.p2{right:-6px}.pg.rs.p3{right:2px}.pg.rs.p4{right:-6px}.pg.rs.p5{right:94px}
+.iN-coppa{left:50%;width:168px;margin-left:-84px;top:610px;filter:drop-shadow(0 0 14px rgba(255,220,140,.55)) drop-shadow(0 16px 20px rgba(0,0,0,.55))}
+.iN-scuro{position:absolute;left:0;right:0;bottom:0;height:130px;background:linear-gradient(transparent,rgba(5,8,26,.88));pointer-events:none}
+.iN-tocca{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font:800 15px/1.2 Montserrat,sans-serif;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);animation:iNpulsa var(--iN-pulsa) ease-in-out infinite}
+@keyframes iNentra{from{opacity:0}to{opacity:1}}
+@keyframes iNesce{to{opacity:0;transform:scale(1.04)}}
+@keyframes iNpulsa{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#ingressoN,#ingressoN.esce,.iN-tocca{animation:none}}

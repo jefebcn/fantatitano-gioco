@@ -164,6 +164,8 @@ La home chiede la partita e la partita restituisce il risultato. Proposta per la
    `src/casa/nuova/`); «Battaglia» apre una partita di prova in cui si sceglie come finisce.
    Il 12/12 il Mazzo è stato rifatto come l'esempio di Alex (5 mazzi, carte con fiato, livello e copie, torri) ed è
    pronta una prima prova dell'ingresso verticale (`assets/arrivo/ingresso-verticale/`).
+   Su richiesta di Alex l'ingresso verticale è diventato la prima schermata di `/nuova/` (`src/casa/nuova/ingresso.js`):
+   si entra nella home con un tocco.
 3. **Collegamento alla partita 2D** contro il computer, appena la chat della partita ha il prototipo.
 4. **Account** su un progetto Supabase di prova: amici e classifiche vere (prima non si possono fare davvero).
 5. Negozio, leghe, eventi, rifiniture.

@@ -899,6 +899,10 @@ export const HOME_NUOVA = {
   ],
   posti: 4,
   mazzi: 5,
+  // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
+  // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
+  // di un respiro di «Tocca per entrare».
+  ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8 },
   giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
   buste: {
     blu: { ore: 3, carte: [8, 10], rare: 0, epiche: 0, epica: 0, monete: [30, 50], diamanti: [0, 0], figura: 'busta-giorno', apertura: 'giorno' },

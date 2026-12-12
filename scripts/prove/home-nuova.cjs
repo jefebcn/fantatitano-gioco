@@ -4,6 +4,7 @@
    - una partita di prova vinta dà trofei e una busta; la busta si avvia, passate le ore si apre con l'animazione del
      premio e le carte entrano nella collezione;
    - la barra porta al Mazzo; una carta della collezione entra nel mazzo; scorrendo col dito si cambia sezione;
+   - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
    - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono».
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
@@ -34,8 +35,29 @@ srv.listen(0, async () => {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage(), M = `${w}x${h}`;
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
+    // la schermata d'ingresso (nelle prove si chiede con ?ingresso=1): la tavola sta intera nello schermo, le scritte
+    // si leggono (almeno 12 punti come si vedono, cioè per quanto è rimpicciolita la tavola), un tocco porta alla home
+    await pg.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' });
+    await pg.waitForSelector('#ingressoN .iN-tocca');
+    await pg.evaluate(() => document.fonts.ready);
+    await pg.waitForTimeout(700);
+    const iN = await pg.evaluate(() => {
+      const t = document.querySelector('.iN-tavola').getBoundingClientRect(), s = t.width / 430;
+      const scritta = (sel, dentro) => { const e = document.querySelector(sel); return parseFloat(getComputedStyle(e).fontSize) * (dentro ? s : 1); };
+      const tocca = document.querySelector('.iN-tocca').getBoundingClientRect();
+      return { dentro: t.left >= -1 && t.top >= -1 && t.right <= innerWidth + 1 && t.bottom <= innerHeight + 1, piena: Math.abs(t.width - innerWidth) < 2 || Math.abs(t.height - innerHeight) < 2,
+        capitano: scritta('.iN-fascia', true), tocca: scritta('.iN-tocca'), toccaSi: tocca.bottom <= innerHeight && tocca.top > innerHeight / 2, largo: document.documentElement.scrollWidth <= innerWidth };
+    });
+    ok(iN.dentro && iN.piena, `${M}: la tavola dell'ingresso non sta nello schermo`);
+    ok(iN.capitano >= 12 && iN.tocca >= 12, `${M}: scritte dell'ingresso piccole (Capitano ${iN.capitano.toFixed(1)}, Tocca ${iN.tocca})`);
+    ok(iN.toccaSi, `${M}: «Tocca per entrare» non si vede in basso`);
+    ok(iN.largo, `${M}: l'ingresso fa scorrere la pagina di lato`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-ingresso-${M}.png` });
+    await pg.tap('#ingressoN');
+    await pg.waitForSelector('#ingressoN', { state: 'detached', timeout: 3000 }).catch(() => guai.push(`${M}: l'ingresso non se ne va al tocco`));
     await pg.goto(indirizzo, { waitUntil: 'load' });
     await pg.waitForSelector('#p-gioca .battaglia');
+    ok(!(await pg.$('#ingressoN')), `${M}: nelle prove senza ?ingresso=1 l'ingresso compare lo stesso`);
     await pg.evaluate(() => { window.__fermo = true; return document.fonts.ready; });
     await pg.waitForTimeout(300);
     for (const s of ['.su', '.giu', '#p-gioca']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);

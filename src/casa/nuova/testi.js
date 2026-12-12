@@ -10,6 +10,7 @@ export const T = {
   monete: 'Monete', diamanti: 'Diamanti', trofei: 'Trofei',
   sezioni: { negozio: 'Negozio', mazzo: 'Mazzo', gioca: 'Gioca', amici: 'Amici', classifiche: 'Classifiche' },
   gira: 'Gira il telefono in verticale',
+  ingresso: { tocca: 'Tocca per entrare', capitano: 'Capitano', tito: 'Tito, il capitano', coppa: 'La coppa di Fantatitano' },
   // Gioca
   arenaNota: 'Nome di prova: gli stadi veri li sceglie Alex',
   prossima: (nome, da) => `${nome} a ${num(da)}`,
