@@ -411,3 +411,15 @@ In partita la statura e la corporatura di un giocatore dipendono dal ruolo (guid
 `'A'`); senza, resta come prima (tra 1,70 e 1,95 m, corporatura dal seme). Le figure della home (`src/casa/casa.js`,
 righe con `makeSkinned`) oggi non lo passano: se la home vuole lo stesso giocatore della partita basta aggiungere
 `{ ruolo }` alle opzioni. Nessun file della home è stato toccato.
+
+## Dalla partita, 12/12: si cambia gioco (da girare alla home)
+Alex ha deciso di lasciare il calcio in 3D tipo Dream League e di fare un gioco nuovo: in 2D, in verticale, in tempo reale
+contro un'altra persona, con la struttura di Clash Royale (solo le meccaniche) e lo stile di Fantatitano. Le regole sono in
+`docs/nuovo-gioco/regole.md` (bozza 1, nome ancora da decidere); il gioco in 3D è salvato al commit `b6df732`
+(`docs/archivio-partita-3d.md`).
+
+Per ora **nessun file è stato tolto**: `src/game.js` e il resto della partita restano finché la home non sa cosa fare dei
+due `import` con `src/casa/casa.js` e delle richieste di partita (`src/ponte.js`). Domande per la home, da girare ad Alex:
+1. la home attuale (carriera, rosa, economia, stadi) serve al gioco nuovo, o si rifà intorno a mazzo, trofei e arene?
+2. se si tiene: quando la partita 3D sparisce, cosa deve aprire il tasto «gioca»?
+Nessun file della home è stato toccato.
