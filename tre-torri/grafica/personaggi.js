@@ -42,9 +42,10 @@ async function caricaColpi(base) {
     if (!r.ok) throw new Error('risposta ' + r.status);
     const d = await r.json(), B = d.ossa.length;
     for (const [nome, c] of Object.entries(d.clip)) {
-      const tempi = new Float32Array(c.n), pos = new Float32Array(c.n * 3);
+      // Le esultanze sono salvate con meno fotogrammi al secondo: ogni clip può avere il suo ritmo.
+      const fps = c.fps || d.fps, tempi = new Float32Array(c.n), pos = new Float32Array(c.n * 3);
       for (let i = 0; i < c.n; i++) {
-        tempi[i] = i / d.fps;
+        tempi[i] = i / fps;
         pos[i * 3] = c.p[0] / 100; pos[i * 3 + 1] = c.p[i * 3 + 1] / 100; pos[i * 3 + 2] = c.p[2] / 100;
       }
       const tracce = [new T.VectorKeyframeTrack('Hips.position', tempi, pos)];
@@ -53,15 +54,18 @@ async function caricaColpi(base) {
         for (let i = 0; i < c.n; i++) for (let j = 0; j < 4; j++) v[i * 4 + j] = c.q[(i * B + n) * 4 + j] / 10000;
         tracce.push(new T.QuaternionKeyframeTrack(osso + '.quaternion', tempi, v));
       });
-      clip[nome] = new T.AnimationClip(nome, (c.n - 1) / d.fps, tracce);
-      contatti[nome] = c.tocco;
+      clip[nome] = new T.AnimationClip(nome, (c.n - 1) / fps, tracce);
+      // Solo i colpi hanno un momento di contatto: le esultanze no.
+      if (c.tocco != null) contatti[nome] = c.tocco;
     }
   } catch (e) { console.warn('colpi non caricati', e); }
 }
 
-// Dopo quanti secondi dall'inizio del gesto arriva il contatto: zero per i gesti che partono sul colpo.
-export function anticipo(nome) {
+/* Dopo quanti secondi dall'inizio del gesto arriva il contatto: zero per i gesti che partono sul colpo. Il colpo di
+   chi vola («volo») ha il contatto scritto nella sua posa. */
+export function anticipo(nome, f) {
   if (nome === 'tiro') return VISTA.tiroRincorsa / VISTA.tiroRitmo;
+  if (nome === 'volo') return f && f.posaVolo && f.posaVolo.attacco ? f.posaVolo.attacco.tocco : 0;
   return contatti[nome] != null ? contatti[nome] / VISTA.colpi.ritmo : 0;
 }
 
@@ -132,12 +136,16 @@ function gira(osso, peso) {
   osso.parent.getWorldQuaternion(qPadre).invert().multiply(qGiro);
   osso.quaternion.slerp(qPadre, peso);
 }
-function distendi(f, peso) {
-  const P = f.posaVolo, O = f.ossa;
+// e dice quanto si è dentro il colpo di chi vola, da 0 a 1 al contatto: le direzioni vanno verso quelle dell'attacco.
+const vAtt = new T.Vector3();
+function distendi(f, peso, e = 0) {
+  const P = f.posaVolo, O = f.ossa, X = P.attacco || {};
   f.modello.getWorldQuaternion(qModello);
   // Le ali stanno attaccate alle spalle: si aprono e si chiudono girandole attorno alla direzione in cui guarda.
+  // In festa e mentre colpisce battono più forte.
   if (P.batte && O.LeftShoulder && O.RightShoulder) {
-    const giro = Math.sin(f.fase * P.batte.ritmo / VISTA.posaVolo.ritmo) * P.batte.gradi * Math.PI / 180;
+    const forza = 1 + e * ((X.batte || 1) - 1) + (f.festa != null ? 1 : 0);
+    const giro = Math.sin(f.fase * P.batte.ritmo / VISTA.posaVolo.ritmo) * P.batte.gradi * forza * Math.PI / 180;
     for (const [osso, s] of [[O.LeftShoulder, f.sinistra], [O.RightShoulder, -f.sinistra]]) {
       qGiro.setFromAxisAngle(vDir.set(0, 0, 1).applyQuaternion(qModello), giro * s);
       gira(osso, peso);
@@ -145,10 +153,12 @@ function distendi(f, peso) {
   }
   for (const [lato, s] of [['Left', f.sinistra], ['Right', -f.sinistra]]) {
     for (const [da, a, quale] of ARTI) {
-      const osso = O[lato + da], figlio = O[lato + a], d = P[quale];
+      const osso = O[lato + da], figlio = O[lato + a], d = P[quale], x = X[quale];
       if (!osso || !figlio) continue;
       osso.getWorldPosition(vDa); figlio.getWorldPosition(vA);
-      qGiro.setFromUnitVectors(vA.sub(vDa).normalize(), vDir.set(d[0] * s, d[1], d[2]).normalize().applyQuaternion(qModello));
+      vDir.set(d[0] * s, d[1], d[2]).normalize();
+      if (x && e > 0) vDir.lerp(vAtt.set(x[0] * s, x[1], x[2]).normalize(), e).normalize();
+      qGiro.setFromUnitVectors(vA.sub(vDa).normalize(), vDir.applyQuaternion(qModello));
       gira(osso, peso);
     }
   }
@@ -273,11 +283,24 @@ export function creaFigura(idCard, colore, inVolo = false) {
 
 /* Avanza le animazioni di dt secondi; v è la velocità in caselle al secondo. Fermo, camminata e corsa si mescolano
    secondo la velocità; un gesto, quando parte, copre tutto finché non finisce. */
+/* Quanto si è dentro il colpo di chi vola: sale fino al contatto e poi torna giù, morbido ai due capi. Senza colpo
+   in corso vale 0. */
+function inAttacco(f, dt) {
+  const X = f.posaVolo && f.posaVolo.attacco;
+  if (f.attacco == null || !X) return 0;
+  const t = (f.attacco += dt);
+  if (t >= X.dura) { f.attacco = null; return 0; }
+  const liscio = (x) => x * x * (3 - 2 * x);
+  return t < X.tocco ? liscio(t / X.tocco) : 1 - liscio((t - X.tocco) / (X.dura - X.tocco));
+}
+
 export function anima(f, v, dt) {
+  if (f.festa != null) f.festa += dt;
   if (!f.mixer) {
-    // Capsule e Tito: un piccolo saltello quando si muovono.
-    f.fase = (f.fase || 0) + dt * (v > 0.1 ? 10 : 2);
-    f.corpo.position.y = (f.tipo === 'tito' ? 0.15 * Math.sin(f.fase * 0.5) : 0) + (v > 0.1 ? Math.abs(Math.sin(f.fase)) * 0.12 : 0);
+    // Capsule e Tito: un piccolo saltello quando si muovono, più alto e più svelto in festa.
+    f.fase = (f.fase || 0) + dt * (v > 0.1 || f.festa != null ? 10 : 2);
+    const salta = f.festa != null ? 0.4 : v > 0.1 ? 0.12 : 0;
+    f.corpo.position.y = (f.tipo === 'tito' ? 0.15 * Math.sin(f.fase * 0.5) : 0) + Math.abs(Math.sin(f.fase)) * salta;
     return;
   }
   const A = f.azioni;
@@ -295,15 +318,19 @@ export function anima(f, v, dt) {
   if (f.gesto > 0) f.gesto -= dt;
   const inGesto = f.gesto > 0;
   if (!inGesto && f.attivo) { const a = A[f.attivo]; if (a && f.attivo !== 'caduta') { a.stop(); f.attivo = null; } }
-  // Chi è in posa di volo non muove le gambe: sta disteso, dondola e si raddrizza un po' quando colpisce.
+  // Chi è in posa di volo non muove le gambe: sta disteso e dondola; quando colpisce la posa stessa fa il colpo.
   const voglio = f.posa ? 'fermo' : v < 0.15 ? 'fermo' : v < VISTA.cammina && !f.vola ? 'camminata' : 'corsa';
   const k = Math.min(1, dt * 10);
+  const e = f.posa ? inAttacco(f, dt) : 0;
   if (f.posa) {
-    const P = VISTA.posaVolo, gradi = Math.PI / 180;
+    const P = VISTA.posaVolo, Q = f.posaVolo, X = Q.attacco || {}, gradi = Math.PI / 180;
     f.fase = (f.fase || 0) + dt * P.ritmo * Math.PI * 2;
-    f.posa.rotation.x += ((inGesto ? f.posaVolo.colpo : f.posaVolo.inclina) * gradi - f.posa.rotation.x) * Math.min(1, dt * 6);
-    f.corpo.position.y = Math.sin(f.fase) * P.dondolo;
+    // L'inclinazione segue il colpo direttamente: un inseguimento morbido arriverebbe a metà quando il colpo è già finito.
+    f.posa.rotation.x = (Q.inclina + e * ((X.inclina ?? Q.inclina) - Q.inclina)) * gradi;
+    f.corpo.position.y = Math.sin(f.fase) * P.dondolo - e * (X.scende || 0);
     f.corpo.rotation.z = Math.sin(f.fase * 0.5) * P.rollio * gradi;
+    // In festa chi vola gira su sé stesso.
+    f.corpo.rotation.y = f.festa != null ? (f.festa / VISTA.festa.giro) * Math.PI * 2 : 0;
   }
   for (const nome of CICLI) {
     f.pesi[nome] += ((nome === voglio ? 1 : 0) - f.pesi[nome]) * k;
@@ -312,17 +339,23 @@ export function anima(f, v, dt) {
   if (A.camminata) A.camminata.timeScale = Math.max(0.6, v / VISTA.camminataNormale);
   if (A.corsa) A.corsa.timeScale = Math.max(0.6, v / VISTA.corsaNormale);
   f.mixer.update(dt);
-  // Dopo la clip, le ossa della posa di volo; durante un gesto si lascia vedere il gesto.
+  // Dopo la clip, le ossa della posa di volo. Durante un gesto con la clip, cioè la caduta, si lascia vedere quello.
   if (f.posa) {
-    f.disteso += ((inGesto ? 0 : 1) - f.disteso) * Math.min(1, dt * 8);
-    if (f.disteso > 0.01) distendi(f, f.disteso);
+    f.disteso += ((inGesto && f.attivo ? 0 : 1) - f.disteso) * Math.min(1, dt * 8);
+    if (f.disteso > 0.01) distendi(f, f.disteso, e);
   }
 }
 
 /* Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso), «scivolata», «tuffo», «caduta» o
    «esultanza». La caduta resta sull'ultimo fotogramma: dopo la figura sparisce. */
 export function gesto(f, nome) {
-  if (!f.mixer || !f.azioni[nome] || f.attivo === 'caduta') return;
+  if (f.attivo === 'caduta') return;
+  // Chi vola colpisce muovendo la posa: nessuna clip, solo il tempo del colpo.
+  if (nome === 'volo') {
+    if (f.posa && f.posaVolo.attacco) { f.attacco = 0; f.gesto = f.posaVolo.attacco.dura; }
+    return;
+  }
+  if (!f.mixer || !f.azioni[nome]) return;
   if (f.attivo && f.attivo !== nome && f.azioni[f.attivo]) f.azioni[f.attivo].stop();
   const a = f.azioni[nome];
   for (const n of CICLI) if (f.azioni[n]) f.azioni[n].setEffectiveWeight(0);
@@ -339,4 +372,15 @@ export function colpito(f) {
 }
 
 // true se il personaggio ha quel gesto, per scegliere un'alternativa quando manca.
-export const haGesto = (f, nome) => !!(f.mixer && f.azioni[nome]);
+export const haGesto = (f, nome) => (nome === 'volo' ? !!(f.posa && f.posaVolo.attacco) : !!(f.mixer && f.azioni[nome]));
+
+/* La festa di chi vince: chi sta a terra fa la sua esultanza e la ripete, chi vola gira su sé stesso (in anima),
+   capsule e Tito saltellano. */
+export function festeggia(f, nome) {
+  f.festa = 0;
+  if (f.posa || !f.mixer || !f.azioni[nome] || f.attivo === 'caduta') return;
+  gesto(f, nome);
+  const a = f.azioni[nome];
+  a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false;
+  f.gesto = Infinity;
+}

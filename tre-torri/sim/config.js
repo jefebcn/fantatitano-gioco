@@ -189,10 +189,15 @@ export const VISTA = {
   ombraVolo: { larga: 0.8, fonda: 0.6, scura: 0.42 },
   /* Chi vola non cammina in aria. Ci sono due pose, scelte dalla classe della carta (diClasse, le altre «disteso»):
      «disteso» per chi vola appeso al deltaplano, «sospeso» per la mascotte, che sta dritta in aria e batte le ali.
-     Di ogni posa: la quota dei piedi in caselle da terra, di quanti gradi il corpo si inclina in avanti (anche
-     mentre colpisce), dove sta la barra della vita (stature sopra la quota) e, per ogni pezzo di braccio e di gamba,
-     la direzione [fuori, verso la testa, verso dove guarda] nel modello in piedi; la testa si alza di `testa` gradi.
+     Di ogni posa: la quota dei piedi in caselle da terra, di quanti gradi il corpo si inclina in avanti, dove sta la
+     barra della vita (stature sopra la quota) e, per ogni pezzo di braccio e di gamba, la direzione [fuori, verso la
+     testa, verso dove guarda] nel modello in piedi; la testa si alza di `testa` gradi.
      batte: di quanti gradi si aprono e chiudono le spalle, a cui sono attaccate le ali, e quante volte al secondo.
+     attacco: il colpo di chi vola, fatto muovendo la posa e non con una clip da terra (Alex, 12/12: «un colpo
+     proprio per chi vola»). Dura `dura` secondi, il contatto arriva dopo `tocco` (il gesto parte in anticipo di
+     tanto); al contatto il corpo si inclina di `inclina` gradi, scende di `scende` caselle, braccia e gambe puntano
+     dove dicono le loro direzioni e le ali battono `batte` volte più forte. Chi ha il deltaplano fa una picchiata
+     e lancia il pallone in basso con le due mani; la mascotte si slancia in avanti e calcia.
      Per tutti: il dondolo su e giù (caselle, giri al secondo) e la piega di lato (gradi).
      L'oggetto del volo (il deltaplano) resta in piano sopra chi è disteso: sta a `ala` stature sopra il centro del
      corpo e `alaAvanti` stature più avanti, grande `alaMisura` volte la sua misura a terra e piegato di `alaPiega`
@@ -201,12 +206,20 @@ export const VISTA = {
     dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.22, alaAvanti: 0.12, alaMisura: 0.62, alaPiega: 18,
     diClasse: { mascotte: 'sospeso' },
     disteso: {
-      quota: 3.2, inclina: 84, colpo: 35, barra: 1.75, testa: 40,
+      quota: 3.2, inclina: 84, barra: 1.75, testa: 40,
       braccio: [0.45, 1, 0.3], avambraccio: [0.1, 1, 0.2], coscia: [0.08, -1, -0.05], gamba: [0.06, -1, -0.3], piede: [0, -1, -0.1],
+      attacco: {
+        dura: 0.7, tocco: 0.32, inclina: 104, scende: 0.7,
+        braccio: [0.2, 0.35, 1], avambraccio: [0.05, 0.1, 1], coscia: [0.1, -1, -0.35], gamba: [0.06, -0.8, -0.6],
+      },
     },
     sospeso: {
-      quota: 1.8, inclina: 16, colpo: 8, barra: 1.4, testa: -8, batte: { gradi: 24, ritmo: 3 },
+      quota: 1.8, inclina: 16, barra: 1.4, testa: -8, batte: { gradi: 24, ritmo: 3 },
       braccio: [0.75, -0.7, 0.25], avambraccio: [0.3, -0.45, 0.85], coscia: [0.18, -1, 0.5], gamba: [0.05, -1, -0.65], piede: [0, -1, 0.2],
+      attacco: {
+        dura: 0.6, tocco: 0.26, inclina: 42, scende: 0.35, batte: 1.8,
+        braccio: [0.9, -0.2, 0.5], coscia: [0.12, -0.25, 1], gamba: [0.05, -0.2, 1], piede: [0, 0.3, 1],
+      },
     },
   },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
@@ -300,7 +313,20 @@ export const VISTA = {
   // Tito rispetto a un giocatore: quante stature.
   mascotte: 1.05,
   // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
-  esultaFine: 2.2,
+  esultaFine: 3.2,
+  /* La festa di chi vince (Alex, 12/12: «le esultanze solamente quando si vince la partita», cioè Guaita abbattuta o
+     tempo scaduto). Solo con questi motivi di fine (anche il golden gol ai supplementari): non a ogni torre caduta e
+     non dopo una resa. Ogni giocatore di chi vince fa una delle esultanze, a turno, e la ripete finché dura la festa.
+     Chi vola fa giri su sé stesso (`giro`: secondi per un giro) e la mascotte batte le ali più forte.
+     coriandoli: quanti, i colori oltre a quello di chi vince, quanto sono grandi e da che altezza partono (caselle),
+     a che velocità scendono (caselle al secondo), quanto ondeggiano di lato (caselle) e in quanti secondi cadono
+     tutti (partono sparsi in quel tempo). */
+  festa: {
+    motivi: ['guaita', 'tempo', 'golden', 'torri'],
+    esultanze: ['vittoria', 'saltello', 'applauso', 'ginocchio'],
+    giro: 1.1,
+    coriandoli: { quanti: 170, colori: ['#FFFFFF', '#FFD84D'], grande: 0.55, alto: 14, cade: 2.8, ondeggia: 0.5, entro: 1.4 },
+  },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],
 };

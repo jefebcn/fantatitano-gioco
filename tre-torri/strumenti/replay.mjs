@@ -39,5 +39,6 @@ for (const [chi, lista] of [...Object.entries(VISTA.colpi.diClasse), ...Object.e
   for (const nome of lista) if (!colpi[nome]) { errori++; console.log(`colpi di ${chi}: «${nome}» non è nel file dei colpi`); }
 }
 for (const carta of Object.keys(VISTA.colpi.diCarta)) if (!CARTE[carta]) { errori++; console.log(`colpi: la carta «${carta}» non esiste`); }
+for (const nome of VISTA.festa.esultanze) if (!colpi[nome]) { errori++; console.log(`festa: «${nome}» non è nel file dei colpi`); }
 console.log(`${provate} partite rigiocate dal replay: ${errori ? errori + ' errori' : 'stesso stato finale, sempre'}`);
 process.exit(errori ? 1 : 0);

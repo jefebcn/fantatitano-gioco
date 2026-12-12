@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, X, Z } from './arena.js';
-import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo } from './personaggi.js';
+import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia } from './personaggi.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -82,6 +82,28 @@ export function creaVista(tela) {
     }
   }
 
+  /* I coriandoli della festa: rettangolini del colore di chi vince e dei colori della festa, che scendono ondeggiando e
+     girando su sé stessi. Si fanno una volta sola, alla prima festa, e poi si rimettono in alto. */
+  const CO = VISTA.festa.coriandoli, coriandoli = [], casoCoriandoli = semi(7741);
+  let festaDa = null, festaColore = null;
+  function lanciaCoriandoli(ora) {
+    const colori = [festaColore, ...CO.colori];
+    if (!coriandoli.length) {
+      const forma = new T.PlaneGeometry(CO.grande, CO.grande * 0.6);
+      for (let i = 0; i < CO.quanti; i++) {
+        const m = new T.Mesh(forma, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+        scena.add(m); coriandoli.push({ m });
+      }
+    }
+    for (const c of coriandoli) {
+      const caso = casoCoriandoli;
+      c.m.material.color.set(colori[Math.floor(caso() * colori.length)]);
+      Object.assign(c, { da: ora + caso() * CO.entro, x: X(caso() * CAMPO.largo), z: Z(caso() * CAMPO.lungo), y: CO.alto * (0.8 + caso() * 0.4),
+        fase: caso() * Math.PI * 2, giro: 2 + caso() * 4 });
+      c.m.visible = false;
+    }
+  }
+
   const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map(), lampi = [];
   const pallone = () => deposito.pop() || (() => { const p = creaPallone(); scena.add(p); return p; })();
   function calcia(a, b, ora, durata, alto) {
@@ -156,6 +178,8 @@ export function creaVista(tela) {
      quanti ne ha dati in tutto, suQuesto: quanti a questo bersaglio, contando quello che sta per dare. */
   function sceltaGesto(f, x, y, colpi, suQuesto) {
     const c = CARTE[f.carta];
+    // Chi vola ha il suo colpo, fatto con la posa di volo.
+    if (haGesto(f, 'volo')) return 'volo';
     if (c.tratto === 'carica' && colpi === 1 && haGesto(f, 'scivolata')) return 'scivolata';
     const vicino = Math.hypot(X(x) - f.radice.position.x, Z(y) - f.radice.position.z) < VISTA.tuffoEntro;
     if (c.classe === 'portiere' && vicino && suQuesto === 1 && haGesto(f, 'tuffo')) return 'tuffo';
@@ -220,7 +244,7 @@ export function creaVista(tela) {
          arrivare al contatto insieme al colpo. Scivolata e tuffo partono sul colpo, come prima. */
       if (f.mira !== u.bersaglio) { f.mira = u.bersaglio; f.suMira = 0; f.preparato = false; }
       if (b && u.ingaggio && !f.preparato) {
-        const nome = sceltaGesto(f, b.x, b.y, f.colpi + 1, f.suMira + 1), prima = anticipo(nome);
+        const nome = sceltaGesto(f, b.x, b.y, f.colpi + 1, f.suMira + 1), prima = anticipo(nome, f);
         if (prima > 0 && (u.colpoOgni * 100 - u.carica) / 100 / PASSI_SECONDO <= prima) { gesto(f, nome); f.preparato = true; }
       }
       anima(f, s.passo < u.fermoFino ? 0 : v, dt);
@@ -273,6 +297,14 @@ export function creaVista(tela) {
       else if (t && t.viva) schizza(t.gruppo.position.x, t.cima * 0.6, t.gruppo.position.z + 0.6, ora);
       lampi.splice(i, 1);
     }
+    if (festaDa === -1) { festaDa = ora; lanciaCoriandoli(ora); }
+    for (const c of coriandoli) {
+      const t = ora - c.da, y = c.y - CO.cade * t;
+      c.m.visible = festaDa !== null && t > 0 && y > 0;
+      if (!c.m.visible) continue;
+      c.m.position.set(c.x + Math.sin(t * 3 + c.fase) * CO.ondeggia, y, c.z);
+      c.m.rotation.set(t * c.giro, t * c.giro * 0.7 + c.fase, 0);
+    }
     for (let i = scintille.length - 1; i >= 0; i--) {
       const c = scintille[i], t = ora - c.da;
       if (t >= SC.dura) { c.m.visible = false; ferme.push(c.m); scintille.splice(i, 1); continue; }
@@ -314,9 +346,17 @@ export function creaVista(tela) {
     renderer.render(scena, camera);
   }
 
-  // A fine partita chi ha vinto esulta.
+  /* A fine partita chi ha vinto fa festa: ognuno la sua esultanza, a turno nell'ordine in cui è entrato in campo,
+     e piovono i coriandoli. Chi deve fare festa e quando lo decide chi chiama (VISTA.festa.motivi). */
   function esulta(s, lato) {
-    for (const u of s.unita) if (u.lato === lato) { const f = figure.get(u.id); if (f) gesto(f, 'esultanza'); }
+    const E = VISTA.festa.esultanze;
+    let k = 0;
+    for (const u of s.unita) {
+      if (u.lato !== lato) continue;
+      const f = figure.get(u.id);
+      if (f) festeggia(f, E[k++ % E.length]);
+    }
+    festaColore = COLORI[lato]; festaDa = -1;
   }
 
   // Ripulisce la scena per una partita nuova.
@@ -331,6 +371,8 @@ export function creaVista(tela) {
     cadute.clear(); lampi.length = 0;
     for (const c of scintille) { c.m.visible = false; ferme.push(c.m); }
     scintille.length = 0;
+    festaDa = null;
+    for (const c of coriandoli) c.m.visible = false;
   }
 
   const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);
