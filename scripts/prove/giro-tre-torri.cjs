@@ -32,6 +32,8 @@ srv.listen(0, async () => {
     new MutationObserver(() => { if (document.querySelector('[data-livello]')) window.__menuVisto = true; }).observe(document, { childList: true, subtree: true });
   });
   const pg = await ctx.newPage();
+  // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
+  pg.on('request', (r) => { if (/\/personaggi\/3d\//.test(r.url()) && /supabase/.test(r.url())) guai.push('modello 3D scaricato dal bucket: ' + r.url()); });
   pg.on('pageerror', (e) => guai.push(`errore nella pagina: ${e.message}`));
   pg.on('dialog', (d) => d.accept());
   const foto = async (n) => { if (out) await pg.screenshot({ path: `${out}/giro-${n}.png` }); };

@@ -35,6 +35,8 @@ srv.listen(0, async () => {
   for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage(), M = `${w}x${h}`;
+    // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
+    pg.on('request', (r) => { if (/\/personaggi\/3d\//.test(r.url()) && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
     // la schermata d'ingresso (nelle prove si chiede con ?ingresso=1): la tavola sta intera nello schermo, le scritte
     // si leggono (almeno 12 punti come si vedono, cioè per quanto è rimpicciolita la tavola), un tocco porta alla home
@@ -181,6 +183,34 @@ srv.listen(0, async () => {
   const fondo = await dif.evaluate(() => ['#ingressoN', '#app'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom)).concat(Math.round(document.querySelector('.iN-ftg').getBoundingClientRect().top)));
   ok(fondo[0] === 852 && fondo[1] === 852, `iPhone con la pagina corta: ingresso e home finiscono a ${fondo[0]} e ${fondo[1]}, non a 852`);
   ok(fondo[2] >= 59, `iPhone con la pagina corta: «FTG» comincia a ${fondo[2]}, sotto la barra di stato (59)`);
+  await dif.close();
+  // l'iPhone della registrazione di Alex (12/12, 20:40): aperto dall'icona, la pagina dichiara tutto lo schermo
+  // (852) ma le schermate fisse finiscono a 793. Anche qui devono arrivare in fondo; e dal browser, senza
+  // icona, non si sposta niente
+  for (const home of [true, false]) {
+    const reg = await br.newPage({ viewport: { width: 393, height: 793 } });
+    await reg.addInitScript((h) => {
+      Object.defineProperty(screen, 'height', { get: () => 852 }); Object.defineProperty(screen, 'width', { get: () => 393 });
+      Object.defineProperty(navigator, 'standalone', { get: () => h });
+      Object.defineProperty(Element.prototype, 'clientHeight', { get() { return this === document.documentElement ? 852 : this.getBoundingClientRect().height; } });
+      document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#sondaN{height:59px!important}</style>'));
+    }, home);
+    await reg.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' }); await reg.waitForTimeout(400);
+    const f = await reg.evaluate(() => ['#ingressoN', '#app'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom)));
+    const atteso = home ? 852 : 793;
+    ok(f[0] === atteso && f[1] === atteso, `iPhone ${home ? 'dall\'icona' : 'dal browser'} con la pagina che dice 852: ingresso e home finiscono a ${f[0]} e ${f[1]}, non a ${atteso}`);
+    // cinque tocchi sul livello mostrano le misure
+    if (home) {
+      await reg.evaluate(() => document.querySelector('#ingressoN') && document.querySelector('#ingressoN').remove());
+      // tocchi col mouse sul punto, senza le attese di Playwright, così stanno dentro i due secondi
+      const c = await reg.evaluate(() => { const r = document.querySelector('.liv').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      for (let i = 0; i < 5; i++) await reg.mouse.click(c[0], c[1]);
+      const testo = await reg.evaluate(() => (document.querySelector('#misureN') || {}).textContent || '');
+      ok(/giù 59/.test(testo), `cinque tocchi sul livello: le misure non compaiono o sono sbagliate («${testo.replace(/\n/g, ' · ')}»)`);
+      if (out) await reg.screenshot({ path: `${out}/nuova-misure.png` });
+    }
+    await reg.close();
+  }
   await br.close(); srv.close();
   for (const g of guai) console.log('✗ ' + g);
   console.log(guai.length ? `home nuova: ${guai.length} problemi` : 'home nuova: tutto a posto alle tre misure');

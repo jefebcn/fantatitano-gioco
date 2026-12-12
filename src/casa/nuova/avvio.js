@@ -14,7 +14,7 @@ import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
 import { ingresso } from './ingresso.js';
-import { seguiAltezza } from './altezza.js';
+import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
 const CHIAVE = 'ftg-nuova';
 const SEZIONI = ['premi', 'mazzo', 'gioca', 'squadra', 'eventi'];
@@ -35,6 +35,8 @@ const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } c
 document.title = T.titolo;
 // le schermate fisse arrivano fino in fondo anche sugli iPhone che danno alla pagina meno altezza (altezza.js)
 seguiAltezza();
+// cinque tocchi svelti sul numero del livello mostrano le misure dello schermo (altezza.js)
+toccaPerMisure('.liv');
 document.head.insertAdjacentHTML('beforeend', `<style>${CSS_PREMIO}${CSS}</style>`);
 document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>

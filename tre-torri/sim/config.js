@@ -361,9 +361,18 @@ const BUCKET = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/publi
 
 /* Dove si trovano i personaggi 3D (<id>.glb), provati in ordine. I giocatori veri stanno nel bucket
    (personaggi/3d/<id>.glb, Alex 12/12) e mai nel repo. Tito c'è anche nel repo (mascotte/), perché non è una
-   persona: se il bucket non risponde si usa quello. Se un file manca si vede la capsula col nome. */
+   persona: se il bucket non risponde si usa quello. Se un file manca si vede la capsula col nome.
+   Sul computer (prove automatiche e sviluppo, indirizzi in «locali») il bucket non si usa mai: il traffico gratis
+   di Supabase è poco e serve anche a fantatitano.site (12/12). Lì si prende la copia in public/tre-torri/personaggi/,
+   che non va nel repo (.gitignore), e se manca Tito o la capsula. */
 export const PERSONAGGI = {
   cartelle: [BUCKET + '3d/', 'mascotte/'],
+  cartelleProva: ['personaggi/', 'mascotte/'],
+  locali: ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'],
+  /* Il pezzo che si aggiunge al nome dei file nel bucket (<id><versione>.glb), solo lì. Quando un modello cambia
+     si carica con un nome nuovo (per esempio _v2) e si cambia questa riga: così il telefono può tenerlo in memoria
+     un anno (cacheControl 31536000 al caricamento) senza mai vedere quello vecchio. */
+  versione: '',
   animazioni: 'animazioni/',
   // Le animazioni condivise, una per file. Quelle sul posto tengono le anche ferme in x e z: lo spostamento lo fa il gioco.
   clip: ['fermo', 'camminata', 'corsa', 'tiro', 'scivolata', 'tuffo', 'caduta', 'esultanza'],
