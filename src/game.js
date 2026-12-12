@@ -2048,7 +2048,8 @@ function ownerThink(p, dt) {
   const m = bestPass(p), sp = bestPass.punteggio, cd = p.conduci;
   // valore del portare palla: lo spazio trovato, meno la pressione; vicino alla porta avversaria conviene giocarla
   const portare = cd.sc + (press > 1.5 ? 9 : press > 1 ? 5 : press > .6 ? 0 : -10) - (p.x * s > HL - 12 ? 6 : 0);
-  const soglia = TENUTA.soglia + (p.hold < TENUTA.appena ? TENUTA.diPrima : 0);
+  // negli ultimi TENUTA.avanti[0] metri il passaggio deve battere di più il portare palla: si punta la porta
+  const soglia = TENUTA.soglia + (p.hold < TENUTA.appena ? TENUTA.diPrima : 0) + (p.x * s > HL - TENUTA.avanti[0] ? TENUTA.avanti[1] : 0);
   if (m && (sp > portare + soglia || (press < TENUTA.addosso && sp > TENUTA.scarico))) { DBG_IA.scelta(p, 'passa a ' + m.name); return prepara(p, 'passa', m.x, m.z, () => pass(p, m)); }
 }
 /**

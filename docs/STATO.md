@@ -406,6 +406,24 @@ Fuori: pubblicità, acquisti in-app, online P2P (gioco non pubblico).
   avversaria. Ora aspettano sulla linea dell'ultimo difensore (`ATTACCO` in `src/config.js`, `homeOf` in `src/game.js`):
   stesse 16 partite, fuorigioco 0,44, gol 1,00, tiri 7,00, 0 anomalie, tutte le 11 misure dentro gli obiettivi.
 
+## Ritarare gol e tiri (Alex, 10/12: «partire dal punto 1»)
+- Partenza, `diagnosi.cjs 32 normale`, semi 7 e 39: tiri 9,06 e 8,63 (obiettivo 10-14), gol 3,00 e 3,72 (4-6), tiri in gol
+  33% e 43%. `tiri.cjs 16`: di piede 5,2, di testa 3,4.
+- Le soglie di tiro non sono il freno: soglie più basse in `TIRO_IA` (minima, buona, vicino, pressato) non cambiano niente.
+  Una sonda nelle decisioni del portatore: entro 25 m dalla porta si decide solo 3-4 volte a partita e lì si tira quasi
+  sempre; tra 25 e 32 m il valore del tiro è quasi zero e si scarica. Il freno è arrivare vicino alla porta.
+- Provati e scartati (seme 7, tutti dentro il rumore o peggio): tiro che vale fino a 36 m (9,06 tiri, 2,97 gol), puntare
+  l'area il doppio portando palla (8,56, 2,88), meno contrasti vinti in normale (9,03, 2,78), portiere più debole `save` .34
+  (9,81, 3,28), difesa che temporeggia di più (9,84, 2,97), premio doppio ai filtranti e a chi s'inserisce (8,66, 2,59).
+- **Passo 1 FATTO:** negli ultimi 32 m il passaggio deve battere il portare palla di 5 punti in più (`TENUTA.avanti`).
+  Tiri 9,06 → 9,78 e 8,63 → 9,75, gol 3,00 → 3,22 e 3,72 → 3,50 (media 3,36 uguale), di piede 5,2 → 5,9; 0 anomalie.
+- Alex, 10/12: si continua cambiando come attacca il computer (non piccole tarature), una PR per passo.
+- Passo 2, prime prove sopra il passo 1 (seme 7, passo 1 da solo: tiri 9,78, gol 3,22), tutte scartate: portare palla
+  dagli ultimi 40 m con soglia +8 (9,03, 2,47), decidere spesso già da 36 m (`TENUTA.area`, 9,78, 3,09), difensori che
+  vanno sul pallone solo sotto 1,8 m (`DEF.near`, 8,88, 2,41), difesa che aspetta fino a 16 m dalla porta (`DEF.danger`,
+  9,88, 3,28), filtranti e inserimenti premiati il doppio (8,66, 2,59), più inserimenti (`INSERIMENTO.soglia` .35, 9,13,
+  2,59). Il gioco tiene 9-10 tiri qualunque manopola si giri: servono cambi nella costruzione dell'azione, non nelle soglie.
+
 ## Gol, tiri e difetti della partita (stato al 23/11)
 - Obiettivi di Alex (23/11, dalle sue statistiche di Dream League, abbassati per computer contro computer): 10–14 tiri,
   4–6 gol (35–45 tiri in gol su 100), 30–45 passaggi per squadra. Sono in `scripts/prove/partita.cjs` e `diagnosi.cjs`.
