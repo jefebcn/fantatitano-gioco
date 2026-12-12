@@ -1,12 +1,59 @@
-/* L'arena 3D di Tre Torri, con forme semplici in attesa dei modelli veri: prato, cresta del Monte Titano con i due
-   varchi (Porta San Francesco e Porta della Fratta), torri Guaita, Cesta e Montale, bordo campo e spalti.
+/* L'arena 3D di Tre Torri: prato, cresta del Monte Titano con i due varchi (Porta San Francesco e Porta della
+   Fratta), torri Guaita, Cesta e Montale, bordo campo e spalti. Torri e cresta vengono dai modelli 3D
+   (arena/<nome>.glb); se un file manca si usano le forme semplici di prima.
    Una casella = un'unità del mondo; il centro del campo è l'origine e il giocatore 0 sta verso la telecamera. */
 import * as T from 'three';
-import { CAMPO, TORRI } from '../sim/config.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CAMPO, TORRI, VISTA, PERSONAGGI } from '../sim/config.js';
 
 const L = CAMPO.largo / 1000, H = CAMPO.lungo / 1000;
 export const X = (x) => x / 1000 - L / 2;
 export const Z = (y) => y / 1000 - H / 2;
+
+/* I modelli dell'arena, letti una volta. Di ognuno si tengono la scena, la scatola che lo contiene e la punta più
+   alta (l'asta della bandiera, sulle torri). */
+const arena = new Map();
+export async function caricaArena(base = '') {
+  const caricatore = new GLTFLoader();
+  await Promise.all(['guaita', 'cesta', 'montale', 'cresta'].map(async (nome) => {
+    try {
+      const g = await caricatore.loadAsync(base + PERSONAGGI.arena + nome + '.glb');
+      g.scene.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(g.scene), punta = new T.Vector3(0, -1e9, 0), v = new T.Vector3(), basse = [];
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+          if (v.y > punta.y) punta.copy(v);
+          basse.push(v.x, v.y);
+        }
+      });
+      arena.set(nome, { scena: g.scene, box, punta, basse });
+    } catch (e) { console.warn('arena: modello non caricato', nome, e); }
+  }));
+}
+
+/* Dove sono gli archi della cresta, in coordinate del modello: si guardano i punti nel terzo basso e si cercano i due
+   tratti più lunghi senza punti, lontani dalle estremità. Restituisce i due centri e l'altezza della luce. */
+function archi(m) {
+  const { box, basse } = m, N = 80, w = box.max.x - box.min.x, soglia = box.min.y + (box.max.y - box.min.y) / 3;
+  const pieni = new Array(N).fill(0);
+  for (let i = 0; i < basse.length; i += 2) if (basse[i + 1] < soglia) pieni[Math.min(N - 1, Math.floor((basse[i] - box.min.x) / w * N))]++;
+  const vuoti = [];
+  for (let k = 2, da = -1; k < N - 2; k++) {
+    if (pieni[k] === 0 && da < 0) da = k;
+    if ((pieni[k] !== 0 || k === N - 3) && da >= 0) { vuoti.push([da, pieni[k] === 0 ? k + 1 : k]); da = -1; }
+  }
+  vuoti.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
+  if (vuoti.length < 2) return null;
+  const centri = vuoti.slice(0, 2).map(([a, b]) => box.min.x + ((a + b) / 2 / N) * w).sort((a, b) => a - b);
+  // La luce: il punto più basso dell'arco sopra il centro di ciascun varco.
+  let luce = box.max.y;
+  for (let i = 0; i < basse.length; i += 2) for (const c of centri) if (Math.abs(basse[i] - c) < w / N && basse[i + 1] > soglia) luce = Math.min(luce, basse[i + 1]);
+  return { centri, luce: luce - box.min.y };
+}
 
 // Numeri sempre uguali per le decorazioni (rocce, pubblico, macerie): non toccano la partita.
 export function semi(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -54,6 +101,7 @@ const bosco = new T.MeshStandardMaterial({ color: '#2F6B34', roughness: 1, flatS
 /* La cresta del Titano: un crinale di rocce tra le due metà, interrotto dai due varchi, con qualche albero. Ai varchi
    due pilastri e un arco basso, le porte. */
 function cresta(scena) {
+  if (crestaVera(scena)) return;
   const r = semi(4242);
   const da = CAMPO.crestaDa / 1000, a = CAMPO.crestaA / 1000, mezzo = (da + a) / 2;
   const varchi = CAMPO.varchi.map((v) => [v.x / 1000 - CAMPO.varcoMezzo / 1000, v.x / 1000 + CAMPO.varcoMezzo / 1000]);
@@ -90,6 +138,32 @@ function cresta(scena) {
   }
 }
 
+/* La cresta dal modello: si allarga finché i due archi cadono sui due varchi del campo, si fa profonda quanto la fascia
+   della cresta e alta quanto serve per passare sotto gli archi. Quello che sporge oltre il campo si taglia. */
+function crestaVera(scena) {
+  const m = arena.get('cresta');
+  const a = m && archi(m);
+  if (!a) return false;
+  const [c1, c2] = a.centri, g1 = X(CAMPO.varchi[0].x), g2 = X(CAMPO.varchi[1].x);
+  const sx = (g2 - g1) / (c2 - c1), sz = (CAMPO.crestaA - CAMPO.crestaDa) / 1000 / (m.box.max.z - m.box.min.z), sy = VISTA.crestaLuce / a.luce;
+  const c = m.scena.clone(true);
+  const taglio = [new T.Plane(new T.Vector3(1, 0, 0), L / 2 + VISTA.crestaOltre), new T.Plane(new T.Vector3(-1, 0, 0), L / 2 + VISTA.crestaOltre)];
+  c.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone(); o.material.clippingPlanes = taglio; o.material.clipShadows = true;
+  });
+  const g = new T.Group(); g.add(c);
+  g.scale.set(sx, sy, sz);
+  g.position.set(g1 - sx * c1, -m.box.min.y * sy, Z((CAMPO.crestaDa + CAMPO.crestaA) / 2) - sz * (m.box.min.z + m.box.max.z) / 2);
+  scena.add(g);
+  // Il selciato sotto gli archi: dice dove si passa.
+  for (const v of CAMPO.varchi) {
+    const s = new T.Mesh(new T.BoxGeometry((CAMPO.varcoMezzo / 1000) * 2, 0.06, (CAMPO.crestaA - CAMPO.crestaDa) / 1000 + 0.6), new T.MeshStandardMaterial({ color: '#CFC6AE', roughness: 0.95 }));
+    s.position.set(X(v.x), 0.03, Z((CAMPO.crestaDa + CAMPO.crestaA) / 2)); s.receiveShadow = true; scena.add(s);
+  }
+  return true;
+}
+
 // I merli lungo il bordo di un poligono (vertici a quota y), «quanti» per lato.
 function merli(gruppo, vertici, y, dimensione, quanti) {
   for (let i = 0; i < vertici.length; i++) {
@@ -117,6 +191,8 @@ function bandiera(gruppo, y, colore) {
 /* Una torre in forme semplici: la Guaita è un mastio quadrato su una base, la Cesta ha otto lati, il Montale cinque.
    Restituisce il gruppo e la quota della cima (da dove partono i palloni). */
 export function creaTorre(nome, colore) {
+  const vera = torreVera(nome, colore);
+  if (vera) return vera;
   const g = new T.Group();
   const fascia = new T.MeshStandardMaterial({ color: colore, roughness: 0.5, emissive: colore, emissiveIntensity: 0.2 });
   let cima;
@@ -139,6 +215,27 @@ export function creaTorre(nome, colore) {
   porta.position.set(0, 0.8, nome === 'guaita' ? 1.07 : 1.0); g.add(porta);
   bandiera(g, cima, colore);
   return { gruppo: g, cima };
+}
+
+/* Una torre dal modello: alta quanto dice VISTA.torri, poggiata sul prato e centrata sul suo posto, con il disco
+   nel colore della squadra sotto e la bandierina in cima all'asta. */
+function torreVera(nome, colore) {
+  const m = arena.get(nome);
+  if (!m) return null;
+  const alta = VISTA.torri[nome], k = alta / (m.box.max.y - m.box.min.y);
+  const cx = (m.box.min.x + m.box.max.x) / 2, cz = (m.box.min.z + m.box.max.z) / 2;
+  const g = new T.Group(), c = m.scena.clone(true);
+  c.scale.setScalar(k); c.position.set(-cx * k, -m.box.min.y * k, -cz * k);
+  g.add(c);
+  const r = TORRI[nome].raggio / 1000 * VISTA.discoTorre;
+  const disco = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: VISTA.discoVisto, depthWrite: false }));
+  disco.rotation.x = -Math.PI / 2; disco.position.y = 0.025; g.add(disco);
+  const bordo = new T.Mesh(new T.RingGeometry(r * 0.93, r, 48), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthWrite: false }));
+  bordo.rotation.x = -Math.PI / 2; bordo.position.y = 0.03; g.add(bordo);
+  // La bandierina appesa alla punta dell'asta, che sta più in alto di tutto.
+  const telo = new T.Mesh(new T.PlaneGeometry(0.62, 0.4), new T.MeshStandardMaterial({ color: colore, side: T.DoubleSide, emissive: colore, emissiveIntensity: 0.3 }));
+  telo.position.set((m.punta.x - cx) * k + 0.33, alta - 0.25, (m.punta.z - cz) * k); telo.castShadow = true; g.add(telo);
+  return { gruppo: g, cima: alta * VISTA.torri.cima };
 }
 
 // Le macerie di una torre caduta: blocchi di pietra sparsi, sempre uguali per la stessa torre.

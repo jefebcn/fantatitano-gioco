@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, X, Z } from './arena.js';
-import { creaFigura, anima, gesto } from './personaggi.js';
+import { creaFigura, anima, gesto, haGesto } from './personaggi.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -23,6 +23,8 @@ export function creaVista(tela) {
   const renderer = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
+  // Serve per tagliare la cresta dove esce dal campo.
+  renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const scena = new T.Scene();
   scena.background = new T.Color('#101016');
@@ -72,7 +74,8 @@ export function creaVista(tela) {
     const sopra = 1 - (2 * alto) / h, sotto = -1 + (2 * basso) / h;
     const m = VISTA.margine, l = CAMPO.largo / 2000, lu = CAMPO.lungo / 2000, punti = [];
     for (const x of [-l - m, l + m]) for (const z of [-lu - m, lu + m]) punti.push(new T.Vector3(x, 0, z));
-    punti.push(new T.Vector3(0, 2.6 + VISTA.sopraTorre + 1, Z(CAMPO.lungo - TORRI.guaita.y)));
+    // La barra della Guaita lontana deve restare sotto la fascia in alto.
+    punti.push(new T.Vector3(0, VISTA.torri.guaita * VISTA.torri.cima + VISTA.sopraTorre + 1, Z(CAMPO.lungo - TORRI.guaita.y)));
     const centro = new T.Vector3();
     const prova = (dist) => {
       camera.position.copy(centro).addScaledVector(dir, dist); camera.lookAt(centro); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
@@ -135,13 +138,16 @@ export function creaVista(tela) {
       ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
     }
     scena.add(f.radice);
-    f.x = u.x; f.y = u.y;
+    f.x = u.x; f.y = u.y; f.carta = u.carta; f.colpi = 0;
     return f;
   }
 
+  // Chi esce dal campo cade (se ha l'animazione) e poi si rimpicciolisce fino a sparire.
   function togliFigura(f, ora) {
     scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra);
-    uscite.push({ f, da: ora });
+    const cade = haGesto(f, 'caduta');
+    if (cade) gesto(f, 'caduta');
+    uscite.push({ f, da: ora + (cade ? VISTA.caduta : 0) });
   }
 
   /* Aggiorna la scena: s è lo stato, pos le posizioni mediate (id → [x, y]), eventi quelli dei passi appena fatti,
@@ -173,14 +179,22 @@ export function creaVista(tela) {
     // Chi esce: si rimpicciolisce e sparisce.
     for (let i = uscite.length - 1; i >= 0; i--) {
       const c = uscite[i], t = ora - c.da;
-      c.f.radice.scale.setScalar(Math.max(0.01, 1 - t * 1.4));
+      c.f.radice.scale.setScalar(Math.max(0.01, 1 - Math.max(0, t) * 1.4));
       if (c.f.mixer) c.f.mixer.update(dt);
       if (t > 0.75) { scena.remove(c.f.radice); uscite.splice(i, 1); }
     }
     for (const e of eventi) {
       if (e.t === 'colpo') {
         const f = figure.get(e.da), t = torri.get(e.da);
-        if (f) gesto(f, 'tiro');
+        // Il gesto: chi ha la carica entra in scivolata al primo colpo, il portiere si tuffa su chi gli arriva addosso,
+        // tutti gli altri tirano.
+        if (f) {
+          f.colpi++;
+          const c = CARTE[f.carta], vicino = Math.hypot(X(e.x) - f.radice.position.x, Z(e.y) - f.radice.position.z) < VISTA.tuffoEntro;
+          if (c.tratto === 'carica' && f.colpi === 1 && haGesto(f, 'scivolata')) gesto(f, 'scivolata');
+          else if (c.classe === 'portiere' && vicino && haGesto(f, 'tuffo')) gesto(f, 'tuffo');
+          else gesto(f, 'tiro');
+        }
         if (e.lontano || t) {
           const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.gruppo.position.x, t.cima + 0.3, t.gruppo.position.z);
           const contro = torri.get(e.a), quota = contro ? contro.cima * 0.6 : 0.9;
@@ -242,6 +256,8 @@ export function creaVista(tela) {
   function azzera() {
     for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); }
     figure.clear();
+    for (const c of uscite) scena.remove(c.f.radice);
+    uscite.length = 0;
     for (const t of torri.values()) scena.remove(t.gruppo);
     torri.clear();
     scena.children.filter((o) => o.userData.macerie).forEach((o) => scena.remove(o));

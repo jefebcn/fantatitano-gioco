@@ -105,14 +105,14 @@ export const TRATTI = {
    del bot. Il ruolo di Pesciarelli non è nel documento: per ora Difensore senza tratto, da confermare con Alex. */
 export const CARTE = {
   tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1' },
-  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: null },
-  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: null },
-  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14' },
-  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: null },
-  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: null },
-  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'bomber', tratto: 'tiroLungo', modello: null },
-  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: null },
-  tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: null, leggendaria: true },
+  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9' },
+  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19' },
+  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', oggetto: 'deltaplano' },
+  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', oggetto: 'cappello_mago' },
+  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', oggetto: 'cappello_chef' },
+  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'bomber', tratto: 'tiroLungo', modello: 'trefiori_23', oggetto: 'arco' },
+  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23' },
+  tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata' },
   fallo: { nome: 'Fallo tattico', azione: 'fallo' },
   contropiede: { nome: 'Contropiede', azione: 'contropiede' },
@@ -195,12 +195,46 @@ export const VISTA = {
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
   sopraUnita: 2.6,
+  // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
+  cammina: 1.0,
+  camminataNormale: 0.9,
+  // Torri vere: altezza in caselle, asta compresa. cima: la parte della torre da cui partono i palloni e sopra cui
+  // sta la barra della vita.
+  torri: { guaita: 4.6, cesta: 3.8, montale: 3.8, cima: 0.78 },
+  // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
+  discoTorre: 1.1,
+  discoVisto: 0.45,
+  // La cresta vera: quanto è alta la luce degli archi (caselle) e quanto sporge oltre il campo prima di essere tagliata.
+  crestaLuce: 1.5,
+  crestaOltre: 1.3,
+  // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
+  // questa distanza (caselle), da più lontano tira.
+  caduta: 1.1,
+  tuffoEntro: 2.5,
+  // Tito è più grande di un giocatore: quante stature.
+  mascotte: 1.3,
 };
 
 /* Dove si trovano i personaggi 3D (<id>.glb). In sviluppo nella cartella ignorata da git; in produzione nel bucket
    Supabase «personaggi» (personaggi/3d/<id>.glb), quando Alex dà l'indirizzo pubblico. Se un file manca si vede
    la capsula col nome. */
 export const PERSONAGGI = {
-  cartelle: ['personaggi/'],
+  // personaggi/ è ignorata da git perché sono giocatori veri. mascotte/ sta nel repo perché Tito non è una persona.
+  cartelle: ['personaggi/', 'mascotte/'],
   animazioni: 'animazioni/',
+  // Le animazioni condivise, una per file. Quelle sul posto tengono le anche ferme in x e z: lo spostamento lo fa il gioco.
+  clip: ['fermo', 'camminata', 'corsa', 'tiro', 'scivolata', 'tuffo', 'caduta', 'esultanza'],
+  // Torri e cresta (arena/<nome>.glb) e oggetti dei tratti (oggetti/<nome>.glb): non sono persone, stanno nel repo.
+  arena: 'arena/',
+  oggetti: 'oggetti/',
+};
+
+/* Gli oggetti dei tratti, attaccati a un osso del giocatore (pacchetto 2, LEGGIMI_ASSET_3D). misura: il lato lungo
+   in parti della statura. quota: dove sta il centro, in parti della statura dai piedi, nella posa ad A del modello.
+   avanti e lato spostano un po' l'oggetto, sempre in parti della statura. Le cavalcature restano fuori per ora. */
+export const OGGETTI = {
+  deltaplano: { osso: 'Spine02', misura: 1.25, quota: 1.12, avanti: 0, lato: 0 },
+  cappello_mago: { osso: 'Head', misura: 0.42, quota: 1.0, avanti: 0, lato: 0 },
+  cappello_chef: { osso: 'Head', misura: 0.36, quota: 1.0, avanti: 0, lato: 0 },
+  arco: { osso: 'LeftHand', misura: 0.75, quota: 0.45, avanti: 0.04, lato: 0 },
 };

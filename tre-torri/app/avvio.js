@@ -6,7 +6,8 @@ import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida }
 import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
 import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
-import { caricaAnimazioni, precarica } from '../grafica/personaggi.js';
+import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
+import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI } from './hud.js';
 
 const tela3d = document.getElementById('tela3d');
@@ -227,8 +228,9 @@ resa.onclick = () => { if (s && s.fase !== 'fine' && !replay && confirm('Ti arre
 document.fonts.ready.then(async () => {
   mostra(`<div class="riquadro"><img src="../img/logo-fantatitano.png" alt="Fantatitano" class="logo"><h1>Tre Torri</h1><p class="piccolo">Carico…</p></div>`);
   try {
+    // Torri, cresta, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
+    await Promise.all([caricaArena(), caricaAnimazioni(), caricaOggetti()]);
     vista = creaVista(tela3d);
-    await caricaAnimazioni();
   } catch (e) {
     mostra(`<div class="riquadro"><h2>Il 3D non parte</h2><p>Questo telefono o browser non riesce a disegnare la partita in 3D (WebGL).</p></div>`);
     console.warn(e);

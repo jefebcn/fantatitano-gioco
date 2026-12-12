@@ -1,19 +1,23 @@
 /* I personaggi 3D di Tre Torri. Ogni carta giocatore ha il suo modello (<id>.glb), tutti con lo stesso scheletro da
-   24 ossa: le animazioni condivise (corsa, tiro, esultanza) si caricano una volta e valgono per tutti
-   (docs/tre-torri, PIPELINE dei personaggi). Se il modello non c'è si usa una capsula col nome. */
+   24 ossa: le animazioni condivise (fermo, camminata, corsa, tiro, scivolata, tuffo, caduta, esultanza) si caricano
+   una volta e valgono per tutti. Gli oggetti dei tratti (deltaplano, cappelli, arco) si attaccano a un osso.
+   Se il modello non c'è si usa una capsula col nome. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { CARTE, VISTA, PERSONAGGI } from '../sim/config.js';
+import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
 
 const caricatore = new GLTFLoader();
 const modelli = new Map();
 const pronti = new Map();
 const clip = {};
+const oggetti = new Map();
+// I cicli che si ripetono; gli altri gesti si fermano all'ultimo fotogramma.
+const CICLI = new Set(['fermo', 'camminata', 'corsa']);
 
 // Le animazioni condivise. Il movimento lo fa il gioco: della traslazione delle anche resta solo l'altezza.
 export async function caricaAnimazioni(base = '') {
-  for (const nome of ['corsa', 'tiro', 'esultanza']) {
+  await Promise.all(PERSONAGGI.clip.map(async (nome) => {
     try {
       const g = await caricatore.loadAsync(base + PERSONAGGI.animazioni + nome + '.glb');
       const c = g.animations[0];
@@ -24,7 +28,44 @@ export async function caricaAnimazioni(base = '') {
       }
       clip[nome] = c;
     } catch (e) { console.warn('animazione non caricata', nome, e); }
-  }
+  }));
+}
+
+/* Gli oggetti dei tratti, messi una volta per tutte con il centro nell'origine e il lato lungo lungo 1, così poi
+   basta una scala. Se un file manca il giocatore va in campo senza. */
+export async function caricaOggetti(base = '') {
+  await Promise.all(Object.keys(OGGETTI).map(async (nome) => {
+    try {
+      const g = await caricatore.loadAsync(base + PERSONAGGI.oggetti + nome + '.glb');
+      const box = new T.Box3().setFromObject(g.scene), c = box.getCenter(new T.Vector3()), d = box.getSize(new T.Vector3());
+      const lungo = Math.max(d.x, d.y, d.z);
+      g.scene.position.sub(c);
+      const pronto = new T.Group(); pronto.add(g.scene); pronto.scale.setScalar(1 / lungo);
+      const fuori = new T.Group(); fuori.add(pronto);
+      fuori.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      oggetti.set(nome, fuori);
+    } catch (e) { console.warn('oggetto non caricato', nome, e); }
+  }));
+}
+
+/* Attacca l'oggetto del tratto all'osso giusto. Si mette dove deve stare nella posa ad A, rispetto alla figura,
+   e si ricava dove sta rispetto all'osso: da lì in poi segue l'osso in ogni animazione. */
+const mDes = new T.Matrix4(), mOsso = new T.Matrix4(), qUno = new T.Quaternion(), vScala = new T.Vector3(), vPosto = new T.Vector3(), vOsso = new T.Vector3();
+function attacca(corpo, obj, nome) {
+  const o = OGGETTI[nome], modello = oggetti.get(nome);
+  if (!o || !modello) return;
+  let osso = null;
+  obj.traverse((n) => { if (!osso && n.isBone && n.name === o.osso) osso = n; });
+  if (!osso) return;
+  corpo.updateMatrixWorld(true);
+  const S = VISTA.statura;
+  osso.getWorldPosition(vOsso);
+  vPosto.set(vOsso.x + o.lato * S, o.quota * S, vOsso.z + o.avanti * S);
+  mDes.compose(vPosto, qUno, vScala.setScalar(o.misura * S));
+  mOsso.copy(osso.matrixWorld).invert().multiply(mDes);
+  const copia = modello.clone();
+  mOsso.decompose(copia.position, copia.quaternion, copia.scale);
+  osso.add(copia);
 }
 
 // Carica il modello di un giocatore, provando le cartelle una dopo l'altra; null se non c'è.
@@ -94,27 +135,29 @@ export function creaFigura(idCard, colore) {
   const c = CARTE[idCard];
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
-  if (c.classe === 'mascotte') { corpo.add(draghetto(colore)); return { radice, corpo, mixer: null, tipo: 'tito' }; }
   const m = c.modello ? pronti.get(c.modello) : null;
+  if (!m && c.classe === 'mascotte') { corpo.add(draghetto(colore)); return { radice, corpo, mixer: null, tipo: 'tito' }; }
   if (!m) { corpo.add(capsula(c.nome, colore, VISTA.statura)); return { radice, corpo, mixer: null, tipo: 'capsula' }; }
   const obj = SkeletonUtils.clone(m.scena);
-  obj.scale.multiplyScalar(VISTA.statura / m.altezza);
+  obj.scale.multiplyScalar((VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / m.altezza);
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   corpo.add(obj);
+  if (c.oggetto) attacca(corpo, obj, c.oggetto);
   const mixer = new T.AnimationMixer(obj), azioni = {};
   for (const [nome, cl] of Object.entries(clip)) {
     const a = mixer.clipAction(cl);
-    if (nome !== 'corsa') { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
+    if (!CICLI.has(nome)) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
     azioni[nome] = a;
   }
-  // Ferma: la prima posa del tiro, che è in piedi.
-  if (azioni.tiro) { azioni.tiro.play(); azioni.tiro.paused = true; azioni.tiro.time = 0; azioni.tiro.setEffectiveWeight(1); }
-  if (azioni.corsa) { azioni.corsa.play(); azioni.corsa.setEffectiveWeight(0); }
-  return { radice, corpo, mixer, azioni, tipo: 'modello', peso: 0, gesto: 0 };
+  // I tre cicli girano sempre, ognuno col suo peso; i gesti partono quando servono.
+  for (const nome of CICLI) if (azioni[nome]) { azioni[nome].play(); azioni[nome].setEffectiveWeight(nome === 'fermo' ? 1 : 0); }
+  // Chi vola non cammina: in aria si passa da fermo a corsa.
+  const vola = c.classe === 'mascotte' || c.tratto === 'vola';
+  return { radice, corpo, mixer, azioni, tipo: 'modello', vola, pesi: { fermo: 1, camminata: 0, corsa: 0 }, gesto: 0, attivo: null };
 }
 
-/* Avanza le animazioni di dt secondi; v è la velocità in caselle al secondo. La corsa si mescola con la posa ferma;
-   il tiro e l'esultanza, quando partono, coprono tutto finché non finiscono. */
+/* Avanza le animazioni di dt secondi; v è la velocità in caselle al secondo. Fermo, camminata e corsa si mescolano
+   secondo la velocità; un gesto, quando parte, copre tutto finché non finisce. */
 export function anima(f, v, dt) {
   if (!f.mixer) {
     // Capsule e Tito: un piccolo saltello quando si muovono.
@@ -123,23 +166,32 @@ export function anima(f, v, dt) {
     return;
   }
   const A = f.azioni;
-  const corre = v > 0.15 ? 1 : 0;
-  f.peso += (corre - f.peso) * Math.min(1, dt * 10);
   if (f.gesto > 0) f.gesto -= dt;
   const inGesto = f.gesto > 0;
-  if (A.corsa) { A.corsa.setEffectiveWeight(inGesto ? 0 : f.peso); A.corsa.timeScale = Math.max(0.5, v / VISTA.corsaNormale); }
-  if (A.tiro && !inGesto && f.attivo !== 'fermo') { A.tiro.paused = true; A.tiro.time = 0; f.attivo = 'fermo'; }
-  if (A.tiro) A.tiro.setEffectiveWeight(inGesto && f.attivo === 'tiro' ? 1 : inGesto ? 0 : 1 - f.peso);
-  if (A.esultanza) A.esultanza.setEffectiveWeight(inGesto && f.attivo === 'esultanza' ? 1 : 0);
+  if (!inGesto && f.attivo) { const a = A[f.attivo]; if (a && f.attivo !== 'caduta') { a.stop(); f.attivo = null; } }
+  const voglio = v < 0.15 ? 'fermo' : v < VISTA.cammina && !f.vola ? 'camminata' : 'corsa';
+  const k = Math.min(1, dt * 10);
+  for (const nome of CICLI) {
+    f.pesi[nome] += ((nome === voglio ? 1 : 0) - f.pesi[nome]) * k;
+    if (A[nome]) A[nome].setEffectiveWeight(inGesto || f.attivo === 'caduta' ? 0 : f.pesi[nome]);
+  }
+  if (A.camminata) A.camminata.timeScale = Math.max(0.6, v / VISTA.camminataNormale);
+  if (A.corsa) A.corsa.timeScale = Math.max(0.6, v / VISTA.corsaNormale);
   f.mixer.update(dt);
 }
 
-// Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso) o «esultanza».
+/* Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso), «scivolata», «tuffo», «caduta» o
+   «esultanza». La caduta resta sull'ultimo fotogramma: dopo la figura sparisce. */
 export function gesto(f, nome) {
-  if (!f.mixer || !f.azioni[nome]) return;
+  if (!f.mixer || !f.azioni[nome] || f.attivo === 'caduta') return;
+  if (f.attivo && f.attivo !== nome && f.azioni[f.attivo]) f.azioni[f.attivo].stop();
   const a = f.azioni[nome];
-  a.reset(); a.paused = false; a.play();
+  for (const n of CICLI) if (f.azioni[n]) f.azioni[n].setEffectiveWeight(0);
+  a.reset(); a.paused = false; a.setEffectiveWeight(1); a.play();
   if (nome === 'tiro') { a.timeScale = VISTA.tiroRitmo; a.time = Math.max(0, VISTA.tiroContatto - 0.35); f.gesto = (a.getClip().duration - a.time) / a.timeScale * 0.55; }
   else { a.timeScale = 1; f.gesto = a.getClip().duration; }
   f.attivo = nome;
 }
+
+// true se il personaggio ha quel gesto, per scegliere un'alternativa quando manca.
+export const haGesto = (f, nome) => !!(f.mixer && f.azioni[nome]);

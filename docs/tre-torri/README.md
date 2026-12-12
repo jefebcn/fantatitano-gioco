@@ -15,8 +15,15 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
 - `tre-torri/app/` — schermate (menu, mazzo, ricerca, partita, risultato) e barra in basso con fiato e carte.
 - `tre-torri/strumenti/` — `npm run sim` (bot contro bot) e `npm run replay` (stesso seed + stesse giocate = stesso stato).
 
-## Personaggi 3D
-- Animazioni condivise in `public/tre-torri/animazioni/` (corsa, tiro, esultanza): non sono persone vere.
+## Modelli 3D (pacchetto 2 di Alex, 12/12, con Tito)
+- Animazioni condivise in `public/tre-torri/animazioni/`: fermo, camminata, corsa (si mescolano con la velocità),
+  tiro (ogni colpo), scivolata (primo colpo di chi ha la carica), tuffo (portiere su chi gli arriva addosso),
+  caduta (chi muore), esultanza (fine partita).
+- Torri e cresta in `public/tre-torri/arena/`: la cresta si allarga finché i due archi cadono sui due varchi, quello
+  che sporge oltre il campo si taglia. Sotto ogni torre il disco del colore della squadra, in cima la bandierina.
+- Oggetti dei tratti in `public/tre-torri/oggetti/` attaccati a un osso (`OGGETTI` in `config.js`): deltaplano
+  (Azzurro), cappello da mago (Fusco), da cuoco (Ulizio), arco (Bernardi). Moto, ruspa e toro (cavalcature) per ora no.
+- Tito in `public/tre-torri/mascotte/` (non è una persona, sta nel repo).
 - I giocatori veri (`<id>.glb`) **non** vanno nel repo: in sviluppo in `public/tre-torri/personaggi/` (ignorata da git),
   in produzione dal bucket Supabase «personaggi» (`personaggi/3d/<id>.glb`) appena Alex ne dà l'indirizzo
   (`PERSONAGGI.cartelle` in `config.js`). Senza file compare la capsula col nome.
