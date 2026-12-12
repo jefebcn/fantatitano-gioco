@@ -1,9 +1,10 @@
-/* Prova della home nuova (/nuova/, src/casa/nuova) alle tre misure di iPhone in verticale, in un browser vero:
+/* Prova della home di Tre Torri (/nuova/, src/casa/nuova) alle tre misure di iPhone in verticale, in un browser vero:
    - scritte di almeno 12 punti (dentro le carte possono essere più piccole), tasti di almeno 44 punti, niente che esce
      di lato dallo schermo, Gioca che sta tutta nello schermo;
-   - una partita di prova vinta dà trofei e una busta; la busta si avvia, passate le ore si apre con l'animazione del
-     premio e le carte entrano nella collezione;
-   - la barra porta al Mazzo; una carta della collezione entra nel mazzo; scorrendo col dito si cambia sezione;
+   - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
+     dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
+   - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
+     cambia sezione; la vetrina 3D arriva senza errori;
    - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
    - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono».
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
@@ -55,67 +56,107 @@ srv.listen(0, async () => {
     if (out) await pg.screenshot({ path: `${out}/nuova-ingresso-${M}.png` });
     await pg.tap('#ingressoN');
     await pg.waitForSelector('#ingressoN', { state: 'detached', timeout: 3000 }).catch(() => guai.push(`${M}: l'ingresso non se ne va al tocco`));
-    await pg.goto(indirizzo, { waitUntil: 'load' });
-    await pg.waitForSelector('#p-gioca .battaglia');
+    // la home, senza la vetrina 3D (si prova a parte): misure di Gioca
+    await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' });
+    await pg.waitForSelector('#p-gioca .gioca');
     ok(!(await pg.$('#ingressoN')), `${M}: nelle prove senza ?ingresso=1 l'ingresso compare lo stesso`);
-    await pg.evaluate(() => { window.__fermo = true; return document.fonts.ready; });
+    await pg.evaluate(() => { window.__nuovaResta = true; return document.fonts.ready; });
     await pg.waitForTimeout(300);
     for (const s of ['.su', '.giu', '#p-gioca']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
-    const gioca = await pg.evaluate(() => { const p = document.querySelector('#p-gioca'); return { sta: p.scrollHeight <= p.clientHeight + 1, si: document.querySelector('.tab.si').dataset.va }; });
+    const gioca = await pg.evaluate(() => { const p = document.querySelector('#p-gioca'); return { sta: p.scrollHeight <= p.clientHeight + 1, si: document.querySelector('.tab.si').dataset.va, voci: [...document.querySelectorAll('.tab')].map((t) => t.dataset.va).join() }; });
     ok(gioca.sta, `${M}: Gioca non sta nello schermo`);
     ok(gioca.si === 'gioca', `${M}: si apre su ${gioca.si}, non su Gioca`);
+    ok(gioca.voci === 'premi,mazzo,gioca,squadra,eventi', `${M}: barra in basso ${gioca.voci}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-gioca-${M}.png` });
 
-    // una partita di prova vinta
-    await pg.tap('.battaglia'); await pg.waitForSelector('#finestraN:not(.nas) [data-fa="0"]');
-    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-prova-${M}.png` });
-    await pg.tap('#finestraN [data-fa="0"]'); await pg.waitForSelector('#finestraN .esito');
-    for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} esito: ${g}`);
-    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-vinta-${M}.png` });
-    let S = await pg.evaluate(() => window.__nuova.stato());
-    ok(S.trofei === 30 && S.buste[0] && S.corone.n === 3, `${M}: dopo la vittoria ${JSON.stringify({ trofei: S.trofei, busta: S.buste[0], corone: S.corone })}`);
-    await pg.tap('#finestraN [data-chiudi]');
+    // GIOCA: la ricerca dell'avversario; dopo 3-5 secondi entra il bot e la richiesta per la partita è pronta
+    await pg.tap('#p-gioca .gioca'); await pg.waitForSelector('#schermoN .ricerca');
+    for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} ricerca: ${g}`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-ricerca-${M}.png` });
+    const quando = Date.now();
+    await pg.waitForSelector('#schermoN .ricerca.trovato', { timeout: 8000 }).catch(() => guai.push(`${M}: il bot non arriva`));
+    const dopo = Date.now() - quando;
+    ok(dopo > 2000 && dopo < 6000, `${M}: il bot arriva dopo ${dopo} millesimi, non tra 3 e 5 secondi`);
+    const ric = await pg.evaluate(() => ({ r: JSON.parse(sessionStorage.getItem('tretorri.richiesta')), nome: document.querySelector('.lato.suo b').textContent, S: window.__nuova.stato() }));
+    const r = ric.r || {};
+    ok(r.versione === 1 && r.seed > 0 && r.seed === ric.S.ultimoSeed && r.mazzo.length === 8 && r.livelloBot === 'facile' && r.avversario.nome === ric.nome && r.ritorno === '/nuova/',
+      `${M}: richiesta per la partita ${JSON.stringify(r)}`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-trovato-${M}.png` });
 
-    // la busta: si avvia, passano le ore, si apre
+    // tornando dalla partita con l'esito: fine partita, coppe e busta
+    await pg.evaluate((seed) => sessionStorage.setItem('tretorri.esito', JSON.stringify({ versione: 1, seed, esito: 'vittoria', motivo: 'tempo', corone: [2, 1], durata: 181, cardUsate: { azzurro: 4, tordella: 1 } })), r.seed);
+    await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForSelector('#schermoN .fine');
+    await pg.evaluate(() => { window.__nuovaResta = true; });
+    for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} fine: ${g}`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-fine-${M}.png` });
+    let S = await pg.evaluate(() => window.__nuova.stato());
+    ok(S.coppe === 30 && S.buste[0] && S.partite.vittorie === 1 && S.ultimoSeed === 0, `${M}: dopo la vittoria ${JSON.stringify({ coppe: S.coppe, busta: S.buste[0] })}`);
+    ok(await pg.evaluate(() => !sessionStorage.getItem('tretorri.esito') && !sessionStorage.getItem('tretorri.richiesta')), `${M}: l'esito resta nella memoria`);
+    await pg.tap('#schermoN [data-fa="continua"]');
+    // un esito di un'altra partita (seed diverso) non vale; Annulla ferma la ricerca
+    await pg.evaluate(() => sessionStorage.setItem('tretorri.esito', JSON.stringify({ versione: 1, seed: 999, esito: 'vittoria', motivo: 'tempo', corone: [3, 0], durata: 60, cardUsate: {} })));
+    await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');
+    await pg.evaluate(() => { window.__nuovaResta = true; });
+    ok(!(await pg.$('#schermoN .fine')) && (await pg.evaluate(() => window.__nuova.stato().coppe)) === 30, `${M}: un esito estraneo è stato contato`);
+    await pg.tap('#p-gioca .gioca'); await pg.waitForSelector('#schermoN [data-annulla]');
+    await pg.tap('#schermoN [data-annulla]');
+    ok(await pg.evaluate(() => document.querySelector('#schermoN').classList.contains('nas')), `${M}: Annulla non chiude la ricerca`);
+
+    // la busta: si avvia, passano le ore, si apre con monete (e diamanti)
     await pg.tap('[data-busta="0"]'); await pg.waitForSelector('#finestraN [data-fa="avvia"]');
     for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} busta: ${g}`);
     await pg.tap('#finestraN [data-fa="avvia"]');
     ok(await pg.isVisible('.posto.apre'), `${M}: la busta non si sta aprendo`);
-    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-apre-${M}.png` });
-    const prima = Object.values(S.carte).reduce((s, c) => s + c.copie, 0);
+    const monete = S.monete;
     await pg.evaluate(() => window.__nuova.avanti(13 * 3600e3));
     await pg.tap('.posto.pronta'); await pg.waitForSelector('#premio:not(.nas) #prOk');
     if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-premio-${M}.png` });
     await pg.tap('#prOk'); await pg.waitForTimeout(200);
     S = await pg.evaluate(() => window.__nuova.stato());
-    ok(!S.buste[0] && Object.values(S.carte).reduce((s, c) => s + c.copie, 0) > prima, `${M}: la busta aperta non ha dato carte`);
+    ok(!S.buste[0] && S.monete > monete, `${M}: la busta aperta non ha dato monete`);
 
-    // il Mazzo dalla barra
+    // il Mazzo dalla barra: 8 carte, tre mazzi, la scheda di una carta, una carta fuori entra nel mazzo
     await pg.tap('.tab[data-va="mazzo"]'); await pg.waitForTimeout(700);
-    const mazzo = await pg.evaluate(() => ({ si: document.querySelector('.tab.si').dataset.va, carte: document.querySelectorAll('#p-mazzo [data-posto]').length, vista: Math.round(document.querySelector('#p-mazzo').getBoundingClientRect().left) }));
-    ok(mazzo.si === 'mazzo' && mazzo.carte === 8 && mazzo.vista === 0, `${M}: Mazzo ${JSON.stringify(mazzo)}`);
+    const mazzo = await pg.evaluate(() => ({ si: document.querySelector('.tab.si').dataset.va, carte: document.querySelectorAll('#p-mazzo [data-posto]').length, mazzi: document.querySelectorAll('#p-mazzo [data-mazzo]').length, vista: Math.round(document.querySelector('#p-mazzo').getBoundingClientRect().left) }));
+    ok(mazzo.si === 'mazzo' && mazzo.carte === 8 && mazzo.mazzi === 3 && mazzo.vista === 0, `${M}: Mazzo ${JSON.stringify(mazzo)}`);
     for (const g of await pg.evaluate(misura, '#p-mazzo')) guai.push(`${M} #p-mazzo: ${g}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-mazzo-${M}.png` });
-    // una carta della collezione al primo posto del mazzo
-    await pg.evaluate(() => { window.__nuova.stato().carte.barriera = { livello: 1, copie: 3 }; window.__nuova.avanti(0); });
-    await pg.tap('#p-mazzo [data-carta="barriera"]'); await pg.waitForSelector('#finestraN [data-fa="usa"]');
-    for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} carta: ${g}`);
-    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-carta-${M}.png` });
+    await pg.tap('#p-mazzo [data-carta="azzurro"]'); await pg.waitForSelector('#finestraN .tratto');
+    for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} scheda: ${g}`);
+    ok((await pg.textContent('#finestraN .tratto')).includes('Deltaplano'), `${M}: la scheda di Azzurro non dice Deltaplano`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-scheda-${M}.png` });
+    await pg.tap('#finestraN [data-chiudi]');
+    const fuori = await pg.evaluate(() => document.querySelector('#p-mazzo .carta:not([data-posto])').dataset.carta);
+    await pg.tap(`#p-mazzo [data-carta="${fuori}"]`); await pg.waitForSelector('#finestraN [data-fa="usa"]');
     await pg.tap('#finestraN [data-fa="usa"]'); await pg.waitForSelector('.scegli');
     await pg.tap('#p-mazzo [data-posto="0"]', { force: true });
     S = await pg.evaluate(() => window.__nuova.stato());
-    ok(S.mazzi[0][0] === 'barriera', `${M}: la carta non è entrata nel mazzo (${S.mazzi[0][0]})`);
+    ok(S.mazzi[0][0] === fuori, `${M}: la carta non è entrata nel mazzo (${S.mazzi[0][0]})`);
+    await pg.tap('#p-mazzo [data-mazzo="1"]');
+    S = await pg.evaluate(() => window.__nuova.stato());
+    ok(S.attivo === 1 && S.mazzi[1][0] !== fuori, `${M}: il secondo mazzo non si sceglie`);
+    await pg.tap('#p-mazzo [data-mazzo="0"]');
 
-    // scorrendo col dito si arriva al Negozio
+    // scorrendo col dito si arriva a Premi; Squadra ed Eventi in costruzione
     await pg.evaluate(() => document.querySelector('#pagine').scrollTo({ left: 0, behavior: 'instant' })); await pg.waitForTimeout(300);
-    ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'negozio', `${M}: scorrendo non si arriva al Negozio`);
-    for (const g of await pg.evaluate(misura, '#p-negozio')) guai.push(`${M} #p-negozio: ${g}`);
-    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-negozio-${M}.png` });
+    ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'premi', `${M}: scorrendo non si arriva a Premi`);
+    for (const s of ['#p-premi', '#p-squadra', '#p-eventi']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
+    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-premi-${M}.png` });
 
     // riaprendo la pagina lo stato c'è ancora
-    await pg.reload({ waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .battaglia');
+    await pg.reload({ waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');
     S = await pg.evaluate(() => window.__nuova.stato());
-    ok(S.trofei === 30 && S.mazzi[0][0] === 'barriera', `${M}: lo stato non è rimasto dopo la riapertura`);
+    ok(S.coppe === 30 && S.mazzi[0][0] === fuori, `${M}: lo stato non è rimasto dopo la riapertura`);
+
+    // la vetrina 3D (una misura basta): lo script arriva e non dà errori; senza modelli dei giocatori resta Tito
+    if (w === 390) {
+      await pg.goto(indirizzo, { waitUntil: 'load' });
+      await pg.waitForFunction(() => window.__vetrina, null, { timeout: 15000 }).catch(() => guai.push('la vetrina 3D non arriva'));
+      await pg.waitForTimeout(3000);
+      const v = await pg.evaluate(() => ({ n: window.__vetrina ? window.__vetrina.quanti() : -2, tito: getComputedStyle(document.querySelector('.tito2d')).display !== 'none' }));
+      ok(v.n > 0 ? !v.tito : v.tito, `vetrina 3D: ${v.n} giocatori, Tito disegnato ${v.tito ? 'visibile' : 'nascosto'}`);
+      if (out) await pg.screenshot({ path: `${out}/nuova-vetrina-${M}.png` });
+    }
     await ctx.close();
   }
   // col telefono girato
