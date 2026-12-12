@@ -14,20 +14,22 @@ const ANTON = 'Anton, Impact, sans-serif', MONT = 'Montserrat, sans-serif';
 /* Dove sta ogni cosa sullo schermo: in alto la barra del tempo, in mezzo il campo, in basso fiato e carte.
    Restituisce la scala (pixel per casella) e gli angoli, in pixel della tela. */
 export function impagina(w, h) {
-  const alto = Math.round(Math.min(64, h * 0.075));
-  const basso = Math.round(Math.min(h * 0.24, w * 0.42 + 40));
+  const alto = Math.round(Math.min(56, h * 0.068));
+  // In basso: le carte, e sotto la barra del fiato; a sinistra la prossima carta.
+  const gap = Math.max(6, w * 0.018);
+  const colonna = Math.min(64, w * 0.15);
+  const largaCarta = Math.min(96, (w - colonna - gap * (MANO + 2)) / MANO);
+  const altaCarta = Math.round(largaCarta * 1.25);
+  const basso = Math.round(10 + altaCarta + 12 + 22 + 12);
   const scala = Math.min(w / CAMPO.largo, (h - alto - basso) / CAMPO.lungo);
   const cw = scala * CAMPO.largo, ch = scala * CAMPO.lungo;
   const cx = (w - cw) / 2, cy = alto + (h - alto - basso - ch) / 2;
-  const gap = Math.max(6, w * 0.018);
-  const largaCarta = Math.min(110, (w - gap * (MANO + 2)) / (MANO + 0.7));
-  const carte = [];
-  const yCarte = h - basso + 42;
-  const altaCarta = Math.min(basso - 52, largaCarta * 1.3);
-  const x0 = (w - (largaCarta * (MANO + 0.6) + gap * MANO)) / 2;
-  carte.push({ x: x0, y: yCarte + altaCarta * 0.35, w: largaCarta * 0.6, h: altaCarta * 0.65, prossima: true });
-  for (let i = 0; i < MANO; i++) carte.push({ x: x0 + largaCarta * 0.6 + gap + i * (largaCarta + gap), y: yCarte, w: largaCarta, h: altaCarta, indice: i });
-  return { w, h, alto, basso, scala, cx, cy, cw, ch, carte, fiato: { x: x0 + largaCarta * 0.6 + gap, y: h - basso + 12, w: MANO * largaCarta + (MANO - 1) * gap, h: 20 } };
+  const x0 = gap + colonna + gap;
+  const yCarte = h - basso + 10;
+  const carte = [{ x: gap + (colonna - colonna * 0.8) / 2, y: yCarte + altaCarta * 0.28, w: colonna * 0.8, h: altaCarta * 0.72, prossima: true }];
+  for (let i = 0; i < MANO; i++) carte.push({ x: x0 + i * (largaCarta + gap), y: yCarte, w: largaCarta, h: altaCarta, indice: i });
+  const fiato = { x: x0, y: yCarte + altaCarta + 14, w: MANO * largaCarta + (MANO - 1) * gap, h: 18, numero: [gap + colonna / 2, yCarte + altaCarta + 23] };
+  return { w, h, alto, basso, scala, cx, cy, cw, ch, carte, fiato };
 }
 
 // Da caselle a pixel e ritorno.
@@ -197,29 +199,43 @@ function barraAlta(g, L, s, io) {
   g.fillStyle = COLORI.inchiostro;
   g.fillRect(0, 0, L.w, L.alto);
   const mezzo = L.alto / 2;
+  // A sinistra chi hai contro, a destra il tempo in un riquadro.
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.font = `${Math.round(L.alto * 0.4)}px ${ANTON}`;
+  g.fillStyle = COLORI.violaChiaro;
+  g.fillText('COMPUTER', 12, mezzo - L.alto * 0.12);
+  g.font = `600 ${Math.round(L.alto * 0.2)}px ${MONT}`;
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.fillText('AVVERSARIO DI PROVA', 12, mezzo + L.alto * 0.24);
   const resta = Math.ceil(tempoRestante(s));
   const testo = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`;
-  g.textBaseline = 'middle'; g.textAlign = 'center';
-  g.font = `${Math.round(L.alto * 0.55)}px ${ANTON}`;
+  const bw = L.alto * 1.9, bx = L.w - bw - 8, by = 6, bh = L.alto - 12;
+  g.fillStyle = '#17171C';
+  g.beginPath(); g.roundRect(bx, by, bw, bh, 8); g.fill();
+  g.strokeStyle = s.fase === 'supplementari' || resta <= 60 ? COLORI.lime : 'rgba(255,255,255,.2)'; g.lineWidth = 2; g.stroke();
+  g.textAlign = 'center';
+  g.font = `600 ${Math.round(bh * 0.2)}px ${MONT}`;
+  g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillText(s.fase === 'supplementari' ? 'SUPPLEMENTARI' : resta <= 60 ? 'FIATO ×2' : 'TEMPO', bx + bw / 2, by + bh * 0.2);
+  g.font = `${Math.round(bh * 0.5)}px ${ANTON}`;
   g.fillStyle = resta <= 10 ? '#FF4D5E' : COLORI.bianco;
-  g.fillText(testo, L.w / 2, mezzo);
-  g.font = `600 ${Math.round(L.alto * 0.2)}px ${MONT}`;
-  g.fillStyle = COLORI.lime;
-  if (s.fase === 'supplementari') g.fillText('SUPPLEMENTARI · FIATO ×2', L.w / 2, L.alto * 0.88);
-  else if (resta <= 60) g.fillText('FIATO ×2', L.w / 2, L.alto * 0.88);
-  const corone = (lato, x, allinea, colore, nome) => {
-    g.textAlign = allinea;
-    g.font = `${Math.round(L.alto * 0.24)}px ${ANTON}`;
-    g.fillStyle = colore;
-    g.fillText(nome, x, mezzo - L.alto * 0.18);
-    const n = s.lati[lato].corone, d = L.alto * 0.3;
-    for (let i = 0; i < 3; i++) {
-      const cx = allinea === 'left' ? x + d * 0.6 + i * d * 1.25 : x - d * 0.6 - (2 - i) * d * 1.25;
-      corona(g, cx, mezzo + L.alto * 0.18, d, i < n ? colore : 'rgba(255,255,255,.18)');
-    }
-  };
-  corone(io, 14, 'left', COLORI.lime, 'TU');
-  corone(1 - io, L.w - 14, 'right', COLORI.violaChiaro, 'COMPUTER');
+  g.fillText(testo, bx + bw / 2, by + bh * 0.68);
+}
+
+// Le corone sul bordo destro del campo, all'altezza del centrocampo: sopra quelle dell'avversario, sotto le tue.
+function contaCorone(g, L, s, io) {
+  const d = Math.max(26, L.scala * 1.5);
+  const x = Math.min(L.w - d * 0.6, L.cx + L.cw + d * 0.1) - d / 2;
+  const [, ym] = aPixel(L, 0, CAMPO.lungo / 2);
+  for (const [lato, y, colore] of [[1 - io, ym - d * 1.5, COLORI.violaChiaro], [io, ym + d * 0.5, COLORI.lime]]) {
+    g.fillStyle = 'rgba(10,10,12,.85)';
+    g.beginPath(); g.roundRect(x - d * 0.55, y - d * 0.15, d * 1.1, d * 1.25, 8); g.fill();
+    g.strokeStyle = colore; g.lineWidth = 2; g.stroke();
+    corona(g, x, y + d * 0.2, d * 0.6, colore);
+    g.font = `${Math.round(d * 0.5)}px ${ANTON}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = COLORI.bianco;
+    g.fillText(String(s.lati[lato].corone), x, y + d * 0.75);
+  }
 }
 
 function carta(g, L, box, nome, s, io, scelta) {
@@ -251,8 +267,8 @@ function carta(g, L, box, nome, s, io, scelta) {
     g.fillText(String(c.costo), x + 4, y + 5);
   } else {
     g.fillStyle = 'rgba(255,255,255,.6)';
-    g.font = `600 ${Math.round(w * 0.15)}px ${MONT}`;
-    g.fillText('DOPO', x + w / 2, y + h * 0.82);
+    g.font = `600 ${Math.round(w * 0.2)}px ${MONT}`;
+    g.fillText('DOPO', x + w / 2, y - 10);
   }
   if (!pronta && !box.prossima) {
     g.fillStyle = 'rgba(10,10,12,.6)';
@@ -268,9 +284,11 @@ function barraBassa(g, L, s, io, scelta) {
   const y0 = L.h - L.basso;
   g.fillStyle = COLORI.inchiostro;
   g.fillRect(0, y0, L.w, L.basso);
+  g.fillStyle = COLORI.lime;
+  g.fillRect(0, y0, L.w, 2);
   const l = s.lati[io];
   const F = L.fiato;
-  // Il fiato: dieci tacche, quella in carica si riempie a poco a poco.
+  // Il fiato: dieci tacche sotto le carte, quella in carica si riempie a poco a poco.
   const tacca = F.w / FIATO.massimo;
   for (let i = 0; i < FIATO.massimo; i++) {
     const pieno = Math.max(0, Math.min(1, l.fiato - i));
@@ -279,10 +297,18 @@ function barraBassa(g, L, s, io, scelta) {
     g.fillStyle = l.fiato >= FIATO.massimo ? (Math.floor(Date.now() / 300) % 2 ? COLORI.lime : '#B8D000') : COLORI.lime;
     g.fillRect(F.x + i * tacca + 1, F.y, (tacca - 2) * pieno, F.h);
   }
+  const [nx, ny] = F.numero;
+  g.fillStyle = COLORI.viola;
+  g.beginPath(); g.arc(nx, ny, F.h * 0.95, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = COLORI.lime; g.lineWidth = 2; g.stroke();
   g.fillStyle = COLORI.bianco;
-  g.textAlign = 'right'; g.textBaseline = 'middle';
-  g.font = `${Math.round(F.h * 1.3)}px ${ANTON}`;
-  g.fillText(String(Math.floor(l.fiato)), F.x - 8, F.y + F.h / 2 + 1);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${Math.round(F.h * 1.2)}px ${ANTON}`;
+  g.fillText(String(Math.floor(l.fiato)), nx, ny + 1);
+  g.font = `600 ${Math.round(F.h * 0.5)}px ${MONT}`;
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.textAlign = 'right';
+  g.fillText('MAX 10', F.x + F.w, F.y - 6);
   for (const box of L.carte) carta(g, L, box, box.prossima ? l.coda[0] : l.mano[box.indice], s, io, scelta);
 }
 
@@ -315,6 +341,7 @@ export function disegna(g, L, s, io, pos, lista, ora, scelta, mira) {
     if (c.tipo === 'unita') { g.fillStyle = COLORI.ruoli[c.ruolo]; g.beginPath(); g.arc(px, py, c.raggio * L.scala, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
   }
+  contaCorone(g, L, s, io);
   barraAlta(g, L, s, io);
   barraBassa(g, L, s, io, scelta);
 }
