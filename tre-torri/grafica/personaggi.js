@@ -4,10 +4,12 @@
    Se il modello non c'è si usa una capsula col nome. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
 
-const caricatore = new GLTFLoader();
+// i personaggi nel bucket sono compressi con Meshopt (scripts/personaggi-leggeri.mjs)
+const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const modelli = new Map();
 const pronti = new Map();
 const clip = {};
@@ -169,14 +171,21 @@ function distendi(f, peso, e = 0) {
   }
 }
 
+// Le cartelle dei personaggi: sul computer di prova mai il bucket (PERSONAGGI.locali).
+function cartelle() {
+  const casa = typeof location === 'undefined' ? '' : location.hostname;
+  return PERSONAGGI.locali.includes(casa) ? PERSONAGGI.cartelleProva : PERSONAGGI.cartelle;
+}
+
 // Carica il modello di un giocatore, provando le cartelle una dopo l'altra; null se non c'è.
 export async function caricaModello(id, base = '') {
   if (!id) return null;
   if (modelli.has(id)) return modelli.get(id);
   const prova = (async () => {
-    for (const c of PERSONAGGI.cartelle) {
+    for (const c of cartelle()) {
       try {
-        const g = await caricatore.loadAsync((c.startsWith('http') ? '' : base) + c + id + '.glb');
+        // nel bucket il nome porta la versione del file (PERSONAGGI.versione), nelle cartelle del sito no
+        const g = await caricatore.loadAsync(c.startsWith('http') ? c + id + PERSONAGGI.versione + '.glb' : base + c + id + '.glb');
         const box = new T.Box3().setFromObject(g.scene);
         return { scena: g.scene, altezza: box.max.y - box.min.y };
       } catch { /* si prova la cartella dopo */ }

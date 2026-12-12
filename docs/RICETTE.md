@@ -71,3 +71,14 @@ chi vola e Tito tengono la loro posa, il gesto quasi non si vede; le fonti (`pub
 `modelli/calciatore.glb`) sono nell'elenco dei file del vecchio gioco da togliere: finché servono colpi nuovi
 restano, dopo si riprendono dal tag d'archivio | la prossima volta: guardare il gesto ingrandito su un personaggio
 prima che in partita, da tre quarti, quattro fotogrammi attorno al contatto.
+
+## Tre Torri: personaggi 3D senza consumare il traffico di Supabase (12/12)
+Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese, condivisi con fantatitano.site).
+- Sul computer (localhost, prove automatiche) il gioco non scarica mai i personaggi dal bucket (`PERSONAGGI.locali`
+  in `tre-torri/sim/config.js`): prende `public/tre-torri/personaggi/<id>.glb`, che è in `.gitignore`, e se manca
+  Tito o la capsula col nome. `home-nuova.cjs` e `giro-tre-torri.cjs` falliscono se un modello arriva dal bucket.
+- Un modello nuovo o cambiato: `node scripts/personaggi-leggeri.mjs <cartella originali> <cartella leggeri>`
+  (Meshopt e WebP a 512, circa 3,7 volte meno: 703 → 191 KB), poi, solo con l'ok di Alex («ok carica»),
+  `SUPABASE_CHIAVE=… node scripts/carica-personaggi.mjs <cartella leggeri> _v2` e infine `versione: '_v2'` in
+  `PERSONAGGI`. Il nome nuovo permette la cache di un anno; i file vecchi non si cancellano senza l'ok di Alex.
+- I file dei personaggi non vanno mai nel repo (è pubblico): restano sul computer di chi li prepara e nel bucket.
