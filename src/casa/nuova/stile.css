@@ -124,6 +124,8 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .carta .fig img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 .carta .fig img.az{bottom:auto;top:12%;height:58%}
 .carta .ruolo{position:absolute;right:4px;top:4px;z-index:2;min-width:18px;padding:1px 4px;border-radius:7px;background:var(--r);color:var(--notte);font:800 10px/14px var(--testi);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+/* «Leggenda» e «Azione» stanno nel tondino accanto al fiato anche sulle carte più strette */
+.carta .ruolo.lungo{right:3px;padding:0 3px;font-size:9px;letter-spacing:-.2px}
 .carta .nome{position:absolute;left:3px;right:3px;bottom:3px;z-index:2;padding:2px 1px 3px;border-radius:0 0 7px 7px;background:rgba(18,11,38,.82);font:800 11px/1.05 var(--testi);text-transform:uppercase;letter-spacing:-.1px}
 .carta .costo{position:absolute;left:-7px;top:-7px;z-index:3;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#C9A8FF,var(--viola) 60%);box-shadow:0 2px 0 var(--viola-scuro),0 0 0 2px #fff;font:400 16px/1 var(--titoli);-webkit-text-stroke:2px var(--viola-scuro);paint-order:stroke fill}
 .carta.trema .cornice{animation:trema .5s ease-in-out infinite}
