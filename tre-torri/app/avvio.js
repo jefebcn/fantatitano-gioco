@@ -8,7 +8,7 @@ import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
-import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti } from './hud.js';
+import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura } from './hud.js';
 import * as P from '../../src/ponte-tre-torri.js';
 
 const tela3d = document.getElementById('tela3d');
@@ -16,9 +16,10 @@ const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
 const schermo = document.getElementById('schermo');
 const resa = document.getElementById('resa');
+const barra = document.getElementById('barra-replay');
 
 // Il mazzo salvato nel telefono (fase 1: solo localStorage, con try/catch).
-const CHIAVE_MAZZO = 'tretorri.mazzo', CHIAVE_REPLAY = 'tretorri.replay';
+const CHIAVE_MAZZO = 'tretorri.mazzo', CHIAVE_REPLAY = P.CHIAVE_REPLAY;
 function leggi(chiave) { try { return JSON.parse(localStorage.getItem(chiave)); } catch { return null; } }
 function scrivi(chiave, v) { try { localStorage.setItem(chiave, JSON.stringify(v)); } catch { /* senza memoria si va avanti lo stesso */ } }
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
@@ -32,6 +33,10 @@ let s = null, bot = null, registro = [], replay = null, nomeBot = '', livello = 
 let accumulo = 0, prima = 0, eventi = [], scritte = [];
 // La richiesta lasciata dalla home (mazzo, livello del bot, seed, nomi): con questa non si passa dal menu di prova.
 let richiesta = null;
+// Con «?rivedi» si rivede l'ultima partita arrivando dalla home; con «?prova» c'è il menu del prototipo.
+const indirizzo = new URLSearchParams(location.search), rivedi = indirizzo.has(P.RIVEDI), inProva = indirizzo.has(P.PROVA);
+// Nel replay: quante volte più svelto del vero, se è fermo; nella partita vera, a che passo ci si è arresi.
+let velocita = 1, fermo = false, resaAl = null;
 let scelta = null, mira = null, trascina = false, finita = false;
 const vecchie = new Map();
 
@@ -44,6 +49,7 @@ function misure() {
   tela.width = Math.round(w * dpr); tela.height = Math.round(h * dpr);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   L = impagina(w, h);
+  barra.style.height = `${L.basso}px`;
   if (vista) vista.inquadra(w, h, L.alto, L.basso);
 }
 
@@ -59,7 +65,7 @@ function nomeInventato(seme) {
 function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; resa.hidden = true; }
 
 function menu() {
-  finita = true; s = null;
+  finita = true; s = null; barra.hidden = true;
   const r = leggi(CHIAVE_REPLAY);
   mostra(`<div class="riquadro"><img src="../img/logo-fantatitano.png" alt="Fantatitano" class="logo">
     <p class="piccolo">Prototipo · fase 1</p><h1>Tre Torri</h1>
@@ -123,17 +129,43 @@ async function avvia(seme, dati = null, mazzo = null) {
   scelta = null; mira = null; trascina = false;
   if (vista) vista.azzera();
   schermo.hidden = true; resa.hidden = !!dati;
+  velocita = 1; fermo = false; resaAl = null;
+  barra.hidden = !dati; scriviBarra();
   mazzoPartita = mazzi;
 }
 let mazzoPartita = null;
 
 function avviaReplay(r) { nomeBot = r.nomeBot; livello = r.livello; avvia(r.seme, r); }
+// La partita salvata, se è fatta bene (i mazzi possono avere anche le carte solo del bot).
+const replaySalvato = () => P.leggiReplay(Object.keys(CARTE));
+
+// I tasti del replay: ferma e riprendi, più svelto (×1, ×2, ×4 e da capo), esci.
+function scriviBarra() {
+  barra.querySelector('[data-fa="pausa"]').textContent = fermo ? 'Riprendi' : 'Pausa';
+  barra.querySelector('[data-fa="veloce"]').textContent = `${velocita}x`;
+}
+// Uscendo dal replay si torna da dove si è venuti: la home, o il menu del prototipo nelle prove.
+function esci() {
+  if (!rivedi) return menu();
+  P.scrivi(P.CHIAVE_RITORNO, 1);
+  location.replace(P.INGRESSO);
+}
+barra.onclick = (e) => {
+  const b = e.target.closest('[data-fa]');
+  if (!b || !replay) return;
+  if (b.dataset.fa === 'pausa') fermo = !fermo;
+  if (b.dataset.fa === 'veloce') velocita = VISTA.replayVelocita[(VISTA.replayVelocita.indexOf(velocita) + 1) % VISTA.replayVelocita.length];
+  if (b.dataset.fa === 'esci') return esci();
+  scriviBarra();
+};
 
 function fine() {
   finita = true;
   const e = s.esito;
   if (vista && e.vince >= 0) vista.esulta(s, e.vince);
-  if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot });
+  // La resa non è una giocata: si segna a che passo è arrivata, così il replay finisce dove è finita la partita.
+  if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
+  barra.hidden = true;
   const G = s.giocatori[0];
   const piu = Object.entries(G.carte).sort((a, b) => b[1] - a[1])[0];
   const titolo = e.vince === -1 ? 'PAREGGIO' : e.vince === 0 ? 'HAI VINTO' : 'HAI PERSO';
@@ -152,10 +184,12 @@ function fine() {
     mostra(`<div class="riquadro"><p class="piccolo">${replay ? 'Replay · ' : ''}contro ${nomeBot}</p><h1 class="${e.vince === 0 ? 'vinto' : ''}">${titolo}</h1>
       <p class="corone"><span class="mie">${e.corone[0]}</span> – <span class="sue">${e.corone[1]}</span></p><p>${come} · ${Math.floor(durata / 60)}:${String(durata % 60).padStart(2, '0')}</p>
       ${piu ? `<p class="piccolo">carta più giocata: ${CARTE[piu[0]].nome} (${piu[1]})</p>` : ''}
-      <button id="ancora" class="grande">Rigioca</button><div class="riga"><button id="rivedi" class="secondo">Rivedi</button><button id="menu" class="secondo">Menu</button></div></div>`);
-    document.getElementById('ancora').onclick = ricerca;
-    document.getElementById('rivedi').onclick = () => avviaReplay(leggi(CHIAVE_REPLAY));
-    document.getElementById('menu').onclick = menu;
+      ${rivedi ? '<button id="rivedi" class="grande">Rivedi</button><div class="riga"><button id="menu" class="secondo">Home</button></div>'
+    : '<button id="ancora" class="grande">Rigioca</button><div class="riga"><button id="rivedi" class="secondo">Rivedi</button><button id="menu" class="secondo">Menu</button></div>'}</div>`);
+    // Arrivati dalla home per rivedere: si può rivedere ancora o tornare alla home, da qui non si gioca.
+    if (!rivedi) document.getElementById('ancora').onclick = ricerca;
+    document.getElementById('rivedi').onclick = () => { const r = replaySalvato(); if (r) avviaReplay(r); else esci(); };
+    document.getElementById('menu').onclick = esci;
   }, VISTA.esultaFine * 1000);
 }
 
@@ -173,6 +207,8 @@ function leggiRichiesta() {
 function unPasso(ora) {
   for (const u of s.unita) vecchie.set(u.id, [u.x, u.y]);
   if (replay) {
+    // la resa della partita vera, al passo in cui è arrivata
+    if (replay.resa === s.passo) return arrenditi(s, 0);
     for (const gg of replay.giocate) if (gg.passo === s.passo) s.giocate.push({ ...gg });
   } else {
     const fatta = pensa(s, bot);
@@ -192,7 +228,8 @@ function ciclo(t) {
   prima = ora;
   if (!s || !vista) return;
   if (s.fase !== 'fine' && schermo.hidden) {
-    accumulo += dt * 1000;
+    // il replay può andare più svelto o stare fermo; la partita vera va sempre al suo passo
+    accumulo += dt * 1000 * (replay ? (fermo ? 0 : velocita) : 1);
     while (accumulo >= PASSO_MS && s.fase !== 'fine') { accumulo -= PASSO_MS; unPasso(ora); }
     if (s.fase === 'fine' && !finita) fine();
   }
@@ -247,10 +284,14 @@ tela.addEventListener('pointerup', (e) => {
   const c = casella(x, y - SOPRA);
   if (c) prova(c); else mira = null;
 });
-resa.onclick = () => { if (s && s.fase !== 'fine' && !replay && confirm('Ti arrendi? Vale come sconfitta per 3 corone.')) { arrenditi(s, 0); fine(); } };
+resa.onclick = () => { if (s && s.fase !== 'fine' && !replay && confirm('Ti arrendi? Vale come sconfitta per 3 corone.')) { resaAl = s.passo; arrenditi(s, 0); fine(); } };
 
 // ---------- avvio ----------
 document.fonts.ready.then(async () => {
+  // Senza richiesta non si gioca da qui: si entra dalla home, prima ancora di caricare il 3D. Il menu del prototipo
+  // resta per le prove, con «?prova» nell'indirizzo.
+  richiesta = rivedi ? null : leggiRichiesta();
+  if (rivedi ? !replaySalvato() : !richiesta && !inProva) return location.replace(P.INGRESSO);
   mostra(`<div class="riquadro"><img src="../img/logo-fantatitano.png" alt="Fantatitano" class="logo"><h1>Tre Torri</h1><p class="piccolo">Carico…</p></div>`);
   try {
     // Torri, cresta, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
@@ -265,7 +306,7 @@ document.fonts.ready.then(async () => {
   misura = '';
   misure();
   requestAnimationFrame(ciclo);
-  richiesta = leggiRichiesta();
+  if (rivedi) return avviaReplay(replaySalvato());
   if (!richiesta) return menu();
   // Tornati qui a partita già finita (pagina ricaricata): l'esito c'è già, si va alla home.
   const gia = P.leggi(P.CHIAVE_ESITO);
@@ -277,4 +318,4 @@ document.fonts.ready.then(async () => {
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, VISTA };
+window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };

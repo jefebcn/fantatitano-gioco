@@ -46,3 +46,9 @@ PR e merge senza `gh` | più semplice: API di GitHub con la credenziale di git (
 un esito solo se il seed è quello dell'ultima richiesta; la partita torna con `location.replace`; nella prova la fine
 si forza dallo stato (`treTorri.stato()`), le regole le provano `npm run replay` e `npm run sim` | la prossima volta:
 per vedere cosa cambia a schermo, confrontare le foto `giro-*.png` prima e dopo.
+
+## Vercel: anteprima che non parte dopo un invio
+Controllo: connettore Vercel, `list_deployments` del progetto `fantatitano-gioco` col ramo | se non c'è niente (né in
+coda né fallita), `create_deployment` con `gitSource` github, `ref` del ramo e `sha` del commit, senza `target`
+(= anteprima) | trappole: lo stato su GitHub resta vuoto, l'anteprima va cercata su Vercel; la produzione da `main` il
+12/12 è partita da sola | la prossima volta: aspettare due minuti dopo l'invio, poi chiederla a mano.

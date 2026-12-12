@@ -1,6 +1,7 @@
 # Fantatitano — La Partita (gioco 3D nel browser)
 
 ## Ripartenza
+- Tre Torri (il gioco di oggi): piano fino al rilascio in `docs/PIANO-LAVORI.md`. Alex, 12/12: una chat sola fa home (`src/casa/nuova/`) e partita (`tre-torri/`).
 - Leggi `docs/STATO.md` e `git log --oneline -15`; i lavori ripetibili sono in `docs/RICETTE.md`. Il README spiega architettura e scelte.
 - Rispondi ad Alex in italiano, semplice. Merge lo fa Claude: PR → CI «prove» verde + anteprima Vercel READY → squash merge → verifica produzione.
 

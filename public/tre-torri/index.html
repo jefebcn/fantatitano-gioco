@@ -14,6 +14,11 @@ html,body{margin:0;height:100%;background:#0A0A0C;color:#fff;overflow:hidden;fon
 #tela,#tela3d{position:fixed;left:0;top:env(safe-area-inset-top);width:100vw;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));touch-action:none;display:block}
 #resa{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:8px;background:rgba(10,10,12,.7);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.25);border-radius:10px;font:600 9px Montserrat,sans-serif;padding:4px 6px;letter-spacing:.06em;box-shadow:none;margin:0;text-transform:uppercase}
 #resa[hidden]{display:none}
+#barra-replay{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;box-sizing:border-box}
+#barra-replay[hidden]{display:none}
+#barra-replay span{font:400 20px Anton,Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-right:4px}
+#barra-replay button{font-size:16px;padding:10px 14px;margin:0;min-width:58px;background:#22222A;box-shadow:0 4px 0 #000}
+#barra-replay button[data-fa="pausa"]{min-width:104px;background:#4B06FC;box-shadow:0 4px 0 #2A0390}
 #schermo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,12,.9);padding:20px;box-sizing:border-box;z-index:5;overflow:auto}
 #schermo[hidden]{display:none}
 .riquadro{max-width:340px;width:100%;text-align:center}
@@ -55,6 +60,7 @@ button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
 <canvas id="tela3d"></canvas>
 <canvas id="tela"></canvas>
 <button id="resa" type="button" hidden>Arrenditi</button>
+<div id="barra-replay" hidden><span>Replay</span><button type="button" data-fa="pausa">Pausa</button><button type="button" data-fa="veloce">1x</button><button type="button" data-fa="esci">Esci</button></div>
 <div id="schermo" hidden></div>
 <script src="app.js"></script>
 </body>

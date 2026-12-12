@@ -6,7 +6,23 @@
 - **Fase 1, passo 1.1 fatto (12/12):** la partita legge la richiesta della home (mazzo, livello, seed, nome), non mostra
   più il suo menu, a fine partita lascia l'esito e torna a `/nuova/` (risultato e ricompense della home). Corretto il
   blocco della scena su un colpo a distanza di chi esce nello stesso passo. Prova: `scripts/prove/giro-tre-torri.cjs`.
-  Prossimo: 1.2, carte in mano in partita (azioni col disegno, niente metà nera, nomi interi).
+- **Passo 1.2 fatto (12/12):** in partita le carte in mano sono disegnate come quelle della home (`carta` in
+  `tre-torri/app/hud.js`: personaggio a tutta carta, disegno delle azioni, nome che si rimpicciolisce per stare intero,
+  il fiato che serve resta in chiaro anche sulla carta velata); nella home i nomi lunghi hanno il corpo più piccolo
+  (`.nome.l10`, `.l11`). 
+- **Passi 1.3 e 1.5 fatti (12/12):** la fine partita è una sola, nella home, coi tasti Rigioca (riparte la ricerca) e
+  Home. `/tre-torri/` aperta da sola porta a `/nuova/` prima di caricare il 3D; il menu del prototipo (livello, mazzo,
+  Rivedi) c'è solo con `/tre-torri/?prova` (`INGRESSO` e `PROVA` in `src/ponte-tre-torri.js`). 
+- **Passo 1.4 fatto (12/12):** l'ultima partita si rivede dal tasto Rivedi della fine partita e dalla pagina Premi
+  della home (`/tre-torri/?rivedi`): barra con Pausa/Riprendi, velocità 1x, 2x, 4x (`VISTA.replayVelocita`) ed Esci;
+  alla fine Rivedi o Home. La resa è salvata nel replay col suo passo (`resa`), così il replay finisce come la partita.
+  Rivedere non tocca statistiche né premi. Della Fase 1 resta solo 1.6 (salvataggio per utente: aspetta Alex).
+  Prossimo: Fase 2 (misura e leggibilità delle unità, barre vita, movenze), partendo da 2.1.
+- **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
+  `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
+  unire `main`.
+- Vercel, 12/12: dopo le 13:17 UTC le anteprime dei rami non partivano da sole (nessun errore, nessuna in coda);
+  l'anteprima si chiede a mano (`docs/RICETTE.md`, «anteprima che non parte»). La produzione da `main` è partita.
 - Si lascia il calcio 3D (salvato al commit `b6df732`, `docs/archivio-partita-3d.md`) per **Fantatitano Tre Torri**:
   strategia a card con torri, in verticale, in tempo reale. Fonte di verità: `docs/tre-torri/progetto-fase1.md`
   (documento di Alex, 12/12). La bozza `docs/nuovo-gioco/regole.md` è superata.
@@ -19,8 +35,8 @@
   pubblico dell'app (personaggi/3d/<id>.glb). Pulizia del vecchio gioco 3D: passo A quando Alex
   dice che il tag `archivio-gioco-3d` c'è, passo B quando la home è tutta su `/nuova/`, poi CLAUDE.md riscritto.
 - **Home di Tre Torri su `/nuova/`** (chat della home, `docs/nuovo-gioco/home.md`): menu, mazzo, ricerca e fine partita;
-  passa alla partita con `src/ponte-tre-torri.js` (`docs/ponte-partita.md`). Aperta da sola, `/tre-torri/` mostra
-  ancora il menu del prototipo: serve per le prove, sparisce col passo 1.5 del piano.
+  passa alla partita con `src/ponte-tre-torri.js` (`docs/ponte-partita.md`). Aperta da sola, `/tre-torri/` porta
+  alla home; il menu del prototipo c'è solo con `/tre-torri/?prova`.
 - Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
 - Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).
