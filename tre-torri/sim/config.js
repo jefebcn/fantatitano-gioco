@@ -281,7 +281,7 @@ export const VISTA = {
      taglio e schiariscono gli scacchi delle caselle, fin dove arriva l'ombra della cornice. I sentieri lastricati:
      larghezza, bordo scuro e il velo chiaro che li avvicina alla pietra delle torri. L'acqua: il colore che la scurisce verso la parete lontana e quante ripetizioni scorre al secondo.
      La cornice: quanto sta fuori dal campo, larga e alta, la fascia colorata sopra, i pilastri d'angolo. Attorno, la
-     piazza lastricata (lato e tinta che la scurisce) e il colore dei gradoni. */
+     piazza lastricata (lato e tinta che la scurisce). */
   campo: {
     punti: 48,
     passo: { erba: 4, lastre: 3, acqua: 3.2, muro: 2.4 },
@@ -289,7 +289,7 @@ export const VISTA = {
     sentiero: 1.3, sentieroBordo: 0.09, sentieroVelo: 'rgba(255,244,214,.22)',
     acqua: { fondo: '#5E8FA6', scorre: 0.012 },
     cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
-    piazza: 80, piazzaTinta: '#8E8474', gradoni: '#857A6A',
+    piazza: 80, piazzaTinta: '#C4A27C',
   },
   /* Il centro del campo (caselle). Il fossato sta nella fascia CAMPO.crestaDa–crestaA: sul prato si dipingono la
      parete della sponda lontana (parete), l'acqua e il bordo di quella vicina (bordo); sopra, un cordolo di pietra
@@ -326,6 +326,31 @@ export const VISTA = {
     esultanze: ['vittoria', 'saltello', 'applauso', 'ginocchio'],
     giro: 1.1,
     coriandoli: { quanti: 170, colori: ['#FFFFFF', '#FFD84D'], grande: 0.55, alto: 14, cade: 2.8, ondeggia: 0.5, entro: 1.4 },
+  },
+  /* Il contorno del campo, come nel video: niente pubblico, sotto il campo una piazza lastricata in festa. Le misure
+     sono in caselle; z si conta dal bordo del campo verso la telecamera, x dal centro. `sotto`: quanta parte dello
+     spazio libero tra la barra in alto e le carte va sotto il campo (0 a metà, 1 tutto sotto, dove sta la piazza).
+     Paletti: i due pali di legno uniti da una corda (dove stanno, quanto sono alti, quanto cala la corda a metà).
+     Stemma: il palo al centro con lo scudo delle tre torri e i nastri che pendono (dove sta, alto quanto, quanto è
+     largo lo scudo, quanto è piegato all'indietro verso la telecamera in radianti, i colori di scudo, torri e nastri). Festoni: i fili di bandierine, ognuno da un punto [x, y, z]
+     a un altro, coi loro colori, ogni quanto una bandierina, quanto è larga e lunga, quanto cala il filo a metà,
+     quanto ondeggia (radianti) e quante volte al secondo. Casse a sinistra e barili a destra: quanto sono grandi e
+     dove stanno, coppie [x, z]. */
+  contorno: {
+    sotto: 1,
+    paletti: { x: 4.6, z: 1.6, alto: 2, cala: 0.4 },
+    stemma: { z: 3.3, alto: 2.3, largo: 1.9, piega: 0.35, scudo: '#7B4DFF', torri: '#FFD84D', nastri: ['#7B4DFF', '#FFD84D', '#FFFFFF'] },
+    festoni: {
+      fili: [
+        [[-12, 3.6, 3.4], [-4.6, 2, 1.6]], [[4.6, 2, 1.6], [12, 3.6, 3.4]],
+        [[-4.6, 2, 1.6], [0, 2.6, 3.3]], [[0, 2.6, 3.3], [4.6, 2, 1.6]],
+        [[-12, 3.4, 5.6], [12, 3.4, 5.6]],
+      ],
+      colori: ['#7B4DFF', '#FFD84D', '#FFFFFF', '#2EC4B6'], passo: 0.62, largo: 0.52, lungo: 0.76, cala: 1, ondeggia: 0.35, svelto: 1.6,
+    },
+    cassa: 0.85, barile: [0.4, 0.95],
+    casse: [[-7.6, 1.6], [-6.8, 2.5], [-8.1, 2.9]],
+    barili: [[7.4, 1.6], [8.1, 2.3], [7.0, 2.8]],
   },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],

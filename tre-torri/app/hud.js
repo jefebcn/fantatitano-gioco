@@ -1,7 +1,7 @@
-/* Quello che si legge sopra la scena 3D, disegnato su una tela 2D trasparente: in alto avversario, corone e tempo;
+/* Quello che si legge sopra la scena 3D, disegnato su una tela 2D trasparente: in alto avversario e tempo, corone sul bordo destro;
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
-import { CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
+import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
 import { fiato, costo } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
@@ -92,34 +92,49 @@ function corona(g, x, y, d, colore) {
   g.lineTo(x + d / 4, y); g.lineTo(x + d / 2, y - h / 2); g.lineTo(x + d / 2, y + h / 2); g.closePath(); g.fill();
 }
 
-function barraAlta(g, L, s, nome) {
-  g.fillStyle = COLORI.inchiostro; g.fillRect(0, 0, L.w, L.alto);
-  g.fillStyle = COLORI.viola; g.fillRect(0, L.alto - 2, L.w, 2);
+/* La fascia in alto, come nel genere: niente barra piena, un velo scuro che sfuma sul campo. A sinistra il nome
+   dell'avversario, a destra il tempo (e sotto il fiato doppio quando c'è); le corone stanno sul bordo destro del
+   campo, all'altezza del fossato: le sue sopra, le tue sotto. */
+function barraAlta(g, L, s, nome, vista) {
+  const velo = g.createLinearGradient(0, 0, 0, L.alto * 1.5);
+  velo.addColorStop(0, 'rgba(10,10,14,.78)'); velo.addColorStop(0.6, 'rgba(10,10,14,.45)'); velo.addColorStop(1, 'rgba(10,10,14,0)');
+  g.fillStyle = velo; g.fillRect(0, 0, L.w, L.alto * 1.5);
   const m = L.alto / 2;
   g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 4;
   g.font = `${Math.round(L.alto * 0.36)}px ${ANTON}`; g.fillStyle = COLORI.suo;
   g.fillText(nome.toUpperCase(), 12, m - L.alto * 0.13);
-  g.font = `600 ${Math.round(L.alto * 0.19)}px ${MONT}`; g.fillStyle = 'rgba(255,255,255,.55)';
+  g.font = `600 ${Math.round(L.alto * 0.19)}px ${MONT}`; g.fillStyle = 'rgba(255,255,255,.75)';
   g.fillText('AVVERSARIO', 12, m + L.alto * 0.24);
-  // Le corone al centro: le sue a sinistra, le tue a destra.
-  const d = L.alto * 0.34, cx = L.w / 2;
-  for (const [lato, x, col] of [[1, cx - d * 1.6, COLORI.suo], [0, cx + d * 1.6, COLORI.mio]]) {
-    corona(g, x - d * 0.55, m, d, col);
-    g.font = `${Math.round(L.alto * 0.42)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.textAlign = 'left';
-    g.fillText(String(s.giocatori[lato].corone), x + d * 0.15, m + 1);
-  }
+  g.shadowBlur = 0;
   const supp = s.fase === 'supplementari';
   const resta = Math.max(0, Math.ceil(((supp ? TEMPO.partita + TEMPO.supplementari : TEMPO.partita) - s.passo) / PASSI_SECONDO));
   const testo = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`;
-  const bw = L.alto * 1.8, bx = L.w - bw - 8, by = 6, bh = L.alto - 12;
-  g.fillStyle = '#17171C'; g.beginPath(); g.roundRect(bx, by, bw, bh, 8); g.fill();
-  const doppio = supp || s.passo >= TEMPO.doppioDa;
-  g.strokeStyle = doppio ? COLORI.mio : 'rgba(255,255,255,.2)'; g.lineWidth = 2; g.stroke();
+  const bw = L.alto * 1.75, bx = L.w - bw - 8, by = 6, bh = L.alto - 12;
+  g.fillStyle = 'rgba(23,23,28,.88)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 8); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; g.stroke();
   g.textAlign = 'center';
   g.font = `600 ${Math.round(bh * 0.2)}px ${MONT}`; g.fillStyle = 'rgba(255,255,255,.6)';
-  g.fillText(supp ? 'SUPPLEMENTARI' : doppio ? 'FIATO ×2' : 'TEMPO', bx + bw / 2, by + bh * 0.22);
+  g.fillText(supp ? 'SUPPLEMENTARI' : 'TEMPO', bx + bw / 2, by + bh * 0.22);
   g.font = `${Math.round(bh * 0.5)}px ${ANTON}`; g.fillStyle = resta <= 10 ? '#FF4D5E' : COLORI.bianco;
   g.fillText(testo, bx + bw / 2, by + bh * 0.68);
+  // Il fiato doppio: un bollino viola «×2» sotto il tempo.
+  if (supp || s.passo >= TEMPO.doppioDa) {
+    const r = L.alto * 0.3, x = L.w - 8 - r, y = by + bh + r + 6;
+    g.fillStyle = COLORI.viola; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
+    g.font = `${Math.round(r * 1.05)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.fillText('×2', x, y + 1);
+  }
+  // Le corone sul bordo destro, all'altezza del fossato.
+  const [, fy] = vista.proietta(CAMPO.largo, (CAMPO.crestaDa + CAMPO.crestaA) / 2, 0);
+  const d = L.alto * 0.36, pw = d * 2.3, ph = d * 1.45, px = L.w - pw - 4;
+  for (const [lato, y, col] of [[1, fy - ph - 4, COLORI.suo], [0, fy + 4, COLORI.mio]]) {
+    g.fillStyle = 'rgba(23,23,28,.82)'; g.beginPath(); g.roundRect(px, y, pw, ph, 7); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    corona(g, px + d * 0.7, y + ph / 2, d, col);
+    g.font = `${Math.round(d * 1.05)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.textAlign = 'center';
+    g.fillText(String(s.giocatori[lato].corone), px + pw - d * 0.62, y + ph / 2 + 1);
+  }
 }
 
 // Un colore #RRGGBB con la trasparenza a (da 0 a 1).
@@ -266,7 +281,7 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
     g.fillStyle = e.colore; g.fillText(e.testo, px, py - p * k * 2);
     g.globalAlpha = 1;
   }
-  barraAlta(g, L, s, nome);
+  barraAlta(g, L, s, nome, vista);
   pannello(g, L, s, scelta);
   if (replay) {
     // nel replay le carte non si toccano: un velo sopra; la scritta e i tasti li porta la barra della pagina

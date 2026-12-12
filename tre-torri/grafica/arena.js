@@ -1,6 +1,6 @@
 /* L'arena 3D di Tre Torri: prato, al centro il fossato con i due ponti sulle corsie (Ponte San Francesco e Ponte
    della Fratta), ai lati le rocce del Monte Titano, torri Guaita, Cesta e Montale, la cornice di pietra attorno al
-   campo e gli spalti. Torri e rocce vengono dai modelli 3D (arena/<nome>.glb), prato, lastre, acqua e muro da
+   campo e la piazza in festa davanti (festoni, stemma, casse e barili, niente pubblico come nel video). Torri e rocce vengono dai modelli 3D (arena/<nome>.glb), prato, lastre, acqua e muro da
    quattro immagini dipinte (arena/<nome>.webp); se un file manca si usano forme semplici e colori pieni.
    Alex, 12/12: in mezzo niente struttura da attraversare; si passa su un ponte che si vede, le strutture ai lati.
    Per le regole non cambia niente: la fascia del fossato è quella di sempre (CAMPO.crestaDa–crestaA) e i ponti sono
@@ -328,32 +328,6 @@ export function macerie(raggio, seme) {
   return g;
 }
 
-// Gli spalti con il pubblico: gradoni di pietra e figurine colorate (una sola geometria per tutte).
-function spalti(scena, colori) {
-  const r = semi(97), gradone = new T.MeshStandardMaterial({ color: VISTA.campo.gradoni, roughness: 0.9 });
-  const tinte = [...colori, '#FFFFFF', '#2A2A33', '#4B06FC'].map((c) => new T.Color(c));
-  const posti = [];
-  const fila = (x0, z0, lungo, verso, asse) => {
-    for (let k = 0; k < 4; k++) {
-      const largo = asse === 'z' ? 1 : lungo, prof = asse === 'z' ? lungo : 1, alto = 0.5 + k * 0.55;
-      const m = new T.Mesh(new T.BoxGeometry(largo, alto, prof), gradone);
-      const d = k * verso;
-      m.position.set(asse === 'z' ? x0 + d : x0, alto / 2, asse === 'z' ? z0 : z0 + d); m.receiveShadow = true; scena.add(m);
-      for (let i = 0; i < lungo / 0.55; i++) if (r() < 0.8) {
-        const t = -lungo / 2 + 0.3 + i * 0.55;
-        posti.push([asse === 'z' ? x0 + d : x0 + t, alto, asse === 'z' ? z0 + t : z0 + d]);
-      }
-    }
-  };
-  fila(-L / 2 - 2.2, 0, H + 4, -1, 'z');
-  fila(L / 2 + 2.2, 0, H + 4, 1, 'z');
-  fila(0, -H / 2 - 2.4, L + 3, -1, 'x');
-  fila(0, H / 2 + 2.4, L + 3, 1, 'x');
-  const folla = new T.InstancedMesh(new T.CapsuleGeometry(0.17, 0.26, 2, 6), new T.MeshLambertMaterial(), posti.length), m4 = new T.Matrix4();
-  posti.forEach((p, i) => { m4.makeTranslation(p[0] + (r() - 0.5) * 0.15, p[1] + 0.25, p[2] + (r() - 0.5) * 0.15); folla.setMatrixAt(i, m4); folla.setColorAt(i, tinte[Math.floor(r() * tinte.length)]); });
-  scena.add(folla);
-}
-
 /* La cornice attorno al campo: un muretto di pietra sui quattro lati, interrotto dove il fossato esce dai fianchi,
    con sopra una fascia nel colore di chi difende quella metà e quattro pilastri d'angolo con la bandierina. Sta
    fuori dal campo: non copre le caselle del bordo. */
@@ -381,8 +355,110 @@ function cornice(scena, colori) {
   }
 }
 
+// La quota di un filo teso tra a e b che cala di «cala» a metà, a una frazione t del percorso.
+function filo(a, b, cala, t) {
+  return new T.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - cala * 4 * t * (1 - t), H / 2 + a[2] + (b[2] - a[2]) * t);
+}
+
+/* I festoni della piazza: fili di bandierine triangolari tesi tra due punti (VISTA.contorno.festoni.fili), anche
+   fuori dallo schermo. Tutte le bandierine sono una sola geometria. Restituisce la funzione che le fa ondeggiare,
+   da chiamare con l'orologio in secondi. */
+function festoni(scena) {
+  const F = VISTA.contorno.festoni, posti = [], corda = new T.LineBasicMaterial({ color: '#3A2A1A' });
+  F.fili.forEach(([a, b], n) => {
+    const punti = [];
+    for (let k = 0; k <= 30; k++) punti.push(filo(a, b, F.cala, k / 30));
+    scena.add(new T.Line(new T.BufferGeometry().setFromPoints(punti), corda));
+    const lungo = punti[0].distanceTo(punti[30]), quante = Math.floor(lungo / F.passo);
+    const verso = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), piano = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    for (let k = 1; k < quante; k++) {
+      const t = k / quante, p = filo(a, b, F.cala, t), q = filo(a, b, F.cala, t + 0.01);
+      posti.push({ p, verso, pendenza: Math.atan2(q.y - p.y, piano * 0.01), colore: F.colori[(k + n) % F.colori.length] });
+    }
+  });
+  const forma = new T.BufferGeometry().setFromPoints([new T.Vector3(-F.largo / 2, 0, 0), new T.Vector3(F.largo / 2, 0, 0), new T.Vector3(0, -F.lungo, 0)]);
+  forma.computeVertexNormals();
+  const bandierine = new T.InstancedMesh(forma, new T.MeshLambertMaterial({ side: T.DoubleSide }), posti.length);
+  posti.forEach((p, i) => bandierine.setColorAt(i, new T.Color(p.colore)));
+  scena.add(bandierine);
+  // Ogni bandierina gira prima attorno al filo (ondeggia), poi segue la pendenza e la direzione del filo.
+  const pezzo = new T.Object3D();
+  pezzo.rotation.order = 'YZX';
+  return (ora) => {
+    posti.forEach((p, i) => {
+      pezzo.position.copy(p.p);
+      pezzo.rotation.set(Math.sin(ora * F.svelto * Math.PI * 2 + i * 0.7) * F.ondeggia, p.verso, p.pendenza);
+      pezzo.updateMatrix(); bandierine.setMatrixAt(i, pezzo.matrix);
+    });
+    bandierine.instanceMatrix.needsUpdate = true;
+  };
+}
+
+// Lo scudo dello stemma, dipinto su una tela: il fondo del colore di Fantatitano col bordo d'oro e sopra le tre torri.
+function scudo() {
+  const S = VISTA.contorno.stemma, c = document.createElement('canvas'); c.width = 256; c.height = 300;
+  const g = c.getContext('2d');
+  const forma = () => { g.beginPath(); g.moveTo(14, 14); g.lineTo(242, 14); g.lineTo(242, 150); g.quadraticCurveTo(242, 250, 128, 290); g.quadraticCurveTo(14, 250, 14, 150); g.closePath(); };
+  forma(); g.fillStyle = S.scudo; g.fill(); g.lineWidth = 16; g.strokeStyle = S.torri; g.stroke();
+  g.fillStyle = S.torri;
+  // Tre torri merlate su un colle: quella in mezzo più alta.
+  for (const [x, cima] of [[64, 120], [128, 80], [192, 120]]) {
+    g.fillRect(x - 20, cima, 40, 200 - cima);
+    for (let m = 0; m < 3; m++) g.fillRect(x - 20 + m * 15, cima - 14, 10, 14);
+  }
+  g.beginPath(); g.ellipse(128, 222, 100, 34, 0, Math.PI, 0); g.fill();
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
+/* La piazza davanti al campo, dalla parte della telecamera: due paletti di legno uniti da una corda, al centro il palo
+   con lo stemma delle tre torri e i nastri, casse a sinistra e barili a destra. Restituisce la funzione che muove i
+   nastri, da chiamare con l'orologio in secondi. */
+function piazza(scena) {
+  const C = VISTA.contorno, P = C.paletti, S = C.stemma, r = semi(313);
+  const legno = new T.MeshStandardMaterial({ map: assi(), roughness: 0.85 }), oro = new T.MeshStandardMaterial({ color: '#E8A23A', roughness: 0.4, metalness: 0.3 });
+  const palo = (x, z, alto, grosso) => {
+    const m = new T.Mesh(new T.CylinderGeometry(grosso * 0.8, grosso, alto, 8), legno);
+    m.position.set(x, alto / 2, z); m.castShadow = true; scena.add(m);
+  };
+  for (const s of [-1, 1]) {
+    palo(s * P.x, H / 2 + P.z, P.alto, 0.09);
+    const punta = new T.Mesh(new T.ConeGeometry(0.13, 0.34, 8), oro);
+    punta.position.set(s * P.x, P.alto + 0.17, H / 2 + P.z); scena.add(punta);
+  }
+  const corda = new T.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((t) => filo([-P.x, P.alto - 0.15, P.z], [P.x, P.alto - 0.15, P.z], P.cala, t)));
+  scena.add(new T.Mesh(new T.TubeGeometry(corda, 40, 0.035, 6), new T.MeshStandardMaterial({ color: '#C9A66B', roughness: 0.9 })));
+  // Lo stemma: palo, scudo un po' rivolto verso l'alto (verso la telecamera) e i nastri che pendono sotto.
+  palo(0, H / 2 + S.z, S.alto, 0.08);
+  const alto = S.largo * 1.17, stemma = new T.Mesh(new T.PlaneGeometry(S.largo, alto), new T.MeshStandardMaterial({ map: scudo(), transparent: true, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.5 }));
+  stemma.position.set(0, S.alto + alto * 0.35, H / 2 + S.z + 0.1); stemma.rotation.x = -S.piega; stemma.castShadow = true; scena.add(stemma);
+  const nastri = S.nastri.map((colore, i) => {
+    const n = new T.Mesh(new T.PlaneGeometry(0.12, 1.1), new T.MeshLambertMaterial({ color: colore, side: T.DoubleSide }));
+    n.geometry.translate(0, -0.55, 0);
+    n.position.set((i - 1) * 0.16, S.alto - alto * 0.12, H / 2 + S.z + 0.1 + Math.sin(S.piega) * alto * 0.5 + 0.06); scena.add(n);
+    return n;
+  });
+  const cassa = (x, z) => {
+    const lato = C.cassa * (0.8 + r() * 0.4), m = new T.Mesh(new T.BoxGeometry(lato, lato, lato), legno);
+    m.position.set(x, lato / 2, H / 2 + z); m.rotation.y = r() * 0.8; m.castShadow = true; m.receiveShadow = true; scena.add(m);
+  };
+  const doga = new T.MeshStandardMaterial({ color: '#8A5A2B', roughness: 0.8 }), cerchio = new T.MeshStandardMaterial({ color: '#3B3B42', roughness: 0.5, metalness: 0.4 });
+  const barile = (x, z) => {
+    const [raggio, alto] = C.barile, g = new T.Group();
+    g.add(new T.Mesh(new T.CylinderGeometry(raggio, raggio * 0.9, alto, 12), doga));
+    for (const y of [-0.3, 0.3]) {
+      const c = new T.Mesh(new T.CylinderGeometry(raggio * 1.03, raggio * 1.03, 0.05, 12), cerchio);
+      c.position.y = y * alto; g.add(c);
+    }
+    g.position.set(x, alto / 2, H / 2 + z); g.traverse((o) => { o.castShadow = true; }); scena.add(g);
+  };
+  C.casse.forEach(([x, z]) => cassa(x, z));
+  C.barili.forEach(([x, z]) => barile(x, z));
+  return (ora) => nastri.forEach((n, i) => { n.rotation.x = Math.sin(ora * 2.1 + i * 1.3) * 0.25; n.rotation.z = Math.sin(ora * 1.4 + i) * 0.08; });
+}
+
 /* Monta tutta l'arena nella scena. I colori sono quello mio e quello suo. Restituisce «anima», da chiamare a ogni
-   fotogramma con l'orologio in secondi: muove l'acqua. */
+   fotogramma con l'orologio in secondi: muove l'acqua, i festoni e i nastri dello stemma. */
 export function montaArena(scena, colori) {
   const C = VISTA.campo, terreno = new T.Mesh(new T.PlaneGeometry(C.piazza, C.piazza), dipinto('lastre', C.piazza, C.piazza, C.piazzaTinta));
   terreno.rotation.x = -Math.PI / 2; terreno.position.y = -0.02; terreno.receiveShadow = true; scena.add(terreno);
@@ -390,6 +466,7 @@ export function montaArena(scena, colori) {
   campo.rotation.x = -Math.PI / 2; campo.receiveShadow = true; scena.add(campo);
   const scorre = fossato(scena);
   cornice(scena, colori);
-  spalti(scena, colori);
-  return { anima: scorre };
+  const nastri = piazza(scena);
+  const sventola = festoni(scena);
+  return { anima: (ora) => { scorre(ora); sventola(ora); nastri(ora); } };
 }

@@ -10,13 +10,14 @@ import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personagg
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura } from './hud.js';
 import * as P from '../../src/ponte-tre-torri.js';
+import { HOME_NUOVA } from '../../src/config.js';
 
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
 const schermo = document.getElementById('schermo');
-const resa = document.getElementById('resa');
 const barra = document.getElementById('barra-replay');
+const pausa = document.getElementById('pausa'), uscita = document.getElementById('esci-partita');
 
 // Il mazzo salvato nel telefono (fase 1: solo localStorage, con try/catch).
 const CHIAVE_MAZZO = 'tretorri.mazzo', CHIAVE_REPLAY = P.CHIAVE_REPLAY;
@@ -62,7 +63,7 @@ function nomeInventato(seme) {
 }
 
 // ---------- schermate ----------
-function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; resa.hidden = true; }
+function mostra(html) { schermo.innerHTML = html; schermo.hidden = false; pausa.hidden = true; uscita.hidden = true; }
 
 function menu() {
   finita = true; s = null; barra.hidden = true;
@@ -128,7 +129,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false;
   scelta = null; mira = null; trascina = false;
   if (vista) vista.azzera();
-  schermo.hidden = true; resa.hidden = !!dati;
+  schermo.hidden = true; pausa.hidden = !!dati; uscita.hidden = true;
   velocita = 1; fermo = false; resaAl = null;
   barra.hidden = !dati; scriviBarra();
   mazzoPartita = mazzi;
@@ -205,6 +206,26 @@ function leggiRichiesta() {
 }
 
 // ---------- ciclo ----------
+/* Alex, 12/12: la partita non si ferma neanche se esci dall'app e ci rientri poco dopo. Quando la pagina non si vede il
+   telefono non disegna e il ciclo sta fermo: al ritorno si recupera tutto il tempo passato fuori, in una volta sola,
+   e intanto il bot ha giocato. Il tempo si misura con l'orologio del telefono, che va avanti anche quando la pagina
+   dorme. Nel replay no: lì si guarda e basta. */
+let nascostaDa = null, recupero = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { nascostaDa = Date.now(); return; }
+  if (nascostaDa !== null && s && !replay && s.fase !== 'fine') recupero += Math.max(0, Date.now() - nascostaDa);
+  nascostaDa = null;
+  // il primo fotogramma dopo il ritorno non conta il tempo fuori una seconda volta
+  prima = 0;
+});
+// I passi persi fuori: di quei passi si tengono solo le torri cadute, colpi e lampi già passati non si mostrano.
+function recupera(ora) {
+  const quanti = Math.floor(recupero / PASSO_MS);
+  recupero = 0;
+  for (let i = 0; i < quanti && s.fase !== 'fine'; i++) unPasso(ora);
+  eventi = eventi.filter((e) => e.t === 'torre');
+  vecchie.clear();
+}
 function unPasso(ora) {
   for (const u of s.unita) vecchie.set(u.id, [u.x, u.y]);
   if (replay) {
@@ -228,6 +249,7 @@ function ciclo(t) {
   const ora = t / 1000, dt = Math.min(0.25, ora - (prima || ora));
   prima = ora;
   if (!s || !vista) return;
+  if (recupero > 0 && !replay && s.fase !== 'fine') recupera(ora);
   if (s.fase !== 'fine' && schermo.hidden) {
     // il replay può andare più svelto o stare fermo; la partita vera va sempre al suo passo
     accumulo += dt * 1000 * (replay ? (fermo ? 0 : velocita) : 1);
@@ -285,7 +307,22 @@ tela.addEventListener('pointerup', (e) => {
   const c = casella(x, y - SOPRA);
   if (c) prova(c); else mira = null;
 });
-resa.onclick = () => { if (s && s.fase !== 'fine' && !replay && confirm('Ti arrendi? Vale come sconfitta per 3 corone.')) { resaAl = s.passo; arrenditi(s, 0); fine(); } };
+/* Alex, 12/12: il tasto per arrendersi non c'è (non c'è nel video). C'è il tasto della pausa, che però non ferma la
+   partita: apre un riquadro da cui si continua o si esce, e uscire vale come una sconfitta (si perdono le coppe di
+   una partita persa, mai sotto zero). Sotto il riquadro la partita va avanti. */
+function resaOra() { if (s && s.fase !== 'fine' && !replay) { uscita.hidden = true; resaAl = s.passo; arrenditi(s, 0); fine(); } }
+pausa.onclick = () => {
+  if (!s || s.fase === 'fine' || replay) return;
+  const perdi = Math.min(HOME_NUOVA.coppe.sconfitta, richiesta && richiesta.giocatore ? richiesta.giocatore.coppe : HOME_NUOVA.coppe.sconfitta);
+  document.getElementById('esci-testo').textContent = perdi > 0
+    ? `Se esci adesso vale come una partita persa: perdi ${perdi} coppe.` : 'Se esci adesso vale come una partita persa.';
+  uscita.hidden = false;
+};
+uscita.onclick = (e) => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.fa === 'esci') resaOra();
+  else if (b || e.target === uscita) uscita.hidden = true;
+};
 
 // ---------- avvio ----------
 document.fonts.ready.then(async () => {
