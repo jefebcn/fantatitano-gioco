@@ -1,0 +1,35 @@
+/* Prova automatica del replay (documento di Alex, §6 e §9): si gioca una partita bot contro bot registrando seed,
+   mazzi e giocate; poi la si rigioca solo da quei dati e l'impronta dello stato finale deve essere identica.
+   Si prova anche che un seed diverso dia una partita diversa, e che una partita rigiocata a metà coincida. */
+import { CARTE, MAZZO } from '../sim/config.js';
+import { nuovaPartita, passo, improntaStato, rigioca } from '../sim/partita.js';
+import { nuovoBot, pensa } from '../sim/bot.js';
+import { mescola } from '../sim/casuale.js';
+
+const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
+const livelli = ['facile', 'medio', 'difficile'];
+let errori = 0, provate = 0;
+const impronte = new Set();
+for (let k = 0; k < 30; k++) {
+  const seme = 1000 + k * 7777;
+  const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l).slice(0, MAZZO.carte));
+  const s = nuovaPartita(seme, mazzi);
+  const bot = [nuovoBot(0, livelli[k % 3], seme + 1), nuovoBot(1, livelli[(k + 1) % 3], seme + 2)];
+  const registro = [];
+  let meta = null;
+  while (s.fase !== 'fine') {
+    for (const b of bot) { const g = pensa(s, b); if (g) registro.push({ ...g }); }
+    passo(s);
+    if (s.passo === 1500) meta = improntaStato(s);
+  }
+  const fine = improntaStato(s);
+  const r = rigioca(seme, mazzi, registro);
+  const r2 = rigioca(seme, mazzi, registro, 1500);
+  provate++;
+  if (improntaStato(r) !== fine) { errori++; console.log(`seed ${seme}: impronta diversa (${fine} contro ${improntaStato(r)})`); }
+  if (meta && improntaStato(r2) !== meta) { errori++; console.log(`seed ${seme}: diversa a metà partita`); }
+  impronte.add(fine);
+}
+if (impronte.size < provate) { errori++; console.log('due seed diversi hanno dato la stessa partita'); }
+console.log(`${provate} partite rigiocate dal replay: ${errori ? errori + ' errori' : 'stesso stato finale, sempre'}`);
+process.exit(errori ? 1 : 0);

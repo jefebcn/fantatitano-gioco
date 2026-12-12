@@ -31,6 +31,10 @@ jobs:
       - run: npm run prova
       - name: Gioco nuovo 2D - il computer contro sé stesso, 40 partite - finiscono, nessuno esce dal campo, rigiocate uguali
         run: npm run arena
+      - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale
+        run: npm run replay
+      - name: Tre Torri - 1000 partite bot contro bot, nessuna anomalia
+        run: npm run sim -- --partite 1000
       - name: Browser per le partite simulate
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Partite simulate

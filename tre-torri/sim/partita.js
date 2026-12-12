@@ -1,0 +1,471 @@
+/* La partita di Tre Torri: solo calcolo, niente grafica, niente orologio, niente Math.random.
+   Passi fissi da 50 ms, posizioni in millesimi di casella, tutti numeri interi; il caso passa solo dal seed.
+   Stesso seed e stesse giocate danno sempre la stessa partita, su ogni dispositivo (documento di Alex, §6).
+   Ingresso: le giocate { passo, giocatore, idCard, x, y }. Uscita: lo stato, con gli eventi dell'ultimo passo
+   per la grafica (entra, colpo, morto, torre, rovesciata, fallo, contropiede, cura). */
+import { CAMPO, TORRI, TEMPO, FIATO, MAZZO, ENTRATA, RITARDO_GIOCATA, VISIONE, VELOCITA, CORPO, CLASSI, TRATTI, CARTE, AZIONI } from './config.js';
+import { mescola, impronta } from './casuale.js';
+
+// Radice quadrata intera esatta (la parte intera), uguale su ogni dispositivo.
+export function radice(n) {
+  if (n <= 0) return 0;
+  let r = Math.floor(Math.sqrt(n));
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+
+const distanza = (ax, ay, bx, by) => radice((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+// Quota y vista dal giocatore: il giocatore 1 ha il campo capovolto.
+export const specchio = (lato, y) => (lato === 0 ? y : CAMPO.lungo - y);
+// La corsia di un punto: 0 sinistra, 1 destra.
+export const corsia = (x) => (x < CAMPO.largo / 2 ? 0 : 1);
+
+/* I numeri veri di una carta: classe più tratto. Restituisce null per le azioni. */
+export function statistiche(idCard) {
+  const c = CARTE[idCard];
+  if (!c || c.azione) return null;
+  const k = CLASSI[c.classe], t = c.tratto ? TRATTI[c.tratto] : null;
+  const st = {
+    costo: k.costo + (t ? t.costo : 0), tipo: k.tipo, quanti: k.quanti || 1,
+    vita: k.vita, danno: k.danno, area: k.area || 0, colpoOgni: k.colpoOgni, gittata: k.gittata,
+    velocita: k.velocita ? VELOCITA[k.velocita] : 0, bersagli: k.bersagli, raggio: CORPO[k.corpo],
+    durata: k.durata || 0, attira: k.attira || 0, dannoRicevuto: 100, tratto: c.tratto || null,
+  };
+  if (c.tratto === 'corazza') { st.dannoRicevuto = t.dannoRicevuto; if (st.velocita) st.velocita = VELOCITA[t.velocita]; }
+  if (c.tratto === 'vola') st.tipo = 'aria';
+  if (c.tratto === 'tiroLungo') { st.gittata += t.gittata; if (st.bersagli === 'tutto') st.bersagli = 'terraAria'; }
+  return st;
+}
+
+// Quanto costa giocare una carta.
+export const costo = (idCard) => (CARTE[idCard].azione ? AZIONI[CARTE[idCard].azione].costo : statistiche(idCard).costo);
+
+export function nuovaPartita(seme, mazzi) {
+  const s = { passo: 0, fase: 'gioco', seme: seme | 0, prossimoId: 1, giocatori: [], torri: [], unita: [], attese: [], giocate: [], eventi: [], esito: null };
+  for (const lato of [0, 1]) {
+    const ordine = mescola(mazzi[lato], (seme ^ (lato ? 0x51ed27 : 0x2a4f1d)) | 0);
+    s.giocatori.push({ gocce: FIATO.inizio * FIATO.goccePerPunto, mano: ordine.slice(0, MAZZO.mano), coda: ordine.slice(MAZZO.mano), corone: 0, giocate: 0, carte: {} });
+    for (const [nome, t] of Object.entries(TORRI)) {
+      s.torri.push({ id: s.prossimoId++, lato, nome, x: t.x, y: specchio(lato, t.y), raggio: t.raggio, vita: t.vita, vitaMax: t.vita,
+        danno: t.danno, colpoOgni: t.colpoOgni, gittata: t.gittata, corone: t.corone, principale: !!t.principale,
+        attiva: !t.principale, carica: t.colpoOgni, bersaglio: 0, viva: true });
+    }
+  }
+  return s;
+}
+
+// Il fiato intero di un giocatore (quello che si può spendere).
+export const fiato = (s, lato) => Math.floor(s.giocatori[lato].gocce / FIATO.goccePerPunto);
+const doppio = (s) => s.fase === 'supplementari' || s.passo >= TEMPO.doppioDa;
+
+const torreViva = (s, lato, nome) => s.torri.find((t) => t.lato === lato && t.nome === nome && t.viva);
+const nomeCorsia = (c) => (c === 0 ? 'cesta' : 'montale');
+
+/* Si può schierare un'unità qui? Solo nella propria metà, fuori dalla cresta (tranne nei varchi) e fuori dalle torri.
+   Se è caduta la torre laterale avversaria, in quella corsia la zona avanza di 4 caselle oltre la cresta. */
+export function zonaValida(s, lato, x, y) {
+  if (x < CAMPO.bordo || x > CAMPO.largo - CAMPO.bordo) return false;
+  const yy = specchio(lato, y);
+  if (yy > CAMPO.lungo - CAMPO.bordo) return false;
+  const avanzata = !torreViva(s, 1 - lato, nomeCorsia(corsia(x)));
+  const limite = avanzata ? CAMPO.crestaDa - CAMPO.avanzaDopoTorre : CAMPO.crestaA;
+  if (yy < limite) return false;
+  if (yy >= CAMPO.crestaDa && yy <= CAMPO.crestaA && !CAMPO.varchi.some((v) => Math.abs(x - v.x) <= CAMPO.varcoMezzo)) return false;
+  return !s.torri.some((t) => t.viva && distanza(x, y, t.x, t.y) < t.raggio);
+}
+
+/* Perché la giocata non si può fare (testo breve), oppure null se si può. */
+export function controlla(s, lato, idCard, x, y) {
+  if (s.fase === 'fine') return 'partita finita';
+  const g = s.giocatori[lato];
+  if (!g.mano.includes(idCard)) return 'carta non in mano';
+  if (fiato(s, lato) < costo(idCard)) return 'fiato insufficiente';
+  if (x < 0 || x > CAMPO.largo || y < 0 || y > CAMPO.lungo) return 'fuori dal campo';
+  if (!CARTE[idCard].azione && !zonaValida(s, lato, x, y)) return 'zona non valida';
+  return null;
+}
+
+/* Mette in coda una giocata: verrà eseguita al passo attuale più il ritardo (0 contro il bot, 6 online).
+   Restituisce la giocata registrata (serve ai replay) oppure null se non si può fare adesso. */
+export function giocata(s, giocatore, idCard, x, y) {
+  x |= 0; y |= 0;
+  if (controlla(s, giocatore, idCard, x, y)) return null;
+  const g = { passo: s.passo + RITARDO_GIOCATA, giocatore, idCard, x, y };
+  s.giocate.push(g);
+  return g;
+}
+
+// Esegue una giocata arrivata al suo passo: paga il fiato, gira la mano, mette l'unità o l'azione.
+function esegui(s, g) {
+  if (controlla(s, g.giocatore, g.idCard, g.x, g.y)) return;
+  const G = s.giocatori[g.giocatore];
+  G.gocce -= costo(g.idCard) * FIATO.goccePerPunto;
+  const i = G.mano.indexOf(g.idCard);
+  G.coda.push(g.idCard);
+  G.mano[i] = G.coda.shift();
+  G.giocate++;
+  G.carte[g.idCard] = (G.carte[g.idCard] || 0) + 1;
+  const c = CARTE[g.idCard];
+  if (c.azione) {
+    const a = AZIONI[c.azione];
+    s.attese.push({ id: s.prossimoId++, lato: g.giocatore, azione: c.azione, x: g.x, y: g.y, scatta: s.passo + a.ritardo });
+    return;
+  }
+  const st = statistiche(g.idCard);
+  for (let k = 0; k < st.quanti; k++) {
+    // Più unità della stessa carta (la Curva) si dispongono a quadrato attorno al punto.
+    const dx = st.quanti > 1 ? ((k % 2) * 2 - 1) * 400 : 0, dy = st.quanti > 1 ? ((k >> 1) * 2 - 1) * 400 : 0;
+    const u = { id: s.prossimoId++, lato: g.giocatore, carta: g.idCard, ...st, x: g.x + dx, y: g.y + dy, vitaMax: st.vita,
+      entraA: s.passo + ENTRATA, scade: st.durata ? s.passo + ENTRATA + st.durata : 0, carica: 0, ingaggio: false, bersaglio: 0,
+      colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0 };
+    s.unita.push(u);
+    s.eventi.push({ t: 'entra', id: u.id });
+  }
+}
+
+const attivaU = (s, u) => u.vita > 0 && s.passo >= u.entraA;
+const prendeAria = (b) => b === 'terraAria';
+
+// Il bersaglio con quell'id (unità o torre), se c'è ancora.
+function trova(s, id) {
+  if (!id) return null;
+  for (const t of s.torri) if (t.id === id) return t.viva ? t : null;
+  for (const u of s.unita) if (u.id === id) return u.vita > 0 ? u : null;
+  return null;
+}
+
+// Chi può colpire chi: le unità in volo solo da chi prende l'aria; chi va solo alle torri colpisce torri e strutture.
+function valido(chi, b) {
+  if (b.lato === chi.lato) return false;
+  const torre = b.vitaMax !== undefined && b.nome !== undefined;
+  if (chi.bersagli === 'torri') return torre || b.tipo === 'struttura';
+  if (!torre && b.tipo === 'aria' && !prendeAria(chi.bersagli)) return false;
+  return true;
+}
+
+// Distanza tra i bordi di due corpi.
+const bordo = (a, b) => distanza(a.x, a.y, b.x, b.y) - a.raggio - b.raggio;
+
+/* Dove va adesso un'unità di terra che vuole arrivare in (tx, ty): se c'è la cresta in mezzo, prima al varco
+   (quello che allunga meno la strada), poi dritta. Le unità in volo vanno sempre dritte. */
+function tappa(u, tx, ty) {
+  if (u.tipo === 'aria') return [tx, ty];
+  const parte = (y) => (y < CAMPO.crestaDa ? 1 : y > CAMPO.crestaA ? -1 : 0);
+  const pu = parte(u.y), pt = parte(ty);
+  if (pu === pt && pu !== 0) return [tx, ty];
+  let v = CAMPO.varchi[0], migliore = Infinity;
+  for (const w of CAMPO.varchi) { const l = Math.abs(u.x - w.x) + Math.abs(tx - w.x); if (l < migliore) { migliore = l; v = w; } }
+  const largo = Math.max(150, CAMPO.varcoMezzo - u.raggio - 100);
+  const uscita = pt > 0 ? CAMPO.crestaDa - u.raggio - 50 : pt < 0 ? CAMPO.crestaA + u.raggio + 50 : ty;
+  if (pu !== 0 && Math.abs(u.x - v.x) > largo) return [v.x, pu > 0 ? CAMPO.crestaDa - u.raggio - 50 : CAMPO.crestaA + u.raggio + 50];
+  if (pt === 0) return [tx, ty];
+  return [Math.abs(u.x - v.x) > largo ? v.x : u.x, uscita];
+}
+
+// Quanto va veloce adesso (in percento): contropiede in più, incantesimo in meno.
+function ritmo(s, u) {
+  let r = 100;
+  if (s.passo < u.piuFino) r += AZIONI.contropiede.piu;
+  if (s.passo < u.lentoFino) r = Math.trunc(r * TRATTI.incantesimo.rallenta / 100);
+  return r;
+}
+
+// Sposta u verso (tx, ty) di al massimo «passo» millesimi.
+function muovi(u, tx, ty, passo) {
+  const dx = tx - u.x, dy = ty - u.y, d = radice(dx * dx + dy * dy);
+  if (d === 0) return;
+  if (d <= passo) { u.x = tx; u.y = ty; return; }
+  u.x += Math.trunc(dx * passo / d);
+  u.y += Math.trunc(dy * passo / d);
+}
+
+// Toglie vita a un bersaglio, unità o torre, tenendo conto della corazza, e accende la Guaita colpita.
+function ferisci(s, b, danno) {
+  const d = b.dannoRicevuto ? Math.trunc(danno * b.dannoRicevuto / 100) : danno;
+  b.vita -= d;
+  if (b.principale) b.attiva = true;
+}
+
+// Un colpo di chi, unità o torre, su b, con l'area se c'è. Restituisce true se era il primo colpo dell'unità.
+function colpisci(s, chi, b) {
+  let danno = chi.danno;
+  const primo = chi.colpiti === 0;
+  if (primo && chi.tratto === 'carica') danno = Math.trunc(danno * TRATTI.carica.primoColpo / 100);
+  if (chi.area) {
+    for (const v of [...s.unita, ...s.torri]) {
+      if ((v.vita <= 0 || v.viva === false) || !valido(chi, v)) continue;
+      if (distanza(v.x, v.y, b.x, b.y) <= chi.area + v.raggio) ferisci(s, v, danno);
+    }
+  } else ferisci(s, b, danno);
+  s.eventi.push({ t: 'colpo', da: chi.id, a: b.id, x: b.x, y: b.y, lontano: chi.gittata > 2000 });
+  if (chi.colpiti !== undefined) chi.colpiti++;
+  if (primo && chi.tratto === 'incantesimo') {
+    const k = TRATTI.incantesimo;
+    for (const v of s.unita) if (v.lato !== chi.lato && v.vita > 0 && distanza(v.x, v.y, b.x, b.y) <= k.raggio) v.lentoFino = s.passo + k.durata;
+  }
+}
+
+// La torre nemica verso cui cammina un'unità senza bersaglio: quella della sua corsia, o la Guaita se è caduta.
+function metaTorre(s, u) {
+  const nemico = 1 - u.lato;
+  return torreViva(s, nemico, nomeCorsia(corsia(u.x))) || torreViva(s, nemico, 'guaita') || s.torri.find((t) => t.lato === nemico && t.viva);
+}
+
+// Il bersaglio valido più vicino entro la visione, o null. Chi va solo alle torri punta sempre la torre della corsia.
+function cerca(s, u) {
+  let migliore = null, dm = Infinity;
+  for (const v of s.unita) {
+    if (v.vita <= 0 || !valido(u, v)) continue;
+    const d = bordo(u, v) + u.raggio;
+    if (d <= VISIONE && d < dm) { dm = d; migliore = v; }
+  }
+  for (const t of s.torri) {
+    if (!t.viva || !valido(u, t)) continue;
+    const d = bordo(u, t) + u.raggio;
+    if (d <= VISIONE && d < dm) { dm = d; migliore = t; }
+  }
+  if (!migliore && u.bersagli === 'torri') return metaTorre(s, u);
+  return migliore;
+}
+
+// Il portiere avversario che attira questa unità di terra, se ce n'è uno vicino.
+function attirata(s, u) {
+  if (u.tipo !== 'terra') return null;
+  let p = null, dm = Infinity;
+  for (const v of s.unita) {
+    if (v.lato === u.lato || !v.attira || v.vita <= 0 || s.passo < v.entraA) continue;
+    const d = distanza(u.x, u.y, v.x, v.y);
+    if (d <= v.attira && d < dm) { dm = d; p = v; }
+  }
+  return p;
+}
+
+// Un passo di un'unità: bersaglio, movimento, colpo.
+function agisci(s, u) {
+  if (!attivaU(s, u) || s.passo < u.fermoFino) return;
+  const r = ritmo(s, u);
+  // Il bersaglio: il portiere che attira vince su tutto; poi quello agganciato, finché vive ed è in vista.
+  let b = attirata(s, u);
+  if (!b) {
+    b = trova(s, u.bersaglio);
+    if (b && !valido(u, b)) b = null;
+    if (b && b.nome === undefined && bordo(u, b) + u.raggio > VISIONE) b = null;
+    if (!b) b = cerca(s, u);
+  }
+  if (!b || b.id !== u.bersaglio) { u.bersaglio = b ? b.id : 0; u.ingaggio = false; u.carica = 0; }
+  if (b && bordo(u, b) <= u.gittata) {
+    // In tiro: il primo colpo arriva dopo metà del tempo di colpo, poi a intervalli regolari.
+    const pieno = u.colpoOgni * 100;
+    if (!u.ingaggio) { u.ingaggio = true; u.carica = pieno / 2; }
+    u.carica += r;
+    if (u.carica >= pieno) { u.carica -= pieno; colpisci(s, u, b); }
+    return;
+  }
+  u.ingaggio = false; u.carica = 0;
+  if (!u.velocita) return;
+  const meta = b || metaTorre(s, u);
+  if (!meta) return;
+  let v = Math.trunc(u.velocita * r / 100);
+  if (b && u.tratto === 'carica' && u.colpiti === 0) v = Math.trunc(v * TRATTI.carica.scatto / 100);
+  const [tx, ty] = tappa(u, meta.x, meta.y);
+  muovi(u, tx, ty, v);
+}
+
+// Le torri attive tirano all'unità nemica più vicina in gittata, tenendo quella che hanno finché resta a tiro.
+function tiraTorri(s) {
+  for (const t of s.torri) {
+    if (!t.viva) continue;
+    if (t.carica < t.colpoOgni) t.carica++;
+    if (!t.attiva) continue;
+    let b = trova(s, t.bersaglio);
+    if (b && (b.lato === t.lato || bordo(t, b) > t.gittata)) b = null;
+    if (!b) {
+      let dm = Infinity;
+      for (const u of s.unita) {
+        if (u.lato === t.lato || u.vita <= 0) continue;
+        const d = bordo(t, u);
+        if (d <= t.gittata && d < dm) { dm = d; b = u; }
+      }
+    }
+    t.bersaglio = b ? b.id : 0;
+    if (b && t.carica >= t.colpoOgni) { t.carica = 0; colpisci(s, t, b); }
+  }
+}
+
+// Le azioni arrivate al loro passo: Rovesciata (dopo 1 s), Fallo tattico e Contropiede (subito).
+function scattaAzioni(s) {
+  for (const a of s.attese) {
+    if (a.scatta > s.passo) continue;
+    a.fatta = true;
+    const A = AZIONI[a.azione];
+    if (a.azione === 'contropiede') {
+      for (const u of s.unita) if (u.lato === a.lato && u.vita > 0 && distanza(u.x, u.y, a.x, a.y) <= A.raggio) u.piuFino = s.passo + A.durata;
+    } else {
+      for (const u of s.unita) {
+        if (u.lato === a.lato || u.vita <= 0 || (u.tipo === 'aria' && !A.aria)) continue;
+        if (distanza(u.x, u.y, a.x, a.y) > A.area + u.raggio) continue;
+        ferisci(s, u, A.danno);
+        if (A.stordisce) { u.fermoFino = s.passo + A.stordisce; u.carica = 0; u.ingaggio = false; }
+      }
+      for (const t of s.torri) {
+        if (t.lato === a.lato || !t.viva || distanza(t.x, t.y, a.x, a.y) > A.area + t.raggio) continue;
+        ferisci(s, t, Math.trunc(A.danno * A.torri / 100));
+      }
+    }
+    s.eventi.push({ t: a.azione, lato: a.lato, x: a.x, y: a.y });
+  }
+  s.attese = s.attese.filter((a) => !a.fatta);
+}
+
+// Il tratto «cura»: a intervalli regolari ridà vita alle unità alleate vicine.
+function cura(s) {
+  const k = TRATTI.cura;
+  for (const u of s.unita) {
+    if (u.tratto !== 'cura' || !attivaU(s, u) || s.passo < u.prossimaCura) continue;
+    u.prossimaCura = s.passo + k.ogni;
+    let curati = 0;
+    for (const v of s.unita) {
+      if (v.lato !== u.lato || v.vita <= 0 || v.vita >= v.vitaMax || distanza(u.x, u.y, v.x, v.y) > k.raggio) continue;
+      v.vita = Math.min(v.vitaMax, v.vita + k.cura); curati++;
+    }
+    if (curati) s.eventi.push({ t: 'cura', id: u.id });
+  }
+}
+
+/* Spinte: due corpi che si sovrappongono si allontanano (metà a testa); torri e strutture non si spostano.
+   Poi nessuno esce dal campo e quelli di terra non entrano nella cresta fuori dai varchi. */
+function separa(s) {
+  const lista = s.unita.filter((u) => u.vita > 0);
+  for (let i = 0; i < lista.length; i++) {
+    const a = lista[i];
+    for (let j = i + 1; j < lista.length; j++) {
+      const b = lista[j];
+      if ((a.tipo === 'aria') !== (b.tipo === 'aria')) continue;
+      const fa = a.tipo !== 'struttura', fb = b.tipo !== 'struttura';
+      if (!fa && !fb) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = radice(dx * dx + dy * dy), min = a.raggio + b.raggio;
+      if (d >= min) continue;
+      const sopra = min - d;
+      const ux = d ? dx : (a.id % 2 ? 1 : -1), uy = d ? dy : 0, ud = d || 1;
+      const pa = fa && fb ? Math.trunc(sopra / 2) + 1 : fa ? sopra + 1 : 0, pb = fa && fb ? Math.trunc(sopra / 2) + 1 : fb ? sopra + 1 : 0;
+      a.x -= Math.trunc(ux * pa / ud); a.y -= Math.trunc(uy * pa / ud);
+      b.x += Math.trunc(ux * pb / ud); b.y += Math.trunc(uy * pb / ud);
+    }
+  }
+  for (const u of lista) {
+    if (u.tipo === 'struttura') continue;
+    if (u.tipo === 'terra') {
+      for (const t of s.torri) {
+        if (!t.viva) continue;
+        const dx = u.x - t.x, dy = u.y - t.y, d = radice(dx * dx + dy * dy), min = u.raggio + t.raggio;
+        if (d >= min) continue;
+        const ux = d ? dx : 0, uy = d ? dy : (u.y < t.y ? -1 : 1), ud = d || 1;
+        u.x = t.x + Math.trunc(ux * min / ud); u.y = t.y + Math.trunc(uy * min / ud);
+      }
+      dentroCresta(u);
+    }
+    u.x = Math.max(u.raggio, Math.min(CAMPO.largo - u.raggio, u.x));
+    u.y = Math.max(u.raggio, Math.min(CAMPO.lungo - u.raggio, u.y));
+  }
+}
+
+// Un'unità di terra non può stare sulla cresta: se è fuori da un varco viene spinta al bordo più vicino.
+function dentroCresta(u) {
+  const r = u.raggio;
+  if (u.y <= CAMPO.crestaDa - r || u.y >= CAMPO.crestaA + r) return;
+  let v = CAMPO.varchi[0];
+  for (const w of CAMPO.varchi) if (Math.abs(u.x - w.x) < Math.abs(u.x - v.x)) v = w;
+  const libero = CAMPO.varcoMezzo - r;
+  if (Math.abs(u.x - v.x) <= libero) return;
+  const dentro = u.y > CAMPO.crestaDa && u.y < CAMPO.crestaA;
+  if (dentro && Math.abs(u.x - v.x) < CAMPO.varcoMezzo + r) { u.x = v.x + (u.x > v.x ? libero : -libero); return; }
+  u.y = u.y < (CAMPO.crestaDa + CAMPO.crestaA) / 2 ? CAMPO.crestaDa - r : CAMPO.crestaA + r;
+}
+
+// Chi è morto esce; le torri cadute danno le corone; i portieri scaduti spariscono.
+function togli(s) {
+  for (const u of s.unita) {
+    if (u.vita <= 0) s.eventi.push({ t: 'morto', id: u.id, x: u.x, y: u.y });
+    else if (u.scade && s.passo >= u.scade) { u.vita = 0; s.eventi.push({ t: 'scaduto', id: u.id, x: u.x, y: u.y }); }
+  }
+  s.unita = s.unita.filter((u) => u.vita > 0);
+  for (const t of s.torri) {
+    if (!t.viva || t.vita > 0) continue;
+    t.viva = false; t.vita = 0;
+    const G = s.giocatori[1 - t.lato];
+    G.corone = t.principale ? 3 : Math.min(3, G.corone + t.corone);
+    s.eventi.push({ t: 'torre', id: t.id, lato: t.lato, nome: t.nome, x: t.x, y: t.y });
+    // Cade una laterale: si sveglia la Guaita dello stesso lato.
+    for (const g of s.torri) if (g.lato === t.lato && g.principale) g.attiva = true;
+  }
+}
+
+// La torre messa peggio di un giocatore, in millesimi di vita rimasta (0 se ne ha persa una).
+const peggio = (s, lato) => Math.min(...s.torri.filter((t) => t.lato === lato).map((t) => Math.trunc(t.vita * 1000 / t.vitaMax)));
+
+function chiudi(s, vince, motivo) {
+  s.fase = 'fine';
+  s.esito = { vince, motivo, corone: s.giocatori.map((g) => g.corone), durata: s.passo };
+}
+
+// Fine partita: Guaita abbattuta, fine tempo, golden gol nei supplementari, torre messa peggio, pareggio.
+function arbitro(s) {
+  const [c0, c1] = s.giocatori.map((g) => g.corone);
+  if (s.torri.some((t) => t.principale && !t.viva)) return chiudi(s, c0 > c1 ? 0 : 1, 'guaita');
+  if (s.fase === 'supplementari' && c0 !== c1) return chiudi(s, c0 > c1 ? 0 : 1, 'golden');
+  if (s.fase === 'gioco' && s.passo >= TEMPO.partita) {
+    if (c0 !== c1) return chiudi(s, c0 > c1 ? 0 : 1, 'tempo');
+    s.fase = 'supplementari';
+    return;
+  }
+  if (s.fase === 'supplementari' && s.passo >= TEMPO.partita + TEMPO.supplementari) {
+    const p0 = peggio(s, 0), p1 = peggio(s, 1);
+    chiudi(s, p0 === p1 ? -1 : p0 > p1 ? 0 : 1, p0 === p1 ? 'pari' : 'torri');
+  }
+}
+
+/* Un passo da 50 ms. Le giocate di questo passo, il fiato, le azioni, le torri, le unità, le spinte, le uscite,
+   l'arbitro. s.eventi contiene quello che è successo, per la grafica. */
+export function passo(s) {
+  if (s.fase === 'fine') return s;
+  s.eventi = [];
+  for (const g of s.giocate) if (g.passo === s.passo) esegui(s, g);
+  s.giocate = s.giocate.filter((g) => g.passo > s.passo);
+  const piu = doppio(s) ? 2 : 1;
+  for (const G of s.giocatori) G.gocce = Math.min(FIATO.massimo * FIATO.goccePerPunto, G.gocce + piu);
+  scattaAzioni(s);
+  tiraTorri(s);
+  for (const u of s.unita) agisci(s, u);
+  cura(s);
+  separa(s);
+  togli(s);
+  s.passo++;
+  arbitro(s);
+  return s;
+}
+
+// La resa: vale come sconfitta per 3 corone.
+export function arrenditi(s, lato) {
+  if (s.fase === 'fine') return;
+  s.giocatori[1 - lato].corone = 3;
+  chiudi(s, 1 - lato, 'resa');
+}
+
+// L'impronta dello stato (senza gli eventi del momento): due partite uguali hanno la stessa impronta.
+export function improntaStato(s) {
+  const { eventi, ...resto } = s;
+  return impronta(JSON.stringify(resto));
+}
+
+/* Rigioca una partita da seed, mazzi e giocate registrate: serve ai replay e alla prova automatica. */
+export function rigioca(seme, mazzi, giocate, finoA = Infinity) {
+  const s = nuovaPartita(seme, mazzi);
+  let i = 0;
+  const ordinate = giocate.slice().sort((a, b) => a.passo - b.passo);
+  while (s.fase !== 'fine' && s.passo < finoA) {
+    while (i < ordinate.length && ordinate[i].passo === s.passo) { s.giocate.push({ ...ordinate[i] }); i++; }
+    passo(s);
+  }
+  return s;
+}

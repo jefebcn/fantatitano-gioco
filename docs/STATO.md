@@ -7,6 +7,10 @@
 - Nome da decidere, in inglese: «Titan Rush» è già preso su App Store e Google Play.
 - Server su Cloudflare (piano gratuito), codice in `server/`, acceso su https://partite.fantatitano-gioco.workers.dev:
   per ora una stanza che fa da eco (`docs/nuovo-gioco/server.md`).
+- **Prototipo giocabile fase 1 su `/tre-torri/`** (codice in `tre-torri/`, guida `docs/tre-torri/README.md`):
+  partita intera contro il bot a 3 livelli, mazzo 8 su 12, replay. Prove: `npm run replay`, `npm run sim -- --partite 1000`.
+  Da decidere con Alex: ruolo di Pesciarelli, indirizzo del bucket «personaggi», correzione ±1 di costo per i tratti,
+  Bernardi (59%) e Babboni (43%) fuori dal 45–55%.
 - Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
 - Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).

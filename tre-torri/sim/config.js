@@ -1,0 +1,206 @@
+/* Fantatitano Tre Torri: tutti i valori della partita in un solo file, presi dal documento di progetto di Alex
+   (docs/tre-torri/progetto-fase1.md, §2-§5 e §7). Si tarano qui, senza toccare il resto del codice.
+   Unità di misura della simulazione, tutte intere:
+   - posizioni e distanze in millesimi di casella (una casella = 1000);
+   - tempi in passi da 50 ms (20 passi = 1 secondo);
+   - velocità in millesimi di casella per passo;
+   - percentuali come numeri da 0 a 100. */
+
+// Un passo della simulazione dura 50 ms.
+export const PASSO_MS = 50;
+export const PASSI_SECONDO = 20;
+
+// Una casella in millesimi: le posizioni sono numeri interi.
+export const CASELLA = 1000;
+
+// Il campo: 18 × 32 caselle, il giocatore 0 sta in basso. La cresta del Titano divide le due metà; si passa dai varchi.
+export const CAMPO = {
+  largo: 18000,
+  lungo: 32000,
+  crestaDa: 15000,
+  crestaA: 17000,
+  varchi: [
+    { nome: 'Porta San Francesco', x: 3500 },
+    { nome: 'Porta della Fratta', x: 14500 },
+  ],
+  // Mezza larghezza di un varco.
+  varcoMezzo: 1200,
+  // Quanto avanza la zona di schieramento in una corsia quando cade la torre laterale avversaria.
+  avanzaDopoTorre: 4000,
+  // Distanza minima dal bordo per schierare.
+  bordo: 500,
+};
+
+// Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo, gittata il tiro.
+export const TORRI = {
+  guaita: { x: 9000, y: 29500, raggio: 1500, vita: 2400, danno: 60, colpoOgni: 20, gittata: 7000, corone: 3, principale: true },
+  cesta: { x: 3500, y: 26000, raggio: 1100, vita: 1400, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+  montale: { x: 14500, y: 26000, raggio: 1100, vita: 1400, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+};
+
+// Tempo regolamentare 3:00; negli ultimi 60 s il fiato va al doppio; supplementari 1:00 con golden gol.
+export const TEMPO = {
+  partita: 3600,
+  doppioDa: 2400,
+  supplementari: 1200,
+};
+
+// Il fiato: si conta in «gocce», una goccia per passo (due quando va al doppio). Un punto di fiato = 56 gocce = 2,8 s.
+export const FIATO = {
+  goccePerPunto: 56,
+  inizio: 5,
+  massimo: 10,
+};
+
+// Mazzo da 8 carte diverse, 4 in mano più la prossima.
+export const MAZZO = { carte: 8, mano: 4 };
+
+// Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
+export const ENTRATA = 20;
+
+// Ritardo tra la giocata e il passo in cui viene eseguita: 0 contro il bot, 6 (300 ms) online nella fase 2.
+export const RITARDO_GIOCATA = 0;
+
+// Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
+export const VISIONE = 5500;
+
+// Velocità in millesimi di casella al passo: lenta 0,8, media 1,1, veloce 1,5, molto veloce 2,0 caselle al secondo.
+export const VELOCITA = { lenta: 40, media: 55, veloce: 75, moltoVeloce: 100 };
+
+// Raggio del corpo: piccole, medie, grandi.
+export const CORPO = { piccola: 400, media: 500, grande: 700 };
+
+/* Le classi (§3): ogni giocatore vero ne eredita i numeri. bersagli: «tutto» = unità di terra e torri,
+   «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi. */
+export const CLASSI = {
+  portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 70, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
+  difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 100, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
+  terzino: { costo: 2, tipo: 'terra', vita: 450, danno: 100, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  mediano: { costo: 3, tipo: 'terra', vita: 900, danno: 80, area: 1000, colpoOgni: 26, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'media' },
+  regista: { costo: 4, tipo: 'terra', vita: 600, danno: 90, colpoOgni: 24, gittata: 5000, velocita: 'media', bersagli: 'terraAria', corpo: 'media' },
+  ala: { costo: 3, tipo: 'terra', vita: 750, danno: 140, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
+  bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 380, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
+  curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 180, danno: 60, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 120, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
+};
+
+/* I tratti (§5): un'abilità dal tema del personaggio, non un «più forte». costo: correzione del costo in fiato. */
+export const TRATTI = {
+  // Prende il 25% di danni in meno e va col passo lento.
+  corazza: { dannoRicevuto: 75, velocita: 'lenta', costo: 0 },
+  // Scatta verso il primo bersaglio (velocità × scatto/100) e il primo colpo fa doppio danno.
+  carica: { scatto: 200, primoColpo: 200, costo: 0 },
+  // Vola: passa sopra la cresta, lo colpiscono solo torri, tiri a distanza e unità in volo.
+  vola: { costo: 0 },
+  // Al primo colpo rallenta i nemici vicini (velocità e colpi al «rallenta» per cento) per «durata» passi.
+  incantesimo: { raggio: 2500, rallenta: 65, durata: 60, costo: 0 },
+  // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso).
+  cura: { raggio: 3000, cura: 40, ogni: 20, costo: 0 },
+  // Tiro a distanza: gittata più lunga e colpisce anche le unità in volo.
+  tiroLungo: { gittata: 2000, costo: 0 },
+};
+
+/* Le carte della fase 1 (scelte di Alex, 12/12): 8 giocatori, Tito e 3 azioni. modello: nome del file 3D del
+   personaggio (<id>.glb), null se non c'è ancora (si vede una capsula col nome). Pesciarelli sta solo nei mazzi
+   del bot. Il ruolo di Pesciarelli non è nel documento: per ora Difensore senza tratto, da confermare con Alex. */
+export const CARTE = {
+  tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1' },
+  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: null },
+  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: null },
+  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14' },
+  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: null },
+  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: null },
+  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'bomber', tratto: 'tiroLungo', modello: null },
+  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: null },
+  tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: null, leggendaria: true },
+  rovesciata: { nome: 'Rovesciata', azione: 'rovesciata' },
+  fallo: { nome: 'Fallo tattico', azione: 'fallo' },
+  contropiede: { nome: 'Contropiede', azione: 'contropiede' },
+  pesciarelli: { nome: 'Pesciarelli', ruolo: 'D', classe: 'difensore', tratto: null, modello: 'fiorentino_22', soloBot: true },
+};
+
+/* Le azioni (§3). ritardo in passi, area e raggio in millesimi; torri: percentuale del danno sulle torri. */
+export const AZIONI = {
+  rovesciata: { costo: 4, ritardo: 20, danno: 420, area: 2500, torri: 35, aria: true },
+  fallo: { costo: 2, ritardo: 0, danno: 160, area: 2000, torri: 35, aria: false, stordisce: 10 },
+  contropiede: { costo: 3, ritardo: 0, raggio: 4000, piu: 35, durata: 120 },
+};
+
+// Il mazzo pronto per chi gioca la prima volta.
+export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'];
+
+/* Il bot (§7). Tempi in passi, errore in millesimi, risposte giuste in percentuale. attesa: fiato minimo prima di
+   giocare senza minacce; accumula: fiato a cui parte la spinta grossa. */
+export const BOT = {
+  facile: { reazione: [40, 60], errore: 2000, risposte: 40, attesa: 0, accumula: 0 },
+  medio: { reazione: [24, 36], errore: 1000, risposte: 70, attesa: 6, accumula: 6 },
+  difficile: { reazione: [12, 20], errore: 300, risposte: 90, attesa: 6, accumula: 8 },
+  // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
+  spostamento: [2000, 3000],
+  // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.
+  rovesciataUnita: 3,
+  rovesciataVita: 600,
+  // Mazzi del bot: tre per livello, scelti a caso a ogni partita.
+  mazzi: {
+    facile: [
+      ['tordella', 'nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni'],
+      ['pesciarelli', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fallo', 'contropiede'],
+      ['tordella', 'pesciarelli', 'azzurro', 'fusco', 'babboni', 'tito', 'rovesciata', 'fallo'],
+    ],
+    medio: [
+      ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'],
+      ['pesciarelli', 'nanni', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'contropiede'],
+      ['tordella', 'pesciarelli', 'pasolini', 'azzurro', 'fusco', 'babboni', 'rovesciata', 'contropiede'],
+    ],
+    difficile: [
+      ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'],
+      ['nanni', 'pesciarelli', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
+      ['tordella', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'babboni', 'tito', 'fallo'],
+    ],
+  },
+  // Risposte preferite per classe della minaccia (§7, adattata alle classi della fase 1).
+  risposte: {
+    curva: ['fallo', 'pasolini', 'ulizio', 'rovesciata', 'tito'],
+    bomber: ['tordella', 'nanni', 'pesciarelli', 'fallo'],
+    ala: ['tordella', 'nanni', 'pesciarelli', 'pasolini'],
+    difensore: ['bernardi', 'fusco', 'azzurro'],
+    mascotte: ['azzurro', 'fusco', 'tordella'],
+    regista: ['babboni', 'nanni', 'fallo', 'pasolini'],
+    mediano: ['bernardi', 'fusco', 'azzurro', 'nanni'],
+  },
+};
+
+/* La vista 3D (non tocca la partita): telecamera, colori, misure dei personaggi. Una casella = un'unità del mondo 3D. */
+export const VISTA = {
+  // Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale.
+  angolo: 56,
+  apertura: 30,
+  margine: 0.3,
+  // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
+  mio: '#7B4DFF',
+  suo: '#FF4B2B',
+  // Altezza dei personaggi in caselle; le unità in volo stanno a quella quota.
+  statura: 2.0,
+  volo: 1.8,
+  // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
+  corsaNormale: 2.2,
+  // Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», e quanto la si accelera.
+  tiroContatto: 0.95,
+  tiroRitmo: 1.6,
+  // Quanto dura il volo di un pallone calciato da lontano (secondi per casella) e quanto sale.
+  pallone: 0.05,
+  arco: 0.2,
+  // Lato della mappa delle ombre in pixel.
+  ombre: 2048,
+  // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
+  sopraTorre: 1.2,
+  sopraUnita: 2.6,
+};
+
+/* Dove si trovano i personaggi 3D (<id>.glb). In sviluppo nella cartella ignorata da git; in produzione nel bucket
+   Supabase «personaggi» (personaggi/3d/<id>.glb), quando Alex dà l'indirizzo pubblico. Se un file manca si vede
+   la capsula col nome. */
+export const PERSONAGGI = {
+  cartelle: ['personaggi/'],
+  animazioni: 'animazioni/',
+};

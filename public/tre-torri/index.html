@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A0A0C">
+<title>Fantatitano · Tre Torri (prototipo)</title>
+<style>
+@font-face{font-family:Anton;src:url(../font/anton-400-latin.woff2) format("woff2");font-display:block}
+@font-face{font-family:Montserrat;font-weight:600;src:url(../font/montserrat-600-latin.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Montserrat;font-weight:800;src:url(../font/montserrat-800-latin.woff2) format("woff2");font-display:swap}
+html,body{margin:0;height:100%;background:#0A0A0C;color:#fff;overflow:hidden;font-family:Montserrat,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#tela,#tela3d{position:fixed;left:0;top:env(safe-area-inset-top);width:100vw;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));touch-action:none;display:block}
+#resa{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:8px;background:rgba(10,10,12,.7);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.25);border-radius:10px;font:600 9px Montserrat,sans-serif;padding:4px 6px;letter-spacing:.06em;box-shadow:none;margin:0;text-transform:uppercase}
+#resa[hidden]{display:none}
+#schermo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,12,.9);padding:20px;box-sizing:border-box;z-index:5;overflow:auto}
+#schermo[hidden]{display:none}
+.riquadro{max-width:340px;width:100%;text-align:center}
+.riquadro.largo{max-width:420px}
+.riquadro h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:52px;line-height:1;margin:6px 0 14px;text-transform:uppercase}
+.riquadro h1.vinto{color:#7B4DFF}
+.riquadro h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:32px;margin:4px 0 8px;text-transform:uppercase}
+.riquadro p{font-size:15px;line-height:1.45;margin:0 0 12px;color:rgba(255,255,255,.88)}
+.riquadro b{color:#7B4DFF}
+.piccolo{font-size:12px!important;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55)!important}
+.logo{width:170px;height:auto;margin-bottom:6px}
+.corone{font-family:Anton,Impact,sans-serif;font-size:44px!important}
+.corone .mie{color:#7B4DFF}.corone .sue{color:#FF4B2B}
+button{font-family:Anton,Impact,sans-serif;font-size:20px;letter-spacing:.06em;text-transform:uppercase;background:#4B06FC;color:#fff;border:0;border-radius:14px;padding:12px 26px;margin:6px 4px 0;box-shadow:0 5px 0 #2A0390}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #2A0390}
+button:disabled{opacity:.4}
+button.grande{font-size:26px;padding:14px 54px;margin-top:10px}
+button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
+.livelli button{background:#22222A;box-shadow:0 4px 0 #000;font-size:15px;padding:8px 14px}
+.livelli button.scelto{background:#7B4DFF}
+.riga{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.griglia{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 10px}
+.carta{position:relative;display:flex;flex-direction:column;align-items:center;background:#17171C;border:2px solid transparent;border-radius:12px;padding:4px 3px 8px;margin:0;box-shadow:none;font-family:Montserrat,sans-serif;text-transform:none;letter-spacing:0;opacity:.55}
+.carta.dentro{border-color:#7B4DFF;opacity:1}
+.carta .testa{width:100%;border-radius:8px;font:400 26px Anton,Impact,sans-serif;color:#0A0A0C;padding:6px 0}
+.carta .nome{font:800 11px Montserrat,sans-serif;margin-top:5px;color:#fff}
+.carta .tipo{font:600 9px Montserrat,sans-serif;color:rgba(255,255,255,.55);margin-top:2px}
+.carta .costo{position:absolute;left:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#4B06FC;border:2px solid #fff;font:400 14px/24px Anton,Impact,sans-serif;color:#fff}
+.vs .tu{font:400 34px Anton,Impact,sans-serif;color:#7B4DFF;margin:0}
+.vs .lui{font:400 30px Anton,Impact,sans-serif;color:#FF4B2B;margin:0}
+.rotella{width:46px;height:46px;margin:14px auto;border:5px solid #22222A;border-top-color:#7B4DFF;border-radius:50%;animation:gira 0.9s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<canvas id="tela3d"></canvas>
+<canvas id="tela"></canvas>
+<button id="resa" type="button" hidden>Arrenditi</button>
+<div id="schermo" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
