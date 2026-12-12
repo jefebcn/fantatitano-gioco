@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;font-weight:600;src:url(../../../public/font/montserrat-600-latin.woff2)}
+@font-face{font-family:Mont;font-weight:800;src:url(../../../public/font/montserrat-800-latin.woff2)}
+*{margin:0;box-sizing:border-box}
+body{width:430px;height:932px;overflow:hidden;background:#050a24;font-family:Mont}
+#t{position:relative;width:430px;height:932px;overflow:hidden}
+#t>*{position:absolute}
+.blu{inset:0;background:radial-gradient(ellipse 90% 60% at 20% 38%,#2f6dff 0,#1640b8 35%,#0a1f6b 70%,#050c30 100%)}
+.rosso{inset:0;background:radial-gradient(ellipse 90% 60% at 80% 38%,#ff4a5c 0,#c8182f 35%,#6e0a1a 70%,#2a040b 100%);
+  clip-path:polygon(232px 0,430px 0,430px 932px,215px 932px,215px 700px,236px 560px,196px 470px,246px 330px,204px 230px,250px 110px)}
+.stadio{inset:0;background:url(../../../public/img/illustrazioni/sfondo-sfida@3x.webp) center 60%/cover;mix-blend-mode:luminosity;opacity:.22}
+.raggi{inset:0;background:repeating-conic-gradient(from 0deg at 50% 86%,rgba(255,255,255,.06) 0 4deg,transparent 4deg 12deg);mask-image:radial-gradient(circle at 50% 86%,#000 0,transparent 70%)}
+.lampo{inset:0}
+.ftg{top:30px;left:0;right:0;text-align:center;font-weight:800;font-size:84px;line-height:1;transform:scaleX(1.12);
+  background:linear-gradient(180deg,#fff 0,#fff 47%,#e2e7f1 53%,#c3cbdc 100%);-webkit-background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #9aa6bf) drop-shadow(0 4px 0 rgba(10,18,42,.7)) drop-shadow(0 10px 14px rgba(0,0,0,.6))}
+.anno{top:96px;left:0;right:0;text-align:center;font-weight:800;font-size:150px;line-height:1;letter-spacing:-.06em;text-indent:-.06em;
+  background:linear-gradient(180deg,#FFF8D6 0%,#FFE48A 14%,#F6C445 30%,#D9961F 46%,#A8670E 52%,#E9B13A 60%,#FFE17C 74%,#F2BC3F 86%,#9C600C 100%);-webkit-background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #6e4308) drop-shadow(0 12px 16px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(255,190,70,.4))}
+.stemma{top:44px;right:18px;width:58px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.vecchio-corpo{filter:drop-shadow(0 0 2px #FFE08A) drop-shadow(0 0 9px rgba(242,190,80,.8)) drop-shadow(0 18px 18px rgba(0,0,0,.55))}
+.corpo.a{left:-14px;top:238px;height:420px}
+.corpo.b{right:-6px;top:226px;height:432px}
+.volto{width:150px;mask-image:linear-gradient(#000 62%,transparent 96%);filter:drop-shadow(0 0 8px rgba(255,255,255,.25))}
+.volto.s{transform:scaleX(-1)}
+.v1{left:-26px;top:612px}.v2{left:70px;top:672px;width:140px}.v3{left:-40px;top:735px;width:160px}
+.v4{right:-26px;top:612px}.v5{right:70px;top:672px;width:140px}.v6{right:-40px;top:735px;width:160px}
+.tito{left:50%;top:214px;height:330px;transform:translateX(-50%);filter:drop-shadow(0 0 3px #e8ff6a) drop-shadow(0 0 14px rgba(217,245,31,.55)) drop-shadow(0 18px 20px rgba(0,0,0,.6))}
+.fascia{left:50%;top:524px;transform:translateX(-50%);padding:3px 14px;border-radius:9px;background:linear-gradient(#efff7a,#D9F51F);color:#0A0A0C;font-weight:800;font-size:13px;letter-spacing:.18em;text-indent:.18em;box-shadow:0 3px 0 #7f8f0a}
+.pg{display:flex;flex-direction:column;align-items:center}
+.pg img{display:block;filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 10px 12px rgba(0,0,0,.55))}
+.alone{left:50%;top:560px;width:420px;height:420px;margin-left:-210px;background:radial-gradient(circle,rgba(255,250,220,.95) 0,rgba(255,214,120,.55) 18%,rgba(255,190,80,.18) 40%,transparent 66%)}
+.coppa{left:50%;width:168px;margin-left:-84px;top:610px;filter:drop-shadow(0 0 14px rgba(255,220,140,.55)) drop-shadow(0 16px 20px rgba(0,0,0,.55))}
+.schizzi{width:170px;top:640px;opacity:.85}.schizzi.sa{left:40px}.schizzi.sb{right:40px;transform:scaleX(-1)}
+.tocca{left:0;right:0;bottom:16px;text-align:center;font-weight:800;font-size:15px;letter-spacing:.32em;text-indent:.32em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.fondo-scuro{left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,rgba(5,8,26,.85))}
+</style></head><body><div id="t">
+<div class="blu"></div><div class="rosso"></div><div class="stadio"></div><div class="raggi"></div>
+<svg class="lampo" viewBox="0 0 430 932" width="430" height="932"><defs>
+<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="g2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<polyline points="250,110 204,230 246,330 196,470 236,560 215,700" fill="none" stroke="#9fd2ff" stroke-width="34" filter="url(#g)" opacity="1"/>
+<polyline points="250,110 204,230 246,330 196,470 236,560 215,700" fill="none" stroke="#fff" stroke-width="12" filter="url(#g2)"/>
+<polyline points="250,110 204,230 246,330 196,470 236,560 215,700" fill="none" stroke="#fff" stroke-width="5"/>
+<polyline points="204,230 176,262 160,300" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+<polyline points="246,330 274,372 280,410" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+<polyline points="196,470 170,500" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/>
+</svg>
+<img class="tito" src="../../../public/img/braccia.webp" alt="Tito">
+<div class="fascia">CAPITANO</div>
+<div class="ftg">FTG</div><div class="anno">27</div>
+<img class="stemma" src="../../../public/img/logo-fantatitano.png">
+<div class="fondo-scuro"></div>
+<div class="alone"></div>
+<img class="schizzi sa" src="../ingresso/schizzi.png"><img class="schizzi sb" src="../ingresso/schizzi.png">
+<figure class="pg bl" style="left:8px;top:220px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/academy_11.webp" style="height:140px" alt="Forcellini"></figure>
+<figure class="pg bl" style="left:-4px;top:392px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/lafiorita_22.webp" style="height:140px" alt="Bonetti"></figure>
+<figure class="pg bl" style="left:2px;top:562px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/academy_5.webp" style="height:128px" alt="Ciacci"></figure>
+<figure class="pg bl" style="left:-6px;top:728px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/trepenne_8.webp" style="height:128px" alt="Ruiz"></figure>
+<figure class="pg bl" style="left:94px;top:656px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/fiorentino_14.webp" style="height:112px" alt="Azzurro"></figure>
+<figure class="pg rs" style="right:0px;top:220px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/domagnano_9.webp" style="height:140px" alt="Nanni"></figure>
+<figure class="pg rs" style="right:-6px;top:392px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/juvenes_2.webp" style="height:140px" alt="Colella"></figure>
+<figure class="pg rs" style="right:2px;top:562px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/domagnano_5.webp" style="height:128px" alt="Perazzini"></figure>
+<figure class="pg rs" style="right:-6px;top:728px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/sangiovanni_8.webp" style="height:128px" alt="Osmani"></figure>
+<figure class="pg rs" style="right:94px;top:656px"><img src="https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/folgore_21.webp" style="height:112px" alt="Pierri"></figure>
+
+<img class="coppa" src="coppa.png">
+<div class="tocca">TOCCA PER ENTRARE</div>
+</div></body></html>

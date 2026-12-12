@@ -13,6 +13,34 @@ Fantatitano. Niente si compra con soldi veri: monete e diamanti si guadagnano so
 
 Tutti i numeri sono un punto di partenza. Nel codice staranno in `src/config.js`.
 
+### Come deve venire alla fine (Alex, 12/12)
+
+Alex ha mandato due schermate di Clash Royale come esempio di **impostazione**: la schermata d'ingresso e il Mazzo. Le
+rifacciamo con disegni, nomi e colori di Fantatitano. Dalle schermate non si copia niente: niente personaggi, niente
+logo, niente stemma, niente immagini.
+
+**Schermata d'ingresso (verticale)**
+- Lo schermo è diviso in due metà da un lampo: a sinistra il blu, a destra il rosso. Sono le due squadre che si sfidano.
+- In alto c'è il logo del gioco, grande, con lo stemma accanto.
+- Su ogni metà ci sono i personaggi del gioco: in primo piano il «capitano» di ogni parte, sotto le carte più famose.
+  Da noi sono i calciatori FTG 27 e Tito, disegnati nello stile Fantatitano.
+- In basso, al centro, c'è la coppa d'oro grande dove si incontrano le due metà.
+- Poi si apre la home sulla sezione Gioca.
+
+**Mazzo**
+- In alto c'è la fila dei mazzi (1, 2, 3, 4, 5), con il mazzo attivo dorato e più grande. Accanto ci sono i tasti per
+  scambiare una carta e per aprire la collezione.
+- Le 8 carte stanno in due file da 4. Ognuna mostra:
+  - il fiato in una goccia in alto a sinistra;
+  - il disegno;
+  - il livello scritto sotto;
+  - una barra con le copie (per esempio 8 su 20) e una freccia quando si può migliorare.
+- Il bordo della carta cambia con la rarità; le carte speciali hanno il bordo che brilla.
+- Sotto le carte ci sono il **fiato medio** e un tasto per le statistiche.
+- Più in basso si vedono **le torri** con il loro livello, e il «capitano» sopra la torre grande. Da noi sono Guaita,
+  Cesta e Montale (regole.md).
+- La barra delle sezioni è in basso, con la sezione attiva più larga e il suo nome scritto.
+
 ---
 
 ## 1. Lo schermo
@@ -69,7 +97,7 @@ apertura, stessi colori.
 ## 4. Il Mazzo
 
 - **8 carte** in due file da 4. Sopra c'è il **fiato medio** del mazzo (per esempio 3,4).
-- **3 mazzi** salvabili, che si cambiano con un tocco (Mazzo 1, 2, 3).
+- **5 mazzi** salvabili, in fila in cima, che si cambiano con un tocco (da 1 a 5, come nell'esempio di Alex).
 - Toccando una carta si vedono: **Usa**, **Informazioni** (vita, danno, velocità, bersaglio) e **Migliora** se ci sono
   abbastanza copie e monete.
 - Sotto c'è la **collezione**: tutte le carte trovate, e in grigio quelle ancora da trovare con l'arena in cui si
@@ -134,6 +162,10 @@ La home chiede la partita e la partita restituisce il risultato. Proposta per la
 2. **Lo scheletro della home nuova** in verticale: barra in alto, barra delle 5 sezioni, Gioca con buste a tempo e
    trofei, Mazzo. Tutto salvato sul telefono, senza server. **Fatto il 12/12**: si prova a `/nuova/` (codice in
    `src/casa/nuova/`); «Battaglia» apre una partita di prova in cui si sceglie come finisce.
+   Il 12/12 il Mazzo è stato rifatto come l'esempio di Alex (5 mazzi, carte con fiato, livello e copie, torri) ed è
+   pronta una prima prova dell'ingresso verticale (`assets/arrivo/ingresso-verticale/`).
+   Su richiesta di Alex l'ingresso verticale è diventato la prima schermata di `/nuova/` (`src/casa/nuova/ingresso.js`):
+   si entra nella home con un tocco.
 3. **Collegamento alla partita 2D** contro il computer, appena la chat della partita ha il prototipo.
 4. **Account** su un progetto Supabase di prova: amici e classifiche vere (prima non si possono fare davvero).
 5. Negozio, leghe, eventi, rifiniture.
