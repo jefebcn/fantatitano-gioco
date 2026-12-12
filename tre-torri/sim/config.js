@@ -211,9 +211,33 @@ export const VISTA = {
   },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
   corsaNormale: 2.2,
-  // Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», e quanto la si accelera.
+  /* Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», quanto la si accelera e
+     quanta rincorsa si vede prima del contatto (secondi di clip). Chi sta per colpire comincia il gesto in anticipo
+     di quel tanto, così il piede arriva insieme al colpo. */
   tiroContatto: 0.95,
   tiroRitmo: 1.6,
+  tiroRincorsa: 0.45,
+  /* I colpi di ognuno: la carta ha la sua lista, se no vale quella della classe, se no il tiro di sempre. Si
+     alternano a ogni colpo. Vengono dal file dei colpi: destro, sinistro, piatto, lancio, testa, testa_salto,
+     contrasto, rimessa (con le mani sopra la testa), rinvio (il calcio lungo del portiere). ritmo: quanto si
+     accelerano. coda: quanti secondi di clip si vedono ancora dopo il contatto, poi si torna a camminare (un gesto
+     lungo sotto un corpo che riparte fa strisciare i piedi). Chi vola e la mascotte tengono la loro posa. */
+  colpi: {
+    ritmo: 1,
+    coda: 0.4,
+    diClasse: {
+      portiere: ['rinvio', 'destro'], difensore: ['contrasto', 'testa'], mediano: ['piatto', 'contrasto'],
+      regista: ['lancio', 'piatto'], ala: ['destro', 'sinistro'], bomber: ['testa_salto', 'destro'],
+    },
+    diCarta: {
+      tordella: ['rinvio', 'destro'], nanni: ['contrasto', 'testa'], pasolini: ['piatto', 'contrasto'],
+      fusco: ['rimessa', 'lancio'], ulizio: ['sinistro', 'piatto'], bernardi: ['lancio', 'sinistro'],
+      babboni: ['destro', 'sinistro'], pesciarelli: ['testa_salto', 'destro'], azzurro: ['destro', 'sinistro'],
+    },
+  },
+  /* L'impatto: quante scintille schizzano dal punto colpito, quanto sono grandi (caselle), quanto vanno veloci
+     (caselle al secondo), quanto pesano e quanto durano (secondi), e il loro colore. */
+  scintille: { quante: 6, grande: 0.11, veloci: 3.6, peso: 9, dura: 0.32, colore: '#FFF1A8' },
   // Quanto dura il volo di un pallone calciato da lontano (secondi per casella) e quanto sale.
   pallone: 0.05,
   arco: 0.2,
@@ -266,11 +290,12 @@ export const VISTA = {
     torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
   },
   /* Chi prende un colpo si accende per un attimo: colore e forza della luce che gli si accende addosso, per quanti
-     secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. */
-  lampo: { colore: '#FFFFFF', forza: 0.4, dipinto: 1.2, dura: 0.16 },
+     secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. Intanto il corpo si
+     gonfia di `gonfia` (parti di sé) e torna com'era. */
+  lampo: { colore: '#FFFFFF', forza: 0.4, dipinto: 1.2, dura: 0.16, gonfia: 0.09 },
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
-  caduta: 1.1,
+  caduta: 0.8,
   tuffoEntro: 2.5,
   // Tito rispetto a un giocatore: quante stature.
   mascotte: 1.05,
@@ -291,6 +316,8 @@ export const PERSONAGGI = {
   animazioni: 'animazioni/',
   // Le animazioni condivise, una per file. Quelle sul posto tengono le anche ferme in x e z: lo spostamento lo fa il gioco.
   clip: ['fermo', 'camminata', 'corsa', 'tiro', 'scivolata', 'tuffo', 'caduta', 'esultanza'],
+  // I colpi portati dalla libreria della partita di calcio (li scrive scripts/animazioni-tre-torri.mjs), in un file solo.
+  colpi: 'colpi.json',
   // Torri e cresta (arena/<nome>.glb) e oggetti dei tratti (oggetti/<nome>.glb): non sono persone, stanno nel repo.
   arena: 'arena/',
   oggetti: 'oggetti/',
