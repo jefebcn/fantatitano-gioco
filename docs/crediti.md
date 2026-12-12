@@ -85,6 +85,18 @@ al momento.
 - Lo schema (scritta in alto, sigla bianca, anno oro, due giocatori ai lati, pallone in basso) richiama le copertine
   dei giochi di calcio; nessun file, carattere o marchio di First Touch Games.
 
+### La home del gioco nuovo e la prova d'ingresso verticale (12/12)
+- Icone di prova in `public/img/nuova/` (sezioni, fiato, freccia, torri, azioni): disegnate da noi in SVG.
+- Tito (`public/img/braccia.webp`, già nel gioco) è il capitano: nell'ingresso e sulla Guaita del Mazzo.
+- La coppa d'oro di `assets/arrivo/ingresso-verticale/coppa.png`: generata con **Figma** (generatore di immagini, account
+  di Alex, file «Fantatitano - prova ingresso») su fondo verde, scontornata da noi; senza scritte né marchi.
+- I dieci personaggini dell'ingresso (Forcellini, Bonetti, Ciacci, Ruiz, Azzurro, Nanni, Colella, Perazzini, Osmani,
+  Pierri) sono quelli dell'app Fantatitano: ognuno di loro ha dato il consenso a comparire «nel gioco e nei social»
+  (`PERSONAGGI_ATTIVI` nel repository dell'app). Non stanno in questo repository: la tavola li prende dal bucket
+  pubblico «personaggi» dell'app, così se uno ritira il consenso basta togliere il file lì (e il suo nome qui).
+- L'impostazione (due metà divise da un lampo, capitano al centro, coppa in basso) viene dalle schermate di esempio
+  mandate da Alex; nessun file, personaggio o marchio di Supercell.
+
 ## Solo studiato: idee, nessun codice e nessun file
 
 - **openfootmanager** (GPL v3), https://github.com/openfootmanager/openfootmanager — come un gestionale modella
