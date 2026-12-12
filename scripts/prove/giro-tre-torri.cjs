@@ -2,7 +2,7 @@
    home (/nuova/) → ricerca dell'avversario → partita (/tre-torri/) → risultato e ricompense nella home.
    - il livello del bot scelto nella home arriva alla partita, che non lo chiede una seconda volta: il menu del
      prototipo non compare mai, né all'arrivo né alla fine;
-   - mazzo, seed e nome dell'avversario sono quelli della richiesta;
+   - mazzo, seed e nome dell'avversario sono quelli della richiesta; le carte Azione e Tito hanno il loro disegno;
    - una resa torna alla home come sconfitta (coppe mai sotto zero, statistiche aggiornate);
    - una vittoria, dopo una carta giocata davvero col dito, dà coppe, monete, busta e la carta più giocata;
    - tornando dalla partita non compare la schermata d'ingresso, il progresso resta riaprendo la pagina e nessuna
@@ -51,6 +51,9 @@ srv.listen(0, async () => {
     ok(p.nome === p.richiesta.avversario.nome, `il nome dell'avversario non è quello della ricerca (${p.nome} / ${p.richiesta.avversario.nome})`);
     ok(JSON.stringify(p.mazzo) === JSON.stringify(p.richiesta.mazzo.slice().sort()), 'il mazzo in partita non è quello della home');
     ok(p.seme === p.richiesta.seed, 'il seed della partita non è quello della richiesta');
+    // le carte Azione e Tito hanno il loro disegno (file del sito), non una lettera su fondo chiaro
+    await pg.waitForFunction(() => window.treTorri.senzaFigura(['rovesciata', 'fallo', 'contropiede', 'tito']).length === 0, null, { timeout: 15000 })
+      .catch(() => guai.push('in partita le carte Azione o Tito restano senza disegno'));
     return p;
   }
   // dalla partita finita alla fine partita della home: torna le sue scritte

@@ -230,9 +230,11 @@ function finePartita({ x, r }) {
 let scelta = null;
 function cartaHtml(k, posto = -1) {
   const c = carta(k), r = ruoloDi(k), fig = figuraDi(k);
+  // la parola più lunga del nome decide il corpo della scritta: da 10 lettere più piccolo, da 11 ancora un po'
+  const lettere = Math.max(...c.nome.split(' ').map((p) => p.length)), stretto = lettere >= 11 ? ' l11' : lettere >= 10 ? ' l10' : '';
   return `<button class="carta R${r}${scelta && posto >= 0 ? ' trema' : ''}${k === scelta ? ' scelta' : ''}" data-carta="${k}"${posto >= 0 ? ` data-posto="${posto}"` : ''}>
     <span class="cornice"><span class="fig">${fig ? `<img${c.azione ? ' class="az"' : ''} src="${fig}" alt="" loading="lazy">` : ''}</span>
-    <span class="ruolo${T.tondino[r].length > 1 ? ' lungo' : ''}" aria-label="${T.ruoli[r]}">${T.tondino[r]}</span><span class="nome">${c.nome}</span></span>
+    <span class="ruolo${T.tondino[r].length > 1 ? ' lungo' : ''}" aria-label="${T.ruoli[r]}">${T.tondino[r]}</span><span class="nome${stretto}">${c.nome}</span></span>
     <span class="costo" aria-label="${T.fiato} ${fiatoDi(k)}">${fiatoDi(k)}</span></button>`;
 }
 function disegnaMazzo() {

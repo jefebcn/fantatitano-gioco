@@ -8,7 +8,7 @@ import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
-import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti } from './hud.js';
+import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura } from './hud.js';
 import * as P from '../../src/ponte-tre-torri.js';
 
 const tela3d = document.getElementById('tela3d');
@@ -277,4 +277,4 @@ document.fonts.ready.then(async () => {
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, VISTA };
+window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };

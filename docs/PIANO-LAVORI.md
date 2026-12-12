@@ -46,8 +46,8 @@ Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
    cui tirava, la vista cercava una figura che non c'era più e l'errore si ripeteva a ogni fotogramma (`vista.js`,
    evento «colpo»). La partita andava avanti ma non si vedeva.
 2. Le unità sono alte circa 30 punti su uno schermo largo 390: la telecamera inquadra sempre tutto il campo.
-3. In mano le carte Azione sono un riquadro quasi bianco con una lettera; la metà bassa di ogni carta è nera col nome.
-   Nella home le azioni hanno già il loro disegno: la partita non lo usa.
+3. (Corretto il 12/12, passo 1.2.) In mano le carte Azione erano un riquadro quasi bianco con una lettera e la metà
+   bassa di ogni carta era nera col nome; nella home CONTROPIEDE usciva dalla sua fascia.
 4. Azzurro (vola a quota 1,8 caselle) attraversa la cresta, che è più alta degli archi (1,5): è la compenetrazione vista.
 5. Bot facile: in una prova con giocate semplici ha preso una torre laterale dopo 51 secondi e ha vinto 1-3 in 1:34.
 6. I corpi in orizzontale sono tre animazioni usate come colpo o uscita: scivolata (primo colpo di chi ha la carica),
@@ -61,7 +61,7 @@ Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
 | # | Passo | Stato |
 |---|---|---|
 | 1.1 | La partita legge la richiesta della home (mazzo, livello, seed, nome dell'avversario), salta menu e ricerca, a fine partita lascia l'esito e torna alla home. Corretto il blocco della scena (difetto 1). Prova automatica del giro intero | **fatto** (12/12) |
-| 1.2 | Carte in mano in partita: disegno delle azioni come nella home, niente metà nera vuota, nomi lunghi interi (CONTROPIEDE, FALLO TATTICO) alle tre misure di iPhone | da fare |
+| 1.2 | Carte in mano in partita: disegno delle azioni come nella home, niente metà nera vuota, nomi lunghi interi (CONTROPIEDE, FALLO TATTICO) alle tre misure di iPhone | **fatto** (12/12) |
 | 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | da fare |
 | 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | da fare |
 | 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | da fare |

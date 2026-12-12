@@ -519,3 +519,11 @@ del 12/12, `docs/PIANO-LAVORI.md`, fase 1 passo 1.1):
 Nessun file della home è stato toccato. Prova nuova, nella CI: `scripts/prove/giro-tre-torri.cjs`.
 I prossimi passi della fase 1 toccano anche file della home (pulsanti della fine partita, replay dalla home): prima di
 farli lo si dice ad Alex, come da regola.
+
+## 12/12 (sera): una chat sola per Tre Torri
+Alex (12/12, parole sue): «questa chat fa sia home che partita, vai avanti». Per Tre Torri la chat che segue
+`docs/PIANO-LAVORI.md` tocca sia `src/casa/nuova/` sia `tre-torri/`. Chi apre un'altra chat sulla home lo scriva qui e
+unisca `main` prima di cominciare (il 12/12 la #247 è entrata mentre si lavorava alla #248).
+Passo 1.2: la home ha due classi in più sui nomi delle carte (`.nome.l10`, `.l11` in `stile.css`, messe da `cartaHtml`);
+i tre disegni delle azioni (`public/img/nuova/azione-*.svg`) hanno ora larghezza e altezza scritte, perché la partita li
+disegna sulla tela.

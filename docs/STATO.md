@@ -6,7 +6,15 @@
 - **Fase 1, passo 1.1 fatto (12/12):** la partita legge la richiesta della home (mazzo, livello, seed, nome), non mostra
   più il suo menu, a fine partita lascia l'esito e torna a `/nuova/` (risultato e ricompense della home). Corretto il
   blocco della scena su un colpo a distanza di chi esce nello stesso passo. Prova: `scripts/prove/giro-tre-torri.cjs`.
-  Prossimo: 1.2, carte in mano in partita (azioni col disegno, niente metà nera, nomi interi).
+- **Passo 1.2 fatto (12/12):** in partita le carte in mano sono disegnate come quelle della home (`carta` in
+  `tre-torri/app/hud.js`: personaggio a tutta carta, disegno delle azioni, nome che si rimpicciolisce per stare intero,
+  il fiato che serve resta in chiaro anche sulla carta velata); nella home i nomi lunghi hanno il corpo più piccolo
+  (`.nome.l10`, `.l11`). Prossimo: 1.3, pulsanti Rigioca e Home nella fine partita della home.
+- **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
+  `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
+  unire `main`.
+- Vercel, 12/12: dopo le 13:17 UTC le anteprime dei rami non partivano da sole (nessun errore, nessuna in coda);
+  l'anteprima si chiede a mano (`docs/RICETTE.md`, «anteprima che non parte»). La produzione da `main` è partita.
 - Si lascia il calcio 3D (salvato al commit `b6df732`, `docs/archivio-partita-3d.md`) per **Fantatitano Tre Torri**:
   strategia a card con torri, in verticale, in tempo reale. Fonte di verità: `docs/tre-torri/progetto-fase1.md`
   (documento di Alex, 12/12). La bozza `docs/nuovo-gioco/regole.md` è superata.

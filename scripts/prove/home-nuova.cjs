@@ -120,6 +120,12 @@ srv.listen(0, async () => {
     const mazzo = await pg.evaluate(() => ({ si: document.querySelector('.tab.si').dataset.va, carte: document.querySelectorAll('#p-mazzo [data-posto]').length, mazzi: document.querySelectorAll('#p-mazzo [data-mazzo]').length, vista: Math.round(document.querySelector('#p-mazzo').getBoundingClientRect().left) }));
     ok(mazzo.si === 'mazzo' && mazzo.carte === 8 && mazzo.mazzi === 3 && mazzo.vista === 0, `${M}: Mazzo ${JSON.stringify(mazzo)}`);
     for (const g of await pg.evaluate(misura, '#p-mazzo')) guai.push(`${M} #p-mazzo: ${g}`);
+    // i nomi stanno interi nella fascia della carta (il più lungo è CONTROPIEDE), nel mazzo e nella scheda
+    const tagliati = (sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent), sel);
+    ok(!(await tagliati('#p-mazzo .carta .nome')).length, `${M}: nomi tagliati sulle carte del mazzo: ${(await tagliati('#p-mazzo .carta .nome')).join(', ')}`);
+    await pg.tap('#p-mazzo [data-carta="contropiede"]'); await pg.waitForSelector('#finestraN .scheda');
+    ok(!(await tagliati('#finestraN .carta .nome')).length, `${M}: nome tagliato nella scheda di Contropiede`);
+    await pg.tap('#finestraN [data-chiudi]');
     if (out) await pg.screenshot({ path: `${out}/nuova-mazzo-${M}.png` });
     await pg.tap('#p-mazzo [data-carta="azzurro"]'); await pg.waitForSelector('#finestraN .tratto');
     for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} scheda: ${g}`);

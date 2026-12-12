@@ -4,8 +4,9 @@
 import { CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
 import { fiato, costo } from '../sim/partita.js';
 
-export const COLORI = { inchiostro: '#0A0A0C', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
-  ruoli: { P: '#E8B64C', D: '#5BE37A', C: '#3FC6FF', A: '#FF4D5E', L: '#B57BFF', azione: '#F2F2F2' } };
+// I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
+export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
+  ruoli: { P: '#E8B64C', D: '#5BE37A', C: '#3FC6FF', A: '#FF4D5E', L: '#D9F51F', azione: '#B48CFF' } };
 const ANTON = 'Anton, Impact, sans-serif', MONT = 'Montserrat, sans-serif';
 const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO', regista: 'REGISTA', ala: 'ALA', bomber: 'BOMBER', mascotte: 'LEGGENDARIA', terzino: 'TERZINO', curva: 'CURVA' };
 
@@ -13,16 +14,27 @@ const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO
    sigla del ruolo. */
 const foto = new Map();
 export const urlRitratto = (id) => (CARTE[id] && CARTE[id].ritratto ? PERSONAGGI.ritratti + CARTE[id].ritratto : null);
-function ritratto(id) {
-  const url = urlRitratto(id);
+/* Il disegno di ogni carta, lo stesso della home: il personaggio del giocatore, Tito, il disegno dell'azione
+   (public/img/nuova/azione-<nome>.svg). La pagina sta in /tre-torri/, le immagini del sito una cartella sopra. */
+export function urlFigura(id) {
+  const c = CARTE[id];
+  if (!c) return null;
+  if (c.azione) return `../img/nuova/azione-${c.azione}.svg`;
+  if (c.leggendaria) return '../img/saluta.webp';
+  return urlRitratto(id);
+}
+function figura(id) {
+  const url = urlFigura(id);
   if (!url) return null;
   if (!foto.has(url)) { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = url; foto.set(url, im); }
   const im = foto.get(url);
   return im.complete && im.naturalWidth ? im : null;
 }
 
-// Le card di tutti i giocatori scaricate all'avvio, così menu, mazzo e mano le hanno già.
-export const precaricaRitratti = (ids) => ids.forEach(ritratto);
+// I disegni di tutte le carte scaricati all'avvio, così menu, mazzo e mano li hanno già.
+export const precaricaRitratti = (ids) => ids.forEach(figura);
+// Per le prove: le carte, tra queste, il cui disegno non è ancora arrivato.
+export const senzaFigura = (ids) => ids.filter((id) => !figura(id));
 
 /* Dove sta ogni cosa: barra in alto, pannello in basso con fiato e carte (la prossima a destra, più piccola). */
 export function impagina(w, h) {
@@ -32,10 +44,10 @@ export function impagina(w, h) {
   const larga = Math.min(92, (w - prossima - gap * (MAZZO.mano + 2.5)) / MAZZO.mano);
   const altaC = Math.round(larga * 1.3);
   const fiatoH = 18;
-  const basso = Math.round(10 + fiatoH + 10 + altaC + 12);
+  const basso = Math.round(10 + fiatoH + 18 + altaC + 12);
   const y0 = h - basso;
   const fiatoB = { x: gap + 30, y: y0 + 10, w: w - gap * 2 - 34, h: fiatoH };
-  const yC = y0 + 10 + fiatoH + 10, carte = [];
+  const yC = y0 + 10 + fiatoH + 18, carte = [];
   for (let i = 0; i < MAZZO.mano; i++) carte.push({ x: gap + i * (larga + gap), y: yC, w: larga, h: altaC, indice: i });
   carte.push({ x: w - gap - prossima, y: yC + altaC - prossima * 1.3, w: prossima, h: prossima * 1.3, prossima: true });
   return { w, h, alto, basso, carte, fiato: fiatoB };
@@ -84,49 +96,92 @@ function barraAlta(g, L, s, nome) {
   g.fillText(testo, bx + bw / 2, by + bh * 0.68);
 }
 
+// Un colore #RRGGBB con la trasparenza a (da 0 a 1).
+const velato = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+/* Sceglie il corpo più grande, da `massimo` in giù, con cui tutte le righe stanno in `largo` punti: così un nome
+   lungo (CONTROPIEDE) si rimpicciolisce e resta intero. Lascia il font pronto e torna il corpo scelto. */
+function corpoCheSta(g, righe, peso, massimo, largo) {
+  let corpo = massimo;
+  for (; corpo > 6; corpo -= 0.5) {
+    g.font = `${peso} ${corpo}px ${MONT}`;
+    if (righe.every((r) => g.measureText(r).width <= largo)) break;
+  }
+  g.font = `${peso} ${corpo}px ${MONT}`;
+  return corpo;
+}
+
+/* Una carta in mano, come quella della home: cornice del colore del ruolo, il disegno a tutta carta (giocatore, Tito
+   o azione), in basso la fascia scura col nome e la classe, in alto il fiato e il ruolo. Chi non si può ancora pagare
+   è velato, ma il fiato che serve resta in chiaro. */
 function carta(g, box, id, pronta, scelta) {
   const c = CARTE[id];
   const su = scelta && !box.prossima ? -8 : 0;
-  const x = box.x, y = box.y + su, w = box.w, h = box.h;
+  const x = box.x, y = box.y + su, w = box.w, h = box.h, tondo = Math.min(10, w * 0.14), bordo = Math.max(2, w * 0.035);
   const colore = c.azione ? COLORI.ruoli.azione : COLORI.ruoli[c.ruolo];
-  g.fillStyle = '#17171C'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill();
-  g.fillStyle = colore; g.beginPath(); g.roundRect(x + 3, y + 3, w - 6, h * 0.5, 8); g.fill();
-  g.fillStyle = COLORI.inchiostro; g.textAlign = 'center'; g.textBaseline = 'middle';
-  // Nella parte colorata il giocatore, viso e busto della sua card. Senza card la sigla del ruolo, o l'iniziale
-  // dell'azione. Sotto il nome.
-  const im = ritratto(id);
-  if (im) {
-    const fw = w - 6, fh = h * 0.5, sh = im.naturalWidth * (fh / fw);
-    g.save(); g.beginPath(); g.roundRect(x + 3, y + 3, fw, fh, 8); g.clip();
-    g.drawImage(im, 0, 0, im.naturalWidth, Math.min(sh, im.naturalHeight), x + 3, y + 3, fw, fh);
-    g.restore();
-    // La sigla del ruolo piccola, in alto a destra.
-    const rr = Math.min(11, w * 0.13);
-    g.fillStyle = colore; g.beginPath(); g.arc(x + w - 4 - rr, y + 4 + rr, rr, 0, Math.PI * 2); g.fill();
-    g.fillStyle = COLORI.inchiostro; g.font = `${Math.round(rr * 1.4)}px ${ANTON}`;
-    g.fillText(c.ruolo, x + w - 4 - rr, y + 5 + rr);
+  const ix = x + bordo, iy = y + bordo, iw = w - bordo * 2, ih = h - bordo * 2;
+  g.fillStyle = colore; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.fill();
+  g.save();
+  g.beginPath(); g.roundRect(ix, iy, iw, ih, tondo - bordo * 0.6); g.clip();
+  // Il fondo: dal colore del ruolo, in alto, alla notte in basso.
+  g.fillStyle = COLORI.notte; g.fillRect(ix, iy, iw, ih);
+  const fondo = g.createLinearGradient(0, iy, 0, iy + ih);
+  fondo.addColorStop(0, velato(colore, 0.8)); fondo.addColorStop(1, velato(colore, 0.2));
+  g.fillStyle = fondo; g.fillRect(ix, iy, iw, ih);
+  const im = figura(id);
+  if (im && c.azione) {
+    // Il disegno dell'azione è quadrato: sta nella parte alta, sopra il nome.
+    const lato = Math.min(iw * 0.86, ih * 0.6);
+    g.drawImage(im, ix + (iw - lato) / 2, iy + ih * 0.07, lato, lato);
+  } else if (im) {
+    // Il personaggio intero, alto quanto la carta e al centro.
+    const largo = ih * (im.naturalWidth / im.naturalHeight);
+    g.drawImage(im, ix + (iw - largo) / 2, iy, largo, ih);
   } else {
-    g.font = `${Math.round(h * 0.24)}px ${ANTON}`;
-    g.fillText(c.azione ? c.nome[0] : c.ruolo === 'L' ? '★' : c.ruolo, x + w / 2, y + 3 + h * 0.25);
+    g.fillStyle = COLORI.inchiostro; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(h * 0.3)}px ${ANTON}`;
+    g.fillText(c.azione ? c.nome[0] : c.ruolo === 'L' ? '★' : c.ruolo, x + w / 2, iy + ih * 0.36);
   }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (!box.prossima) {
+    // La fascia in basso: nome (su due righe se ha due parole lunghe) e, per i giocatori, la classe.
+    const nome = c.nome.toUpperCase(), righe = nome.length > 10 && nome.includes(' ') ? nome.split(' ') : [nome];
+    const sotto = c.azione ? null : CLASSE[c.classe];
+    const fascia = ih * (righe.length > 1 || sotto ? 0.3 : 0.2), fy = iy + ih - fascia;
+    const ombra = g.createLinearGradient(0, fy - ih * 0.18, 0, fy);
+    ombra.addColorStop(0, velato(COLORI.notte, 0)); ombra.addColorStop(1, velato(COLORI.notte, 0.86));
+    g.fillStyle = ombra; g.fillRect(ix, fy - ih * 0.18, iw, ih * 0.18);
+    g.fillStyle = velato(COLORI.notte, 0.86); g.fillRect(ix, fy, iw, fascia);
+    g.fillStyle = COLORI.bianco;
+    const corpo = corpoCheSta(g, righe, 800, Math.min(h * 0.115, w * 0.155), iw - 4);
+    if (righe.length > 1) righe.forEach((r, i) => g.fillText(r, x + w / 2, fy + fascia * 0.3 + i * corpo * 1.08));
+    else g.fillText(nome, x + w / 2, fy + fascia * (sotto ? 0.34 : 0.52));
+    if (sotto) {
+      g.fillStyle = 'rgba(255,255,255,.7)';
+      corpoCheSta(g, [sotto], 600, Math.min(h * 0.075, w * 0.1), iw - 4);
+      g.fillText(sotto, x + w / 2, fy + fascia * 0.74);
+    }
+  }
+  g.restore();
   if (box.prossima) {
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = `600 ${Math.round(w * 0.2)}px ${MONT}`;
     g.fillText('POI', x + w / 2, y - 9);
-  } else {
-    g.fillStyle = COLORI.bianco; g.font = `800 ${Math.round(Math.min(h * 0.11, w * 0.15))}px ${MONT}`;
-    const nome = c.nome.toUpperCase();
-    const righe = nome.length > 10 && nome.includes(' ') ? nome.split(' ') : [nome];
-    righe.forEach((r, i) => g.fillText(r, x + w / 2, y + h * (righe.length > 1 ? 0.65 : 0.7) + i * h * 0.12, w - 6));
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `600 ${Math.round(Math.min(h * 0.075, w * 0.1))}px ${MONT}`;
-    g.fillText(c.azione ? 'AZIONE' : CLASSE[c.classe], x + w / 2, y + h * 0.88, w - 6);
-    // Il costo in fiato nel cerchio viola in alto a sinistra.
-    g.fillStyle = COLORI.viola; g.beginPath(); g.arc(x + 4, y + 4, Math.min(15, w * 0.17), 0, Math.PI * 2); g.fill();
-    g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
-    g.fillStyle = COLORI.bianco; g.font = `${Math.round(Math.min(17, w * 0.2))}px ${ANTON}`;
-    g.fillText(String(costo(id)), x + 4, y + 5);
+    return;
   }
-  if (!pronta && !box.prossima) { g.fillStyle = 'rgba(10,10,12,.6)'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); }
-  if (scelta && !box.prossima) { g.strokeStyle = COLORI.mio; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, 10); g.stroke(); }
+  // La sigla del ruolo in alto a destra: la stella per la leggendaria, niente per le azioni che hanno già il loro disegno.
+  if (!c.azione) {
+    const rr = Math.min(11, w * 0.13);
+    g.fillStyle = colore; g.beginPath(); g.arc(x + w - 4 - rr, y + 4 + rr, rr, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = velato(COLORI.notte, 0.5); g.lineWidth = 1; g.stroke();
+    g.fillStyle = COLORI.inchiostro; g.font = `${Math.round(rr * 1.4)}px ${ANTON}`;
+    g.fillText(c.ruolo === 'L' ? '★' : c.ruolo, x + w - 4 - rr, y + 5 + rr);
+  }
+  if (!pronta) { g.fillStyle = 'rgba(10,10,12,.55)'; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.fill(); }
+  // Il costo in fiato nel cerchio viola in alto a sinistra, sempre in chiaro.
+  g.fillStyle = COLORI.viola; g.beginPath(); g.arc(x + 4, y + 4, Math.min(15, w * 0.17), 0, Math.PI * 2); g.fill();
+  g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
+  g.fillStyle = COLORI.bianco; g.font = `${Math.round(Math.min(17, w * 0.2))}px ${ANTON}`;
+  g.fillText(String(costo(id)), x + 4, y + 5);
+  if (scelta) { g.strokeStyle = COLORI.mio; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.stroke(); }
 }
 
 function pannello(g, L, s, scelta) {
