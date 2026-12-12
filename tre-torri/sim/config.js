@@ -218,12 +218,14 @@ export const VISTA = {
   mascotte: 1.3,
 };
 
-/* Dove si trovano i personaggi 3D (<id>.glb). In sviluppo nella cartella ignorata da git; in produzione nel bucket
-   Supabase «personaggi» (personaggi/3d/<id>.glb), quando Alex dà l'indirizzo pubblico. Se un file manca si vede
-   la capsula col nome. */
+// L'indirizzo pubblico del bucket «personaggi» dell'app: solo lettura, il gioco non ci carica mai niente.
+const BUCKET = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/';
+
+/* Dove si trovano i personaggi 3D (<id>.glb), provati in ordine. I giocatori veri stanno nel bucket
+   (personaggi/3d/<id>.glb, Alex 12/12) e mai nel repo. Tito c'è anche nel repo (mascotte/), perché non è una
+   persona: se il bucket non risponde si usa quello. Se un file manca si vede la capsula col nome. */
 export const PERSONAGGI = {
-  // personaggi/ è ignorata da git perché sono giocatori veri. mascotte/ sta nel repo perché Tito non è una persona.
-  cartelle: ['personaggi/', 'mascotte/'],
+  cartelle: [BUCKET + '3d/', 'mascotte/'],
   animazioni: 'animazioni/',
   // Le animazioni condivise, una per file. Quelle sul posto tengono le anche ferme in x e z: lo spostamento lo fa il gioco.
   clip: ['fermo', 'camminata', 'corsa', 'tiro', 'scivolata', 'tuffo', 'caduta', 'esultanza'],
@@ -232,7 +234,7 @@ export const PERSONAGGI = {
   oggetti: 'oggetti/',
   /* Le card 2D dei giocatori, lette dall'indirizzo pubblico del bucket «personaggi» dell'app: solo lettura, non si
      carica niente. Il percorso di ogni carta (ritratto) viene da PERSONAGGI_ATTIVI dell'app, mai costruito dall'id. */
-  ritratti: 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/',
+  ritratti: BUCKET,
 };
 
 /* Gli oggetti dei tratti, attaccati a un osso del giocatore (pacchetto 2, LEGGIMI_ASSET_3D). misura: il lato lungo
