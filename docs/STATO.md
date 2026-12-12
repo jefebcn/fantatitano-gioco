@@ -12,6 +12,8 @@
   In produzione dal 12/12 (PR #242). Bilanciate il 12/12: tutte le carte tra il 47% e il 53%. Card 2D e GLB dei giocatori dal bucket
   pubblico dell'app (personaggi/3d/<id>.glb). Pulizia del vecchio gioco 3D: passo A quando Alex
   dice che il tag `archivio-gioco-3d` c'è, passo B quando la home è tutta su `/nuova/`, poi CLAUDE.md riscritto.
+- **Home di Tre Torri su `/nuova/`** (chat della home, `docs/nuovo-gioco/home.md`): menu, mazzo, ricerca e fine partita;
+  passa alla partita con `src/ponte-tre-torri.js`. La partita deve ancora leggere la richiesta (`docs/ponte-partita.md`).
 - Prototipo 2D contro il computer su `/arena/` (`docs/nuovo-gioco/prototipo.md`), prova `npm run arena`.
 - Stanze del server in Europa occidentale (`locationHint: 'weur'`).
 - I file del gioco 3D restano finché la sessione della home non risponde (`docs/ponte-partita.md`, 12/12).

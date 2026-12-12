@@ -1,50 +1,50 @@
-/* Le carte del gioco nuovo, come le vede la home: nome, tipo, fiato, rarità, arena in cui si trovano, figura.
-   I tipi e il fiato vengono dalle regole della partita (docs/nuovo-gioco/regole.md §5): vita, danno e velocità le
-   decide la partita, qui c'è solo quello che serve per mostrarle e per il mazzo. Le carte-calciatore hanno il nome di
-   un giocatore vero del campionato del Titano (src/dati/giocatori.js) e il suo ritratto (public/img/ritratti-carte).
-   Prima bozza: 14 carte (9 calciatori e 5 azioni), rarità e arene di prova. */
+/* Le carte di Tre Torri come le mostra la home. Nomi, classi, tratti, numeri e mazzo iniziale non si copiano: si
+   leggono dal file della partita (tre-torri/sim/config.js), e vita, danno e costo dalla sua funzione `statistiche`,
+   che somma classe e tratto. Qui c'è solo come mostrarle: figura, ruolo, passo, scritte della scheda.
+   Le carte-giocatore mostrano il personaggio del giocatore vero dall'archivio dell'app (bucket «personaggi»), che
+   sta fuori da questo progetto: se uno ritira il consenso basta togliere il suo file da lì. */
+import { CARTE as TUTTE, AZIONI, VELOCITA, MAZZO, MAZZO_INIZIALE as INIZIALE, CASELLA, PASSI_SECONDO } from '../../../tre-torri/sim/config.js';
+import { statistiche, costo } from '../../../tre-torri/sim/partita.js';
+import { T } from './testi.js';
 
-// I tipi di carta, con il ruolo (che dà il colore: P oro, D verde, C azzurro, A rosso; le azioni viola), il fiato e cosa fa
-export const TIPI = {
-  attaccante: { ruolo: 'A', fiato: 4, nome: 'Attaccante', fa: 'Va dritto sulle torri e non si ferma per le unità.' },
-  ala: { ruolo: 'A', fiato: 3, nome: 'Ala', fa: 'Molto veloce, colpisce tutto quello che incontra.' },
-  centrocampista: { ruolo: 'C', fiato: 3, nome: 'Centrocampista', fa: 'Colpisce anche da lontano, con il tiro da 5 caselle.' },
-  difensore: { ruolo: 'D', fiato: 4, nome: 'Difensore', fa: 'Lento e resistente, ferma chi passa.' },
-  terzini: { ruolo: 'D', fiato: 3, nome: 'Coppia di terzini', fa: 'Due difensori leggeri che entrano insieme.' },
-  portiere: { ruolo: 'P', fiato: 4, nome: 'Portiere', fa: 'Resta fermo dove lo metti per 30 secondi e attira gli attaccanti.' },
-  tiro: { ruolo: 'M', fiato: 3, nome: 'Azione', fa: 'Colpisce un\'area: fa male alle unità, un po\' anche alle torri.' },
-  fuorigioco: { ruolo: 'M', fiato: 2, nome: 'Azione', fa: 'Blocca per 2 secondi le unità avversarie in un\'area.' },
-  contropiede: { ruolo: 'M', fiato: 3, nome: 'Azione', fa: 'Per 6 secondi le tue unità in un\'area corrono il doppio.' },
-  barriera: { ruolo: 'M', fiato: 2, nome: 'Azione', fa: 'Un muro di 3 caselle che blocca la strada per 8 secondi.' },
-  rosso: { ruolo: 'M', fiato: 5, nome: 'Azione', fa: 'Toglie dal campo una sola unità avversaria che ha poca vita.' },
-};
+const ARCHIVIO = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/';
 
-// Le carte: chiave, nome mostrato, tipo, rarità, arena da cui si trova (1 = dall'inizio), squadra e cognome per il
-// ritratto (solo i calciatori)
-export const CARTE = [
-  { id: 'bernardi', nome: 'Bernardi', tipo: 'ala', rarita: 'comune', arena: 1, squadra: 'trefiori' },
-  { id: 'sancisi', nome: 'Sancisi', tipo: 'difensore', rarita: 'comune', arena: 1, squadra: 'trefiori' },
-  { id: 'mengucci', nome: 'Mengucci', tipo: 'terzini', rarita: 'comune', arena: 1, squadra: 'trefiori' },
-  { id: 'dolcini', nome: 'Dolcini', tipo: 'centrocampista', rarita: 'comune', arena: 1, squadra: 'trefiori' },
-  { id: 'prandelli', nome: 'Prandelli', tipo: 'attaccante', rarita: 'rara', arena: 1, squadra: 'trefiori' },
-  { id: 'nardi', nome: 'Nardi', tipo: 'portiere', rarita: 'rara', arena: 1, squadra: 'trefiori' },
-  { id: 'tiro', nome: 'Tiro da fuori', tipo: 'tiro', rarita: 'comune', arena: 1 },
-  { id: 'fuorigioco', nome: 'Fuorigioco', tipo: 'fuorigioco', rarita: 'rara', arena: 1 },
-  { id: 'badalassi', nome: 'Badalassi', tipo: 'ala', rarita: 'comune', arena: 2, squadra: 'virtus' },
-  { id: 'barriera', nome: 'Barriera', tipo: 'barriera', rarita: 'comune', arena: 2 },
-  { id: 'mularoni', nome: 'Mularoni', tipo: 'centrocampista', rarita: 'rara', arena: 2, squadra: 'lafiorita' },
-  { id: 'contropiede', nome: 'Contropiede', tipo: 'contropiede', rarita: 'rara', arena: 3 },
-  { id: 'nappello', nome: 'Nappello', tipo: 'attaccante', rarita: 'epica', arena: 3, squadra: 'lafiorita' },
-  { id: 'rosso', nome: 'Cartellino rosso', tipo: 'rosso', rarita: 'epica', arena: 4 },
-];
+// le carte che si possono mettere nel mazzo: tutte tranne quelle che usa solo il bot
+export const CARTE = Object.keys(TUTTE).filter((k) => !TUTTE[k].soloBot);
+export const QUANTE = MAZZO.carte;
+export const MAZZO_INIZIALE = INIZIALE.slice();
+export const carta = (k) => TUTTE[k];
+export const fiatoDi = (k) => costo(k);
 
-// Il primo mazzo di chi comincia: le 8 carte dell'arena 1
-export const MAZZO_INIZIALE = ['bernardi', 'sancisi', 'mengucci', 'dolcini', 'prandelli', 'nardi', 'tiro', 'fuorigioco'];
+/** Il ruolo da mostrare sulla carta: P, D, C, A per i giocatori, L per la leggendaria, AZ per le azioni. */
+export const ruoloDi = (k) => (TUTTE[k].azione ? 'AZ' : TUTTE[k].leggendaria ? 'L' : TUTTE[k].ruolo);
 
-export const carta = (id) => CARTE.find((c) => c.id === id);
-export const fiatoDi = (id) => TIPI[carta(id).tipo].fiato;
+/** La figura 2D della carta: il personaggio del giocatore, Tito, o il disegno dell'azione. */
+export function figuraDi(k) {
+  const c = TUTTE[k];
+  if (c.azione) return `img/nuova/azione-${c.azione}.svg`;
+  if (c.leggendaria) return 'img/saluta.webp';
+  return c.modello ? `${ARCHIVIO}${c.modello}.webp` : '';
+}
 
-// la figura di una carta: il ritratto del giocatore, o il disegno dell'azione. radice: dove sta la cartella img
-export const figuraDi = (c, radice = '') => (c.squadra
-  ? `${radice}img/ritratti-carte/${c.squadra}-${c.id}-256.webp`
-  : `${radice}img/nuova/azione-${c.tipo}.svg`);
+// il passo: la velocità della carta riportata a una parola (lenta, media, veloce, molto veloce; ferma per il portiere)
+function passoDi(v) {
+  const nome = Object.keys(VELOCITA).find((n) => VELOCITA[n] === v);
+  return T.passo[nome || 'fermo'];
+}
+
+/** Le righe della scheda di una carta: classe, numeri, tratto. Per le azioni: costo ed effetto. */
+export function schedaDi(k) {
+  const c = TUTTE[k];
+  if (c.azione) {
+    const a = AZIONI[c.azione];
+    return { classe: T.azione, numeri: a.danno ? [[T.danno, a.danno], [T.area, T.caselle(a.area / CASELLA)]] : [[T.raggio, T.caselle(a.raggio / CASELLA)], [T.dura, T.secondi(a.durata / PASSI_SECONDO)]], tratto: null, fa: T.fa[c.azione] };
+  }
+  const st = statistiche(k);
+  return {
+    classe: c.leggendaria ? T.leggendaria : T.classi[c.classe],
+    numeri: [[T.vita, st.quanti > 1 ? `${st.vita} × ${st.quanti}` : st.vita], [T.danno, st.danno], [T.passoNome, passoDi(st.velocita)]],
+    tratto: c.tratto ? { nome: T.temi[k] ? `${T.temi[k]} · ${T.tratti[c.tratto].nome}` : T.tratti[c.tratto].nome, fa: T.tratti[c.tratto].fa } : null,
+    fa: c.leggendaria ? T.fa.tito : T.faClasse[c.classe],
+  };
+}

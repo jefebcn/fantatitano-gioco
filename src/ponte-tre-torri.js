@@ -1,0 +1,68 @@
+/* Il passaggio tra la home di Tre Torri (/nuova/, src/casa/nuova) e la partita (/tre-torri/, tre-torri/).
+   Accordo scritto in docs/ponte-partita.md, sezione «Tre Torri: home e partita». Le due pagine sono separate: la home
+   lascia la richiesta nella memoria della scheda e apre la partita; la partita, finita, lascia l'esito e torna alla
+   home, che lo legge una volta sola. Qui ci sono solo le chiavi e i controlli di forma, usati da tutte e due le parti
+   e dalle prove: niente regole del gioco, niente pagina. */
+
+export const VERSIONE = 1;
+// le chiavi nella memoria della scheda (sessionStorage): si cancellano chiudendo la scheda
+export const CHIAVE_RICHIESTA = 'tretorri.richiesta';
+export const CHIAVE_ESITO = 'tretorri.esito';
+export const LIVELLI_BOT = ['facile', 'medio', 'difficile'];
+export const ESITI = ['vittoria', 'sconfitta', 'pareggio'];
+
+const intero = (n) => Number.isInteger(n);
+const testo = (t) => typeof t === 'string' && t.length > 0;
+
+/**
+ * Controlla una richiesta della home. Torna l'elenco degli errori (vuoto se va bene).
+ * carte: le chiavi delle carte che il mazzo può contenere (CARTE della partita, senza quelle solo del bot).
+ * Forma: { versione, seed, mazzo: [8 chiavi diverse], livelloBot, avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno }
+ */
+export function erroriRichiesta(r, carte) {
+  const e = [];
+  if (!r || typeof r !== 'object') return ['la richiesta non è un oggetto'];
+  if (r.versione !== VERSIONE) e.push('versione');
+  if (!intero(r.seed) || r.seed <= 0) e.push('seed: un intero positivo');
+  if (!Array.isArray(r.mazzo) || r.mazzo.length !== 8 || new Set(r.mazzo).size !== 8) e.push('mazzo: 8 carte diverse');
+  else if (carte && r.mazzo.some((c) => !carte.includes(c))) e.push('mazzo: una carta che non esiste');
+  if (!LIVELLI_BOT.includes(r.livelloBot)) e.push('livelloBot: facile, medio o difficile');
+  if (!r.avversario || !testo(r.avversario.nome)) e.push('avversario.nome');
+  if (!r.giocatore || !testo(r.giocatore.nome) || !intero(r.giocatore.livello) || !intero(r.giocatore.coppe)) e.push('giocatore: nome, livello, coppe');
+  if (!testo(r.ritorno)) e.push('ritorno: l\'indirizzo della home');
+  return e;
+}
+
+/**
+ * Controlla un esito della partita. Torna l'elenco degli errori (vuoto se va bene).
+ * Forma: { versione, seed (quello della richiesta), esito, motivo, corone: [mie, sue], durata (secondi), cardUsate: { chiave: volte } }
+ */
+export function erroriEsito(x) {
+  const e = [];
+  if (!x || typeof x !== 'object') return ['l\'esito non è un oggetto'];
+  if (x.versione !== VERSIONE) e.push('versione');
+  if (!intero(x.seed)) e.push('seed');
+  if (!ESITI.includes(x.esito)) e.push('esito: vittoria, sconfitta o pareggio');
+  if (!Array.isArray(x.corone) || x.corone.length !== 2 || x.corone.some((n) => !intero(n) || n < 0 || n > 3)) e.push('corone: [mie, sue] da 0 a 3');
+  if (!intero(x.durata) || x.durata < 0) e.push('durata: secondi interi');
+  if (!x.cardUsate || typeof x.cardUsate !== 'object' || Object.values(x.cardUsate).some((n) => !intero(n) || n < 0)) e.push('cardUsate: { carta: volte }');
+  return e;
+}
+
+/* Il nome inventato del bot, dal seed della partita: sempre lo stesso per lo stesso seed, così home e partita mostrano
+   lo stesso nome. Pezzi di ambientazione, mai nomi o cognomi di persone vere né del campionato. */
+const NOMI_A = ['Ultras', 'Titano', 'Penna', 'Rocca', 'Borgo', 'Guaita', 'Lupo', 'Falco', 'Cresta', 'Varco'];
+const NOMI_B = ['Kid', 'Rossa', 'Boy', 'Matto', 'Veloce', 'Bomber', 'Fantasma', 'Re'];
+export function nomeBot(seed) {
+  // un piccolo rimescolamento dei bit del seed (come mulberry32), tre numeri in fila
+  let t = seed >>> 0;
+  const prossimo = () => { t = (t + 0x6D2B79F5) >>> 0; let x = Math.imul(t ^ (t >>> 15), t | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const a = NOMI_A[Math.floor(prossimo() * NOMI_A.length)], b = NOMI_B[Math.floor(prossimo() * NOMI_B.length)];
+  const n = Math.floor(prossimo() * 99) + 1;
+  return n % 3 === 0 ? `${a}${b}` : `${a}_${b}${n}`;
+}
+
+// lettura e scrittura nella memoria della scheda, che può mancare (navigazione privata): senza, si gioca lo stesso
+export function scrivi(chiave, valore) { try { sessionStorage.setItem(chiave, JSON.stringify(valore)); return true; } catch { return false; } }
+export function leggi(chiave) { try { return JSON.parse(sessionStorage.getItem(chiave)); } catch { return null; } }
+export function togli(chiave) { try { sessionStorage.removeItem(chiave); } catch { /* niente da togliere */ } }

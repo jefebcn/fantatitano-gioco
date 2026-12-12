@@ -1,32 +1,39 @@
-// Tutti i testi della home nuova, in un posto solo. Un testo è una frase o una funzione che la compone coi numeri.
+// Tutti i testi della home di Tre Torri, in un posto solo. Un testo è una frase o una funzione che la compone coi numeri.
 const num = (n) => Math.round(n).toLocaleString('it-IT');
-const BUSTE = { blu: 'Busta blu', argento: 'Busta argento', oro: 'Busta d\'oro', corone: 'Busta delle corone' };
-const RARITA = { comune: 'Comune', rara: 'Rara', epica: 'Epica' };
+const dec = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const BUSTE = { blu: 'Busta blu', argento: 'Busta d\'argento', oro: 'Busta d\'oro' };
 
 export const T = {
-  titolo: 'Fantatitano: la home nuova (prova)',
-  num,
+  titolo: 'Fantatitano Tre Torri (prova)',
+  num, dec,
   livello: (n) => `Livello ${n}`,
-  monete: 'Monete', diamanti: 'Diamanti', trofei: 'Trofei',
-  sezioni: { negozio: 'Negozio', mazzo: 'Mazzo', gioca: 'Gioca', amici: 'Amici', classifiche: 'Classifiche' },
+  monete: 'Monete', diamanti: 'Diamanti', coppe: 'Coppe', nCoppe: (n) => `${num(n)} coppe`,
+  sezioni: { premi: 'Premi', mazzo: 'Mazzo', gioca: 'Gioca', squadra: 'Squadra', eventi: 'Eventi' },
   gira: 'Gira il telefono in verticale',
   ingresso: { tocca: 'Tocca per entrare', capitano: 'Capitano', tito: 'Tito, il capitano', coppa: 'La coppa di Fantatitano' },
+
   // Gioca
-  arenaNota: 'Nome di prova: gli stadi veri li sceglie Alex',
-  prossima: (nome, da) => `${nome} a ${num(da)}`,
-  ultima: 'Ultima arena',
-  battaglia: 'Battaglia', battagliaSotto: 'Classificata: si vincono trofei',
-  sfidaAmico: 'Sfida un amico', percorso: 'Percorso trofei',
-  corone: 'Busta delle corone', coroneConto: (n, tot) => `${n} su ${tot}`, coroneApri: 'Apri',
+  arenaN: (n, da, a) => (a ? `Arena ${n} · da ${num(da)} a ${num(a)} coppe` : `Arena ${n} · da ${num(da)} coppe`),
+  prossima: (nome) => `Prossima arena: ${nome}`,
+  ultima: 'Sei nell\'ultima arena',
+  conto: (n, tot) => `${num(n)} / ${num(tot)}`,
+  bot: { facile: 'facile', medio: 'medio', difficile: 'difficile' },
+  avversario: (l) => `Bot ${l}`, controIl: 'Avversario', cambiaBot: 'Tocca per cambiare il livello del bot',
+  gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
+  amicoTitolo: 'Sfida un amico',
+  amicoTesto: 'Le sfide con gli amici arrivano con la partita online: mandi un link e giocate tra persone vere, mai contro il bot.',
+  classificaTitolo: 'Classifica',
+  classificaTesto: 'La classifica arriva con gli account. Le partite contro il bot valgono per coppe e buste, ma non entrano mai in classifiche con premi veri.',
+  bustePremi: 'Buste premi', siVincono: 'Si vincono giocando',
   buste: BUSTE,
-  postoLibero: 'Posto libero', postoSotto: 'vinci per una busta',
-  pronta: 'Pronta', tocca: 'Tocca e apri', siApre: 'si sta aprendo', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
+  postoLibero: 'Vinci per riempire',
+  pronta: 'Apri', siApre: 'si apre', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
   tempo: (ms) => {
     const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`;
   },
   // finestre delle buste
-  dentro: (B) => `Dentro: da ${B.carte[0]} a ${B.carte[1]} carte${B.rare ? `, ${B.rare === 1 ? 'una rara sicura' : `${B.rare} rare sicure`}` : ''}, da ${num(B.monete[0])} a ${num(B.monete[1])} monete o poco più.`,
+  dentro: (B) => `Dentro: da ${num(B.monete[0])} a ${num(B.monete[1])} monete (di più nelle arene alte) e fino a ${B.diamanti[1]} diamanti.`,
   avvia: (h) => `Avvia: si apre in ${h === 1 ? '1 ora' : `${h} ore`}`,
   unaAllaVolta: 'Si apre una busta alla volta: aspetta che finisca quella che si sta aprendo, o aprila subito.',
   manca: (ms) => `Manca ${T.tempo(ms)}`,
@@ -34,42 +41,92 @@ export const T = {
   pochiDiamanti: 'Non hai abbastanza diamanti. Si guadagnano giocando.',
   aperta: (tipo) => `${BUSTE[tipo]} aperta!`,
   premioMonete: (n) => (n === 1 ? 'moneta' : 'monete'), premioDiamanti: (n) => (n === 1 ? 'diamante' : 'diamanti'),
-  copie: (nome, n) => `${n === 1 ? 'copia' : 'copie'} di ${nome}`,
   chiudi: 'Chiudi', continua: 'Continua', annulla: 'Annulla',
-  // partita di prova
-  provaTitolo: 'Partita di prova',
-  provaTesto: 'La partita vera la sta preparando l\'altra chat. Intanto scegli come finisce, per provare trofei, buste e corone.',
-  esiti: [['vinta', 3, 'Vinta 3 a 0'], ['vinta', 1, 'Vinta 1 a 0'], ['pari', 0, 'Pareggio'], ['persa', 0, 'Persa 0 a 2']],
-  vinto: 'Hai vinto!', perso: 'Hai perso', pari: 'Pareggio',
-  rTrofei: (n) => `${n > 0 ? '+' : ''}${num(n)} trofei`, rMonete: (n) => `+${num(n)} monete`,
+
+  // Ricerca dell'avversario
+  cerco: 'Cerco avversario…', trovato: 'Avversario trovato', inCoda: 'in coda',
+  sconosciuto: 'In arrivo', vs: 'VS', botLivello: (l) => `Bot · ${l}`, tuLivello: (liv, c) => `Livello ${liv} · ${num(c)} coppe`,
+  consiglio: 'Consiglio di Tito',
+  // i consigli di Tito: uno per carta del mazzo, più quelli che valgono sempre
+  consigli: {
+    tordella: 'Tordella attira chi arriva a terra: posalo davanti alla torre quando corre verso di te un\'ala.',
+    nanni: 'Nanni carica col toro: il suo primo colpo vale doppio. Mandalo contro l\'unità più forte.',
+    pasolini: 'Pasolini con la ruspa prende meno colpi: mettilo davanti, gli altri passano dietro di lui.',
+    azzurro: 'Azzurro vola col deltaplano sopra la cresta: lo fermano solo torri, tiri da lontano e unità in volo.',
+    fusco: 'Fusco col cappello da mago rallenta chi gli sta vicino al primo colpo.',
+    ulizio: 'Ulizio, lo chef, cura chi gli sta intorno: tienilo dietro al gruppo.',
+    bernardi: 'Bernardi tira da lontano con l\'arco: mettilo dietro Pasolini e la ruspa gli fa da scudo.',
+    babboni: 'Babboni in moto va dritto alle torri: lancialo quando la corsia è libera.',
+    tito: 'Io volo! Mi colpiscono solo le torri, il portiere, i registi, la rovesciata e chi vola come me.',
+    rovesciata: 'La rovesciata arriva dopo un secondo: mirala dove stanno andando, non dove sono.',
+    fallo: 'Il fallo tattico ferma un gruppo di avversari per un attimo: perfetto contro la Curva.',
+    contropiede: 'Il contropiede fa correre e colpire più forte i tuoi vicini: usalo quando passano il varco.',
+    sempre: 'Nell\'ultimo minuto il fiato si ricarica al doppio: tieni pronte le carte che costano di più.',
+  },
+
+  // Fine partita
+  esiti: { vittoria: 'Hai vinto!', sconfitta: 'Hai perso', pareggio: 'Pareggio' },
+  contro: (nome, l) => `contro ${nome} · bot ${l}`,
+  motivi: { guaita: 'Guaita abbattuta', tempo: 'a fine tempo', golden: 'golden gol ai supplementari', torri: 'torre messa peggio', pari: 'tutto pari', resa: 'resa' },
+  durata: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
+  durataPartita: (s) => `durata ${T.durata(s)}`,
+  corone: 'Corone', tue: 'Tu', sue: 'Bot',
+  piuUsata: (nome, n) => `Carta più giocata: ${nome} (${n} ${n === 1 ? 'volta' : 'volte'})`,
+  rCoppe: (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))} coppe`, rMonete: (n) => `+${num(n)} monete`, rXp: (n) => `+${num(n)} esperienza`,
   rBusta: (tipo, posto) => `${BUSTE[tipo]} nel posto ${posto}`,
   rPieni: 'I posti delle buste sono pieni: questa volta niente busta.',
-  rCorone: (n) => `+${n} ${n === 1 ? 'corona' : 'corone'} per la busta delle corone`,
   rArena: (nome) => `Nuova arena: ${nome}!`,
-  // percorso e amici
-  percorsoTesto: 'Le arene si sbloccano con i trofei. Sotto l\'arena raggiunta non si scende più.',
-  daTrofei: (n) => `da ${num(n)} trofei`, seiQui: 'Sei qui', raggiunta: 'Raggiunta',
-  amicoTitolo: 'Sfida un amico',
-  amicoTesto: 'Le sfide con gli amici arrivano con gli account: ognuno avrà un codice da mandare agli altri. Le amichevoli non danno e non tolgono trofei.',
+  rigioca: 'Gioca ancora',
+
   // Mazzo
-  mazzoN: (n) => `Mazzo ${n}`, mazzi: 'I tuoi mazzi', ilMazzo: 'Il tuo mazzo', fiatoMedio: (f) => `Fiato medio ${String(f).replace('.', ',')}`,
-  fiatoMedioCorto: 'Fiato medio', decimale: (f) => String(f).replace('.', ','),
-  tutteNelMazzo: 'Tutte le carte che hai sono nel mazzo. Le altre si trovano nelle buste.',
-  torri: 'Le tue torri', guaita: 'Guaita', cesta: 'Cesta', montale: 'Montale',
-  torriNota: 'Le torri salgono di livello insieme a te. Tito, il capitano, difende la Guaita.',
-  collezione: 'Collezione', trovate: (n, tot) => `${n} carte su ${tot} trovate`, daTrovare: 'Da trovare',
-  arenaN: (n) => `Arena ${n}`, liv: (n) => `Livello ${n}`, massimo: 'Livello massimo',
-  rarita: RARITA,
-  fiato: (n) => `Fiato: ${n}`,
-  copieDi: (n, tot) => `Copie: ${num(n)} su ${num(tot)}`,
-  migliora: (m) => `Migliora: ${num(m)} monete`, nonBasta: 'Servono altre copie o monete per migliorarla',
-  usa: 'Usa nel mazzo', scegliPosto: 'Tocca la carta del mazzo da sostituire', nelMazzo: 'È nel mazzo',
-  trovaIn: (n) => `Si trova nelle buste dall'arena ${n}.`,
-  nuova: 'Nuova',
-  migliorata: (nome, n) => `${nome} è passata al livello ${n}`,
+  ilMazzo: 'Il tuo mazzo', mazzoN: (n) => `Mazzo ${n}`,
+  fiatoMedio: 'Fiato medio', fiato: 'Fiato', altre: 'Le altre carte',
+  altreNota: 'Tocca una carta per vederla. Con «Usa nel mazzo» prende il posto di una carta del mazzo.',
+  scegliPosto: (nome) => `Tocca la carta del mazzo da sostituire con ${nome}`, salvato: 'Ogni cambio si salva da solo', nelMazzo: 'È nel mazzo', usa: 'Usa nel mazzo',
+  ruoli: { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante', L: 'Leggendaria', AZ: 'Azione' },
+  // la scheda della carta
+  classi: { portiere: 'Portiere', difensore: 'Difensore', terzino: 'Terzino', mediano: 'Mediano', regista: 'Regista', ala: 'Ala', bomber: 'Bomber', curva: 'Curva' },
+  leggendaria: 'Leggendaria', azione: 'Azione',
+  // la scritta nel tondino della carta: i ruoli con la lettera (come nel listone), le altre per intero
+  tondino: { P: 'P', D: 'D', C: 'C', A: 'A', L: 'Leggenda', AZ: 'Azione' },
+  vita: 'Vita', danno: 'Danno', passoNome: 'Passo', area: 'Area', raggio: 'Raggio', dura: 'Dura',
+  passo: { lenta: 'Lento', media: 'Medio', veloce: 'Veloce', moltoVeloce: 'Velocissimo', fermo: 'Fermo' },
+  caselle: (n) => `${dec(n)} caselle`, secondi: (n) => `${dec(n)} secondi`,
+  tratto: 'Tratto',
+  // i temi dei personaggi (gli oggetti del pacchetto 3D di Alex) e cosa fa ogni tratto
+  temi: { nanni: 'Toro', pasolini: 'Ruspa', azzurro: 'Deltaplano', fusco: 'Cappello da mago', ulizio: 'Cappello da chef', bernardi: 'Arco', babboni: 'Moto' },
+  tratti: {
+    corazza: { nome: 'Corazza', fa: 'Prende un quarto dei colpi in meno, ma va col passo lento.' },
+    carica: { nome: 'Carica', fa: 'Scatta sul primo bersaglio e il primo colpo vale doppio.' },
+    vola: { nome: 'Vola', fa: 'Vola sopra la cresta: lo colpiscono solo torri, tiri a distanza e unità in volo.' },
+    incantesimo: { nome: 'Incantesimo', fa: 'Al primo colpo rallenta i nemici vicini.' },
+    cura: { nome: 'Rifornimento', fa: 'Cura le unità amiche vicine, anche sé stesso.' },
+    tiroLungo: { nome: 'Tiro lungo', fa: 'Tira da più lontano e colpisce anche le unità in volo.' },
+  },
+  faClasse: {
+    portiere: 'Resta fermo dove lo metti per 30 secondi e attira le unità di terra nemiche.',
+    difensore: 'Il muro: regge i colpi davanti alle altre unità.',
+    terzino: 'Costa poco e fa girare il mazzo.',
+    mediano: 'Il contrasto colpisce tutte le unità vicine.',
+    regista: 'Lancio lungo: colpisce da lontano, anche le unità in volo.',
+    ala: 'Ignora le unità e punta dritta alla torre.',
+    bomber: 'Tanto danno su un bersaglio solo.',
+    curva: 'Quattro tifosi veloci ma fragili.',
+  },
+  fa: {
+    tito: 'La mascotte: un draghetto che vola e colpisce un\'area.',
+    rovesciata: 'Un pallone che arriva dopo un secondo sul punto scelto e colpisce un\'area, anche le unità in volo. Alle torri fa meno danno.',
+    fallo: 'Subito: colpisce un\'area e ferma per un attimo le unità. Alle torri fa meno danno.',
+    contropiede: 'Le tue unità vicine si muovono e colpiscono più veloci per qualche secondo.',
+  },
+
+  // Premi: il percorso delle arene
+  percorsoTitolo: 'Percorso delle arene',
+  percorsoTesto: 'Le arene si sbloccano con le coppe. Sotto l\'arena raggiunta non si scende più.',
+  daCoppe: (n) => `da ${num(n)} coppe`, seiQui: 'Sei qui', raggiunta: 'Raggiunta', botArena: (l) => `bot ${l}`,
+  statistiche: (v, s, p) => `Vittorie ${num(v)} · Sconfitte ${num(s)} · Pareggi ${num(p)}`,
   // sezioni ancora da fare
   costruzione: 'In costruzione',
-  negozio: ['Offerte del giorno: carte da comprare con le monete, cambiano ogni giorno', 'Buste e monete in cambio di diamanti', 'Nessun prezzo in euro: monete e diamanti si guadagnano solo giocando'],
-  amici: ['Il tuo codice amico, da mandare con un link', 'Gli amici collegati, con il tasto «Sfida»', 'Le amichevoli non danno e non tolgono trofei', 'Arriva con gli account'],
-  classifiche: ['Lega, Amici, San Marino e Mondo', 'La tua posizione sempre in vista', 'Le leghe e la stagione di ogni mese', 'Arriva con gli account'],
+  squadra: ['La tua squadra del cuore del Campionato del Titano, con lo stemma inventato', 'La classifica settimanale per squadra', 'Arriva con gli account'],
+  eventi: ['Sfide a tempo con regole speciali', 'La forma della settimana: il migliore di giornata con la carta dorata', 'Arriva con la fase 3'],
 };

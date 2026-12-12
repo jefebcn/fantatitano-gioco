@@ -160,24 +160,21 @@ Regole e numeri: `docs/home-spec.md` §5. Qui cosa c'è da sapere per riprendere
   scritte piccole sono testo vero. Nelle prove automatiche non compare (`?ingresso=1` per vederla). Prova:
   `node scripts/prove/ingresso.cjs` (anche nel controllo automatico). Sorgenti e come rifarla con maglie nuove:
   `assets/arrivo/ingresso/LEGGIMI.md`; fonti in `docs/crediti.md`. Da decidere con Alex: le maglie dei due ragazzi.
-- **Home del gioco nuovo, scheletro** (12/12, `src/casa/nuova/`, valori in `HOME_NUOVA` di `src/config.js`, schema in
-  `docs/nuovo-gioco/home.md`): pagina a parte, `/nuova/`, in verticale, mentre il gioco di oggi resta com'è. Cinque
-  sezioni in basso (Negozio, Mazzo, Gioca al centro, Amici, Classifiche) che si cambiano toccando o scorrendo col dito.
-  Gioca: arena con trofei e barra, «Battaglia» (per ora una partita di prova in cui si sceglie come finisce), percorso
-  dei trofei, busta delle corone, quattro posti per le buste a tempo (una alla volta, si aprono subito coi diamanti, si
-  aprono con l'animazione di `src/casa/premio.js`). Mazzo: tre mazzi, otto carte coi giocatori veri, fiato medio, scheda
-  della carta, migliora, usa nel mazzo, collezione e carte da trovare. Negozio, Amici e Classifiche dicono cosa ci
-  sarà. Stato salvato sul telefono. Icone di prova disegnate da noi (`public/img/nuova`). Prove:
+- **Home di Tre Torri** (12/12, `src/casa/nuova/`, valori in `HOME_NUOVA` di `src/config.js`, schema in
+  `docs/nuovo-gioco/home.md`): pagina a parte, `/nuova/`, in verticale, mentre il gioco di oggi resta com'è. Prima
+  schermata l'ingresso verticale (`ingresso.js`, blu contro rosso, Tito capitano, coppa; nelle prove con `?ingresso=1`).
+  Cinque sezioni in basso: Premi (percorso delle arene), Mazzo, Gioca al centro, Squadra ed Eventi (in costruzione).
+  Gioca: arena con coppe e barra verso la prossima (Il Campetto, Stadio di Borgo, Stadio del Titano), 1-3 giocatori del
+  mazzo in 3D sopra l'arena (`vetrina3d.js`, script a parte, col modulo della partita `tre-torri/grafica/personaggi.js`),
+  livello del bot, GIOCA lime, Sfida un amico, Classifica, quattro posti per le buste a tempo (solo monete e diamanti).
+  Mazzo: tre mazzi, 8 carte lette dal file della partita (fiato, ruolo, cognome, disegno dal bucket), fiato medio, scheda
+  con classe, vita, danno, passo e tratto. GIOCA: i giocatori esultano, ricerca dell'avversario (3-5 secondi, poi il bot
+  con nome inventato), richiesta alla partita in `tretorri.richiesta`; al ritorno l'esito (`tretorri.esito`) dà la fine
+  partita con corone, coppe, monete, busta. Passaggio in `src/ponte-tre-torri.js`. Stile in variabili CSS (notte,
+  viola, lime, arancio-rosso; Anton e Montserrat; pulsanti con spessore, pannelli con cornice). Prove:
   `node scripts/prova-home-nuova.mjs` (in `npm run prova`) e `node scripts/prove/home-nuova.cjs` (anche nel controllo
-  automatico). Da decidere con Alex: nomi delle arene e delle leghe, tempi delle buste, nome del gioco.
-- **Mazzo della home nuova come l'esempio di Alex** (12/12): cinque mazzi in fila in cima (quello in uso d'oro), carte
-  con cornice del colore della rarità (le epiche brillano), goccia del fiato, nome e livello, barra delle copie con la
-  freccia che diventa verde quando si può migliorare; sotto, fiato medio e «Collezione»; poi le tre torri (Cesta,
-  Guaita con Tito capitano, Montale) col livello del giocatore. I salvataggi con tre mazzi ne ritrovano cinque. Prova
-  dell'ingresso verticale (blu contro rosso, Tito capitano, dieci personaggini dell'app senza nome, coppa) in
-  `assets/arrivo/ingresso-verticale/`. Su richiesta di Alex è la prima schermata di `/nuova/`
-  (`src/casa/nuova/ingresso.js`, valori in `HOME_NUOVA.ingresso`): la tavola si rimpicciolisce per stare intera,
-  i fondi coprono i bordi, un tocco porta alla home. Le prove la chiedono con `?ingresso=1`.
+  automatico). Manca: la partita deve leggere la richiesta e lasciare l'esito (`docs/ponte-partita.md`); i GLB dei
+  giocatori nel bucket `personaggi/3d/` (in produzione per ora solo Tito in 3D).
 - **Musica della home** (23/11, `src/audio.js`, valori in `AUDIO` di `src/config.js`): «Rise Up (Fantatitano)» al posto
   della musica sintetizzata di prima. Parte al primo tocco, gira in tutte le schermate fuori dalla partita, a fine brano
   ricomincia da capo (un lettore solo che si ripete da sé, più un controllo ogni secondo che lo rimette in moto se si

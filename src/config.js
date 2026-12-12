@@ -868,56 +868,55 @@ export const SQUADRA = { carta: .055, aria: 2, stretto: 27.5, trascina: 10, lung
 // entra, esce: in quanti millesimi la schermata compare e in quanti sfuma al tocco.
 // pulsa: ogni quanti secondi la scritta «Tocca per entrare» si accende e si spegne.
 export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
-// ---------- La home del gioco nuovo in 2D (src/casa/nuova, docs/nuovo-gioco/home.md, Alex 12/12) ----------
-// Tutti numeri di partenza, da ritoccare provando.
-// inizio: con cosa parte chi apre il gioco la prima volta (monete, diamanti, trofei).
-// trofei: quanti se ne prendono vincendo e se ne perdono perdendo; il pareggio non ne muove.
-// monete: le monete di ogni vittoria. corone: quante corone servono per la busta delle corone, e in quante ore.
-// arene: nome e trofei da cui comincia ognuna. I nomi sono di prova: le arene le sceglie Alex (stadi del campionato).
-//   Sotto la soglia dell'arena raggiunta non si scende, come in Clash Royale. figura: lo sfondo nell'arena.
+// ---------- La home di Fantatitano Tre Torri (src/casa/nuova, docs/nuovo-gioco/home.md, Alex 12/12) ----------
+// Le carte, i loro numeri e il mazzo iniziale non stanno qui: la home li legge dal file della partita
+// (tre-torri/sim/config.js). Qui solo quello che decide la home. Tutti numeri di partenza, da ritoccare provando.
+// inizio: con cosa parte chi apre il gioco la prima volta (monete, diamanti, coppe).
+// coppe: quante se ne prendono vincendo e se ne perdono perdendo; il pareggio non ne muove. Sotto la soglia dell'arena
+//   raggiunta non si scende. monete: quante ne dà la partita, per esito.
+// arene: nome, coppe da cui comincia, livello del bot che si incontra, figura dello sfondo. I nomi sono quelli del
+//   documento di progetto, paragrafo 10. Le soglie sono una prima prova.
+// esperienza: i punti di ogni partita per esito e quanti punti servono per ogni livello del giocatore.
 // posti: quante buste si tengono in attesa. giro: l'ordine fisso delle buste vinte, che poi ricomincia.
-// buste: per ognuna le ore per aprirla, quante carte dal minimo al massimo, quante rare e epiche sicure, la probabilità
-//   di un'epica in più, le monete dal minimo al massimo, che crescono con l'arena, e i diamanti dal minimo al massimo.
-//   figura: l'illustrazione della busta. apertura: quella del premio di src/casa/premio.js, cioè giorno per la blu,
-//   percorso per l'argento, stagione per l'oro con l'apertura lunga.
-// perArena: quanto crescono le monete delle buste a ogni arena (0,15 vuol dire il 15% in più).
+// buste: le ore per aprirla, le monete e i diamanti dal minimo al massimo (le monete crescono con l'arena di perArena,
+//   0,15 vuol dire il 15% in più a ogni arena). figura: l'illustrazione; apertura: quella del premio di
+//   src/casa/premio.js (giorno per la blu, percorso per l'argento, stagione per l'oro con l'apertura lunga).
 // diamantiOra: ogni quanti minuti che mancano si spende un diamante per aprire subito una busta.
-// livelli: le copie e le monete che servono per passare al livello dopo, per rarità; l'ultimo livello è la lunghezza
-//   dell'elenco più uno. esperienza: i punti che dà ogni miglioramento (per il nuovo livello della carta) e quanti punti
-//   servono per ogni livello del giocatore.
-// mazzi: quanti mazzi si possono tenere pronti (la fila di numeri in cima al Mazzo, come nell'esempio di Alex).
+// mazzi: quanti mazzi si possono tenere pronti.
+// ricerca: la ricerca dell'avversario (finta nella fase 1, entra sempre il bot): quanti millesimi dura, dal minimo al
+//   massimo, e quanti millesimi resta la schermata col nome dell'avversario prima della partita.
+// vetrina: quanti giocatori del mazzo stanno in 3D sopra l'arena, e per quanti millesimi esultano dopo GIOCA.
+// partita: l'indirizzo della partita e quello a cui torna.
 export const HOME_NUOVA = {
-  inizio: { monete: 500, diamanti: 60, trofei: 0 },
-  trofei: { vinta: 30, persa: 25 },
-  monete: 20,
-  corone: { servono: 10, ore: 24 },
+  inizio: { monete: 500, diamanti: 60, coppe: 0 },
+  coppe: { vittoria: 30, sconfitta: 25 },
+  monete: { vittoria: 20, pareggio: 8, sconfitta: 3 },
   arene: [
-    { nome: 'Arena 1', da: 0, figura: 'stadio-alto' }, { nome: 'Arena 2', da: 300, figura: 'sfondo-sfida' },
-    { nome: 'Arena 3', da: 600, figura: 'stadio-alto' }, { nome: 'Arena 4', da: 1000, figura: 'sfondo-sfida' },
-    { nome: 'Arena 5', da: 1300, figura: 'stadio-alto' }, { nome: 'Arena 6', da: 1600, figura: 'sfondo-sfida' },
-    { nome: 'Arena 7', da: 2000, figura: 'stadio-alto' }, { nome: 'Arena 8', da: 2400, figura: 'sfondo-sfida' },
+    { nome: 'Il Campetto', da: 0, bot: 'facile', figura: 'stadio-alto' },
+    { nome: 'Stadio di Borgo', da: 400, bot: 'medio', figura: 'sfondo-sfida' },
+    { nome: 'Stadio del Titano', da: 1000, bot: 'difficile', figura: 'stadio-alto' },
   ],
+  esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
   posti: 4,
-  mazzi: 5,
+  giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
+  buste: {
+    blu: { ore: 3, monete: [30, 50], diamanti: [0, 1], figura: 'busta-giorno', apertura: 'giorno' },
+    argento: { ore: 8, monete: [90, 130], diamanti: [1, 3], figura: 'busta-percorso', apertura: 'percorso' },
+    oro: { ore: 12, monete: [250, 350], diamanti: [3, 6], figura: 'busta-stagione', apertura: 'stagione' },
+  },
+  perArena: .15,
+  diamantiOra: 10,
+  mazzi: 3,
+  ricerca: { attesa: [3000, 5000], vs: 1800 },
+  /* La vetrina 3D sopra l'arena (src/casa/nuova/vetrina3d.js): quanti giocatori del mazzo, quanto dura l'esultanza
+     prima della ricerca (millesimi), lo spazio tra due giocatori e la quota di Tito che vola (in caselle, come nella
+     partita), la telecamera (altezza, distanza, ampiezza in gradi) e il colore della squadra di chi gioca. */
+  vetrina: { quanti: 3, esulta: 1600, spazio: 1.9, titoSu: 1.0, telecamera: { alto: 2.2, lontano: 8, ampiezza: 30 }, colore: '#4B06FC' },
+  partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
   // di un respiro di «Tocca per entrare».
   ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8 },
-  giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
-  buste: {
-    blu: { ore: 3, carte: [8, 10], rare: 0, epiche: 0, epica: 0, monete: [30, 50], diamanti: [0, 0], figura: 'busta-giorno', apertura: 'giorno' },
-    argento: { ore: 8, carte: [18, 22], rare: 1, epiche: 0, epica: .1, monete: [90, 130], diamanti: [0, 0], figura: 'busta-percorso', apertura: 'percorso' },
-    oro: { ore: 12, carte: [40, 50], rare: 3, epiche: 0, epica: .35, monete: [250, 350], diamanti: [0, 0], figura: 'busta-stagione', apertura: 'stagione' },
-    corone: { ore: 0, carte: [16, 20], rare: 1, epiche: 0, epica: .1, monete: [100, 140], diamanti: [2, 5], figura: 'busta-stagione', apertura: 'stagione' },
-  },
-  perArena: .15,
-  diamantiOra: 10,
-  livelli: {
-    comune: { copie: [2, 4, 10, 20, 50, 100, 200, 400, 800, 1000], monete: [5, 20, 50, 150, 400, 1000, 2000, 4000, 8000, 20000] },
-    rara: { copie: [1, 2, 4, 10, 20, 50, 100, 200, 400, 600], monete: [20, 50, 150, 400, 1000, 2000, 4000, 8000, 16000, 30000] },
-    epica: { copie: [1, 1, 2, 4, 10, 20, 40, 60, 100, 150], monete: [100, 300, 800, 1500, 3000, 6000, 10000, 15000, 25000, 40000] },
-  },
-  esperienza: { carta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.
