@@ -78,8 +78,8 @@ giocate dalla home, poi controlla coppe, monete, busta, statistiche e che il men
 
 | # | Passo |
 |---|---|
-| 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex. **Foto mandate il 12/12** (A oggi 23 punti, B 30, C 37; consiglio C): si aspetta la scelta |
-| 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano). **Fatto il 12/12** per anello e barre (`impilaBarre`); resta il contorno del corpo, da valutare dopo la scelta della misura |
+| 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex. **Fatto il 12/12: Alex ha scelto la C** (unità alte 3,2 caselle, 37 punti sullo schermo; prima 2 caselle e 23 punti). La vetrina della home tiene la sua misura (`HOME_NUOVA.vetrina.statura`) |
+| 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano). **Fatto il 12/12** per anello e barre (`impilaBarre`); resta il contorno del corpo, da valutare ora che la misura è scelta |
 | 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione. **Fatto il 12/12 il lampo di chi è colpito** (`VISTA.lampo`: subito da vicino, all'arrivo del pallone da lontano); restano preparazione e particelle |
 | 2.4 | Niente corpi in orizzontale mentre si attacca: scivolata e tuffo restano solo dove si capiscono; caduta breve e chiara per chi esce |
 | 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria). **Volo rifatto il 12/12 sul video mandato da Alex** (vedi «Fonti guardate»): quota più alta, macchia d'ombra dritta sotto, niente ombra vera di fianco, braccia avanti e gambe tese girando le ossa, barra della vita più su |
@@ -197,7 +197,6 @@ allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
 |---|---|
 | 20/12 | Come entra l'utente Fantatitano nel gioco: dentro l'app e il sito con lo stesso accesso (quale?), o al lancio progresso sul telefono e account subito dopo? |
 | rimandata da Alex il 12/12 | Sfida un amico al lancio (a distanza dichiarata o in diretta): se ne riparla a gioco più pronto, insieme ai punti 1–5 dei tagli |
-| 5/1 | Misura delle unità: scelta tra le tre foto della fase 2 |
 | 10/1 | Animazioni nuove: quali può preparare Alex e per quando |
 | 15/1 | Le 5 persone per la prova della prima partita; chi entra nella beta |
 | 20/1 | Testo dell'annuncio, privacy e termini |

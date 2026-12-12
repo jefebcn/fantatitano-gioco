@@ -909,9 +909,10 @@ export const HOME_NUOVA = {
   mazzi: 3,
   ricerca: { attesa: [3000, 5000], vs: 1800 },
   /* La vetrina 3D sopra l'arena (src/casa/nuova/vetrina3d.js): quanti giocatori del mazzo, quanto dura l'esultanza
-     prima della ricerca (millesimi), lo spazio tra due giocatori e la quota di Tito che vola (in caselle, come nella
-     partita), la telecamera (altezza, distanza, ampiezza in gradi) e il colore della squadra di chi gioca. */
-  vetrina: { quanti: 3, esulta: 1600, spazio: 1.9, titoSu: 1.0, telecamera: { alto: 2.2, lontano: 8, ampiezza: 30 }, colore: '#4B06FC' },
+     prima della ricerca (millesimi), quanto sono alti qui i giocatori (in partita la statura è un'altra, la vetrina
+     li riporta a questa), lo spazio tra due giocatori e la quota di Tito che vola, la telecamera (altezza, distanza,
+     ampiezza in gradi) e il colore della squadra di chi gioca. */
+  vetrina: { quanti: 3, esulta: 1600, statura: 2, spazio: 1.9, titoSu: 1.0, telecamera: { alto: 2.2, lontano: 8, ampiezza: 30 }, colore: '#4B06FC' },
   partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
