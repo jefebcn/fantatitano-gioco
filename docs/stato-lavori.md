@@ -173,8 +173,9 @@ Regole e numeri: `docs/home-spec.md` §5. Qui cosa c'è da sapere per riprendere
 - **Mazzo della home nuova come l'esempio di Alex** (12/12): cinque mazzi in fila in cima (quello in uso d'oro), carte
   con cornice del colore della rarità (le epiche brillano), goccia del fiato, nome e livello, barra delle copie con la
   freccia che diventa verde quando si può migliorare; sotto, fiato medio e «Collezione»; poi le tre torri (Cesta,
-  Guaita col capitano, Montale) col livello del giocatore. I salvataggi con tre mazzi ne ritrovano cinque. Prova
-  dell'ingresso verticale (blu contro rosso, coppa) in `assets/arrivo/ingresso-verticale/`, non ancora nel gioco.
+  Guaita con Tito capitano, Montale) col livello del giocatore. I salvataggi con tre mazzi ne ritrovano cinque. Prova
+  dell'ingresso verticale (blu contro rosso, Tito capitano, dieci personaggini dell'app col nome, coppa) in
+  `assets/arrivo/ingresso-verticale/`, non ancora nel gioco.
 - **Musica della home** (23/11, `src/audio.js`, valori in `AUDIO` di `src/config.js`): «Rise Up (Fantatitano)» al posto
   della musica sintetizzata di prima. Parte al primo tocco, gira in tutte le schermate fuori dalla partita, a fine brano
   ricomincia da capo (un lettore solo che si ripete da sé, più un controllo ogni secondo che lo rimette in moto se si

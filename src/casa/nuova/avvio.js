@@ -163,7 +163,7 @@ function cartaHtml(id, { chiusa = false, posto = -1, trema = false } = {}) {
 // le tre torri: salgono con il livello del giocatore; sulla Guaita c'è il capitano
 function torriHtml() {
   const liv = N.livelloGiocatore(S.esperienza);
-  const torre = (nome, figura, grande) => `<div class="torre${grande ? ' grande' : ''}">${grande ? `<img class="capitano" src="img/nuova/capitano.webp" alt="">` : ''}<img class="pietra" src="${IC(figura)}" alt=""><span class="lv">${T.liv(liv)}</span><b>${nome}</b></div>`;
+  const torre = (nome, figura, grande) => `<div class="torre${grande ? ' grande' : ''}">${grande ? `<img class="capitano" src="img/braccia.webp" alt="Tito">` : ''}<img class="pietra" src="${IC(figura)}" alt=""><span class="lv">${T.liv(liv)}</span><b>${nome}</b></div>`;
   return `<div class="torri-mazzo"><div class="capo"><h2>${T.torri}</h2></div><div class="tre">${torre(T.cesta, 'torre')}${torre(T.guaita, 'guaita', true)}${torre(T.montale, 'torre')}</div><p class="nota">${T.torriNota}</p></div>`;
 }
 function disegnaMazzo() {

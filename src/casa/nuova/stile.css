@@ -123,7 +123,7 @@ h2{font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.5px;text-transform:
 .torre{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
 .torre .pietra{width:64px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
 .torre.grande .pietra{width:86px}
-.torre .capitano{height:74px;margin-bottom:-30px;position:relative;z-index:1;filter:drop-shadow(0 0 2px #FFE08A) drop-shadow(0 0 7px rgba(242,190,80,.7))}
+.torre .capitano{height:84px;margin-bottom:-26px;position:relative;z-index:1;filter:drop-shadow(0 0 2px #e8ff6a) drop-shadow(0 0 7px rgba(217,245,31,.5))}
 .torre .lv{padding:2px 8px;border-radius:8px;background:linear-gradient(#ffe27a,#f2b51c);color:#3b2400;font:800 12px Montserrat,sans-serif;box-shadow:0 2px 0 #a26b05}
 .torre b{font:400 16px Anton,sans-serif;letter-spacing:.4px;text-transform:uppercase}
 .riquadro{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05)}
