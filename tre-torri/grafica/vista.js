@@ -23,7 +23,7 @@ export function creaVista(tela) {
   const renderer = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
-  // Serve per tagliare la cresta dove esce dal campo.
+  // Serve per tenere, delle rocce ai lati del fossato, solo la fetta fuori dal campo.
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const scena = new T.Scene();
@@ -126,11 +126,14 @@ export function creaVista(tela) {
   }
 
   function nuovaFigura(u) {
-    const f = creaFigura(u.carta, COLORI[u.lato]);
+    const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria');
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
     // L'anello sotto l'unità, del colore della squadra.
     const r = u.raggio / 1000;
-    const a = new T.Mesh(new T.RingGeometry(r * 0.8, r * 1.05, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: 0.9, depthWrite: false }));
+    // Bordo netto e dentro un disco pieno più leggero: di chi è l'unità si capisce anche quando il corpo copre il bordo.
+    const a = new T.Group();
+    a.add(new T.Mesh(new T.RingGeometry(r * 0.8, r * 1.05, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: 0.95, depthWrite: false })));
+    if (VISTA.anelloPieno > 0) a.add(new T.Mesh(new T.CircleGeometry(r * 0.8, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: VISTA.anelloPieno, depthWrite: false })));
     a.rotation.x = -Math.PI / 2; a.position.y = 0.05; scena.add(a);
     f.anello = a;
     if (u.tipo === 'aria') {

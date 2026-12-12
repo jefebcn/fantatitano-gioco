@@ -52,7 +52,7 @@ export const T = {
     tordella: 'Tordella attira chi arriva a terra: posalo davanti alla torre quando corre verso di te un\'ala.',
     nanni: 'Nanni carica col toro: il suo primo colpo vale doppio. Mandalo contro l\'unità più forte.',
     pasolini: 'Pasolini con la ruspa prende meno colpi: mettilo davanti, gli altri passano dietro di lui.',
-    azzurro: 'Azzurro vola col deltaplano sopra la cresta: lo fermano solo torri, tiri da lontano e unità in volo.',
+    azzurro: 'Azzurro vola col deltaplano sopra il fossato: lo fermano solo torri, tiri da lontano e unità in volo.',
     fusco: 'Fusco col cappello da mago rallenta chi gli sta vicino al primo colpo.',
     ulizio: 'Ulizio, lo chef, cura chi gli sta intorno: tienilo dietro al gruppo.',
     bernardi: 'Bernardi tira da lontano con l\'arco: mettilo dietro Pasolini e la ruspa gli fa da scudo.',
@@ -60,7 +60,7 @@ export const T = {
     tito: 'Io volo! Mi colpiscono solo le torri, il portiere, i registi, la rovesciata e chi vola come me.',
     rovesciata: 'La rovesciata arriva dopo un secondo: mirala dove stanno andando, non dove sono.',
     fallo: 'Il fallo tattico ferma un gruppo di avversari per un attimo: perfetto contro la Curva.',
-    contropiede: 'Il contropiede fa correre e colpire più forte i tuoi vicini: usalo quando passano il varco.',
+    contropiede: 'Il contropiede fa correre e colpire più forte i tuoi vicini: usalo quando passano il ponte.',
     sempre: 'Nell\'ultimo minuto il fiato si ricarica al doppio: tieni pronte le carte che costano di più.',
   },
 
@@ -99,7 +99,7 @@ export const T = {
   tratti: {
     corazza: { nome: 'Corazza', fa: 'Prende un quarto dei colpi in meno, ma va col passo lento.' },
     carica: { nome: 'Carica', fa: 'Scatta sul primo bersaglio e il primo colpo vale doppio.' },
-    vola: { nome: 'Vola', fa: 'Vola sopra la cresta: lo colpiscono solo torri, tiri a distanza e unità in volo.' },
+    vola: { nome: 'Vola', fa: 'Vola sopra il fossato: lo colpiscono solo torri, tiri a distanza e unità in volo.' },
     incantesimo: { nome: 'Incantesimo', fa: 'Al primo colpo rallenta i nemici vicini.' },
     cura: { nome: 'Rifornimento', fa: 'Cura le unità amiche vicine, anche sé stesso.' },
     tiroLungo: { nome: 'Tiro lungo', fa: 'Tira da più lontano e colpisce anche le unità in volo.' },

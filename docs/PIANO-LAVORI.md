@@ -78,11 +78,11 @@ giocate dalla home, poi controlla coppe, monete, busta, statistiche e che il men
 
 | # | Passo |
 |---|---|
-| 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex |
-| 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano) |
+| 2.1 | Unità più grandi o telecamera più vicina: provate tre misure su foto in mischia, sceglie Alex. **Foto mandate il 12/12** (A oggi 23 punti, B 30, C 37; consiglio C): si aspetta la scelta |
+| 2.2 | Fazioni: anello pieno, contorno e barra della vita dello stesso colore; le barre non si sovrappongono (si spostano o si impilano). **Fatto il 12/12** per anello e barre (`impilaBarre`); resta il contorno del corpo, da valutare dopo la scelta della misura |
 | 2.3 | Colpo che si legge: preparazione, impatto con lampo e poche particelle, chi è colpito reagisce; numero del danno solo se non fa confusione |
 | 2.4 | Niente corpi in orizzontale mentre si attacca: scivolata e tuffo restano solo dove si capiscono; caduta breve e chiara per chi esce |
-| 2.5 | Compenetrazioni: chi vola passa sopra la cresta, non dentro; unità e torri non si attraversano; percorso chiaro nelle due corsie |
+| 2.5 | Compenetrazioni: unità e torri non si attraversano; percorso chiaro nelle due corsie. **Centro del campo rifatto il 12/12 su richiesta di Alex**: niente struttura in mezzo da attraversare, un fossato con due ponti che si vedono e le strutture ai lati; chi vola ha la posa di volo (disteso, ala sopra la schiena, non «cammina» in aria) |
 | 2.6 | Ogni carta si riconosce in piccolo (sagoma e segno distintivo); Tito in mezzo secondo |
 | 2.7 | Esultanza a torre caduta e a fine partita; ombre che aiutano a capire dove sta l'unità |
 | 2.8 | Prestazioni su telefono vero in mischia: prima si tolgono effetti, mai leggibilità |
@@ -163,6 +163,14 @@ Non si taglia: giro completo, leggibilità in mischia, tutorial, prima partita g
 Squadra ed Eventi, classifica globale, carta della settimana e torneo, avvisi sul telefono **non si decide e non si
 costruisce niente adesso**: se ne riparla con Alex quando il giro e la partita sono a posto (fine fase 2). Fino ad
 allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
+
+## Fonti guardate
+- 12/12, indicato da Alex: un archivio pubblico (2016–2018, fermo) che elenca carte, arene, buste, leghe e livelli di
+  un gioco del genere. **Non si prende niente**: non ha codice di partita né valori di combattimento, i dati veri
+  stanno in un archivio a parte che non c'è, e le sue immagini sono quelle originali del gioco (vietate dalle nostre
+  regole). Idee di struttura che abbiamo già o che si possono valutare dopo il lancio: carte che si sbloccano arena
+  per arena, buste con numero di carte e monete che crescono con l'arena, livelli del giocatore che rinforzano le
+  torri, tasto «mazzo a caso».
 
 ## Decisioni che servono da Alex
 

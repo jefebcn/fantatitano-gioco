@@ -52,3 +52,10 @@ Controllo: connettore Vercel, `list_deployments` del progetto `fantatitano-gioco
 coda né fallita), `create_deployment` con `gitSource` github, `ref` del ramo e `sha` del commit, senza `target`
 (= anteprima) | trappole: lo stato su GitHub resta vuoto, l'anteprima va cercata su Vercel; la produzione da `main` il
 12/12 è partita da sola | la prossima volta: aspettare due minuti dopo l'invio, poi chiederla a mano.
+
+## Tre Torri: foto di una mischia (prima e dopo un cambio di grafica)
+`node scripts/prove/mischia.mjs /tmp/mischia.json` (sceglie tra cinque seed fissi la mischia più fitta) |
+`npm run build && node scripts/prove/foto-mischia.cjs /tmp/mischia.json <cartella>` | con `STATURE=2,2.6,3.2` la stessa
+foto a più stature | trappole: la foto è al passo della mischia più uno o due (la pausa scatta al fotogramma dopo); da
+dietro e dall'alto un corpo disteso in avanti sembra in piedi, quindi la posa di volo si giudica dall'ala e dal
+movimento, non dalla foto | la prossima volta: guardare sempre il ritaglio ingrandito del centro, non la foto intera.

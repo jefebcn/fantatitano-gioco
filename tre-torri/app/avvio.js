@@ -294,7 +294,7 @@ document.fonts.ready.then(async () => {
   if (rivedi ? !replaySalvato() : !richiesta && !inProva) return location.replace(P.INGRESSO);
   mostra(`<div class="riquadro"><img src="../img/logo-fantatitano.png" alt="Fantatitano" class="logo"><h1>Tre Torri</h1><p class="piccolo">Carico…</p></div>`);
   try {
-    // Torri, cresta, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
+    // Torri, rocce, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
     precaricaRitratti(Object.keys(CARTE));
     await Promise.all([caricaArena(), caricaAnimazioni(), caricaOggetti()]);
     vista = creaVista(tela3d);

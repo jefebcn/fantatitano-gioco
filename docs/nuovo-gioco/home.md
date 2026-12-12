@@ -78,7 +78,7 @@ Dall'alto in basso:
   alto a destra (P, D, C, A; «Leggenda» per Tito, «Azione» per le azioni), il disegno, il cognome sotto.
   Il bordo ha il colore del ruolo.
 - Sotto: il **fiato medio**, poi le altre carte. Toccando una carta si apre la **scheda**: classe, vita, danno, passo
-  e il **tratto** (per esempio Azzurro: «Deltaplano · Vola – vola sopra la cresta»). «Usa nel mazzo» e poi si tocca la
+  e il **tratto** (per esempio Azzurro: «Deltaplano · Vola – vola sopra il fossato»). «Usa nel mazzo» e poi si tocca la
   carta da sostituire.
 - Le carte sono 2D: il disegno del personaggio dal bucket `personaggi/giocatori/<id>.webp`.
 - I **giocatori in 3D** sopra l'arena (`src/casa/nuova/vetrina3d.js`) usano lo stesso modulo di caricamento della partita

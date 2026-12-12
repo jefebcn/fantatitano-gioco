@@ -1,7 +1,10 @@
-/* L'arena 3D di Tre Torri: prato, cresta del Monte Titano con i due varchi (Porta San Francesco e Porta della
-   Fratta), torri Guaita, Cesta e Montale, bordo campo e spalti. Torri e cresta vengono dai modelli 3D
-   (arena/<nome>.glb); se un file manca si usano le forme semplici di prima.
-   Una casella = un'unità del mondo; il centro del campo è l'origine e il giocatore 0 sta verso la telecamera. */
+/* L'arena 3D di Tre Torri: prato, al centro il fossato con i due ponti sulle corsie (Ponte San Francesco e Ponte
+   della Fratta), ai lati le rocce del Monte Titano, torri Guaita, Cesta e Montale, bordo campo e spalti. Torri e
+   rocce vengono dai modelli 3D (arena/<nome>.glb); se un file manca si usano le forme semplici.
+   Alex, 12/12: in mezzo niente struttura da attraversare; si passa su un ponte che si vede, le strutture ai lati.
+   Per le regole non cambia niente: la fascia del fossato è quella di sempre (CAMPO.crestaDa–crestaA) e i ponti sono
+   i due varchi. Una casella = un'unità del mondo; il centro del campo è l'origine e il giocatore 0 sta verso la
+   telecamera. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CAMPO, TORRI, VISTA, PERSONAGGI } from '../sim/config.js';
@@ -58,7 +61,7 @@ function archi(m) {
 // Numeri sempre uguali per le decorazioni (rocce, pubblico, macerie): non toccano la partita.
 export function semi(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
-// Il prato dipinto su una tela: strisce, quadretti, linee del campo, sentieri dai varchi alle torri.
+// Il prato dipinto su una tela: strisce, quadretti, il fossato, linee del campo, sentieri dai ponti alle torri.
 function prato() {
   const P = 40, W = (L + 2) * P, Hh = (H + 2) * P;
   const c = document.createElement('canvas'); c.width = W; c.height = Hh;
@@ -88,80 +91,108 @@ function prato() {
     g.strokeRect(px(3.5), py(y0), 11 * P, v * 4.6 * P);
     for (const x0 of [0.3, L - 0.3]) { g.beginPath(); g.arc(px(x0), py(y0), P * 0.6, 0, Math.PI * 2); g.stroke(); }
   }
+  /* Il fossato, dipinto per ultimo così taglia le linee del campo e i sentieri: la telecamera guarda verso l'alto del campo, quindi si vede la parete della sponda lontana (pietra
+     che scurisce scendendo), poi l'acqua, e della sponda vicina solo il bordo. */
+  const F = VISTA.fossato, f0 = CAMPO.crestaDa / 1000, f1 = CAMPO.crestaA / 1000, acqua0 = f0 + F.parete, acqua1 = f1 - F.bordo;
+  let sfuma = g.createLinearGradient(0, py(f0), 0, py(acqua0));
+  sfuma.addColorStop(0, '#9A917F'); sfuma.addColorStop(1, '#4F493F');
+  g.fillStyle = sfuma; g.fillRect(0, py(f0), W, (acqua0 - f0) * P);
+  const caso = semi(4107);
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.5;
+  for (let x = 0; x < W; x += P * (0.5 + caso() * 0.5)) { g.beginPath(); g.moveTo(x, py(f0)); g.lineTo(x, py(acqua0)); g.stroke(); }
+  sfuma = g.createLinearGradient(0, py(acqua0), 0, py(acqua1));
+  sfuma.addColorStop(0, '#12566E'); sfuma.addColorStop(0.35, '#1E86A3'); sfuma.addColorStop(1, '#37B3C9');
+  g.fillStyle = sfuma; g.fillRect(0, py(acqua0), W, (acqua1 - acqua0) * P);
+  g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {
+    const x = caso() * W, y = py(acqua0 + 0.2 + caso() * (acqua1 - acqua0 - 0.3)), l = P * (0.25 + caso() * 0.5);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke();
+  }
+  g.fillStyle = '#B9B09A'; g.fillRect(0, py(acqua1), W, F.bordo * P);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
 
 const pietra = new T.MeshStandardMaterial({ color: '#D8D0BE', roughness: 0.92 });
 const pietraScura = new T.MeshStandardMaterial({ color: '#B0A690', roughness: 0.95 });
-const roccia = new T.MeshStandardMaterial({ color: '#8E8678', roughness: 1, flatShading: true });
-const rocciaChiara = new T.MeshStandardMaterial({ color: '#A79F8F', roughness: 1, flatShading: true });
-const bosco = new T.MeshStandardMaterial({ color: '#2F6B34', roughness: 1, flatShading: true });
 
-/* La cresta del Titano: un crinale di rocce tra le due metà, interrotto dai due varchi, con qualche albero. Ai varchi
-   due pilastri e un arco basso, le porte. */
-function cresta(scena) {
-  if (crestaVera(scena)) return;
-  const r = semi(4242);
-  const da = CAMPO.crestaDa / 1000, a = CAMPO.crestaA / 1000, mezzo = (da + a) / 2;
-  const varchi = CAMPO.varchi.map((v) => [v.x / 1000 - CAMPO.varcoMezzo / 1000, v.x / 1000 + CAMPO.varcoMezzo / 1000]);
-  const libero = (x) => varchi.some(([x0, x1]) => x > x0 - 0.15 && x < x1 + 0.15);
-  // Il terreno della cresta, una fascia scura sotto le rocce.
-  const fondo = new T.Mesh(new T.BoxGeometry(L + 2, 0.12, a - da), new T.MeshStandardMaterial({ color: '#5E5A4E', roughness: 1 }));
-  fondo.position.set(0, 0.06, Z(mezzo * 1000)); fondo.receiveShadow = true;
-  scena.add(fondo);
-  for (let x = -1; x <= L + 1; x += 0.55) {
-    if (libero(x)) continue;
-    for (let k = 0; k < 2; k++) {
-      const d = 0.55 + r() * 0.55, m = new T.Mesh(new T.DodecahedronGeometry(d, 0), r() < 0.5 ? roccia : rocciaChiara);
-      m.position.set(X(x * 1000) + (r() - 0.5) * 0.3, d * 0.55 + r() * 0.3, Z((da + 0.5 + r() * (a - da - 1)) * 1000));
-      m.rotation.set(r() * 3, r() * 3, r() * 3); m.scale.y = 0.8 + r() * 0.6; m.castShadow = true; m.receiveShadow = true;
-      scena.add(m);
-    }
-    if (r() < 0.35) {
-      const h = 0.9 + r() * 0.6, albero = new T.Mesh(new T.ConeGeometry(0.4, h, 6), bosco);
-      albero.position.set(X(x * 1000) + (r() - 0.5) * 0.4, 1.1 + h / 2, Z((mezzo + (r() - 0.5)) * 1000)); albero.castShadow = true;
-      scena.add(albero);
-    }
+/* Il centro del campo: le sponde di pietra lungo il fossato, i due ponti sulle corsie e le rocce ai lati. */
+function fossato(scena) {
+  const F = VISTA.fossato, da = Z(CAMPO.crestaDa), a = Z(CAMPO.crestaA), mezzo = (da + a) / 2, largoPonte = (CAMPO.varcoMezzo / 1000) * 2;
+  // Le sponde: un cordolo basso sui due bordi, interrotto dove passano i ponti.
+  const tratti = [], bordi = [-L / 2 - 1, ...CAMPO.varchi.flatMap((v) => [X(v.x) - largoPonte / 2 - F.ponte.spalla, X(v.x) + largoPonte / 2 + F.ponte.spalla]), L / 2 + 1];
+  for (let i = 0; i < bordi.length; i += 2) tratti.push([bordi[i], bordi[i + 1]]);
+  for (const [x0, x1] of tratti) for (const z of [da, a]) {
+    const c = new T.Mesh(new T.BoxGeometry(x1 - x0, F.sponda, F.spondaLarga), pietraScura);
+    c.position.set((x0 + x1) / 2, F.sponda / 2, z); c.castShadow = true; c.receiveShadow = true; scena.add(c);
   }
-  // I varchi: selciato chiaro e le porte con due pilastri e un arco.
-  for (const v of CAMPO.varchi) {
-    const xv = X(v.x), w = (CAMPO.varcoMezzo / 1000) * 2;
-    const selciato = new T.Mesh(new T.BoxGeometry(w, 0.14, a - da + 0.4), new T.MeshStandardMaterial({ color: '#CFC6AE', roughness: 0.95 }));
-    selciato.position.set(xv, 0.07, Z(mezzo * 1000)); selciato.receiveShadow = true; scena.add(selciato);
-    for (const s of [-1, 1]) {
-      const p = new T.Mesh(new T.BoxGeometry(0.45, 2.1, 0.7), pietra);
-      p.position.set(xv + s * (w / 2 + 0.2), 1.05, Z(mezzo * 1000)); p.castShadow = true; scena.add(p);
-    }
-    const arco = new T.Mesh(new T.BoxGeometry(w + 0.85, 0.4, 0.72), pietraScura);
-    arco.position.set(xv, 2.25, Z(mezzo * 1000)); arco.castShadow = true; scena.add(arco);
-  }
+  for (const v of CAMPO.varchi) scena.add(ponte(X(v.x), mezzo, largoPonte, a - da));
+  rocceAiLati(scena);
 }
 
-/* La cresta dal modello: si allarga finché i due archi cadono sui due varchi del campo, si fa profonda quanto la fascia
-   della cresta e alta quanto serve per passare sotto gli archi. Quello che sporge oltre il campo si taglia. */
-function crestaVera(scena) {
-  const m = arena.get('cresta');
-  const a = m && archi(m);
-  if (!a) return false;
-  const [c1, c2] = a.centri, g1 = X(CAMPO.varchi[0].x), g2 = X(CAMPO.varchi[1].x);
-  const sx = (g2 - g1) / (c2 - c1), sz = (CAMPO.crestaA - CAMPO.crestaDa) / 1000 / (m.box.max.z - m.box.min.z), sy = VISTA.crestaLuce / a.luce;
-  const c = m.scena.clone(true);
-  const taglio = [new T.Plane(new T.Vector3(1, 0, 0), L / 2 + VISTA.crestaOltre), new T.Plane(new T.Vector3(-1, 0, 0), L / 2 + VISTA.crestaOltre)];
-  c.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = o.material.clone(); o.material.clippingPlanes = taglio; o.material.clipShadows = true;
-  });
-  const g = new T.Group(); g.add(c);
-  g.scale.set(sx, sy, sz);
-  g.position.set(g1 - sx * c1, -m.box.min.y * sy, Z((CAMPO.crestaDa + CAMPO.crestaA) / 2) - sz * (m.box.min.z + m.box.max.z) / 2);
-  scena.add(g);
-  // Il selciato sotto gli archi: dice dove si passa.
-  for (const v of CAMPO.varchi) {
-    const s = new T.Mesh(new T.BoxGeometry((CAMPO.varcoMezzo / 1000) * 2, 0.06, (CAMPO.crestaA - CAMPO.crestaDa) / 1000 + 0.6), new T.MeshStandardMaterial({ color: '#CFC6AE', roughness: 0.95 }));
-    s.position.set(X(v.x), 0.03, Z((CAMPO.crestaDa + CAMPO.crestaA) / 2)); s.receiveShadow = true; scena.add(s);
+// Le assi del ponte dipinte su una tela: tavole di traverso rispetto a chi lo attraversa.
+function assi() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d'), caso = semi(911);
+  for (let y = 0; y < 256; y += 16) {
+    const t = 150 + Math.floor(caso() * 26);
+    g.fillStyle = `rgb(${t + 46},${t + 18},${t - 38})`; g.fillRect(0, y, 128, 16);
+    g.fillStyle = 'rgba(60,36,14,.55)'; g.fillRect(0, y, 128, 2);
   }
-  return true;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
+/* Un ponte: il piano di assi (più basso dell'anello delle unità, che deve vedersi sopra), due parapetti di pietra ai
+   lati e quattro pilastri in testa. È largo quanto il varco e sporge un po' sulle due sponde. */
+function ponte(x, z, largo, fascia) {
+  const P = VISTA.fossato.ponte, g = new T.Group(), lungo = fascia + P.oltre * 2;
+  const piano = new T.Mesh(new T.BoxGeometry(largo, P.piano, lungo), new T.MeshStandardMaterial({ map: assi(), roughness: 0.9 }));
+  piano.position.y = P.piano / 2; piano.receiveShadow = true; g.add(piano);
+  for (const s of [-1, 1]) {
+    const par = new T.Mesh(new T.BoxGeometry(P.spalla, P.parapetto, lungo), pietra);
+    par.position.set(s * (largo / 2 + P.spalla / 2), P.parapetto / 2, 0); par.castShadow = true; par.receiveShadow = true; g.add(par);
+    for (const t of [-1, 1]) {
+      const pil = new T.Mesh(new T.BoxGeometry(P.spalla * 1.9, P.pilastro, P.spalla * 1.9), pietraScura);
+      pil.position.set(s * (largo / 2 + P.spalla / 2), P.pilastro / 2, t * lungo / 2); pil.castShadow = true; g.add(pil);
+      const punta = new T.Mesh(new T.ConeGeometry(P.spalla * 1.5, P.spalla * 1.4, 4), pietra);
+      punta.rotation.y = Math.PI / 4; punta.position.set(pil.position.x, P.pilastro + P.spalla * 0.7, pil.position.z); punta.castShadow = true; g.add(punta);
+    }
+  }
+  g.position.set(x, 0, z);
+  return g;
+}
+
+/* Le rocce del Titano ai due lati del fossato, fuori dal campo: sono i due capi del modello della cresta (in mezzo
+   non c'è più niente da attraversare). Il modello si allarga come prima, finché i suoi due archi cadrebbero sui due
+   ponti, e se ne tiene solo quello che sta oltre il bordo del campo; un torrione di pietra copre il taglio. */
+function rocceAiLati(scena) {
+  const F = VISTA.fossato, m = arena.get('cresta'), a = m && archi(m);
+  const da = Z(CAMPO.crestaDa), fino = Z(CAMPO.crestaA), mezzo = (da + fino) / 2;
+  if (a) {
+    const [c1, c2] = a.centri, g1 = X(CAMPO.varchi[0].x), g2 = X(CAMPO.varchi[1].x);
+    const sx = (g2 - g1) / (c2 - c1), sz = ((fino - da) * F.rocce.profonde) / (m.box.max.z - m.box.min.z), sy = VISTA.crestaLuce / a.luce;
+    for (const lato of [-1, 1]) {
+      const c = m.scena.clone(true);
+      // si tiene la fetta tra «da» e «a» caselle oltre il bordo del campo, da questo lato
+      const taglio = [new T.Plane(new T.Vector3(lato, 0, 0), -(L / 2 + F.rocce.da)), new T.Plane(new T.Vector3(-lato, 0, 0), L / 2 + F.rocce.a)];
+      c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = taglio; o.material.clipShadows = true; } });
+      const g = new T.Group(); g.add(c);
+      g.scale.set(sx, sy, sz);
+      g.position.set(g1 - sx * c1, -m.box.min.y * sy, mezzo - sz * (m.box.min.z + m.box.max.z) / 2);
+      scena.add(g);
+    }
+  }
+  // I due torrioni in testa al fossato: coprono il taglio delle rocce e chiudono l'acqua ai lati.
+  for (const lato of [-1, 1]) {
+    const T0 = F.torrione, g = new T.Group();
+    const corpo = new T.Mesh(new T.BoxGeometry(T0.largo, T0.alto, (fino - da) + T0.oltre * 2), pietraScura);
+    corpo.position.y = T0.alto / 2; corpo.castShadow = true; corpo.receiveShadow = true; g.add(corpo);
+    const m2 = T0.largo / 2, p2 = ((fino - da) + T0.oltre * 2) / 2;
+    merli(g, [[-m2, -p2], [-m2, p2], [m2, p2], [m2, -p2]], T0.alto, 0.22, 3);
+    g.position.set(lato * (L / 2 + F.rocce.da + T0.largo / 2 - 0.05), 0, mezzo);
+    scena.add(g);
+  }
 }
 
 // I merli lungo il bordo di un poligono (vertici a quota y), «quanti» per lato.
@@ -292,6 +323,6 @@ export function montaArena(scena, colori) {
   terreno.rotation.x = -Math.PI / 2; terreno.position.y = -0.02; scena.add(terreno);
   const campo = new T.Mesh(new T.PlaneGeometry(L + 2, H + 2), new T.MeshStandardMaterial({ map: prato(), roughness: 0.95 }));
   campo.rotation.x = -Math.PI / 2; campo.receiveShadow = true; scena.add(campo);
-  cresta(scena);
+  fossato(scena);
   spalti(scena, colori);
 }

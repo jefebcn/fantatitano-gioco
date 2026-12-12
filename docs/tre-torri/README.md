@@ -10,7 +10,8 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
   - `casuale.js` — generatore col seed (usato solo per mescolare i mazzi).
 - `tre-torri/grafica/` — three.js. Legge lo stato e fa la media fra due passi; non cambia mai la partita.
   - `personaggi.js` — carica i giocatori 3D e le animazioni condivise; capsula col nome se il modello manca.
-  - `arena.js` — campo, cresta del Titano con Porta San Francesco e Porta della Fratta, Guaita, Cesta, Montale.
+  - `arena.js` — campo, al centro il fossato con i due ponti sulle corsie (i «varchi» delle regole), rocce del Titano
+    e torrioni ai lati, Guaita, Cesta, Montale.
   - `vista.js` — figure, anelli viola e arancio, palloni, effetti, telecamera fissa.
 - `tre-torri/app/` — schermate (menu, mazzo, ricerca, partita, risultato) e barra in basso con fiato e carte.
 - `tre-torri/strumenti/` — `npm run sim` (bot contro bot) e `npm run replay` (stesso seed + stesse giocate = stesso stato).
@@ -19,8 +20,11 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
 - Animazioni condivise in `public/tre-torri/animazioni/`: fermo, camminata, corsa (si mescolano con la velocità),
   tiro (ogni colpo), scivolata (primo colpo di chi ha la carica), tuffo (portiere su chi gli arriva addosso),
   caduta (chi muore), esultanza (fine partita).
-- Torri e cresta in `public/tre-torri/arena/`: la cresta si allarga finché i due archi cadono sui due varchi, quello
-  che sporge oltre il campo si taglia. Sotto ogni torre il disco del colore della squadra, in cima la bandierina.
+- Torri e rocce in `public/tre-torri/arena/`. Al centro (Alex, 12/12: niente struttura da attraversare) c'è il
+  fossato dipinto sul prato, con sponde di pietra e due ponti di assi sui varchi (`VISTA.fossato`); del modello
+  `cresta.glb` restano i due capi fuori dal campo, chiusi da un torrione.
+- Chi vola (Azzurro col deltaplano, Tito) in partita sta disteso in avanti e dondola, senza muovere le gambe; l'ala
+  resta in piano sopra la schiena (`VISTA.posaVolo`). Nella vetrina della home le figure restano in piedi. Sotto ogni torre il disco del colore della squadra, in cima la bandierina.
 - Oggetti dei tratti in `public/tre-torri/oggetti/` attaccati a un osso (`OGGETTI` in `config.js`): deltaplano
   (Azzurro), cappello da mago (Fusco), da cuoco (Ulizio), arco (Bernardi). Moto, ruspa e toro (cavalcature) per ora no.
 - Tito in `public/tre-torri/mascotte/` (non è una persona, sta nel repo).

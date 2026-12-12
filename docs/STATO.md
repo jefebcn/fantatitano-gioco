@@ -18,6 +18,12 @@
   alla fine Rivedi o Home. La resa è salvata nel replay col suo passo (`resa`), così il replay finisce come la partita.
   Rivedere non tocca statistiche né premi. Della Fase 1 resta solo 1.6 (salvataggio per utente: aspetta Alex).
   Prossimo: Fase 2 (misura e leggibilità delle unità, barre vita, movenze), partendo da 2.1.
+- **Fase 2 cominciata (12/12):** 2.1 foto delle tre misure mandate ad Alex (statura 2 / 2,6 / 3,2; si aspetta la
+  scelta: basta cambiare `VISTA.statura` e `sopraUnita`). 2.2 barre della vita che non si coprono e anello pieno.
+  Su richiesta di Alex (con una foto di esempio del genere): **centro del campo** = fossato con due ponti, strutture
+  solo ai lati (`fossato` in `tre-torri/grafica/arena.js`; le regole non cambiano, la fascia e i varchi sono gli
+  stessi); **chi vola** ha la posa di volo (`posaVolo`). Solo grafica: `npm run replay` e `npm run sim` uguali a prima.
+  Come rifare le foto: `docs/RICETTE.md`, «foto di una mischia».
 - **Alex, 12/12: «questa chat fa sia home che partita».** Per Tre Torri una chat sola tocca `src/casa/nuova/` e
   `tre-torri/`. Attenzione: il 12/12 un'altra chat ha unito la #247 sulla home; prima di cominciare `git fetch` e
   unire `main`.

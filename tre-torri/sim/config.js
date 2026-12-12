@@ -13,7 +13,8 @@ export const PASSI_SECONDO = 20;
 // Una casella in millesimi: le posizioni sono numeri interi.
 export const CASELLA = 1000;
 
-// Il campo: 18 × 32 caselle, il giocatore 0 sta in basso. La cresta del Titano divide le due metà; si passa dai varchi.
+// Il campo: 18 × 32 caselle, il giocatore 0 sta in basso. Una fascia divide le due metà e si passa dai due varchi:
+// sullo schermo è il fossato coi due ponti (prima era la cresta del Titano, da cui i nomi crestaDa e crestaA).
 export const CAMPO = {
   largo: 18000,
   lungo: 32000,
@@ -91,7 +92,7 @@ export const TRATTI = {
   corazza: { dannoRicevuto: 75, velocita: 'lenta' },
   // Scatta verso il primo bersaglio (velocità × scatto/100) e il primo colpo fa doppio danno.
   carica: { scatto: 200, primoColpo: 200 },
-  // Vola: passa sopra la cresta, lo colpiscono solo torri, tiri a distanza e unità in volo.
+  // Vola: passa sopra il fossato, lo colpiscono solo torri, tiri a distanza e unità in volo.
   vola: {},
   // Al primo colpo rallenta i nemici vicini (velocità e colpi al «rallenta» per cento) per «durata» passi.
   incantesimo: { raggio: 2500, rallenta: 65, durata: 60 },
@@ -185,6 +186,11 @@ export const VISTA = {
   // Altezza dei personaggi in caselle; le unità in volo stanno a quella quota.
   statura: 2.0,
   volo: 1.8,
+  /* Chi vola non cammina in aria: il corpo sta disteso in avanti (gradi dalla verticale; la mascotte meno, vola da
+     sola), si raddrizza un po' quando colpisce, dondola piano su e giù (caselle, giri al secondo) e si piega di lato
+     (gradi). L'oggetto del volo (il deltaplano) resta in piano sopra di lui: sta a `ala` stature sopra il centro del
+     corpo e `alaAvanti` stature più avanti. */
+  posaVolo: { inclina: 74, mascotte: 50, colpo: 35, dondolo: 0.14, ritmo: 0.45, rollio: 5, ala: 0.2, alaAvanti: 0.14 },
   // Velocità della corsa: caselle al secondo per cui la clip «corsa» va al suo ritmo normale.
   corsaNormale: 2.2,
   // Il momento del tiro in cui il piede colpisce, in secondi dall'inizio della clip «tiro», e quanto la si accelera.
@@ -198,6 +204,12 @@ export const VISTA = {
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
   sopraUnita: 2.6,
+  /* Barre della vita delle unità (punti dello schermo): spessore, larghezza minima, bordo del colore della squadra,
+     e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra
+     l'altra invece di coprirla (al massimo `pila` volte). */
+  barra: { alta: 6, minima: 22, bordo: 1, stacco: 3, pila: 12 },
+  // Il disco pieno dentro l'anello delle unità: quanto si vede (0 = solo l'anello).
+  anelloPieno: 0.3,
   // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
   cammina: 1.0,
   camminataNormale: 0.9,
@@ -207,9 +219,19 @@ export const VISTA = {
   // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
   discoTorre: 1.1,
   discoVisto: 0.45,
-  // La cresta vera: quanto è alta la luce degli archi (caselle) e quanto sporge oltre il campo prima di essere tagliata.
+  // Le rocce ai lati del fossato vengono dal modello della cresta: quanto è alta la luce dei suoi archi (caselle).
   crestaLuce: 1.5,
-  crestaOltre: 1.3,
+  /* Il centro del campo (caselle). Il fossato sta nella fascia CAMPO.crestaDa–crestaA: sul prato si dipingono la
+     parete della sponda lontana (parete), l'acqua e il bordo di quella vicina (bordo); sopra, un cordolo di pietra
+     (sponda alta, spondaLarga). I ponti stanno sui due varchi: piano più basso dell'anello delle unità, quanto
+     sporgono sulle sponde (oltre), parapetti (spalla larga, parapetto alto) e pilastri. Ai lati, fuori dal campo, le
+     rocce (dalla distanza «da» alla distanza «a» dal bordo, profonde tante volte la fascia) e un torrione che le chiude. */
+  fossato: {
+    parete: 0.5, bordo: 0.14, sponda: 0.16, spondaLarga: 0.24,
+    ponte: { piano: 0.035, oltre: 0.4, spalla: 0.16, parapetto: 0.34, pilastro: 0.62 },
+    rocce: { da: 0.45, a: 2.05, profonde: 1.6 },
+    torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
+  },
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
   caduta: 1.1,

@@ -35,6 +35,8 @@ jobs:
         run: npm run replay
       - name: Tre Torri - 1000 partite bot contro bot, nessuna anomalia
         run: npm run sim -- --partite 1000
+      - name: Tre Torri - barre della vita che non si coprono (mille mischie a caso)
+        run: node scripts/prove/barre.mjs
       - name: Browser per le partite simulate
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Partite simulate
