@@ -24,6 +24,15 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
 - Oggetti dei tratti in `public/tre-torri/oggetti/` attaccati a un osso (`OGGETTI` in `config.js`): deltaplano
   (Azzurro), cappello da mago (Fusco), da cuoco (Ulizio), arco (Bernardi). Moto, ruspa e toro (cavalcature) per ora no.
 - Tito in `public/tre-torri/mascotte/` (non è una persona, sta nel repo).
+- Le card 2D dei giocatori (menu del mazzo e mano) si leggono dall'indirizzo pubblico del bucket «personaggi»
+  dell'app (`PERSONAGGI.ritratti`); il percorso di ognuna (`ritratto` nella carta) viene da `PERSONAGGI_ATTIVI` di
+  `src/config.js` del repo dell'app, mai costruito dall'id (alcuni file hanno una «b»). Non si carica niente lì.
+- I GLB dei giocatori veri: per ora solo nella cartella locale ignorata; dove metterli in produzione si decide dopo il
+  prototipo.
+
+## Bilanciamento (12/12)
+Costo dei tratti, classi di Bernardi e Babboni e numeri dell'Ala: vedi `docs/ponte-partita.md`, sezione «carte di Tre
+Torri cambiate dopo il simulatore». Con 1000 partite tutte le carte stanno tra il 47% e il 53%.
 - I giocatori veri (`<id>.glb`) **non** vanno nel repo: in sviluppo in `public/tre-torri/personaggi/` (ignorata da git),
   in produzione dal bucket Supabase «personaggi» (`personaggi/3d/<id>.glb`) appena Alex ne dà l'indirizzo
   (`PERSONAGGI.cartelle` in `config.js`). Senza file compare la capsula col nome.

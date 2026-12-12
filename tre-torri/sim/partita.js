@@ -27,7 +27,7 @@ export function statistiche(idCard) {
   if (!c || c.azione) return null;
   const k = CLASSI[c.classe], t = c.tratto ? TRATTI[c.tratto] : null;
   const st = {
-    costo: k.costo + (t ? t.costo : 0), tipo: k.tipo, quanti: k.quanti || 1,
+    costo: k.costo + (c.piuCosto || 0), tipo: k.tipo, quanti: k.quanti || 1,
     vita: k.vita, danno: k.danno, area: k.area || 0, colpoOgni: k.colpoOgni, gittata: k.gittata,
     velocita: k.velocita ? VELOCITA[k.velocita] : 0, bersagli: k.bersagli, raggio: CORPO[k.corpo],
     durata: k.durata || 0, attira: k.attira || 0, dannoRicevuto: 100, tratto: c.tratto || null,

@@ -453,3 +453,20 @@ questi file della home (da cambiare con parole neutre, per esempio «come nei gi
 - `docs/ponte-partita.md`, sezione «Dalla home, 12/12» (riga 428).
 La partita di Tre Torri sta in `tre-torri/` e sarà su `/tre-torri/`; per la ricerca partita e il risultato vale il §8 del
 documento.
+
+## Dalla partita, 12/12: carte di Tre Torri cambiate dopo il simulatore (da girare alla home)
+Alex (12/12) ha dato i ruoli che mancavano e i costi dei tratti; poi le carte si tarano con `npm run sim` finché
+nessuna vince più del 55% o meno del 45% quando è nel mazzo. Cosa è cambiato in `tre-torri/sim/config.js`:
+- **Pesciarelli**: attaccante (punta centrale), classe Bomber senza tratto, solo nei mazzi del bot.
+- **Costo dei tratti** (`piuCosto` nella carta): +1 se il tratto aggiunge e basta, 0 se ha anche un difetto. Azzurro,
+  Ulizio, Babboni +1; Tordella, Pasolini, Nanni, Fusco 0.
+- **Bernardi**: da Bomber a **Regista** (il suo arco è un tiro a distanza, col Bomber faceva 380 di danno da lontano e
+  vinceva il 59%). Con +1 di costo scendeva al 44%: il costo resta 0, quindi 4 di fiato.
+- **Babboni**: resta Ala (moto, veloce, solo torri) con +1 di costo. L'Ala vinceva il 41-43%: la classe passa a vita
+  1200 (era 750) e danno 200 (era 140). La forza resta del ruolo: vale per ogni Ala futura, non per la persona.
+- Risultato, 1000 partite bot medio contro bot medio: tutte le carte tra il 47% e il 53%, durata media 2:43,
+  supplementari 18%, pareggi 2%. Nessuna anomalia anche a livello facile e difficile e con un altro seed.
+Per la home (punti 2 e 4 della sezione «Dalla home, 12/12»): i valori delle carte stanno solo in
+`tre-torri/sim/config.js` (`CARTE`, `CLASSI`, `AZIONI`), il costo in fiato lo dà `costo(idCard)` di
+`tre-torri/sim/partita.js`. La funzione per avviare una partita dalla home con il mazzo e ricevere l'esito non c'è
+ancora: arriva con la fase 2.

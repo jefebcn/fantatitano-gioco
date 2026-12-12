@@ -114,13 +114,13 @@ function attacca(s, bot) {
   // Chi è già in campo nella corsia: se c'è un compagno davanti, si mette dietro di lui.
   const davanti = s.unita.filter((u) => u.lato === bot.lato && u.vita > 0 && corsia(u.x) === corsia(xCorsia) && u.tipo !== 'struttura')
     .sort((a, b) => specchio(bot.lato, a.y) - specchio(bot.lato, b.y))[0];
-  const robusti = ['nanni', 'pesciarelli', 'pasolini'];
-  const appoggio = ['bernardi', 'azzurro', 'fusco', 'ulizio', 'tito', 'babboni'];
-  let scelta = davanti ? mano.find((c) => appoggio.includes(c)) : mano.find((c) => robusti.includes(c));
+  // Davanti va chi regge i colpi: i difensori e chi ha la corazza. Tutti gli altri stanno dietro.
+  const robusto = (c) => CARTE[c].classe === 'difensore' || CARTE[c].tratto === 'corazza';
+  let scelta = davanti ? mano.find((c) => !robusto(c)) : mano.find(robusto);
   if (!scelta) scelta = mano[g.intero(mano.length)];
   if (davanti) return posa(s, bot, scelta, davanti.x, davanti.y + verso * 2500);
   // Senza nessuno davanti: i robusti al varco, gli altri un po' più indietro.
-  const y = specchio(bot.lato, CAMPO.crestaA + (robusti.includes(scelta) ? 1500 : 6000));
+  const y = specchio(bot.lato, CAMPO.crestaA + (robusto(scelta) ? 1500 : 6000));
   return posa(s, bot, scelta, xCorsia, y);
 }
 
