@@ -8,7 +8,7 @@ import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
-import { impagina, disegna, cartaSotto, COLORI } from './hud.js';
+import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti } from './hud.js';
 
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
@@ -80,7 +80,7 @@ function schermataMazzo() {
       <div class="griglia">${giocabili.map((c) => {
         const k = CARTE[c], col = k.azione ? COLORI.ruoli.azione : COLORI.ruoli[k.ruolo];
         return `<button data-carta="${c}" class="carta ${scelte.includes(c) ? 'dentro' : ''}"><span class="costo">${costo(c)}</span>
-          <span class="testa" style="background:${col}">${k.azione ? k.nome[0] : k.ruolo === 'L' ? '★' : k.ruolo}</span>
+          <span class="testa${urlRitratto(c) ? ' foto' : ''}" style="background:${col}">${urlRitratto(c) ? `<img src="${urlRitratto(c)}" alt=""><b>${k.ruolo}</b>` : k.azione ? k.nome[0] : k.ruolo === 'L' ? '★' : k.ruolo}</span>
           <span class="nome">${k.nome}</span><span class="tipo">${k.azione ? 'azione' : k.classe === 'mascotte' ? 'leggendaria' : k.classe}${k.tratto ? ' · ' + k.tratto.replace('tiroLungo', 'tiro lungo') : ''}</span></button>`;
       }).join('')}</div>
       <div class="riga"><button id="salva" ${scelte.length === MAZZO.carte ? '' : 'disabled'}>Salva</button><button id="indietro" class="secondo">Indietro</button></div></div>`);
@@ -229,6 +229,7 @@ document.fonts.ready.then(async () => {
   mostra(`<div class="riquadro"><img src="../img/logo-fantatitano.png" alt="Fantatitano" class="logo"><h1>Tre Torri</h1><p class="piccolo">Carico…</p></div>`);
   try {
     // Torri, cresta, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
+    precaricaRitratti(Object.keys(CARTE));
     await Promise.all([caricaArena(), caricaAnimazioni(), caricaOggetti()]);
     vista = creaVista(tela3d);
   } catch (e) {

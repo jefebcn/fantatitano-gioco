@@ -78,45 +78,48 @@ export const CLASSI = {
   terzino: { costo: 2, tipo: 'terra', vita: 450, danno: 100, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
   mediano: { costo: 3, tipo: 'terra', vita: 900, danno: 80, area: 1000, colpoOgni: 26, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'media' },
   regista: { costo: 4, tipo: 'terra', vita: 600, danno: 90, colpoOgni: 24, gittata: 5000, velocita: 'media', bersagli: 'terraAria', corpo: 'media' },
-  ala: { costo: 3, tipo: 'terra', vita: 750, danno: 140, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
+  // Ala: vita 750→1200 e danno 140→200 dal simulatore (12/12), coi valori del documento vinceva il 41-43%.
+  ala: { costo: 3, tipo: 'terra', vita: 1200, danno: 200, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
   bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 380, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
   curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 180, danno: 60, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
   mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 120, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
-/* I tratti (§5): un'abilità dal tema del personaggio, non un «più forte». costo: correzione del costo in fiato. */
+/* I tratti (§5): un'abilità dal tema del personaggio, non un «più forte». La correzione del costo sta nella carta. */
 export const TRATTI = {
   // Prende il 25% di danni in meno e va col passo lento.
-  corazza: { dannoRicevuto: 75, velocita: 'lenta', costo: 0 },
+  corazza: { dannoRicevuto: 75, velocita: 'lenta' },
   // Scatta verso il primo bersaglio (velocità × scatto/100) e il primo colpo fa doppio danno.
-  carica: { scatto: 200, primoColpo: 200, costo: 0 },
+  carica: { scatto: 200, primoColpo: 200 },
   // Vola: passa sopra la cresta, lo colpiscono solo torri, tiri a distanza e unità in volo.
-  vola: { costo: 0 },
+  vola: {},
   // Al primo colpo rallenta i nemici vicini (velocità e colpi al «rallenta» per cento) per «durata» passi.
-  incantesimo: { raggio: 2500, rallenta: 65, durata: 60, costo: 0 },
+  incantesimo: { raggio: 2500, rallenta: 65, durata: 60 },
   // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso).
-  cura: { raggio: 3000, cura: 40, ogni: 20, costo: 0 },
+  cura: { raggio: 3000, cura: 40, ogni: 20 },
   // Tiro a distanza: gittata più lunga e colpisce anche le unità in volo.
-  tiroLungo: { gittata: 2000, costo: 0 },
+  tiroLungo: { gittata: 2000 },
 };
 
 /* Le carte della fase 1 (scelte di Alex, 12/12): 8 giocatori, Tito e 3 azioni. modello: nome del file 3D del
    personaggio (<id>.glb), null se non c'è ancora (si vede una capsula col nome). Pesciarelli sta solo nei mazzi
-   del bot. Il ruolo di Pesciarelli non è nel documento: per ora Difensore senza tratto, da confermare con Alex. */
+   del bot: attaccante, Bomber senza tratto (Alex, 12/12). piuCosto: correzione del costo per il tratto, +1 se il
+   tratto aggiunge e basta, 0 se ha anche un difetto (Alex, 12/12), poi tarata col simulatore. */
 export const CARTE = {
-  tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1' },
-  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9' },
-  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19' },
-  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', oggetto: 'deltaplano' },
-  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', oggetto: 'cappello_mago' },
-  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', oggetto: 'cappello_chef' },
-  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'bomber', tratto: 'tiroLungo', modello: 'trefiori_23', oggetto: 'arco' },
-  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23' },
+  tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1', ritratto: 'giocatori/cailungo_1.webp' },
+  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9', ritratto: 'giocatori/domagnano_9.webp' },
+  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19', ritratto: 'giocatori/academy_19.webp' },
+  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', ritratto: 'giocatori/fiorentino_14.webp', oggetto: 'deltaplano', piuCosto: 1 },
+  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', ritratto: 'giocatori/domagnano_14.webp', oggetto: 'cappello_mago' },
+  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', ritratto: 'giocatori/faetano_21.webp', oggetto: 'cappello_chef', piuCosto: 1 },
+  // Bernardi: arco = tiro a distanza, quindi classe Regista (Alex, 12/12). +1 di costo lo portava al 44%: resta 0.
+  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'regista', tratto: 'tiroLungo', modello: 'trefiori_23', ritratto: 'giocatori/trefiori_23.webp', oggetto: 'arco', piuCosto: 0 },
+  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1 },
   tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata' },
   fallo: { nome: 'Fallo tattico', azione: 'fallo' },
   contropiede: { nome: 'Contropiede', azione: 'contropiede' },
-  pesciarelli: { nome: 'Pesciarelli', ruolo: 'D', classe: 'difensore', tratto: null, modello: 'fiorentino_22', soloBot: true },
+  pesciarelli: { nome: 'Pesciarelli', ruolo: 'A', classe: 'bomber', tratto: null, modello: 'fiorentino_22', ritratto: 'giocatori/fiorentino_22.webp', soloBot: true },
 };
 
 /* Le azioni (§3). ritardo in passi, area e raggio in millesimi; torri: percentuale del danno sulle torri. */
@@ -161,10 +164,10 @@ export const BOT = {
   // Risposte preferite per classe della minaccia (§7, adattata alle classi della fase 1).
   risposte: {
     curva: ['fallo', 'pasolini', 'ulizio', 'rovesciata', 'tito'],
-    bomber: ['tordella', 'nanni', 'pesciarelli', 'fallo'],
-    ala: ['tordella', 'nanni', 'pesciarelli', 'pasolini'],
-    difensore: ['bernardi', 'fusco', 'azzurro'],
-    mascotte: ['azzurro', 'fusco', 'tordella'],
+    bomber: ['tordella', 'nanni', 'fallo'],
+    ala: ['tordella', 'nanni', 'pasolini'],
+    difensore: ['pesciarelli', 'bernardi', 'fusco', 'azzurro'],
+    mascotte: ['azzurro', 'fusco', 'bernardi', 'tordella'],
     regista: ['babboni', 'nanni', 'fallo', 'pasolini'],
     mediano: ['bernardi', 'fusco', 'azzurro', 'nanni'],
   },
@@ -227,6 +230,9 @@ export const PERSONAGGI = {
   // Torri e cresta (arena/<nome>.glb) e oggetti dei tratti (oggetti/<nome>.glb): non sono persone, stanno nel repo.
   arena: 'arena/',
   oggetti: 'oggetti/',
+  /* Le card 2D dei giocatori, lette dall'indirizzo pubblico del bucket «personaggi» dell'app: solo lettura, non si
+     carica niente. Il percorso di ogni carta (ritratto) viene da PERSONAGGI_ATTIVI dell'app, mai costruito dall'id. */
+  ritratti: 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/',
 };
 
 /* Gli oggetti dei tratti, attaccati a un osso del giocatore (pacchetto 2, LEGGIMI_ASSET_3D). misura: il lato lungo
