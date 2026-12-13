@@ -15,6 +15,7 @@ import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
 import { ingresso } from './ingresso.js';
+import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
 const CHIAVE = 'ftg-nuova';
@@ -42,7 +43,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CSS_PREMIO}${CSS}</style
 document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>
   <main id="pagine">${SEZIONI.map((k) => `<section class="pagina" id="p-${k}" aria-label="${T.sezioni[k]}"></section>`).join('')}</main>
-  <nav class="giu">${SEZIONI.map((k) => `<button class="tab${k === 'gioca' ? ' centro' : ''}" data-va="${k}"><span class="ico"><img src="${IC(k)}" alt=""></span><span>${T.sezioni[k]}</span></button>`).join('')}</nav>
+  <nav class="giu">${SEZIONI.map((k) => `<button class="tab${k === 'gioca' ? ' centro' : ''}" data-va="${k}"><i class="fr sx" data-passo="-1" aria-label="${T.indietro}"></i><span class="ico"><img src="${IC(k)}" alt=""></span><i class="fr dx" data-passo="1" aria-label="${T.avanti}"></i><span class="nome">${T.sezioni[k]}</span></button>`).join('')}</nav>
 </div><div id="finestraN" class="nas" role="dialog" aria-modal="true"></div><div id="schermoN" class="nas"></div><div id="gira">${T.gira}</div>`);
 const pagine = $('#pagine');
 
@@ -58,7 +59,13 @@ function disegnaSu() {
 let attuale = 'gioca';
 function vaiA(k, liscio = true) { pagine.scrollTo({ left: SEZIONI.indexOf(k) * pagine.clientWidth, behavior: liscio ? 'smooth' : 'instant' }); segna(k); }
 function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); }
-$('.giu').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) vaiA(b.dataset.va); });
+/* Le frecce ai lati della scheda attiva portano alla sezione vicina, come scorrere col dito; toccando un'altra
+   scheda si va lì. */
+$('.giu').addEventListener('click', (e) => {
+  const f = e.target.closest('.tab.si .fr');
+  if (f) { const k = SEZIONI[SEZIONI.indexOf(attuale) + Number(f.dataset.passo)]; if (k) vaiA(k); return; }
+  const b = e.target.closest('.tab'); if (b) vaiA(b.dataset.va);
+});
 pagine.addEventListener('scroll', () => { const k = SEZIONI[Math.round(pagine.scrollLeft / Math.max(1, pagine.clientWidth))]; if (k && k !== attuale) segna(k); }, { passive: true });
 // girando il telefono la larghezza cambia: si resta sulla stessa sezione
 let largo = 0;
@@ -108,7 +115,8 @@ function disegnaGioca() {
 // un posto della colonna delle buste: un tondo con la busta e sotto il tempo, o vuoto
 function posto(b, i) {
   const c = N.comeSta(b, ora());
-  if (c.stato === 'vuoto') return `<div class="posto vuoto" aria-label="${T.postoLibero}"><span class="disco"></span></div>`;
+  // il posto libero mostra una busta grigia in trasparenza: si capisce che lì ne arriva una vincendo
+  if (c.stato === 'vuoto') return `<div class="posto vuoto" aria-label="${T.postoLibero}"><span class="disco"><img src="${IL(H.buste.blu.figura)}" alt=""></span><b>${T.libero}</b></div>`;
   const img = `<span class="disco"><img src="${IL(H.buste[b.tipo].figura)}" alt="${T.buste[b.tipo]}"></span>`;
   if (c.stato === 'pronta') return `<button class="posto pronta" data-busta="${i}">${img}<b>${T.pronta}</b></button>`;
   if (c.stato === 'apre') return `<button class="posto apre" data-busta="${i}">${img}<b data-resta="${i}">${T.tempo(c.resta)}</b></button>`;
@@ -155,9 +163,15 @@ const inVetrina = () => N.mazzo(S).filter((k) => carta(k).modello).slice(0, H.pl
 let vetrina = null;
 function caricaVetrina() {
   const m = document.querySelector('meta[name="vetrina"]');
-  if (!m || /[?&]vetrina=0/.test(location.search)) return;
+  if (!m || /[?&]vetrina=0/.test(location.search)) return fine();
   const s = document.createElement('script'); s.src = m.content; s.async = true;
-  s.onload = () => { vetrina = window.__vetrina || null; if (vetrina) vetrina.monta($('#vetrina'), inVetrina()); };
+  // la schermata di caricamento resta finché il plastico non è pronto, coi giocatori sopra (o finché non fallisce)
+  s.onload = () => {
+    avanza('vetrina');
+    vetrina = window.__vetrina || null;
+    if (vetrina) vetrina.monta($('#vetrina'), inVetrina()).then(fine, fine); else fine();
+  };
+  s.onerror = fine;
   document.body.appendChild(s);
 }
 const vetrinaDiNuovo = () => { if (vetrina) vetrina.monta($('#vetrina'), inVetrina()); };
@@ -315,8 +329,14 @@ vaiA('gioca', false);
 const dalReplay = P.leggi(P.CHIAVE_RITORNO);
 P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
-// sopra la home appena pronta, la schermata d'ingresso (non quando si torna da una partita o dal replay)
-else if (!dalReplay) ingresso();
+/* Prima il caricamento con Tito, poi la schermata d'ingresso; non quando si torna da una partita o dal replay.
+   Il consiglio è su una carta del mazzo o uno di quelli che valgono sempre. */
+const scelte = [...N.mazzo(S).filter((k) => T.consigli[k]), 'sempre'];
+const consiglio = `<b>${T.consiglio}</b>${T.consigli[scelte[Math.floor(Math.random() * scelte.length)]]}`;
+inizia(consiglio, !tornato && !dalReplay, () => { if (!tornato && !dalReplay) ingresso(); });
+const sfondo = new Image();
+sfondo.src = 'img/nuova/sfondo-home.webp';
+sfondo.decode().then(() => avanza('sfondo'), () => avanza('sfondo'));
 caricaVetrina();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna

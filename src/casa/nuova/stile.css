@@ -60,15 +60,23 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .pagina>*{flex:none}
 
 /* ---------- barra delle sezioni: Gioca al centro, in rilievo ---------- */
-.giu{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(#4C5FB8,#2C3A80);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:56px;border-radius:12px;font:800 12px var(--testi);color:#D7DCFF;text-shadow:0 1px 2px rgba(0,0,0,.5);transition:color .15s}
-.tab .ico{display:grid;place-items:center;width:40px;height:34px;border-radius:10px;transition:transform .15s,background .15s}
-.tab img{width:28px;height:28px}
-.tab.si{color:var(--testo)}
-.tab.si .ico{background:rgba(255,255,255,.12);transform:translateY(-2px)}
-.tab.centro .ico{width:62px;height:62px;margin-top:-26px;border-radius:50%;background:linear-gradient(var(--viola-chiaro),var(--viola));box-shadow:inset 0 2px 0 var(--luce),0 var(--spessore) 0 var(--viola-scuro),0 0 0 3px var(--notte)}
-.tab.centro img{width:34px;height:34px}
-.tab.centro.si .ico{background:linear-gradient(var(--lime-chiaro),var(--lime));box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 var(--spessore) 0 var(--lime-scuro),0 0 0 3px var(--notte);transform:translateY(-3px)}
+.giu{display:flex;align-items:stretch;padding:0 0 env(safe-area-inset-bottom);background:linear-gradient(#3E52AA,#24306E);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 -3px 8px rgba(0,0,0,.3)}
+.tab{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:62px;padding:4px 0 6px;border-left:1px solid rgba(10,14,50,.55);box-shadow:inset 1px 0 0 rgba(255,255,255,.12);font:800 13px var(--testi);color:var(--testo);text-shadow:0 1px 2px #000,0 0 3px #000;transition:flex-grow .2s,background .2s}
+.tab:first-child{border-left:0;box-shadow:none}
+.tab .ico{display:grid;place-items:center;transition:transform .2s}
+.tab img{width:34px;height:34px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));transition:width .2s,height .2s}
+.tab .nome{display:none}
+.tab .fr{display:none;width:22px;height:30px;flex:none}
+.tab .fr::before{content:'';display:block;margin:auto;width:0;height:0;border:7px solid transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.tab .fr.sx::before{border-right:10px solid #CFE6FF;border-left-width:0}
+.tab .fr.dx::before{border-left:10px solid #CFE6FF;border-right-width:0}
+.tab:first-child .fr.sx,.tab:last-child .fr.dx{visibility:hidden}
+.tab.si{flex-grow:1.9;align-items:flex-start;padding-top:0;background:linear-gradient(#7C93F0,#4A62CC);box-shadow:inset 0 2px 0 rgba(255,255,255,.45)}
+.tab.centro.si{background:linear-gradient(var(--oro-chiaro),var(--oro));box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
+.tab.si .fr{display:block;margin-top:14px}
+.tab.si .ico{transform:translateY(-12px)}
+.tab.si img{width:50px;height:50px}
+.tab.si .nome{display:block;position:absolute;left:0;right:0;bottom:5px;text-align:center}
 
 /* ---------- pulsanti con lo spessore ---------- */
 .gioca{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;border-radius:18px;background:linear-gradient(var(--lime-chiaro),var(--lime) 55%,#BCD40F);color:var(--notte);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 0 var(--lime-scuro),0 10px 22px rgba(217,245,31,.22);font:400 34px/1 var(--titoli);letter-spacing:1.5px;text-transform:uppercase;transition:transform .08s,box-shadow .08s}
@@ -85,7 +93,7 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 
 /* ---------- Gioca: il plastico dell'arena, le colonne di tondi, la fascia di GIOCA ---------- */
 /* l'arena prende tutta la larghezza (la pagina ha 12 punti di margine) e tutto lo spazio sopra la fascia di GIOCA */
-#p-gioca{gap:8px;padding-bottom:34px}
+#p-gioca{gap:8px;padding-bottom:18px}
 .arena{position:relative;display:flex;flex-direction:column;flex:1 0 300px;margin:-4px -12px 0;padding:4px 10px 8px;background:transparent center 40%/cover}
 /* con il plastico 3D la foto dello stadio sparisce: resta lo sfondo acceso della home */
 .arena:has(.vetrina.con3d){background-image:none!important}
@@ -120,7 +128,9 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 @keyframes saltella{50%{transform:rotate(4deg) translateY(-5px) scale(1.06)}}
 .posto.apre .disco{box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--azzurro),0 4px 0 3px #1B6E91,0 6px 10px 3px rgba(0,0,0,.45)}
 .posto.apre b{color:var(--azzurro)}
-.posto.vuoto .disco{background:rgba(18,11,38,.55);box-shadow:none;border:2px dashed var(--cornice)}
+.posto.vuoto .disco{background:rgba(20,26,90,.45);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.28)}
+.posto.vuoto .disco img{filter:grayscale(1) brightness(1.5) drop-shadow(0 2px 2px rgba(0,0,0,.3));opacity:.38}
+.posto.vuoto b{color:rgba(255,255,255,.6)}
 .arena-giu{display:flex;align-items:flex-end;gap:8px}
 .strada{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font:800 12px var(--testi);text-shadow:0 1px 2px #000}
 .barra-coppe{display:flex;align-items:center;gap:6px}
