@@ -21,12 +21,16 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..', 'public'), out = process.argv[2];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary' };
 /* Con CARTELLA=/gioco il gioco si serve sotto quella cartella, come dentro Fantatitano (fantatitano.site/gioco/): ogni
-   indirizzo che ne esce (scritto dalla radice del sito) è un errore. */
-const CARTELLA = process.env.CARTELLA || '', fuori = [];
+   indirizzo che ne esce (scritto dalla radice del sito) è un errore. Sempre un errore: un file chiesto che non c'è
+   (per esempio cercato nella cartella sbagliata prima che la pagina sapesse la sua). */
+// fuori: indirizzi chiesti fuori dalla cartella del gioco; mancanti: file chiesti che non ci sono, tranne i personaggi
+// sul computer (PERSONAGGI.cartelleProva: si provano in ordine e la copia locale può mancare, in CI manca sempre)
+const atteso = (u) => u === '/favicon.ico' || /\/tre-torri\/personaggi\/[\w-]+\.glb$/.test(u.split('?')[0]);
+const CARTELLA = process.env.CARTELLA || '', fuori = [], mancanti = [];
 const srv = http.createServer((q, r) => {
   // l'icona del sito la chiede il browser da solo, alla radice: non è un indirizzo del gioco
   if (CARTELLA && !q.url.startsWith(CARTELLA + '/')) { if (q.url !== '/favicon.ico') fuori.push(q.url); r.writeHead(404); return r.end(); }
-  const u = q.url.slice(CARTELLA.length).split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+  const u = q.url.slice(CARTELLA.length).split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u)); fs.readFile(f, (e, d) => { if (e) { if (!atteso(q.url)) mancanti.push(q.url); r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 
 srv.listen(0, async () => {
   const br = await chromium.launch(), guai = [], base = `http://localhost:${srv.address().port}${CARTELLA}`;
@@ -199,6 +203,7 @@ srv.listen(0, async () => {
   await pg.waitForSelector('[data-livello]', { timeout: 20000 }).catch(() => guai.push('/tre-torri/?prova non mostra il menu del prototipo'));
 
   await br.close(); srv.close();
+  if (mancanti.length) guai.push(`file chiesti che non ci sono: ${[...new Set(mancanti)].join(', ')}`);
   if (fuori.length) guai.push(`indirizzi fuori dalla cartella ${CARTELLA}: ${[...new Set(fuori)].join(', ')}`);
   if (guai.length) { console.error(`giro di Tre Torri: ${guai.length} problemi\n- ${guai.join('\n- ')}`); process.exit(1); }
   console.log(`giro di Tre Torri: a posto (resa e vittoria dalla home; coppe ${ora.coppe}, monete ${prima.monete} → ${ora.monete}, busta ${ora.buste.filter(Boolean).join(', ')})`);
