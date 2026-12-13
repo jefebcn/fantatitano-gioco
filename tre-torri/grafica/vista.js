@@ -37,13 +37,14 @@ export function creaVista(tela) {
   renderer.outputColorSpace = T.SRGBColorSpace;
   // Serve per tenere, delle rocce ai lati del fossato, solo la fetta fuori dal campo.
   renderer.localClippingEnabled = true;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scena = new T.Scene();
   scena.background = new T.Color('#101016');
   const camera = new T.PerspectiveCamera(VISTA.apertura, 1, 1, 220);
-  scena.add(new T.HemisphereLight('#E8EEFF', '#3A4A2A', 1.4));
-  const sole = new T.DirectionalLight('#FFF6E6', 2.4);
-  sole.position.set(-9, 24, 10);
+  const LU = VISTA.luci;
+  scena.add(new T.HemisphereLight(LU.cielo, LU.terra, LU.forza));
+  const sole = new T.DirectionalLight(LU.sole, LU.soleForza);
+  sole.position.set(...LU.da);
   sole.castShadow = true; sole.shadow.mapSize.set(VISTA.ombre, VISTA.ombre);
   Object.assign(sole.shadow.camera, { left: -16, right: 16, top: 21, bottom: -21, near: 1, far: 70 });
   sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.03;

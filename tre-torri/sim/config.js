@@ -264,6 +264,12 @@ export const VISTA = {
   arco: 0.2,
   // Lato della mappa delle ombre in pixel.
   ombre: 2048,
+  /* Le luci della partita. Nella foto del genere la luce è morbida, le ombre cadono in basso a sinistra e non sono
+     nere ma blu-viola: la luce del cielo (che riempie le ombre) è appena lilla, quella del sole calda. Alex, 13/12:
+     «colori troppo spenti», quindi il sole è forte e il lilla leggero.
+     cielo e terra: i due colori della luce che viene dall'alto e dal basso, e la sua forza; sole: colore, forza e da
+     dove arriva [x, y, z] in caselle (x verso destra, z verso chi guarda). */
+  luci: { cielo: '#E8E8FF', terra: '#74806A', forza: 1.65, sole: '#FFF4E2', soleForza: 2.45, da: [7, 20, -7] },
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
   /* La vita delle torri copiata dalla foto del genere (Alex, 13/12, misurata al punto: schermo largo 923, 18 caselle
@@ -296,23 +302,41 @@ export const VISTA = {
   /* Gli stendardi bianchi dei modelli delle torri prendono il colore della squadra: si tingono i punti dell'immagine
      chiari (canale più scuro sopra «chiaro», da 0 a 1) e quasi senza colore (canali distanti meno di «grigio»). */
   stendardi: { chiaro: 0.74, grigio: 0.09, sfuma: 0.04 },
-  // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
-  discoTorre: 1.1,
-  discoVisto: 0.45,
   // Le rocce ai lati del fossato vengono dal modello della cresta: quanto è alta la luce dei suoi archi (caselle).
   crestaLuce: 1.5,
-  /* Il terreno dipinto e la cornice (caselle). punti: quanti punti di tela per casella. passo: ogni quante caselle
-     si ripete ciascuna immagine dipinta. Sul prato: il velo che ne smorza il verde, quanto scuriscono le strisce di
-     taglio e schiariscono gli scacchi delle caselle, fin dove arriva l'ombra della cornice. I sentieri lastricati:
-     larghezza, bordo scuro e il velo chiaro che li avvicina alla pietra delle torri. L'acqua: il colore che la scurisce verso la parete lontana e quante ripetizioni scorre al secondo.
-     La cornice: quanto sta fuori dal campo, larga e alta, la fascia colorata sopra, i pilastri d'angolo. Attorno, la
-     piazza lastricata (lato e tinta che la scurisce). */
+  /* Il terreno dipinto e la cornice (caselle). Alex, 13/12, guardando la foto del genere: «graficamente il più
+     simile possibile». Lì il pavimento è fatto di lastre di una casella, tutte quasi dello stesso tono, con giunti
+     appena visibili, il bordo verso l'alto più chiaro e quello verso il basso più scuro, colori morbidi e non accesi.
+     Da noi resta un prato da calcio, fatto allo stesso modo.
+       punti: quanti punti di tela per casella. passo: ogni quante caselle si ripete ciascuna immagine dipinta.
+       Alex, 13/12, dopo la prima prova: «sembra troppo una scacchiera e con colori troppo spenti». Il prato è tornato
+       verde vivo, i giunti si vedono appena e le lastre del prato hanno luce e ombra leggere (tessera.prato, la parte
+       di quelle delle lastre di pietra); tornano le strisce di taglio del campo da calcio, larghe due caselle.
+       erba: il colore medio del prato; grana: quanto si vede sopra l'erba dipinta; strisce: quanto scuriscono le
+       strisce di taglio. tessera: quanto cambia il tono da
+       una casella all'altra (misurato sulla foto: circa 4 su 100), giunto e sua larghezza, luce sul bordo alto e ombra
+       su quello basso (larghezza e forza), il seme che tiene le caselle sempre uguali. linee: quanto si vedono le
+       linee bianche del campo. incise: le caselle col pallone inciso (nella foto ci sono simboli incisi su poche
+       lastre), [x, y] nella metà vicina, ripetute specchiate nell'altra.
+       sentiero: largo una casella come nella foto, fatto di lastre chiare una per casella, di due toni a turno, con
+       luce e ombra sui bordi come le tessere. bordo: l'anello di pietra attorno al campo, a blocchi di una casella.
+       basamenti: la lastra di pietra sotto ogni torre (nella foto la laterale ne occupa 3 per 3 e la principale 4
+       per 4), alta `alto`, con un filo nel colore della squadra largo `filo` che si vede quanto `filoVisto`.
+     L'acqua: la tinta che la addolcisce (nella foto è verde acqua spento), il colore che la scurisce verso la parete
+     lontana e quante ripetizioni scorre al secondo. La cornice: quanto sta fuori dal campo, larga e alta, la fascia
+     colorata sopra (solo sui lati corti, dietro le torri: quelle lunghe ai lati dello schermo erano strisce
+     accese che nella foto non ci sono), i pilastri d'angolo. Attorno, la piazza lastricata (lato e tinta). */
   campo: {
     punti: 48,
     passo: { erba: 4, lastre: 3, acqua: 3.2, muro: 2.4 },
-    velo: 'rgba(98,190,72,.5)', striscia: 0.16, scacco: 0.13, ombra: 0.8,
-    sentiero: 1.3, sentieroBordo: 0.09, sentieroVelo: 'rgba(255,244,214,.22)',
-    acqua: { fondo: '#5E8FA6', scorre: 0.012 },
+    erba: '#6CBE4C', grana: 0.3, strisce: 0.08,
+    tessera: { varia: 0.025, giunto: 'rgba(24,58,30,.09)', giuntoLargo: 0.025, luce: [0.07, 0.13], ombra: [0.08, 0.12], prato: 0.3, seme: 7331 },
+    linee: 0.5,
+    incise: [[6, 20], [12, 22], [5, 27], [13, 30]],
+    sentiero: { largo: 1, toni: ['#FBE7D3', '#EEDDC2'], giunto: '#B7A491', spazio: 0.05 },
+    bordo: { toni: ['#C7B89F', '#BBAC93'], giunto: '#8D7F6A' },
+    basamenti: { guaita: 4, cesta: 3, montale: 3, alto: 0.12, toni: ['#DCCAB1', '#D2BFA5'], lato: '#A8957C', filo: 0.07, filoVisto: 0.55 },
+    acqua: { tinta: '#E2FBF4', fondo: '#9FCFD2', scorre: 0.012 },
     cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
     piazza: 80, piazzaTinta: '#C4A27C',
   },
@@ -326,6 +350,10 @@ export const VISTA = {
     ponte: { piano: 0.035, oltre: 0.4, spalla: 0.16, parapetto: 0.34, pilastro: 0.62 },
     rocce: { da: 0.45, a: 2.05, profonde: 1.6 },
     torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
+    /* Le ninfee sull'acqua, come le foglie tonde con i fiori rosa della foto del genere: quante, grandi (raggio in
+       caselle, da, a), quante col fiore, i colori di foglia e fiore, il seme che le tiene sempre al loro posto.
+       Stanno lontane dai ponti almeno `ponti` caselle. */
+    ninfee: { quante: 10, grande: [0.22, 0.36], fiori: 0.4, foglia: '#47B25A', fiore: '#F48CC4', ponti: 0.5, seme: 2087 },
   },
   /* Chi prende un colpo si accende per un attimo: colore e forza della luce che gli si accende addosso, per quanti
      secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. Intanto il corpo si
@@ -392,12 +420,18 @@ export const VISTA = {
        largo quanto il campo più `oltre` per lato, con le torrette alte `torretta` ogni `passo` caselle. */
   paesaggio: {
     seme: 4417,
-    prato: { tinta: '#9CC47E', bordo: 0.45, davanti: 7 },
-    alberi: { quanti: 120, vicino: 0.5, lontano: 8, rocce: 2.4, cipressi: 0.5, cipresso: [2.8, 4.2], tondo: [2, 3],
-      chiome: ['#2F6B2A', '#3C7F30', '#4E8F37', '#2A5A2E'], tronco: '#6B4A2E' },
-    cespugli: { quanti: 90, grande: [0.35, 0.75], colore: '#4F9A3A' },
-    massi: { quanti: 34, grande: [0.25, 0.75], colore: '#A9A398' },
-    mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7 },
+    /* I pezzi dipinti fatti con Higgsfield (Alex, 13/12: «il più simile possibile» alla foto del genere, dove attorno
+       al campo ci sono alberi folti, fiori, rocce col muschio e una costruzione grande in fondo): arena/<nome>.glb.
+       Ognuno sta in un pezzo ripetuto; se manca si usano le forme semplici. `modello` dice quanto è grande il
+       modello rispetto alla forma semplice che sostituisce. Ogni modello ha circa 3000 triangoli: alberi, cespugli e
+       massi sono meno di prima (erano 120, 90 e 34) perché il telefono non fatichi, e solo gli alberi fanno ombra. */
+    modelli: ['albero', 'cespuglio', 'massi', 'porta'],
+    prato: { tinta: '#9CCB7E', bordo: 0.45, davanti: 7 },
+    alberi: { quanti: 70, vicino: 0.5, lontano: 8, rocce: 2.4, cipressi: 0.3, cipresso: [2.8, 4.2], tondo: [2, 3],
+      chiome: ['#2F6B2A', '#3C7F30', '#4E8F37', '#2A5A2E'], tronco: '#6B4A2E', modello: 1.15 },
+    cespugli: { quanti: 45, grande: [0.35, 0.75], colore: '#4F9A3A', modello: 1.5 },
+    massi: { quanti: 22, grande: [0.25, 0.75], colore: '#A9A398', modello: 1.2 },
+    mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7, porta: { largo: 8, avanti: 0.6 } },
   },
   /* Mentre si sceglie una carta da mettere in campo, la parte dove non si può va coperta di rosso come nel genere
      (Alex, 13/12): il colore, quanto si vede il velo, a che quota sta (sopra acqua e ponti), quanto è largo in caselle
