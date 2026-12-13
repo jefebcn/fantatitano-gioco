@@ -119,8 +119,10 @@
   `tre-torri/grafica/arena.js`, tutto procedurale e sempre uguale grazie al seme). La simulazione non cambia
   (`npm run sim` identico prima e dopo). Il tema giungla e tempio con l'acqua delle foto è un'idea per un'arena futura,
   da fare solo quando Alex lo chiede.
-  Poi, dal confronto con la sua foto (Alex: «tutte, procedi»): telecamera a 76° (quasi dall'alto, il campo arriva fino
-  alle carte, la piazza in festa sul telefono non si vede più), torri il 15% più grandi (`VISTA.torri`); scegliendo un
+  Poi, dal confronto con la sua foto (Alex: «tutte, procedi»): telecamera come nel genere (provata a 76°, ma Alex
+  vuole le torri viste un po' di fronte e non dalla cima: angolo 56° con apertura stretta a 12°, telecamera lontana,
+  quasi senza prospettiva, così il campo resta un rettangolo; lo spazio che avanza va sopra il campo,
+  `VISTA.contorno.sotto` -0.6, e il campo sta in basso vicino alle carte con il paesaggio sopra), torri il 15% più grandi (`VISTA.torri`); scegliendo un
   giocatore la parte dove non si può schierare si copre di rosso con un bordo (`VISTA.vietata`, al posto del velo viola
   sulla propria metà), e la carta messa in campo mostra un momento nome e ruolo (`VISTA.nomeCarta`). La fine partita
   della home è rifatta come nel genere: dietro la foto sfocata dell'arena lasciata dalla partita (`tretorri.foto`),

@@ -133,7 +133,7 @@ export function creaVista(tela) {
     };
     let d = 40;
     for (let giro = 0; giro < 8; giro++) {
-      let lo = 5, hi = 220;
+      let lo = 5, hi = 2000;
       for (let i = 0; i < 30; i++) {
         const mid = (lo + hi) / 2, b = prova(mid);
         if (b.x0 < -1 || b.x1 > 1 || b.y1 - b.y0 > sopra - sotto) lo = mid; else hi = mid;
@@ -144,6 +144,8 @@ export function creaVista(tela) {
       const meta = (sopra + sotto) / 2 + (VISTA.contorno.sotto * (sopra - sotto - (b.y1 - b.y0))) / 2;
       centro.z -= ((b.y0 + b.y1) / 2 - meta) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
     }
+    // con l'apertura stretta la telecamera sta lontana: si vede fino a VISTA.profondita caselle oltre il centro del campo
+    camera.far = d + VISTA.profondita;
     prova(d);
   }
 

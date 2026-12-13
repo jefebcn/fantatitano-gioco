@@ -176,11 +176,14 @@ export const BOT = {
 
 /* La vista 3D (non tocca la partita): telecamera, colori, misure dei personaggi. Una casella = un'unità del mondo 3D. */
 export const VISTA = {
-  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: prima
-     66 al posto di 56, poi 76 dopo il confronto con la sua foto, quasi dall'alto, e il campo arriva fino alle carte. */
-  angolo: 76,
-  apertura: 30,
+  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: le
+     torri si devono vedere un po' di fronte e non dalla cima, e il campo resta quasi un rettangolo. Per questo
+     l'angolo resta basso e l'apertura è stretta, con la telecamera lontana (quasi senza prospettiva). margine: caselle
+     attorno al campo che restano nell'inquadratura. profondita: fin dove si vede, in caselle oltre il centro del campo. */
+  angolo: 56,
+  apertura: 12,
   margine: 0.3,
+  profondita: 120,
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
@@ -330,7 +333,9 @@ export const VISTA = {
   },
   /* Il contorno del campo, come nel video: niente pubblico, sotto il campo una piazza lastricata in festa. Le misure
      sono in caselle; z si conta dal bordo del campo verso la telecamera, x dal centro. `sotto`: quanta parte dello
-     spazio libero tra la barra in alto e le carte va sotto il campo (0 a metà, 1 tutto sotto, dove sta la piazza).
+     spazio libero tra la barra in alto e le carte va sotto il campo (0 a metà, 1 tutto sotto, dove sta la piazza, -1
+     tutto sopra). Alex, 13/12: come nella foto del genere il campo sta in basso, vicino alle carte, e sopra si vede il
+     paesaggio.
      Paletti: i due pali di legno uniti da una corda (dove stanno, quanto sono alti, quanto cala la corda a metà).
      Stemma: il palo al centro con lo scudo delle tre torri e i nastri che pendono (dove sta, alto quanto, quanto è
      largo lo scudo, quanto è piegato all'indietro verso la telecamera in radianti, i colori di scudo, torri e nastri). Festoni: i fili di bandierine, ognuno da un punto [x, y, z]
@@ -338,7 +343,7 @@ export const VISTA = {
      quanto ondeggia (radianti) e quante volte al secondo. Casse a sinistra e barili a destra: quanto sono grandi e
      dove stanno, coppie [x, z]. */
   contorno: {
-    sotto: 1,
+    sotto: -0.6,
     paletti: { x: 4.6, z: 1.6, alto: 2, cala: 0.4 },
     stemma: { z: 3.3, alto: 2.3, largo: 1.9, piega: 0.35, scudo: '#7B4DFF', torri: '#FFD84D', nastri: ['#7B4DFF', '#FFD84D', '#FFFFFF'] },
     festoni: {
