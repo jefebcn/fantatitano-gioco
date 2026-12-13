@@ -79,6 +79,10 @@ Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese,
   Tito o la capsula col nome. `home-nuova.cjs` e `giro-tre-torri.cjs` falliscono se un modello arriva dal bucket.
 - Un modello nuovo o cambiato: `node scripts/personaggi-leggeri.mjs <cartella originali> <cartella leggeri>`
   (Meshopt e WebP a 512, circa 3,7 volte meno: 703 → 191 KB), poi, solo con l'ok di Alex («ok carica»),
-  `SUPABASE_CHIAVE=… node scripts/carica-personaggi.mjs <cartella leggeri> _v2` e infine `versione: '_v2'` in
+  `SUPABASE_CHIAVE=… node scripts/carica-personaggi.mjs <cartella leggeri> _v3` e infine `versione: '_v3'` in
   `PERSONAGGI`. Il nome nuovo permette la cache di un anno; i file vecchi non si cancellano senza l'ok di Alex.
+- Fatto il 13/12 coi 10 modelli del bucket (`_v2`, 6,4 → 1,7 MB in tutto). La chiave è la segreta di Supabase
+  (Project Settings → API Keys), salvata come segreto di rete dell'ambiente cloud: lì si lancia con
+  `NODE_USE_ENV_PROXY=1 SUPABASE_CHIAVE=proxy-injected`, perché il fetch di Node passa dal proxy che la mette
+  nell'intestazione «apikey». Gli originali si scaricano dall'indirizzo pubblico del bucket.
 - I file dei personaggi non vanno mai nel repo (è pubblico): restano sul computer di chi li prepara e nel bucket.

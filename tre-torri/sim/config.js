@@ -372,7 +372,7 @@ export const PERSONAGGI = {
   /* Il pezzo che si aggiunge al nome dei file nel bucket (<id><versione>.glb), solo lì. Quando un modello cambia
      si carica con un nome nuovo (per esempio _v2) e si cambia questa riga: così il telefono può tenerlo in memoria
      un anno (cacheControl 31536000 al caricamento) senza mai vedere quello vecchio. */
-  versione: '',
+  versione: '_v2',
   animazioni: 'animazioni/',
   // Le animazioni condivise, una per file. Quelle sul posto tengono le anche ferme in x e z: lo spostamento lo fa il gioco.
   clip: ['fermo', 'camminata', 'corsa', 'tiro', 'scivolata', 'tuffo', 'caduta', 'esultanza'],
