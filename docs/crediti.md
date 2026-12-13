@@ -107,3 +107,7 @@ al momento.
   secondi). Il pacchetto non è usato: richiede altre librerie ed è pesante per un telefono.
 - **EliFUT/android** (Apache 2.0) — guardato e scartato: niente ripreso. Dati e grafiche delle carte vengono da un
   gioco commerciale e la licenza del codice non li copre.
+
+### Cifre della vita delle torri (13/12)
+- Carattere Lilita One di Juan Montoreano, licenza SIL Open Font 1.1 (`public/font/lilitaone-400-latin.woff2`, dal
+  pacchetto npm `@fontsource/lilita-one`).

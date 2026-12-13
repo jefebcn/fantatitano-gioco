@@ -56,42 +56,80 @@ export function impagina(w, h) {
   return { w, h, alto, basso, carte, fiato: fiatoB };
 }
 
-/* Lo stemma del livello: una corona d'oro col contorno scuro e il numero in mezzo. x, y è il centro, lato in punti. */
-function stemma(g, x, y, lato, livello) {
-  const V = VISTA.vitaTorri, l = lato / 2, b = y + l * 0.75, a = y - l * 0.55;
-  g.beginPath();
-  g.moveTo(x - l, b); g.lineTo(x - l, a); g.lineTo(x - l * 0.5, y - l * 0.1); g.lineTo(x, y - l);
-  g.lineTo(x + l * 0.5, y - l * 0.1); g.lineTo(x + l, a); g.lineTo(x + l, b); g.closePath();
-  g.lineJoin = 'round'; g.lineWidth = Math.max(1.5, lato * 0.1); g.strokeStyle = V.fondo; g.stroke();
-  const sf = g.createLinearGradient(0, y - l, 0, b);
-  sf.addColorStop(0, V.oro); sf.addColorStop(1, V.oroScuro);
-  g.fillStyle = sf; g.fill();
-  g.font = `800 ${Math.round(lato * 0.48)}px ${MONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = Math.max(1.5, lato * 0.12); g.strokeStyle = V.fondo; g.strokeText(String(livello), x, y + l * 0.22);
-  g.fillStyle = COLORI.bianco; g.fillText(String(livello), x, y + l * 0.22);
+// Il carattere delle cifre della vita delle torri, tondo e pesante come nel genere (public/font/lilitaone-400-latin.woff2).
+const LILITA = '"Lilita One", Anton, sans-serif';
+
+// Un colore #RRGGBB verso il bianco (quanto > 0) o verso il nero (quanto < 0), da 0 a 1.
+function tono(hex, quanto) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+  const v = c.map((x) => Math.round(quanto >= 0 ? x + (255 - x) * quanto : x * (1 + quanto)));
+  return `rgb(${v[0]},${v[1]},${v[2]})`;
 }
 
-/* La vita di una torre come nel genere: corona a sinistra, barra spessa e numero grande sopra. x, y è il centro
-   della barra, k i punti di una casella. */
+// Un rettangolo con gli angoli tondi di raggio r.
+function tondo(g, x, y, w, h, r) {
+  g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, h / 2, w / 2));
+}
+
+/* Lo stemma del livello come nel genere: una corona d'oro con tre punte squadrate, bordo scuro e il numero giallo
+   in basso. x, y è il centro, w e h in punti. */
+function stemma(g, x, y, w, h, livello) {
+  const V = VISTA.vitaTorri, l = x - w / 2, r = x + w / 2, a = y - h / 2, b = y + h / 2, p = h * 0.3, q = w / 5;
+  g.beginPath();
+  g.moveTo(l, b); g.lineTo(l, a); g.lineTo(l + q, a); g.lineTo(l + q, a + p * 0.7); g.lineTo(x - q / 2, a + p * 0.7);
+  g.lineTo(x - q / 2, a); g.lineTo(x + q / 2, a); g.lineTo(x + q / 2, a + p * 0.7); g.lineTo(r - q, a + p * 0.7);
+  g.lineTo(r - q, a); g.lineTo(r, a); g.lineTo(r, b); g.closePath();
+  g.lineJoin = 'round'; g.lineWidth = Math.max(1.5, w * 0.09); g.strokeStyle = V.bordoOro; g.stroke();
+  const sf = g.createLinearGradient(0, a, 0, b);
+  sf.addColorStop(0, V.oro); sf.addColorStop(1, V.oroScuro);
+  g.fillStyle = sf; g.fill();
+  g.font = `${Math.round(h * 0.72)}px ${LILITA}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const ny = b - h * 0.12;
+  g.lineWidth = Math.max(1.5, w * 0.1); g.strokeStyle = V.bordoOro; g.strokeText(String(livello), x, ny);
+  g.fillStyle = V.oro; g.fillText(String(livello), x, ny);
+}
+
+/* Quanto sale una cifra di Lilita One sopra la riga, per un carattere grande 1: si misura una volta, a carattere
+   caricato, così le cifre hanno l'altezza giusta. */
+let salitaCifre = 0;
+function salita(g) {
+  if (salitaCifre) return salitaCifre;
+  g.font = `100px ${LILITA}`;
+  const m = g.measureText('0123456789');
+  const v = m.actualBoundingBoxAscent / 100;
+  if (document.fonts && document.fonts.check(`100px ${LILITA}`)) salitaCifre = v;
+  return v || 0.7;
+}
+
+/* La vita di una torre copiata dalla foto del genere (VISTA.vitaTorri): corona a sinistra, barra a destra con la
+   metà alta più chiara e il bordo scuro, cifre bianche tinte del colore della squadra sopra (avversario) o a cavallo
+   sotto (le proprie). x, y è il centro della barra, k i punti di una casella. */
 function vitaTorre(g, x, y, k, t, colore) {
-  const V = VISTA.vitaTorri, st = V.stemma * k;
-  if (t.principale && t.vita >= t.vitaMax) { stemma(g, x, y, st * 1.15, V.livello); return; }
-  const larga = (t.principale ? V.principale : V.larga) * k, alta = Math.max(5, V.alta * k);
-  const sx = Math.round(x - (larga + st * 0.6) / 2 + st * 0.6), sy = Math.round(y - alta / 2), bordo = Math.max(1.5, k * 0.06);
-  g.fillStyle = V.fondo; g.fillRect(sx - bordo, sy - bordo, larga + bordo * 2, alta + bordo * 2);
-  const piena = Math.round(larga * Math.max(0, Math.min(1, t.vita / t.vitaMax)));
-  g.fillStyle = colore; g.fillRect(sx, sy, piena, alta);
-  g.fillStyle = `rgba(255,255,255,${V.luce})`; g.fillRect(sx, sy, piena, Math.max(1, Math.round(alta * 0.35)));
-  g.font = `800 ${Math.round(V.cifre * k)}px ${MONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.letterSpacing = `${(V.spazio * k).toFixed(1)}px`;
-  g.lineJoin = 'round'; g.lineWidth = Math.max(2, V.contorno * k * 2); g.strokeStyle = V.fondo;
-  const nx = sx + st * 0.3, ny = sy + alta * V.sopra, giu = Math.max(1, V.ombra * k);
-  // prima l'ombra scura un po' più in basso, poi il contorno e il bianco, come nel genere
-  g.fillStyle = V.fondo; g.strokeText(String(t.vita), nx, ny + giu); g.fillText(String(t.vita), nx, ny + giu);
-  g.strokeText(String(t.vita), nx, ny);
-  g.fillStyle = COLORI.bianco; g.fillText(String(t.vita), nx, ny);
+  const V = VISTA.vitaTorri, cw = V.corona[0] * k, ch = V.corona[1] * k;
+  if (t.principale && t.vita >= t.vitaMax) { stemma(g, x, y, cw * V.coronaSola, ch * V.coronaSola, V.livello); return; }
+  const lunga = (t.principale ? V.principale : V.barra) * k, alta = Math.max(5, V.alta * k), bordo = Math.max(1.5, V.bordo * k);
+  const sx = x - (cw + lunga) / 2 + cw, sy = y - alta / 2, scuro = tono(colore, -0.62);
+  // la barra: bordo scuro, vuoto scuro, poi la parte piena in due toni (alta chiara, bassa del colore)
+  tondo(g, sx - bordo, sy - bordo, lunga + bordo * 2, alta + bordo * 2, alta * 0.35 + bordo);
+  g.fillStyle = scuro; g.fill();
+  const piena = lunga * Math.max(0, Math.min(1, t.vita / t.vitaMax));
+  if (piena > 0) {
+    g.save(); tondo(g, sx, sy, piena, alta, alta * 0.3); g.clip();
+    g.fillStyle = colore; g.fillRect(sx, sy, piena, alta);
+    g.fillStyle = tono(colore, 0.42); g.fillRect(sx, sy, piena, alta * V.luce);
+    g.restore();
+  }
+  // le cifre: alte V.cifre, larghe V.largheCifre per quattro, con il bordo scuro della squadra
+  const testo = String(t.vita), su = salita(g), dim = (V.cifre * k) / su;
+  g.font = `${dim.toFixed(1)}px ${LILITA}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const natura = g.measureText(testo).width;
+  g.letterSpacing = `${((V.largheCifre * k * testo.length / 4 - natura) / testo.length).toFixed(2)}px`;
+  const nx = sx + V.dentro * k, ny = t.lato === 0 ? y + V.cifre * k : sy;
+  g.lineJoin = 'round'; g.lineWidth = Math.max(2, V.contorno * k * 2); g.strokeStyle = scuro;
+  g.strokeText(testo, nx, ny);
+  g.fillStyle = tono(colore, 1 - V.tinta); g.fillText(testo, nx, ny);
   g.letterSpacing = '0px';
-  stemma(g, sx - st * 0.15, y, st, V.livello);
+  stemma(g, sx - cw / 2, y, cw, ch, V.livello);
 }
 
 /* La barra della vita di un'unità: fondo scuro, bordo e parte piena del colore della squadra, così si capisce di chi

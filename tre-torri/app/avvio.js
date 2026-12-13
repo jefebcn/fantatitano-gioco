@@ -334,7 +334,8 @@ uscita.onclick = (e) => {
 };
 
 // ---------- avvio ----------
-document.fonts.ready.then(async () => {
+// il carattere delle cifre della vita delle torri si usa solo nella tela: va chiesto, se no non si carica
+Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), document.fonts.ready]).then(async () => {
   // Senza richiesta non si gioca da qui: si entra dalla home, prima ancora di caricare il 3D. Il menu del prototipo
   // resta per le prove, con «?prova» nell'indirizzo.
   richiesta = rivedi ? null : leggiRichiesta();
