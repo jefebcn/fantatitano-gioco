@@ -65,7 +65,7 @@ Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
 | 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | **fatto** (12/12) |
 | 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | **fatto** (12/12) |
 | 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | **fatto** (12/12) |
-| 1.6 | Salvataggio per l'utente Fantatitano. **Deciso da Alex il 13/12:** si entra direttamente da Fantatitano (fantatitano.site/gioco, anche dall'app), quindi si è già dentro con quell'account e tutto si salva su quell'account. Fuori da Fantatitano (deploy di prova) resta il salvataggio sul telefono | codice fatto (13/12); manca applicare la tabella e il rewrite nell'app, con l'ok di Alex |
+| 1.6 | Salvataggio per l'utente Fantatitano. **Deciso da Alex il 13/12:** si entra direttamente da Fantatitano (fantatitano.site/gioco, anche dall'app), quindi si è già dentro con quell'account e tutto si salva su quell'account. Fuori da Fantatitano (deploy di prova) resta il salvataggio sul telefono | fatto (13/12): tabella applicata; `/gioco/` nella PR #114 dell'app, da unire quando Alex pubblica (nessun pulsante prima) |
 
 **Criterio di accettazione:** dalla home nuova una partita intera contro il bot aggiorna home e statistiche; il livello
 non viene chiesto due volte; non si torna mai al menu del prototipo sopra il campo.
