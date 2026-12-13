@@ -4,7 +4,8 @@
    GIOCA apre la ricerca dell'avversario (nella fase 1 entra sempre il bot), poi la partita su /tre-torri/; finita la
    partita si torna qui e si vede il risultato (src/ponte-tre-torri.js, docs/ponte-partita.md).
    Le regole (coppe, buste, mazzi) stanno in stato.js; le carte e i loro numeri nel file della partita (carte.js).
-   Sopra l'arena 1-3 giocatori del mazzo in 3D (vetrina3d.js, caricata dopo, così la home si apre subito). */
+   Al centro di Gioca l'arena in 3D come un plastico, con sopra 1-3 giocatori del mazzo (vetrina3d.js, caricata dopo,
+   così la home si apre subito). */
 import CSS from './stile.css';
 import CSS_PREMIO from '../premio.css';
 import { HOME_NUOVA as H } from '../../config.js';
@@ -75,27 +76,40 @@ function apriFinestra(html, quando) {
 function chiudiFinestra() { fin.classList.add('nas'); fin.innerHTML = ''; fin.onclick = null; }
 const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
 
-// ---------- Gioca: arena, GIOCA, buste ----------
-// La parte con la vetrina 3D nasce una volta sola (la tela non si rifà); le scritte intorno si ridisegnano.
+// ---------- Gioca: il plastico dell'arena, le buste, GIOCA ----------
+/* Come nelle schermate del genere che Alex ha mandato il 13/12: al centro l'arena in 3D come un plastico (vetrina3d.js),
+   a sinistra la colonna delle buste, a destra amico e classifica, sotto il cammino verso la prossima arena e la
+   fascia con GIOCA in mezzo, il mazzo a sinistra e il percorso delle arene a destra.
+   Il riquadro del plastico nasce una volta sola (la tela non si rifà); il resto si ridisegna. Finché il plastico non
+   c'è (o senza 3D) si vede l'immagine dell'arena. */
 $('#p-gioca').innerHTML = `
-  <div class="arena pannello"><div class="arena-su"></div><div class="vetrina" id="vetrina"><img class="tito2d" src="img/saluta.webp" alt="Tito"></div><div class="arena-giu"></div></div>
-  <button class="gioca grosso" data-fa="gioca"><img src="${IC('gioca')}" alt="">${T.gioca}</button>
-  <div class="due"><button class="tasto" data-fa="amico"><img src="${IC('amici')}" alt="">${T.sfidaAmico}</button><button class="tasto" data-fa="classifica"><img src="${IC('classifiche')}" alt="">${T.classifica}</button></div>
-  <div class="buste pannello"><div class="capo"><h2>${T.bustePremi}</h2><span class="nota">${T.siVincono}</span></div><div class="posti"></div></div>`;
+  <div class="arena"><div class="arena-su"></div>
+    <div class="campo3d"><div class="vetrina" id="vetrina"></div>
+      <div class="colonna sx posti" aria-label="${T.bustePremi}"></div>
+      <div class="colonna dx"><button class="tondo" data-fa="amico" aria-label="${T.sfidaAmico}"><span class="disco"><img src="${IC('amici')}" alt=""></span><small>${T.amico}</small></button>
+        <button class="tondo" data-fa="classifica" aria-label="${T.classifica}"><span class="disco"><img src="${IC('classifiche')}" alt=""></span><small>${T.classifica}</small></button></div></div>
+    <div class="arena-giu"></div></div>
+  <div class="comando"><button class="tondo grande" data-fa="mazzo" aria-label="${T.vaiMazzo}"><span class="disco faccia"></span></button>
+    <button class="gioca grosso" data-fa="gioca"><img src="${IC('gioca')}" alt="">${T.gioca}</button>
+    <button class="tondo grande" data-fa="percorso" aria-label="${T.percorsoTitolo}"><span class="disco"><img src="${IC('trofeo')}" alt=""></span></button></div>`;
 function disegnaGioca() {
   const i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
   const quota = dopo ? Math.min(1, Math.max(0, (S.coppe - A.da) / (dopo.da - A.da))) : 1;
-  $('#p-gioca .arena').style.backgroundImage = `linear-gradient(rgba(18,11,38,.15),rgba(18,11,38,.2) 55%,rgba(18,11,38,.92)),url(${IL(A.figura)})`;
+  $('#p-gioca .arena').style.backgroundImage = `linear-gradient(rgba(18,11,38,.7),rgba(18,11,38,.55) 40%,rgba(18,11,38,.92)),url(${IL(A.figura)})`;
   $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaN(i + 1, A.da, dopo && dopo.da)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
   $('#p-gioca .arena-giu').innerHTML = `<div class="strada"><span>${dopo ? T.prossima(dopo.nome) : T.ultima}</span>
       <div class="barra-coppe"><img src="${IC('trofeo')}" alt=""><span class="riga"><i style="width:${Math.round(quota * 100)}%"></i></span><small>${dopo ? T.conto(S.coppe, dopo.da) : T.nCoppe(S.coppe)}</small></div></div>
     <button class="bot" data-fa="bot" aria-label="${T.cambiaBot}"><small>${T.controIl}</small>${T.avversario(T.bot[N.botDi(S)])}</button>`;
   $('#p-gioca .posti').innerHTML = S.buste.map((b, k) => posto(b, k)).join('');
+  // il pulsante del mazzo mostra il primo giocatore del mazzo in uso
+  const primo = N.mazzo(S).find((k) => !carta(k).azione), fig = primo && figuraDi(primo);
+  $('#p-gioca .faccia').innerHTML = `${fig ? `<img src="${fig}" alt="">` : `<img src="${IC('mazzo')}" alt="">`}<b>${S.attivo + 1}</b>`;
 }
+// un posto della colonna delle buste: un tondo con la busta e sotto il tempo, o vuoto
 function posto(b, i) {
   const c = N.comeSta(b, ora());
-  if (c.stato === 'vuoto') return `<div class="posto vuoto"><span>${T.postoLibero}</span></div>`;
-  const img = `<img src="${IL(H.buste[b.tipo].figura)}" alt="${T.buste[b.tipo]}">`;
+  if (c.stato === 'vuoto') return `<div class="posto vuoto" aria-label="${T.postoLibero}"><span class="disco"></span></div>`;
+  const img = `<span class="disco"><img src="${IL(H.buste[b.tipo].figura)}" alt="${T.buste[b.tipo]}"></span>`;
   if (c.stato === 'pronta') return `<button class="posto pronta" data-busta="${i}">${img}<b>${T.pronta}</b></button>`;
   if (c.stato === 'apre') return `<button class="posto apre" data-busta="${i}">${img}<b data-resta="${i}">${T.tempo(c.resta)}</b></button>`;
   return `<button class="posto" data-busta="${i}">${img}<b>${T.ore(H.buste[b.tipo].ore)}</b></button>`;
@@ -108,6 +122,8 @@ $('#p-gioca').addEventListener('click', (e) => {
     bot: () => { N.cambiaBot(S); salva(); disegnaGioca(); },
     amico: () => apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p>${chiudi}`),
     classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
+    mazzo: () => vaiA('mazzo'),
+    percorso: () => vaiA('premi'),
   })[f.dataset.fa]();
 });
 
@@ -133,9 +149,9 @@ function apriBusta(i) {
   apriPremio({ titolo: T.aperta(d.tipo), busta: H.buste[d.tipo].apertura, fatto: disegnaTutto, premi });
 }
 
-// ---------- la vetrina 3D sopra l'arena ----------
-// i giocatori del mazzo in uso, i primi della fila; la vetrina mostra quelli che hanno il modello 3D
-const inVetrina = () => N.mazzo(S).filter((k) => carta(k).modello).slice(0, H.vetrina.quanti);
+// ---------- il plastico 3D dell'arena ----------
+// i giocatori del mazzo in uso, i primi della fila; sul plastico vanno quelli che hanno il modello 3D
+const inVetrina = () => N.mazzo(S).filter((k) => carta(k).modello).slice(0, H.plastico.posti.length);
 let vetrina = null;
 function caricaVetrina() {
   const m = document.querySelector('meta[name="vetrina"]');
@@ -145,9 +161,9 @@ function caricaVetrina() {
   document.body.appendChild(s);
 }
 const vetrinaDiNuovo = () => { if (vetrina) vetrina.monta($('#vetrina'), inVetrina()); };
-// GIOCA: i giocatori della vetrina esultano, poi parte la ricerca dell'avversario
+// GIOCA: i giocatori sul plastico esultano, poi parte la ricerca dell'avversario
 function premiGioca() {
-  const g = $('#p-gioca .gioca'), dura = vetrina && vetrina.esulta() ? H.vetrina.esulta : 0;
+  const g = $('#p-gioca .gioca'), dura = vetrina && vetrina.esulta() ? H.plastico.esulta : 0;
   g.disabled = true;
   setTimeout(() => { g.disabled = false; ricerca(); }, dura);
 }

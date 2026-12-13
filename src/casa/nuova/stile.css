@@ -76,41 +76,56 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .tasto:disabled{opacity:.45}
 .due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-/* ---------- Gioca: l'arena con la vetrina 3D ---------- */
-.arena{position:relative;display:flex;flex-direction:column;flex:1 0 250px;padding:10px;overflow:hidden;background:var(--notte2) center 35%/cover}
-.arena-su{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+/* ---------- Gioca: il plastico dell'arena, le colonne di tondi, la fascia di GIOCA ---------- */
+/* l'arena prende tutta la larghezza (la pagina ha 12 punti di margine) e tutto lo spazio sopra la fascia di GIOCA */
+#p-gioca{gap:8px;padding-bottom:34px}
+.arena{position:relative;display:flex;flex-direction:column;flex:1 0 300px;margin:-4px -12px 0;padding:4px 10px 8px;background:var(--notte2) center 40%/cover}
+.arena-su{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .etichetta-arena{padding:3px 10px;border-radius:9px;background:rgba(18,11,38,.75);font:800 12px var(--testi);letter-spacing:.06em;text-transform:uppercase;color:var(--testo2)}
-.arena h1{font-size:30px;line-height:1.05}
-.vetrina{position:relative;flex:1;min-height:110px}
+.arena h1{font-size:24px;line-height:1.05}
+.campo3d{position:relative;flex:1;min-height:200px}
+.vetrina{position:absolute;inset:0}
+/* dietro il plastico una luce viola soffusa, che lo stacca dalla foto dello stadio */
+.vetrina.con3d{background:radial-gradient(48% 46% at 50% 52%,rgba(123,77,255,.55),rgba(43,21,138,.35) 60%,transparent 75%)}
 .tela3d{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tito2d{position:absolute;left:50%;bottom:0;height:100%;max-height:170px;transform:translateX(-50%);filter:drop-shadow(0 0 2px #E8FF6A) drop-shadow(0 10px 12px rgba(0,0,0,.55))}
-.vetrina.con3d .tito2d{display:none}
+/* le due colonne di tondi sopra il plastico: le buste a sinistra, amico e classifica a destra */
+.colonna{position:absolute;top:4px;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,10px);width:74px}
+.colonna.sx{left:0}.colonna.dx{right:0}
+.tondo,.posto{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;font:800 12px var(--testi);text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
+/* i tondi: 52 punti, un po' meno sugli schermi bassi perché la colonna delle buste stia sopra la scritta della prossima arena */
+.disco{--d:clamp(44px,7vh,52px);position:relative;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--viola-chiaro),var(--viola) 70%);box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 4px 0 3px var(--oro-scuro),0 6px 10px 3px rgba(0,0,0,.45);transition:transform .08s}
+.disco img{width:32px;height:32px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.tondo:active .disco,.posto:active .disco{transform:translateY(3px)}
+.tondo small{font:800 12px var(--testi)}
+/* le buste: la figura esce un po' dal tondo; pronta salta, in apertura ha il bordo azzurro, il posto libero è tratteggiato */
+.posto .disco img{width:calc(var(--d) * .85);height:calc(var(--d) * .85);object-fit:contain;transform:rotate(-6deg)}
+.posto b{font:800 12px var(--testi)}
+.posto.pronta .disco{background:radial-gradient(circle at 50% 35%,#5BE37A,#1B7A33 70%)}
+.posto.pronta b{color:#7CF59A}
+.posto.pronta img{animation:saltella 1s ease-in-out infinite}
+@keyframes saltella{50%{transform:rotate(4deg) translateY(-4px)}}
+.posto.apre .disco{box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--azzurro),0 4px 0 3px #1B6E91,0 6px 10px 3px rgba(0,0,0,.45)}
+.posto.apre b{color:var(--azzurro)}
+.posto.vuoto .disco{background:rgba(18,11,38,.55);box-shadow:none;border:2px dashed var(--cornice)}
 .arena-giu{display:flex;align-items:flex-end;gap:8px}
-.strada{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font:800 12px var(--testi)}
+.strada{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font:800 12px var(--testi);text-shadow:0 1px 2px #000}
 .barra-coppe{display:flex;align-items:center;gap:6px}
 .barra-coppe img{width:22px;height:22px;flex:none}
 .riga{flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,.5);box-shadow:inset 0 0 0 1.5px var(--cornice);overflow:hidden}
 .riga i{display:block;height:100%;border-radius:7px;background:linear-gradient(var(--oro-chiaro),var(--oro));transition:width .4s}
 .barra-coppe small{font:800 12px var(--testi);white-space:nowrap}
 /* il livello del bot: arancio-rosso come l'avversario, si cambia toccandolo */
-.bot{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:3px 12px;border-radius:14px;background:rgba(255,75,43,.2);box-shadow:inset 0 0 0 2px var(--rosso),0 3px 0 var(--rosso-scuro);font:800 13px var(--testi);white-space:nowrap}
+.bot{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:3px 12px;border-radius:14px;background:rgba(255,75,43,.25);box-shadow:inset 0 0 0 2px var(--rosso),0 3px 0 var(--rosso-scuro);font:800 13px var(--testi);white-space:nowrap}
 .bot small{font:600 12px var(--testi);color:#FFC2B5}
 .bot:active{transform:translateY(2px)}
-
-/* ---------- buste premi ---------- */
-.buste{display:flex;flex-direction:column;gap:8px;padding:10px}
-.capo{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.posti{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.posto{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:96px;padding:6px 3px 7px;border-radius:13px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--cornice);text-align:center}
-.posto img{position:absolute;top:6px;left:50%;height:54px;transform:translateX(-50%) rotate(-6deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
-.posto b{font:800 12px var(--testi)}
-.posto span{font-size:12px;color:var(--testo3);line-height:1.15}
-.posto.pronta{background:linear-gradient(#2F6B1D,#1B3D12);box-shadow:inset 0 0 0 2px #5BE37A}
-.posto.pronta b{color:#5BE37A}
-.posto.pronta img{animation:saltella 1s ease-in-out infinite}
-@keyframes saltella{50%{transform:translateX(-50%) rotate(4deg) translateY(-4px)}}
-.posto.apre{box-shadow:inset 0 0 0 2px var(--azzurro)}.posto.apre b{color:var(--azzurro)}
-.posto.vuoto{justify-content:center;background:rgba(0,0,0,.18);border:2px dashed var(--cornice);box-shadow:none}
+/* la fascia di GIOCA: una barra viola coi bordi d'oro, GIOCA in mezzo, due tondi grandi ai capi */
+.comando{position:relative;display:flex;align-items:center;gap:8px;padding:6px;border-radius:44px;background:linear-gradient(var(--viola-chiaro),var(--viola) 60%,var(--viola-scuro));box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 5px 0 3px var(--oro-scuro),0 10px 18px rgba(0,0,0,.45)}
+.comando .gioca{flex:1;min-width:0}
+.tondo.grande .disco{width:66px;height:66px;background:radial-gradient(circle at 50% 35%,var(--notte3),var(--notte) 75%);box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 4px 0 3px var(--oro-scuro)}
+.tondo.grande .disco img{width:40px;height:40px}
+.faccia{overflow:visible}
+.faccia img{width:60px!important;height:60px!important;border-radius:50%;object-fit:cover;object-position:50% 15%}
+.faccia b{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(var(--lime-chiaro),var(--lime));color:var(--notte);font:400 15px var(--titoli);box-shadow:0 2px 0 var(--lime-scuro)}
 
 /* ---------- Mazzo ---------- */
 .capo-mazzo{display:flex;align-items:center;justify-content:space-between;gap:10px}

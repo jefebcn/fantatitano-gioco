@@ -20,6 +20,7 @@ export const T = {
   bot: { facile: 'facile', medio: 'medio', difficile: 'difficile' },
   avversario: (l) => `Bot ${l}`, controIl: 'Avversario', cambiaBot: 'Tocca per cambiare il livello del bot',
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
+  amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
   amicoTitolo: 'Sfida un amico',
   amicoTesto: 'Le sfide con gli amici arrivano con la partita online: mandi un link e giocate tra persone vere, mai contro il bot.',
   classificaTitolo: 'Classifica',

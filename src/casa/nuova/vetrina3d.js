@@ -1,26 +1,29 @@
-/* La vetrina 3D della home di Tre Torri: 1-3 giocatori del mazzo in uso, in piedi su una pedana in fondo all'arena,
-   rivolti verso chi guarda, fermi con l'animazione «fermo»; quando si tocca GIOCA esultano. Gli oggetti dei tratti
-   (deltaplano, cappelli) qui non ci sono: coprirebbero gli altri (Alex, 13/12). È uno script a parte (public/nuova/vetrina.js) che la home carica dopo essersi
-   disegnata, perché three.js pesa: la home si apre subito anche su un telefono lento.
-   Modelli e animazioni li carica il modulo della partita (tre-torri/grafica/personaggi.js): stessi file, stesso codice,
-   niente copie (docs/ponte-partita.md). Se un modello non c'è (in produzione i giocatori veri non sono nel repo) quel
-   giocatore non si vede; se non se ne vede nessuno resta il Tito disegnato. */
+/* Il plastico 3D al centro della home di Tre Torri: l'arena della partita in piccolo (prato, fossato coi ponti,
+   cornice, piazza in festa, le sei torri), poggiata su uno zoccolo e vista un po' dall'alto, come nelle schermate
+   del genere che Alex ha mandato il 13/12. Sul prato, nella mia metà, 1-3 giocatori del mazzo in uso, piccoli come
+   in partita, fermi con l'animazione «fermo»; quando si tocca GIOCA esultano.
+   È uno script a parte (public/nuova/vetrina.js) che la home carica dopo essersi disegnata, perché three.js pesa:
+   la home si apre subito anche su un telefono lento, e fino a che il plastico non c'è si vede l'immagine dell'arena.
+   Arena, torri, modelli e animazioni li fanno i moduli della partita (tre-torri/grafica/arena.js e personaggi.js):
+   stessi file, stesso codice, niente copie (docs/ponte-partita.md). Se un modello di un giocatore non c'è (in
+   produzione i giocatori veri non sono nel repo) quel giocatore non si vede. */
 import * as T from 'three';
-import { caricaAnimazioni, caricaOggetti, caricaModello, creaFigura, anima, gesto } from '../../../tre-torri/grafica/personaggi.js';
-import { CARTE, VISTA } from '../../../tre-torri/sim/config.js';
+import { caricaArena, montaArena, creaTorre, X, Z } from '../../../tre-torri/grafica/arena.js';
+import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto } from '../../../tre-torri/grafica/personaggi.js';
+import { CARTE, CAMPO, TORRI, VISTA } from '../../../tre-torri/sim/config.js';
 import { HOME_NUOVA } from '../../config.js';
 
-const V = HOME_NUOVA.vetrina;
+const V = HOME_NUOVA.plastico;
 // gli indirizzi dei file 3D partono dalla radice del sito (la pagina ha <base href="/">)
 const BASE = 'tre-torri/';
+const L = CAMPO.largo / 1000, H = CAMPO.lungo / 1000;
 
-let tela = null, motore = null, scena = null, camera = null, gruppo = null, figure = [], dentro = null;
-let pronte = null, quali = '', prima = 0, visibile = true;
-let pedana = null, tempo = 0;
+let tela = null, motore = null, scena = null, camera = null, dentro = null, arena = null, pronto = false;
+let figure = [], gruppo = null, chiesti = null, quali = '', prima = 0, visibile = true, tempo = 0;
 
-/* L'animazione «fermo» si guarda intorno e gira il bacino fino a 80 gradi: in partita va bene, qui i giocatori
-   finivano di lato o di spalle (foto di Alex, 13/12). Si misura quanto il bacino è girato rispetto alla posa di
-   partenza e si gira il corpo al contrario: resta rivolto a chi guarda, la testa si guarda ancora intorno. */
+/* L'animazione «fermo» si guarda intorno e gira il bacino fino a 80 gradi: i giocatori finirebbero di lato o di
+   spalle. Si misura quanto il bacino è girato rispetto alla posa di partenza e si gira il corpo al contrario: resta
+   rivolto a chi guarda, la testa si guarda ancora intorno. */
 const qRadice = new T.Quaternion(), qBacino = new T.Quaternion(), avanti = new T.Vector3();
 function giroBacino(f) {
   f.radice.updateMatrixWorld(true);
@@ -35,83 +38,108 @@ function dritto(f) {
   f.corpo.rotation.y = f.dritto - giroBacino(f);
 }
 
-/* La pedana su cui stanno i giocatori: un disco basso schiacciato in profondità, col piano viola che si schiarisce
-   al centro, il bordo d'oro e un bagliore sotto. È larga 1: inquadra() la allarga quanto il gruppo. */
-function creaPedana() {
-  const P = V.pedana, g = new T.Group();
-  // il piano: un disco col colore che sfuma dal centro al bordo, disegnato su una tela
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const x = c.getContext('2d'), sfuma = x.createRadialGradient(128, 128, 10, 128, 128, 128);
-  sfuma.addColorStop(0, P.centro); sfuma.addColorStop(1, P.piano);
-  x.fillStyle = sfuma; x.fillRect(0, 0, 256, 256);
-  const piano = new T.CanvasTexture(c); piano.colorSpace = T.SRGBColorSpace;
-  const disco = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, P.alta, 64),
-    [new T.MeshStandardMaterial({ color: P.piano, roughness: 0.6 }), new T.MeshStandardMaterial({ map: piano, roughness: 0.7 }), new T.MeshStandardMaterial({ color: P.piano })]);
-  disco.position.y = -P.alta / 2; disco.receiveShadow = true;
-  const bordo = new T.Mesh(new T.TorusGeometry(0.5, 0.012, 8, 96), new T.MeshStandardMaterial({ color: P.bordo, metalness: 0.6, roughness: 0.3, emissive: P.bordo, emissiveIntensity: 0.25 }));
-  bordo.rotation.x = -Math.PI / 2;
-  // il bagliore sotto la pedana: un disco più largo che sfuma, acceso, senza luce propria
-  const b = document.createElement('canvas'); b.width = b.height = 128;
-  const y = b.getContext('2d'), alone = y.createRadialGradient(64, 64, 0, 64, 64, 64);
-  alone.addColorStop(0, P.bagliore); alone.addColorStop(1, 'rgba(0,0,0,0)');
-  y.fillStyle = alone; y.fillRect(0, 0, 128, 128);
-  const luce = new T.Mesh(new T.PlaneGeometry(1.6, 1.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(b), transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }));
-  luce.rotation.x = -Math.PI / 2; luce.position.y = -P.alta - 0.01;
-  // l'ombra dei giocatori sul piano
-  const ombra = new T.Mesh(new T.CircleGeometry(0.5, 64), new T.ShadowMaterial({ opacity: 0.35 }));
-  ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.002; ombra.receiveShadow = true;
-  g.add(luce, disco, bordo, ombra);
-  return g;
+/* Lo zoccolo del plastico: la piazza lastricata di montaArena è grande quanto il mondo, qui la si taglia a un
+   rettangolo poco più largo della piazza in festa, e sotto si mette un blocco con i lati scuri e un filo d'oro. */
+function zoccolo() {
+  const Z0 = V.zoccolo, largo = L + 2 * Z0.lati, lungo = H + Z0.dietro + Z0.davanti, mezzo = (Z0.davanti - Z0.dietro) / 2;
+  // la piazza di montaArena è il primo piano grande quanto VISTA.campo.piazza: la si riduce al piano del plastico
+  const piazza = scena.children.find((o) => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === VISTA.campo.piazza);
+  if (piazza) {
+    piazza.geometry.dispose();
+    piazza.geometry = new T.PlaneGeometry(largo, lungo);
+    piazza.position.z = mezzo;
+    const m = piazza.material.map;
+    if (m) m.repeat.set(largo / VISTA.campo.passo.lastre, lungo / VISTA.campo.passo.lastre);
+  }
+  const blocco = new T.Mesh(new T.BoxGeometry(largo, Z0.alto, lungo), new T.MeshStandardMaterial({ color: Z0.lato, roughness: 0.8 }));
+  blocco.position.set(0, -0.03 - Z0.alto / 2, mezzo); blocco.receiveShadow = true;
+  const filo = new T.Mesh(new T.BoxGeometry(largo + 0.12, Z0.filo, lungo + 0.12), new T.MeshStandardMaterial({ color: Z0.oro, metalness: 0.5, roughness: 0.35, emissive: Z0.oro, emissiveIntensity: 0.2 }));
+  filo.position.set(0, -0.03 - Z0.filo / 2, mezzo);
+  scena.add(blocco, filo);
+  return { largo, lungo, mezzo };
 }
 
-// La scena una volta sola: luci, un'ombra a terra e la telecamera davanti, un po' dall'alto.
-function prepara(el) {
+// Le sei torri, dove le mette la partita: le mie in basso (verso chi guarda), le sue in alto, girate verso di me.
+function torri() {
+  for (const lato of [0, 1]) for (const [nome, t] of Object.entries(TORRI)) {
+    const { gruppo: g } = creaTorre(nome, lato ? VISTA.suo : VISTA.mio);
+    g.position.set(X(t.x), 0, Z(lato ? CAMPO.lungo - t.y : t.y));
+    if (lato) g.rotation.y = Math.PI;
+    scena.add(g);
+  }
+}
+
+// La scena una volta sola: luci con le ombre su tutto il plastico, l'arena, le torri e la telecamera.
+async function prepara(el) {
   dentro = el;
   tela = document.createElement('canvas'); tela.className = 'tela3d'; tela.setAttribute('aria-hidden', 'true');
   motore = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true });
-  el.appendChild(tela);
   motore.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   motore.outputColorSpace = T.SRGBColorSpace;
-  motore.shadowMap.enabled = true;
+  // serve all'arena: delle rocce ai lati del fossato si tiene solo la fetta fuori dal campo
+  motore.localClippingEnabled = true;
+  motore.shadowMap.enabled = true; motore.shadowMap.type = T.PCFShadowMap;
   scena = new T.Scene();
-  scena.add(new T.HemisphereLight('#ffffff', '#3a2a80', 1.6));
-  const sole = new T.DirectionalLight('#ffffff', 2.2);
-  sole.position.set(3, 8, 6); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024);
-  Object.assign(sole.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 });
-  scena.add(sole);
-  camera = new T.PerspectiveCamera(V.telecamera.ampiezza, 1, 0.1, 100);
-  pedana = creaPedana(); scena.add(pedana);
+  scena.add(new T.HemisphereLight('#E8EEFF', '#3A2A80', 1.5));
+  const sole = new T.DirectionalLight('#FFF6E6', 2.4);
+  sole.position.set(-9, 24, 10); sole.castShadow = true; sole.shadow.mapSize.set(V.ombre, V.ombre);
+  Object.assign(sole.shadow.camera, { left: -16, right: 16, top: 24, bottom: -24, near: 1, far: 70 });
+  sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.03;
+  scena.add(sole, sole.target);
+  camera = new T.PerspectiveCamera(V.apertura, 1, 1, 200);
+  await caricaArena(BASE);
+  arena = montaArena(scena, [VISTA.mio, VISTA.suo]);
+  const misura = zoccolo();
+  torri();
   gruppo = new T.Group(); scena.add(gruppo);
-  // si disegna solo quando la vetrina si vede: con un'altra sezione aperta il telefono riposa
+  camera.userData.misura = misura;
+  el.appendChild(tela);
+  el.classList.add('con3d');
+  pronto = true;
+  // si disegna solo quando il plastico si vede: con un'altra sezione aperta il telefono riposa
   new IntersectionObserver((v) => { visibile = v[0].isIntersecting; }).observe(el);
   requestAnimationFrame(giro);
 }
 
-// Le misure si prendono dalla vetrina a ogni fotogramma: girando l'iPhone l'evento «resize» arriva con quelle vecchie.
+// Le misure si prendono dal riquadro a ogni fotogramma: girando l'iPhone l'evento «resize» arriva con quelle vecchie.
 let largo = 0, alto = 0;
 function misure() {
   const w = dentro.clientWidth, h = dentro.clientHeight;
   if (w === largo && h === alto) return;
   largo = w; alto = h;
   motore.setSize(w, h, false);
-  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  camera.aspect = w / Math.max(1, h);
   inquadra();
 }
-/* La telecamera guarda il gruppo intero, un po' dall'alto, con i piedi in fondo alla vetrina: un giocatore ne occupa
-   in altezza la parte detta in V.telecamera.riempie, salvo allontanarsi quando il gruppo non sta in larghezza. */
+
+/* La telecamera guarda il plastico dall'alto, inclinata di V.angolo: si cerca la distanza a cui gli otto spigoli
+   dello zoccolo e la cima delle torri stanno tutti dentro il riquadro, col margine, e lo si mette al centro. */
+const spigoli = [];
 function inquadra() {
-  const C = V.telecamera, P = V.pedana, n = Math.max(1, figure.length);
-  const largoGruppo = (n - 1) * V.spazio + V.statura * 0.6, largo = largoGruppo + 2 * P.sporge;
-  // la pedana: larga quanto il gruppo più quel che sporge, schiacciata in profondità
-  pedana.scale.set(largo, 1, largo * P.profonda);
-  const meta = Math.tan(T.MathUtils.degToRad(C.ampiezza) / 2);
-  // distanza per l'altezza e per la larghezza: vince la maggiore
-  const perAlto = V.statura / C.riempie / (2 * meta), perLargo = largoGruppo * (1 + 2 * C.margine) / (2 * meta * camera.aspect);
-  const lontano = Math.max(perAlto, perLargo), mezzo = lontano * meta;
-  // il centro dell'inquadratura: il fondo della vetrina cade appena sotto il davanti della pedana
-  const fondo = -P.alta - 0.12, centro = fondo + mezzo, giu = T.MathUtils.degToRad(C.guarda);
-  camera.position.set(0, centro + Math.sin(giu) * lontano, Math.cos(giu) * lontano);
-  camera.lookAt(0, centro, 0);
+  const { largo: lg, lungo: lu, mezzo } = camera.userData.misura, a = T.MathUtils.degToRad(V.angolo);
+  const dir = new T.Vector3(0, Math.sin(a), Math.cos(a)), centro = new T.Vector3(0, 0, mezzo);
+  if (!spigoli.length) {
+    for (const x of [-lg / 2, lg / 2]) for (const z of [mezzo - lu / 2, mezzo + lu / 2]) for (const y of [-V.zoccolo.alto, V.sopra]) spigoli.push(new T.Vector3(x, y, z));
+  }
+  // ai lati stanno le colonne di tondi: il plastico può passarci sotto solo per una parte (V.fianchi, in punti)
+  const fianchi = (2 * V.fianchi) / Math.max(1, largo), q = new T.Vector3();
+  const prova = (dist) => {
+    camera.position.copy(centro).addScaledVector(dir, dist); camera.lookAt(centro); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of spigoli) { q.copy(p).project(camera); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    return { x0, x1, y0, y1 };
+  };
+  // due giri: la distanza giusta, poi il centro spostato perché il plastico stia a metà del riquadro
+  for (let giro = 0; giro < 2; giro++) {
+    let lo = 5, hi = 200;
+    for (let i = 0; i < 30; i++) {
+      const d = (lo + hi) / 2, b = prova(d);
+      if (Math.max(-b.x0 - fianchi, b.x1 + fianchi, -b.y0, b.y1) > 1 - V.margine) lo = d; else hi = d;
+    }
+    const b = prova(hi), sposta = (b.y0 + b.y1) / 2;
+    // quanto spostare il centro in profondità per portare a metà l'altezza del plastico (in parti dello schermo)
+    centro.z += sposta * Math.tan(T.MathUtils.degToRad(V.apertura) / 2) * hi / Math.sin(a);
+  }
 }
 
 function giro() {
@@ -122,47 +150,47 @@ function giro() {
   if (!visibile || document.hidden) return;
   misure();
   tempo += dt;
+  arena.anima(tempo);
   for (const f of figure) {
     anima(f, 0, dt);
     // durante l'esultanza il corpo segue il gesto, senza correzione
     if (f.gesto > 0) f.corpo.rotation.y = 0; else dritto(f);
-    // Tito vola appena sopra la pedana e dondola piano
-    if (f.titoSu) f.radice.position.y = f.titoSu + Math.sin(tempo * 2) * V.titoDondola;
   }
   motore.render(scena, camera);
 }
 
-// Mette in vetrina queste carte (chiavi), al posto di quelle di prima.
-async function monta(el, carte) {
-  // senza WebGL (telefono vecchio, risparmio energetico) resta il Tito disegnato
-  if (!tela) { try { prepara(el); } catch (e) { console.warn('vetrina 3D non disponibile', e); window.__vetrina.quanti = () => -1; return; } }
-  if (!motore) return;
+/* Mette sul prato queste carte (chiavi), al posto di quelle di prima: nei punti di V.posti (caselle, x dal centro e z
+   dal centro del campo verso di me), girati verso chi guarda. */
+async function giocatori(carte) {
   const chiave = carte.join(',');
   if (chiave === quali) return;
   quali = chiave;
-  if (!pronte) pronte = Promise.all([caricaAnimazioni(BASE), caricaOggetti(BASE)]);
-  await pronte;
+  if (!chiesti) chiesti = caricaAnimazioni(BASE);
+  await chiesti;
   await Promise.all(carte.map((k) => caricaModello(CARTE[k].modello, BASE)));
   // nel frattempo il mazzo può essere cambiato di nuovo: vale solo l'ultima richiesta
   if (chiave !== quali) return;
   for (const f of figure) gruppo.remove(f.radice);
-  figure = carte.map((k) => ({ k, f: creaFigura(k, V.colore, false, false) })).filter(({ f }) => f.tipo === 'modello').map(({ k, f }) => { f.carta = k; return f; });
-  // in fila, il primo al centro e un po' avanti, gli altri ai lati e un passo indietro, tutti girati verso chi guarda
-  const ordine = [0, -1, 1];
+  figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, false) })).filter(({ f }) => f.tipo === 'modello').map(({ k, f }) => { f.carta = k; return f; });
   figure.forEach((f, i) => {
-    const x = figure.length === 1 ? 0 : figure.length === 2 ? (i ? 0.5 : -0.5) * V.spazio : ordine[i] * V.spazio;
-    f.titoSu = CARTE[f.carta].classe === 'mascotte' ? V.titoSu : 0;
-    f.radice.position.set(x, f.titoSu, x ? -V.indietro : V.indietro * 0.3);
-    f.radice.rotation.y = -x * 0.1;
-    // in partita le unità sono più grandi: qui restano alla misura della vetrina
-    f.radice.scale.setScalar(V.statura / VISTA.statura);
+    const [x, z] = V.posti[i];
+    // Tito, la mascotte, vola: qui sta appena sopra il prato
+    f.radice.position.set(x, CARTE[f.carta].classe === 'mascotte' ? V.titoSu : 0, z);
     gruppo.add(f.radice);
     // il bacino e quanto è girato nella posa di partenza, prima di ogni animazione: è la direzione da tenere
     f.modello.traverse((o) => { if (!f.bacino && o.isBone && /hips/i.test(o.name)) f.bacino = o; });
     if (f.bacino) f.dritto = giroBacino(f);
   });
-  el.classList.toggle('con3d', figure.length > 0);
-  inquadra();
+}
+
+// Monta il plastico nel riquadro (la prima volta) e ci mette sopra queste carte.
+async function monta(el, carte) {
+  // senza WebGL (telefono vecchio, risparmio energetico) resta l'immagine dell'arena
+  if (!tela) {
+    try { await prepara(el); } catch (e) { console.warn('plastico 3D non disponibile', e); window.__vetrina.pronto = () => false; return; }
+  }
+  if (!pronto) return;
+  await giocatori(carte.slice(0, V.posti.length));
 }
 
 // Tutti esultano; torna false se non c'è nessuno che possa farlo (così la home non aspetta per niente).
@@ -172,4 +200,4 @@ function esulta() {
   return fatto;
 }
 
-window.__vetrina = { monta, esulta, quanti: () => figure.length };
+window.__vetrina = { monta, esulta, quanti: () => figure.length, pronto: () => pronto };
