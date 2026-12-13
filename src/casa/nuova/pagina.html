@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <!-- La home di Tre Torri, in prova a /nuova/ (src/casa/nuova/avvio.js). Gli indirizzi partono dalla cartella del gioco,
      così immagini e caratteri sono gli stessi del gioco di oggi. Lo stile arriva con lo script. -->
-<!-- la cartella del gioco: la radice del sito, o /gioco/ dentro Fantatitano (fantatitano.site/gioco/nuova/) -->
-<script>document.write('<base href="' + location.pathname.replace(/nuova\/[^/]*$/, '') + '">');</script>
+<!-- la cartella del gioco, quella sopra nuova/: la radice del sito, o /gioco/ dentro Fantatitano (fantatitano.site/gioco/nuova/).
+     Scritta fissa e non calcolata, perché il browser scarica in anticipo script e immagini prima di eseguire qualunque
+     script: con una cartella calcolata li cercava in nuova/nuova/. Senza la barra finale (/gioco/nuova) la cartella
+     sopra sarebbe sbagliata: si aggiunge la barra prima di tutto. -->
+<script>if (/\/nuova$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<base href="../">
 <link rel="apple-touch-icon" href="icona-192.png">
 <link rel="icon" href="icona-192.png">
 <meta name="robots" content="noindex, nofollow">
