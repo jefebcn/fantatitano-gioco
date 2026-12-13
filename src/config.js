@@ -920,7 +920,7 @@ export const HOME_NUOVA = {
      verso chi guarda] in caselle; titoSu: a che quota vola Tito; esulta: per quanti millesimi esultano dopo GIOCA. */
   plastico: {
     angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048,
-    zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#2C1A6B', oro: '#FFD84D' },
+    zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
   },
   partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },

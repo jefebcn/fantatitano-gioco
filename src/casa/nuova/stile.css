@@ -3,7 +3,9 @@
    si cambiano solo queste. Look da gioco: pulsanti con lo spessore sotto (scendono quando si premono), pannelli con la
    cornice e la luce in alto, scritte importanti col contorno e l'ombra. */
 :root{
-  --ink:#0A0A0C;--notte:#120B26;--notte2:#1E1245;--notte3:#2C1A6B;
+  --ink:#0A0A0C;--notte:#120B26;--notte2:#2B2A8F;--notte3:#4A3CCB;
+  /* lo sfondo della home: dall'alto blu acceso, viola, in fondo rosa (Alex, 13/12: «colori più accesi, non sullo scuro») */
+  --cielo1:#2F4BD8;--cielo2:#5A3FDC;--cielo3:#8E48D8;--cielo4:#C35AB8;
   --viola:#4B06FC;--viola-chiaro:#7B4DFF;--viola-scuro:#2A0790;
   --lime:#D9F51F;--lime-chiaro:#EFFF7A;--lime-scuro:#7F8F0A;
   --rosso:#FF4B2B;--rosso-scuro:#A32410;
@@ -33,10 +35,15 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .titolo-gioco{font-family:var(--titoli);font-weight:400;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:3px var(--notte);paint-order:stroke fill;text-shadow:0 3px 0 var(--notte),0 5px 8px rgba(0,0,0,.5)}
 /* il pannello: fondo viola notte, cornice chiara, una riga di luce in alto e un po' di spessore sotto */
 .pannello{background:linear-gradient(var(--notte3),var(--notte2));border-radius:var(--raggio);box-shadow:inset 0 2px 0 var(--luce),inset 0 0 0 2px var(--cornice),0 4px 0 rgba(0,0,0,.35)}
-#app{position:fixed;inset:0;margin:0 auto;max-width:520px;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,#2B158A 0%,var(--notte2) 38%,var(--notte) 78%)}
+/* lo sfondo: il passaggio di colore dall'alto in basso e sopra qualche luce sfocata, come le lucine di una festa */
+#app{position:fixed;inset:0;margin:0 auto;max-width:520px;display:flex;flex-direction:column;background:
+  radial-gradient(6px 6px at 18% 34%,rgba(255,255,255,.7),transparent),radial-gradient(5px 5px at 82% 28%,rgba(255,230,140,.7),transparent),
+  radial-gradient(7px 7px at 70% 58%,rgba(255,180,240,.6),transparent),radial-gradient(5px 5px at 12% 66%,rgba(160,220,255,.7),transparent),
+  radial-gradient(60% 30% at 85% 45%,rgba(255,120,220,.35),transparent),radial-gradient(70% 35% at 10% 30%,rgba(90,170,255,.35),transparent),
+  linear-gradient(var(--cielo1),var(--cielo2) 35%,var(--cielo3) 68%,var(--cielo4))}
 
 /* ---------- barra in alto ---------- */
-.su{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+.su{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(rgba(16,22,90,.55),rgba(16,22,90,.25))}
 .io{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .liv{width:42px;height:42px;flex:none;border-radius:11px;background:linear-gradient(var(--viola-chiaro),var(--viola));display:grid;place-items:center;font:400 22px var(--titoli);box-shadow:inset 0 2px 0 var(--luce),0 3px 0 var(--viola-scuro);-webkit-text-stroke:2px var(--viola-scuro);paint-order:stroke fill}
 .chi{min-width:0}
@@ -53,8 +60,8 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .pagina>*{flex:none}
 
 /* ---------- barra delle sezioni: Gioca al centro, in rilievo ---------- */
-.giu{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(var(--notte2),#0D0820);box-shadow:inset 0 2px 0 var(--cornice)}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:56px;border-radius:12px;font:800 12px var(--testi);color:var(--testo3);transition:color .15s}
+.giu{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(#4C5FB8,#2C3A80);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:56px;border-radius:12px;font:800 12px var(--testi);color:#D7DCFF;text-shadow:0 1px 2px rgba(0,0,0,.5);transition:color .15s}
 .tab .ico{display:grid;place-items:center;width:40px;height:34px;border-radius:10px;transition:transform .15s,background .15s}
 .tab img{width:28px;height:28px}
 .tab.si{color:var(--testo)}
@@ -79,14 +86,16 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 /* ---------- Gioca: il plastico dell'arena, le colonne di tondi, la fascia di GIOCA ---------- */
 /* l'arena prende tutta la larghezza (la pagina ha 12 punti di margine) e tutto lo spazio sopra la fascia di GIOCA */
 #p-gioca{gap:8px;padding-bottom:34px}
-.arena{position:relative;display:flex;flex-direction:column;flex:1 0 300px;margin:-4px -12px 0;padding:4px 10px 8px;background:var(--notte2) center 40%/cover}
+.arena{position:relative;display:flex;flex-direction:column;flex:1 0 300px;margin:-4px -12px 0;padding:4px 10px 8px;background:transparent center 40%/cover}
+/* con il plastico 3D la foto dello stadio sparisce: resta lo sfondo acceso della home */
+.arena:has(.vetrina.con3d){background-image:none!important}
 .arena-su{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .etichetta-arena{padding:3px 10px;border-radius:9px;background:rgba(18,11,38,.75);font:800 12px var(--testi);letter-spacing:.06em;text-transform:uppercase;color:var(--testo2)}
 .arena h1{font-size:24px;line-height:1.05}
 .campo3d{position:relative;flex:1;min-height:200px}
 .vetrina{position:absolute;inset:0}
-/* dietro il plastico una luce viola soffusa, che lo stacca dalla foto dello stadio */
-.vetrina.con3d{background:radial-gradient(48% 46% at 50% 52%,rgba(123,77,255,.55),rgba(43,21,138,.35) 60%,transparent 75%)}
+/* dietro il plastico una luce chiara soffusa, che lo stacca dallo sfondo */
+.vetrina.con3d{background:radial-gradient(46% 44% at 50% 52%,rgba(255,255,255,.28),rgba(255,160,240,.14) 60%,transparent 75%)}
 .tela3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* le due colonne di tondi, dall'alto dell'arena (accanto al nome) sopra il plastico: le buste a sinistra, amico e
    classifica a destra */
@@ -123,8 +132,8 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .bot{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:3px 12px;border-radius:14px;background:rgba(255,75,43,.25);box-shadow:inset 0 0 0 2px var(--rosso),0 3px 0 var(--rosso-scuro);font:800 13px var(--testi);white-space:nowrap}
 .bot small{font:600 12px var(--testi);color:#FFC2B5}
 .bot:active{transform:translateY(2px)}
-/* la fascia di GIOCA: una barra viola coi bordi d'oro, GIOCA in mezzo, due tondi grandi ai capi */
-.comando{position:relative;display:flex;align-items:center;gap:8px;padding:6px;border-radius:44px;background:linear-gradient(var(--viola-chiaro),var(--viola) 60%,var(--viola-scuro));box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 5px 0 3px var(--oro-scuro),0 10px 18px rgba(0,0,0,.45)}
+/* la fascia di GIOCA: una barra blu intenso (stacca dallo sfondo viola) coi bordi d'oro, GIOCA in mezzo, due tondi grandi ai capi */
+.comando{position:relative;display:flex;align-items:center;gap:8px;padding:6px;border-radius:44px;background:linear-gradient(#4F6BFF,#2A3FC8 60%,#1B2A8C);box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 5px 0 3px var(--oro-scuro),0 10px 18px rgba(0,0,0,.45)}
 .comando .gioca{flex:1;min-width:0}
 .tondo.grande .disco{width:66px;height:66px;background:radial-gradient(circle at 50% 35%,var(--notte3),var(--notte) 75%);box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 4px 0 3px var(--oro-scuro)}
 .tondo.grande .disco img{width:40px;height:40px}
