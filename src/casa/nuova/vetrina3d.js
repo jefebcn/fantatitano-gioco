@@ -14,7 +14,7 @@ import { CARTE, CAMPO, TORRI, VISTA } from '../../../tre-torri/sim/config.js';
 import { HOME_NUOVA } from '../../config.js';
 
 const V = HOME_NUOVA.plastico;
-// gli indirizzi dei file 3D partono dalla radice del sito (la pagina ha <base href="/">)
+// gli indirizzi dei file 3D partono dalla cartella del gioco (la pagina ha <base> su quella cartella)
 const BASE = 'tre-torri/';
 const L = CAMPO.largo / 1000, H = CAMPO.lungo / 1000;
 

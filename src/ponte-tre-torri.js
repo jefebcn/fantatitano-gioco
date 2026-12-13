@@ -5,8 +5,9 @@
    e dalle prove: niente regole del gioco, niente pagina. */
 
 export const VERSIONE = 1;
-// da dove si entra nel gioco: chi apre la partita senza una richiesta viene portato qui
-export const INGRESSO = '/nuova/';
+/* da dove si entra nel gioco: chi apre la partita senza una richiesta viene portato qui. È scritto a partire dalla
+   pagina della partita (…/tre-torri/), così vale sia alla radice del sito sia dentro Fantatitano (/gioco/). */
+export const INGRESSO = '../nuova/';
 // la parola da mettere nell'indirizzo della partita per avere il menu del prototipo (solo per le prove)
 export const PROVA = 'prova';
 // la parola nell'indirizzo della partita che fa rivedere l'ultima partita giocata

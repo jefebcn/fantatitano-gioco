@@ -65,7 +65,7 @@ Difetti visti il 12/12 (oltre a quelli segnalati da Alex, tutti confermati):
 | 1.3 | Una sola schermata di risultato (quella della home, con le ricompense): pulsanti **Rigioca** e **Home**; «Sfida un amico» compare quando la fase 4 è pronta | **fatto** (12/12) |
 | 1.4 | Replay dell'ultima partita dal risultato e dalla home, con pausa, velocità (×1, ×2, ×4) ed esci | **fatto** (12/12) |
 | 1.5 | `/nuova/` diventa l'ingresso del gioco; il menu del prototipo resta solo per le prove (`/tre-torri/?prova`) | **fatto** (12/12) |
-| 1.6 | Salvataggio per l'utente Fantatitano: l'ospite gioca subito (sul telefono, come oggi); con l'accesso il progresso va sul server e l'ospite non perde niente. **Serve una decisione di Alex** (vedi «Decisioni») | da decidere entro il 20/12 |
+| 1.6 | Salvataggio per l'utente Fantatitano. **Deciso da Alex il 13/12:** si entra direttamente da Fantatitano (fantatitano.site/gioco, anche dall'app), quindi si è già dentro con quell'account e tutto si salva su quell'account. Fuori da Fantatitano (deploy di prova) resta il salvataggio sul telefono | codice fatto (13/12); manca applicare la tabella e il rewrite nell'app, con l'ok di Alex |
 
 **Criterio di accettazione:** dalla home nuova una partita intera contro il bot aggiorna home e statistiche; il livello
 non viene chiesto due volte; non si torna mai al menu del prototipo sopra il campo.
@@ -201,7 +201,7 @@ allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
 
 | Entro | Domanda |
 |---|---|
-| 20/12 | Come entra l'utente Fantatitano nel gioco: dentro l'app e il sito con lo stesso accesso (quale?), o al lancio progresso sul telefono e account subito dopo? |
+| ~~20/12~~ deciso 13/12 | Come entra l'utente Fantatitano: direttamente da Fantatitano, con lo stesso account, e tutto salvato lì (passo 1.6) |
 | rimandata da Alex il 12/12 | Sfida un amico al lancio (a distanza dichiarata o in diretta): se ne riparla a gioco più pronto, insieme ai punti 1–5 dei tagli |
 | 10/1 | Animazioni nuove: quali può preparare Alex e per quando |
 | 15/1 | Le 5 persone per la prova della prima partita; chi entra nella beta |

@@ -1,7 +1,7 @@
 /* Lo stato della home di Tre Torri e le sue regole, senza pagina: coppe e arene, livello, buste a tempo, mazzi,
    esito della partita. Tutto quello che cambia nel tempo riceve l'ora (in millesimi) da fuori, e il caso da una
    funzione: così le prove (scripts/prova-home-nuova.mjs) lo fanno girare sempre uguale, anche senza browser.
-   Per ora lo stato sta solo sul telefono (localStorage); con gli account andrà anche sul server (fase 2). */
+   Lo stato sta sul telefono (localStorage) e, dentro Fantatitano, anche sull'account (account.js, regola in scegli). */
 import { HOME_NUOVA as H } from '../../config.js';
 import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi } from './carte.js';
 
@@ -17,6 +17,8 @@ export function nuovo() {
     buste: Array(H.posti).fill(null), giro: 0,
     mazzi: Array.from({ length: H.mazzi }, () => MAZZO_INIZIALE.slice()), attivo: 0,
     livelloBot: null, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, ultimoSeed: 0,
+    // rev: quante volte è stato salvato; conto: l'account con cui questa copia è stata allineata l'ultima volta
+    rev: 0, conto: null,
   };
 }
 
@@ -39,6 +41,26 @@ export function leggi(testo) {
     return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot };
   } catch { return nuovo(); }
 }
+
+// ---------- la copia sull'account Fantatitano ----------
+// quanto si è giocato: partite, poi esperienza, poi salvataggi (per le cose senza partita, come aprire una busta)
+const progresso = (s) => [s.partite.vittorie + s.partite.sconfitte + s.partite.pareggi, s.esperienza, s.rev || 0];
+/**
+ * Tra la copia sul telefono e quella sull'account «chi», quale tenere, senza chiedere nulla a chi gioca:
+ * 'locale', 'remoto' o 'nuovo' (si riparte da capo). Le copie arrivano già rilette con leggi.
+ * Una copia del telefono allineata con un altro account non passa a questo: vale quella dell'account, o una nuova.
+ * Altrimenti vince chi ha giocato di più; a pari, quella salvata più volte; a pari ancora, quella del telefono.
+ */
+export function scegli(locale, remoto, chi) {
+  const altro = !!locale.conto && locale.conto !== chi;
+  if (!remoto) return altro ? 'nuovo' : 'locale';
+  if (altro) return 'remoto';
+  const a = progresso(locale), b = progresso(remoto);
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] > a[i] ? 'remoto' : 'locale';
+  return 'locale';
+}
+/** Il nome dell'account, come lo si può mostrare: senza segni che cambierebbero la pagina, e non troppo lungo. */
+export const nomeMostrato = (n) => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, H.account.nome);
 
 // ---------- coppe, arene, livello ----------
 /** L'arena (da 0) che spetta a queste coppe. */
