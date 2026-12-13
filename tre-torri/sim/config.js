@@ -32,11 +32,13 @@ export const CAMPO = {
   bordo: 500,
 };
 
-// Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo, gittata il tiro.
+/* Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo, gittata il tiro.
+   Vita come nel genere al livello dei tornei (Alex, 13/12: «il più simile»), 3052 le laterali e 4824 la principale; il
+   danno delle torri resta il nostro (quello del genere toglie quasi tutte le vittorie per Guaita abbattuta). */
 export const TORRI = {
-  guaita: { x: 9000, y: 29500, raggio: 1500, vita: 2400, danno: 60, colpoOgni: 20, gittata: 7000, corone: 3, principale: true },
-  cesta: { x: 3500, y: 26000, raggio: 1100, vita: 1400, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
-  montale: { x: 14500, y: 26000, raggio: 1100, vita: 1400, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+  guaita: { x: 9000, y: 29500, raggio: 1500, vita: 4824, danno: 60, colpoOgni: 20, gittata: 7000, corone: 3, principale: true },
+  cesta: { x: 3500, y: 26000, raggio: 1100, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+  montale: { x: 14500, y: 26000, raggio: 1100, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
 };
 
 // Tempo regolamentare 3:00; negli ultimi 60 s il fiato va al doppio; supplementari 1:00 con golden gol.
@@ -72,18 +74,20 @@ export const VELOCITA = { lenta: 40, media: 55, veloce: 75, moltoVeloce: 100 };
 export const CORPO = { piccola: 400, media: 500, grande: 700 };
 
 /* Le classi (§3): ogni giocatore vero ne eredita i numeri. bersagli: «tutto» = unità di terra e torri,
-   «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi. */
+   «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi.
+   Il danno è il doppio di quello del documento (13/12): con la vita delle torri del genere le partite restano col
+   ritmo di prima (npm run sim, 2000 partite), e i numeri si avvicinano a quelli del genere. */
 export const CLASSI = {
-  portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 70, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
-  difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 100, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
-  terzino: { costo: 2, tipo: 'terra', vita: 450, danno: 100, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
-  mediano: { costo: 3, tipo: 'terra', vita: 900, danno: 80, area: 1000, colpoOgni: 26, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'media' },
-  regista: { costo: 4, tipo: 'terra', vita: 600, danno: 90, colpoOgni: 24, gittata: 5000, velocita: 'media', bersagli: 'terraAria', corpo: 'media' },
+  portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 140, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
+  difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 200, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
+  terzino: { costo: 2, tipo: 'terra', vita: 450, danno: 200, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  mediano: { costo: 3, tipo: 'terra', vita: 900, danno: 160, area: 1000, colpoOgni: 26, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'media' },
+  regista: { costo: 4, tipo: 'terra', vita: 600, danno: 180, colpoOgni: 24, gittata: 5000, velocita: 'media', bersagli: 'terraAria', corpo: 'media' },
   // Ala: vita 750→1200 e danno 140→200 dal simulatore (12/12), coi valori del documento vinceva il 41-43%.
-  ala: { costo: 3, tipo: 'terra', vita: 1200, danno: 200, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
-  bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 380, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
-  curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 180, danno: 60, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
-  mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 120, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
+  ala: { costo: 3, tipo: 'terra', vita: 1200, danno: 400, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
+  bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 760, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
+  curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 180, danno: 120, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 240, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
 /* I tratti (§5): un'abilità dal tema del personaggio, non un «più forte». La correzione del costo sta nella carta. */

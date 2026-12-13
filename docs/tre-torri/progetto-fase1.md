@@ -59,9 +59,11 @@ La fase 1 gira **tutta nel browser**, senza server. Va però scritta in modo che
 
 | Torre | Posizione | Punti vita | Danno | Colpo ogni | Raggio | Colpisce |
 |---|---|---|---|---|---|---|
-| **Guaita** (principale) | centro, in fondo | 2400 | 60 | 1,0 s | 7 | terra + aria |
-| **Cesta** (laterale) | corsia sinistra | 1400 | 50 | 0,8 s | 7,5 | terra + aria |
-| **Montale** (laterale) | corsia destra | 1400 | 50 | 0,8 s | 7,5 | terra + aria |
+| **Guaita** (principale) | centro, in fondo | 4824 | 60 | 1,0 s | 7 | terra + aria |
+| **Cesta** (laterale) | corsia sinistra | 3052 | 50 | 0,8 s | 7,5 | terra + aria |
+| **Montale** (laterale) | corsia destra | 3052 | 50 | 0,8 s | 7,5 | terra + aria |
+
+Punti vita come nel genere al livello dei tornei (Alex, 13/12); per tenere il ritmo delle partite il danno delle classi qui sotto è raddoppiato in `tre-torri/sim/config.js`.
 
 La Guaita è **inattiva** (non spara) finché non viene colpita o finché non cade una torre laterale del suo lato.
 
