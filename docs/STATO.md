@@ -112,6 +112,13 @@
   `supabase/migrations/103-tretorri-progressi.sql`). `/gioco/*` verso questo deploy: PR #114 dell'app, aggiornata il
   13/12, **da non unire finché Alex non pubblica**; nessun pulsante o link dell'app verso il gioco (Alex, 13/12: non è
   ancora annunciato), e una prova dell'app lo controlla.
+- **Arena della partita più bella (13/12, foto di Alex di una partita del genere).** Telecamera più dall'alto
+  (`VISTA.angolo` 56 → 66): sul telefono il campo è più grande e la piazza in festa sotto più corta. Attorno al campo,
+  solo nella partita (la home tiene il suo plastico), il paesaggio del Monte Titano: prato, cipressi e alberi tondi,
+  cespugli, massi e un tratto di mura con torrette oltre la Guaita lontana (`VISTA.paesaggio`, `paesaggio()` in
+  `tre-torri/grafica/arena.js`, tutto procedurale e sempre uguale grazie al seme). La simulazione non cambia
+  (`npm run sim` identico prima e dopo). Il tema giungla e tempio con l'acqua delle foto è un'idea per un'arena futura,
+  da fare solo quando Alex lo chiede.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

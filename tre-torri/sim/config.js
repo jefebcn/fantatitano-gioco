@@ -176,8 +176,9 @@ export const BOT = {
 
 /* La vista 3D (non tocca la partita): telecamera, colori, misure dei personaggi. Una casella = un'unità del mondo 3D. */
 export const VISTA = {
-  // Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale.
-  angolo: 56,
+  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: 66 al
+     posto di 56, il campo si vede più dall'alto e riempie lo schermo del telefono. */
+  angolo: 66,
   apertura: 30,
   margine: 0.3,
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
@@ -351,6 +352,26 @@ export const VISTA = {
     cassa: 0.85, barile: [0.4, 0.95],
     casse: [[-7.6, 1.6], [-6.8, 2.5], [-8.1, 2.9]],
     barili: [[7.4, 1.6], [8.1, 2.3], [7.0, 2.8]],
+  },
+  /* Il paesaggio del Monte Titano attorno al campo, solo nella partita (la home tiene il suo plastico). Alex, 13/12:
+     «abbellisci un po' il contesto intorno», guardando il genere, dove il campo sta in mezzo a un posto vero (acqua,
+     rocce, alberi) e non su un piano vuoto. Misure in caselle.
+       prato: il prato attorno, il colore che scurisce l'erba dipinta; resta di lastre una fascia larga `bordo` attorno
+       alla cornice, e davanti la piazza in festa per `davanti` caselle.
+       alberi: quanti, sparsi tra `vicino` e `lontano` caselle dal bordo della fascia (ai lati e oltre la Guaita
+       lontana), lontani `rocce` caselle dalle rocce del fossato; la parte di cipressi; altezza dei cipressi e dei
+       tondi (da, a), colori delle chiome, del tronco. cespugli: quanti, grandezza (da, a), colore.
+       massi: quanti, grandezza (da, a), colore. Il seme tiene il paesaggio sempre uguale.
+       mura: il tratto di mura oltre la Guaita lontana, a `dietro` caselle dalla fascia, alto `alto`, spesso `spesso`,
+       largo quanto il campo più `oltre` per lato, con le torrette alte `torretta` ogni `passo` caselle. */
+  paesaggio: {
+    seme: 4417,
+    prato: { tinta: '#9CC47E', bordo: 0.45, davanti: 7 },
+    alberi: { quanti: 120, vicino: 0.5, lontano: 8, rocce: 2.4, cipressi: 0.5, cipresso: [2.8, 4.2], tondo: [2, 3],
+      chiome: ['#2F6B2A', '#3C7F30', '#4E8F37', '#2A5A2E'], tronco: '#6B4A2E' },
+    cespugli: { quanti: 90, grande: [0.35, 0.75], colore: '#4F9A3A' },
+    massi: { quanti: 34, grande: [0.25, 0.75], colore: '#A9A398' },
+    mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7 },
   },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],
