@@ -242,7 +242,8 @@ function draghetto(colore) {
 
 /* Una figura per una carta: { radice, mixer, azioni, tipo } da muovere con anima(). colore = quello della squadra.
    inVolo: la figura sta in aria in partita e prende la posa di volo (nella vetrina della home resta in piedi). */
-export function creaFigura(idCard, colore, inVolo = false) {
+// conOggetto: false nella vetrina della home, dove il deltaplano o il cappello coprirebbero gli altri.
+export function creaFigura(idCard, colore, inVolo = false, conOggetto = true) {
   const c = CARTE[idCard];
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
@@ -274,7 +275,7 @@ export function creaFigura(idCard, colore, inVolo = false) {
       sinistra = Math.sign(ossa.LeftArm.getWorldPosition(vDa).x - ossa.RightArm.getWorldPosition(vA).x) || 1;
     }
   } else corpo.add(obj);
-  if (c.oggetto) attacca(corpo, obj, c.oggetto, inVolo);
+  if (c.oggetto && conOggetto) attacca(corpo, obj, c.oggetto, inVolo);
   const mixer = new T.AnimationMixer(obj), azioni = {};
   for (const [nome, cl] of Object.entries(clip)) {
     const a = mixer.clipAction(cl);

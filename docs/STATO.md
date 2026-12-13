@@ -19,7 +19,7 @@
   Rivedere non tocca statistiche né premi. Della Fase 1 resta solo 1.6 (salvataggio per utente: aspetta Alex).
   Prossimo: Fase 2 (misura e leggibilità delle unità, barre vita, movenze), partendo da 2.1.
 - **Fase 2 cominciata (12/12):** 2.1 misura delle unità: **Alex ha scelto la C** (`VISTA.statura` 3,2 e `sopraUnita`
-  3,8; la vetrina della home resta a 2 con `HOME_NUOVA.vetrina.statura`). 2.2 barre della vita che non si coprono e anello pieno.
+  3,8; nel plastico della home i giocatori hanno la stessa misura). 2.2 barre della vita che non si coprono e anello pieno.
   Su richiesta di Alex (con una foto di esempio del genere): **centro del campo** = fossato con due ponti, strutture
   solo ai lati (`fossato` in `tre-torri/grafica/arena.js`; le regole non cambiano, la fascia e i varchi sono gli
   stessi); **chi vola** ha la posa di volo (`posaVolo`). Solo grafica: `npm run replay` e `npm run sim` uguali a prima.
@@ -77,7 +77,16 @@
   `tre-torri/grafica/vista.js`); in `tre-torri/grafica/arena.js` `piazza` fa paletti, corda, palo con lo scudo delle
   tre torri dipinto su tela e i nastri che ondeggiano, casse e barili, e `festoni` tende i fili di bandierine (una sola
   geometria per tutte) tra punti scritti in `VISTA.contorno.festoni.fili`, anche fuori dallo schermo.
-- **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, da confermare sul telefono di Alex).** Con iOS 26,
+- **Home come nelle schermate del genere (13/12), Alex ha mandato tre registrazioni.** La pedana con tre giocatori
+  grandi (PR #257, prima versione) non gli piaceva. Passo 1: Gioca rifatta. Al centro c'è l'arena della partita in 3D
+  come un plastico su uno zoccolo (`src/casa/nuova/vetrina3d.js`, valori in `HOME_NUOVA.plastico`), con 1-3 giocatori
+  del mazzo piccoli sul prato che esultano a GIOCA. A sinistra c'è la colonna delle buste (tondi col tempo sotto), a
+  destra Amico e Classifica. Sotto ci sono la prossima arena e il bot, poi la fascia con GIOCA, il mazzo (il primo
+  giocatore) e il percorso delle arene. Poi, su richiesta di Alex: buste più grandi che escono dal tondo, colori più
+  accesi e uno sfondo dipinto con Higgsfield (`public/img/nuova/sfondo-home.webp`, la piazza del borgo di sera col
+  Titano: Alex ha scelto la seconda di tre prove; gli originali non sono nel repo). Prossimi passi proposti: Mazzo con i giocatori 3D in fondo, schede che scorrono,
+  caricamento, tendina delle modalità, cammino delle coppe.
+- **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi
   ha lo stesso difetto, la pagina aperta dall'icona è alta `100vh` (classe `dalla-home` da `src/casa/nuova/altezza.js`,

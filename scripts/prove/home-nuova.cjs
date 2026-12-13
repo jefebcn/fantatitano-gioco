@@ -4,7 +4,7 @@
    - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
    - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
-     cambia sezione; la vetrina 3D arriva senza errori;
+     cambia sezione; il plastico 3D dell'arena arriva senza errori;
    - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
    - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono».
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
@@ -67,6 +67,12 @@ srv.listen(0, async () => {
     for (const s of ['.su', '.giu', '#p-gioca']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
     const gioca = await pg.evaluate(() => { const p = document.querySelector('#p-gioca'); return { sta: p.scrollHeight <= p.clientHeight + 1, si: document.querySelector('.tab.si').dataset.va, voci: [...document.querySelectorAll('.tab')].map((t) => t.dataset.va).join() }; });
     ok(gioca.sta, `${M}: Gioca non sta nello schermo`);
+    // le colonne di tondi non coprono il nome dell'arena né la scritta della prossima arena (Alex, 13/12: buste più grandi)
+    const col = await pg.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect(), giu = r('#p-gioca .arena-giu'), su = r('#p-gioca .arena-su h1');
+      return [...document.querySelectorAll('#p-gioca .colonna')].map((c) => { const b = c.getBoundingClientRect(); return { sotto: Math.round(giu.top - b.bottom), fianco: Math.round(b.left < su.left ? su.left - b.right : b.left - su.right) }; });
+    });
+    for (const c of col) ok(c.sotto >= 0 && c.fianco >= 0, `${M}: una colonna di tondi copre le scritte dell'arena ${JSON.stringify(c)}`);
     ok(gioca.si === 'gioca', `${M}: si apre su ${gioca.si}, non su Gioca`);
     ok(gioca.voci === 'premi,mazzo,gioca,squadra,eventi', `${M}: barra in basso ${gioca.voci}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-gioca-${M}.png` });
@@ -156,13 +162,13 @@ srv.listen(0, async () => {
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(S.coppe === 30 && S.mazzi[0][0] === fuori, `${M}: lo stato non è rimasto dopo la riapertura`);
 
-    // la vetrina 3D (una misura basta): lo script arriva e non dà errori; senza modelli dei giocatori resta Tito
+    // il plastico 3D dell'arena (una misura basta): lo script arriva, il plastico si monta senza errori e prende il
+    // posto dell'immagine; i giocatori sopra ci sono solo se ci sono i modelli (in CI no)
     if (w === 390) {
       await pg.goto(indirizzo, { waitUntil: 'load' });
-      await pg.waitForFunction(() => window.__vetrina, null, { timeout: 15000 }).catch(() => guai.push('la vetrina 3D non arriva'));
-      await pg.waitForTimeout(3000);
-      const v = await pg.evaluate(() => ({ n: window.__vetrina ? window.__vetrina.quanti() : -2, tito: getComputedStyle(document.querySelector('.tito2d')).display !== 'none' }));
-      ok(v.n > 0 ? !v.tito : v.tito, `vetrina 3D: ${v.n} giocatori, Tito disegnato ${v.tito ? 'visibile' : 'nascosto'}`);
+      await pg.waitForFunction(() => window.__vetrina && window.__vetrina.pronto(), null, { timeout: 20000 }).catch(() => guai.push('il plastico 3D non arriva'));
+      const v = await pg.evaluate(() => ({ n: window.__vetrina ? window.__vetrina.quanti() : -2, tela: !!document.querySelector('#vetrina.con3d canvas') }));
+      ok(v.tela, `plastico 3D: la tela non c'è (${v.n} giocatori)`);
       if (out) await pg.screenshot({ path: `${out}/nuova-vetrina-${M}.png` });
     }
     await ctx.close();

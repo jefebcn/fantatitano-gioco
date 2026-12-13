@@ -13,6 +13,7 @@ export const T = {
   ingresso: { tocca: 'Tocca per entrare', capitano: 'Capitano', tito: 'Tito, il capitano', coppa: 'La coppa di Fantatitano' },
 
   // Gioca
+  arenaCorta: (n) => `Arena ${n}`,
   arenaN: (n, da, a) => (a ? `Arena ${n} · da ${num(da)} a ${num(a)} coppe` : `Arena ${n} · da ${num(da)} coppe`),
   prossima: (nome) => `Prossima arena: ${nome}`,
   ultima: 'Sei nell\'ultima arena',
@@ -20,6 +21,7 @@ export const T = {
   bot: { facile: 'facile', medio: 'medio', difficile: 'difficile' },
   avversario: (l) => `Bot ${l}`, controIl: 'Avversario', cambiaBot: 'Tocca per cambiare il livello del bot',
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
+  amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
   amicoTitolo: 'Sfida un amico',
   amicoTesto: 'Le sfide con gli amici arrivano con la partita online: mandi un link e giocate tra persone vere, mai contro il bot.',
   classificaTitolo: 'Classifica',

@@ -885,7 +885,7 @@ export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
 // mazzi: quanti mazzi si possono tenere pronti.
 // ricerca: la ricerca dell'avversario (finta nella fase 1, entra sempre il bot): quanti millesimi dura, dal minimo al
 //   massimo, e quanti millesimi resta la schermata col nome dell'avversario prima della partita.
-// vetrina: quanti giocatori del mazzo stanno in 3D sopra l'arena, e per quanti millesimi esultano dopo GIOCA.
+// plastico: l'arena 3D al centro di Gioca, con sopra i giocatori del mazzo (vedi sotto).
 // partita: l'indirizzo della partita e quello a cui torna.
 export const HOME_NUOVA = {
   inizio: { monete: 500, diamanti: 60, coppe: 0 },
@@ -908,11 +908,21 @@ export const HOME_NUOVA = {
   diamantiOra: 10,
   mazzi: 3,
   ricerca: { attesa: [3000, 5000], vs: 1800 },
-  /* La vetrina 3D sopra l'arena (src/casa/nuova/vetrina3d.js): quanti giocatori del mazzo, quanto dura l'esultanza
-     prima della ricerca (millesimi), quanto sono alti qui i giocatori (in partita la statura è un'altra, la vetrina
-     li riporta a questa), lo spazio tra due giocatori e la quota di Tito che vola, la telecamera (altezza, distanza,
-     ampiezza in gradi) e il colore della squadra di chi gioca. */
-  vetrina: { quanti: 3, esulta: 1600, statura: 2, spazio: 1.9, titoSu: 1.0, telecamera: { alto: 2.2, lontano: 8, ampiezza: 30 }, colore: '#4B06FC' },
+  /* Il plastico 3D al centro di Gioca (src/casa/nuova/vetrina3d.js): l'arena della partita in piccolo, su uno
+     zoccolo, vista dall'alto come nelle schermate che Alex ha mandato il 13/12.
+     angolo: inclinazione della telecamera sull'orizzonte (gradi); apertura: apertura verticale (gradi); margine:
+     quanto spazio resta attorno al plastico (in parti di mezzo riquadro); fianchi: quanti punti in più restano liberi
+     a destra e a sinistra, dove stanno le colonne di tondi; sopra: fin dove arrivano le torri (caselle),
+     da tenere dentro il riquadro; ombre: lato della mappa delle ombre (punti).
+     zoccolo: quanto sporge oltre il campo ai lati, dietro e davanti (davanti c'è la piazza in festa), quanto è alto,
+     lo spessore del filo d'oro sopra, i colori dei lati e del filo (caselle).
+     posti: dove stanno i giocatori del mazzo, al massimo tanti quanti i posti, [x dal centro, z dal centro del campo
+     verso chi guarda] in caselle; titoSu: a che quota vola Tito; esulta: per quanti millesimi esultano dopo GIOCA. */
+  plastico: {
+    angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048,
+    zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
+    posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
+  },
   partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
