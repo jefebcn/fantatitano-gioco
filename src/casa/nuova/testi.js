@@ -10,7 +10,6 @@ export const T = {
   monete: 'Monete', diamanti: 'Diamanti', coppe: 'Coppe', nCoppe: (n) => `${num(n)} coppe`,
   sezioni: { premi: 'Premi', mazzo: 'Mazzo', gioca: 'Gioca', squadra: 'Squadra', eventi: 'Eventi' },
   gira: 'Gira il telefono in verticale',
-  ingresso: { tocca: 'Tocca per entrare', capitano: 'Capitano', tito: 'Tito, il capitano', coppa: 'La coppa di Fantatitano' },
 
   // Gioca
   arenaCorta: (n) => `Arena ${n}`,

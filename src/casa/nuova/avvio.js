@@ -14,7 +14,6 @@ import { CARTE, carta, figuraDi, ruoloDi, schedaDi, fiatoDi } from './carte.js';
 import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
-import { ingresso } from './ingresso.js';
 import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
@@ -59,7 +58,29 @@ function disegnaSu() {
 
 // ---------- le sezioni: si va con la barra o col dito ----------
 let attuale = 'gioca';
-function vaiA(k, liscio = true) { pagine.scrollTo({ left: SEZIONI.indexOf(k) * pagine.clientWidth, behavior: liscio ? 'smooth' : 'instant' }); segna(k); }
+/* Va alla sezione k. Liscio: la pagina scorre da sé in pochi millesimi (HOME_NUOVA.schede), con l'aggancio delle
+   pagine spento mentre corre (se no il browser la riporta indietro a ogni passo) e senza che lo scorrimento accenda le
+   schede in mezzo; intanto il plastico 3D sta fermo, così il telefono ha tutto il tempo per la corsa. */
+let corsa = 0;
+function vaiA(k, liscio = true) {
+  const da = pagine.scrollLeft, a = SEZIONI.indexOf(k) * pagine.clientWidth;
+  segna(k);
+  cancelAnimationFrame(corsa); corsa = 0;
+  if (!liscio || Math.abs(a - da) < 2) { pagine.style.scrollSnapType = ''; pagine.scrollLeft = a; fermaVetrina(); return; }
+  const C = H.schede, quante = Math.round(Math.abs(a - da) / Math.max(1, pagine.clientWidth));
+  const dura = Math.min(C.tetto, C.corsa + C.passo * Math.max(0, quante - 1)), t0 = performance.now();
+  pagine.style.scrollSnapType = 'none';
+  if (vetrina && vetrina.ferma) vetrina.ferma(true);
+  const passo = (t) => {
+    const x = Math.min(1, (t - t0) / dura), e = 1 - (1 - x) ** 3;
+    pagine.scrollLeft = da + (a - da) * e;
+    if (x < 1) { corsa = requestAnimationFrame(passo); return; }
+    corsa = 0; pagine.style.scrollSnapType = ''; pagine.scrollLeft = a; fermaVetrina();
+  };
+  corsa = requestAnimationFrame(passo);
+}
+// il plastico si disegna solo con Gioca aperta
+function fermaVetrina() { if (vetrina && vetrina.ferma) vetrina.ferma(attuale !== 'gioca'); }
 function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); }
 /* Le frecce ai lati della scheda attiva portano alla sezione vicina, come scorrere col dito; toccando un'altra
    scheda si va lì. */
@@ -68,7 +89,12 @@ $('.giu').addEventListener('click', (e) => {
   if (f) { const k = SEZIONI[SEZIONI.indexOf(attuale) + Number(f.dataset.passo)]; if (k) vaiA(k); return; }
   const b = e.target.closest('.tab'); if (b) vaiA(b.dataset.va);
 });
-pagine.addEventListener('scroll', () => { const k = SEZIONI[Math.round(pagine.scrollLeft / Math.max(1, pagine.clientWidth))]; if (k && k !== attuale) segna(k); }, { passive: true });
+// scorrendo col dito si accende la scheda della pagina che si vede; durante la corsa di vaiA no
+pagine.addEventListener('scroll', () => {
+  if (corsa) return;
+  const k = SEZIONI[Math.round(pagine.scrollLeft / Math.max(1, pagine.clientWidth))];
+  if (k && k !== attuale) { segna(k); fermaVetrina(); }
+}, { passive: true });
 // girando il telefono la larghezza cambia: si resta sulla stessa sezione
 let largo = 0;
 (function controlla() { if (pagine.clientWidth !== largo) { largo = pagine.clientWidth; vaiA(attuale, false); } requestAnimationFrame(controlla); })();
@@ -171,7 +197,7 @@ function caricaVetrina() {
   s.onload = () => {
     avanza('vetrina');
     vetrina = window.__vetrina || null;
-    if (vetrina) vetrina.monta($('#vetrina'), inVetrina()).then(fine, fine); else fine();
+    if (vetrina) vetrina.monta($('#vetrina'), inVetrina()).then(fine, fine).then(fermaVetrina); else fine();
   };
   s.onerror = fine;
   document.body.appendChild(s);
@@ -425,11 +451,12 @@ vaiA('gioca', false);
 const dalReplay = P.leggi(P.CHIAVE_RITORNO);
 P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
-/* Prima il caricamento con Tito, poi la schermata d'ingresso; non quando si torna da una partita o dal replay.
-   Il consiglio è su una carta del mazzo o uno di quelli che valgono sempre. */
+/* Prima il caricamento con Tito, poi subito la home (Alex, 13/12: la seconda schermata d'ingresso, col fulmine e
+   «Tocca per entrare», è tolta); non quando si torna da una partita o dal replay. Il consiglio è su una carta del
+   mazzo o uno di quelli che valgono sempre. */
 const scelte = [...N.mazzo(S).filter((k) => T.consigli[k]), 'sempre'];
 const consiglio = `<b>${T.consiglio}</b>${T.consigli[scelte[Math.floor(Math.random() * scelte.length)]]}`;
-inizia(consiglio, !tornato && !dalReplay, () => { if (!tornato && !dalReplay) ingresso(); });
+inizia(consiglio, !tornato && !dalReplay);
 const sfondo = new Image();
 sfondo.src = 'img/nuova/sfondo-home.webp';
 sfondo.decode().then(() => avanza('sfondo'), () => avanza('sfondo'));

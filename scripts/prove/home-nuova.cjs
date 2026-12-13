@@ -6,8 +6,8 @@
    - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei;
    - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
-   - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia l'ingresso;
-   - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
+   - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia subito la home (niente seconda
+     schermata d'ingresso);
    - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono»;
    - con un account finto: la copia dell'account con più partite arriva sul telefono, e i cambi tornano sull'account.
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
@@ -41,40 +41,39 @@ srv.listen(0, async () => {
     // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
     pg.on('request', (r) => { if (/\/personaggi\/3d\//.test(r.url()) && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
-    // la schermata d'ingresso (nelle prove si chiede con ?ingresso=1): la tavola sta intera nello schermo, le scritte
-    // si leggono (almeno 12 punti come si vedono, cioè per quanto è rimpicciolita la tavola), un tocco porta alla home
     /* il caricamento (nelle prove si chiede con ?carica=1): Tito, un consiglio e la barra; se ne va da solo quando il
-       plastico è pronto e lascia il posto all'ingresso */
-    await pg.goto(indirizzo + '?carica=1&ingresso=1', { waitUntil: 'commit' });
+       plastico è pronto e lascia subito la home (la seconda schermata d'ingresso è tolta, Alex 13/12) */
+    await pg.goto(indirizzo + '?carica=1', { waitUntil: 'commit' });
     await pg.waitForSelector('#caricaN .cr-consiglio:not([hidden])', { timeout: 10000 }).catch(() => guai.push(`${M}: il caricamento non mostra il consiglio`));
     const cr = await pg.evaluate(() => { const b = document.querySelector('#caricaN .cr-barra'); return b ? { dentro: b.getBoundingClientRect().bottom <= innerHeight, cifra: /^\d+%$/.test(b.textContent) } : null; });
     ok(cr && cr.dentro && cr.cifra, `${M}: barra del caricamento ${JSON.stringify(cr)}`);
     await pg.waitForSelector('#caricaN', { state: 'detached', timeout: 20000 }).catch(() => guai.push(`${M}: il caricamento non se ne va`));
-    await pg.waitForSelector('#ingressoN .iN-tocca');
-    await pg.evaluate(() => document.fonts.ready);
-    await pg.waitForTimeout(700);
-    const iN = await pg.evaluate(() => {
-      const t = document.querySelector('.iN-tavola').getBoundingClientRect(), s = t.width / 430;
-      const scritta = (sel, dentro) => { const e = document.querySelector(sel); return parseFloat(getComputedStyle(e).fontSize) * (dentro ? s : 1); };
-      const tocca = document.querySelector('.iN-tocca').getBoundingClientRect();
-      return { dentro: t.left >= -1 && t.top >= -1 && t.right <= innerWidth + 1 && t.bottom <= innerHeight + 1, piena: Math.abs(t.width - innerWidth) < 2 || Math.abs(t.height - innerHeight) < 2,
-        capitano: scritta('.iN-fascia', true), tocca: scritta('.iN-tocca'), toccaSi: tocca.bottom <= innerHeight && tocca.top > innerHeight / 2, largo: document.documentElement.scrollWidth <= innerWidth };
-    });
-    ok(iN.dentro && iN.piena, `${M}: la tavola dell'ingresso non sta nello schermo`);
-    ok(iN.capitano >= 12 && iN.tocca >= 12, `${M}: scritte dell'ingresso piccole (Capitano ${iN.capitano.toFixed(1)}, Tocca ${iN.tocca})`);
-    ok(iN.toccaSi, `${M}: «Tocca per entrare» non si vede in basso`);
-    ok(iN.largo, `${M}: l'ingresso fa scorrere la pagina di lato`);
-    if (out) await pg.screenshot({ path: `${out}/nuova-ingresso-${M}.png` });
-    await pg.tap('#ingressoN');
-    await pg.waitForSelector('#ingressoN', { state: 'detached', timeout: 3000 }).catch(() => guai.push(`${M}: l'ingresso non se ne va al tocco`));
+    ok(!(await pg.$('#ingressoN')), `${M}: dopo il caricamento compare ancora la seconda schermata d'ingresso`);
     // la home, senza la vetrina 3D (si prova a parte): misure di Gioca
     await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' });
     await pg.waitForSelector('#p-gioca .gioca');
-    ok(!(await pg.$('#ingressoN')), `${M}: nelle prove senza ?ingresso=1 l'ingresso compare lo stesso`);
     await pg.evaluate(() => { window.__nuovaResta = true; return document.fonts.ready; });
     await pg.waitForTimeout(300);
     for (const s of ['.su', '.giu', '#p-gioca']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
     const gioca = await pg.evaluate(() => { const p = document.querySelector('#p-gioca'); return { sta: p.scrollHeight <= p.clientHeight + 1, si: document.querySelector('.tab.si').dataset.va, voci: [...document.querySelectorAll('.tab')].map((t) => t.dataset.va).join() }; });
+    /* i tasti in basso (Alex, 13/12: «laggano»): toccandone uno si accende subito solo quello, senza le schede in
+       mezzo, e la pagina arriva entro il tetto di HOME_NUOVA.schede; poi si torna a Gioca */
+    if (w === 390) for (const k of ['eventi', 'premi', 'gioca']) {
+      const r = await pg.evaluate((k) => new Promise((fatto) => {
+        const p = document.getElementById('pagine'), i = [...document.querySelectorAll('.tab')].findIndex((b) => b.dataset.va === k), accese = [];
+        const mo = new MutationObserver(() => { const a = document.querySelector('.tab.si').dataset.va; if (accese[accese.length - 1] !== a) accese.push(a); });
+        mo.observe(document.querySelector('.giu'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+        const t0 = performance.now();
+        document.querySelector(`.tab[data-va="${k}"]`).click();
+        (function guarda() {
+          if (Math.abs(p.scrollLeft - i * p.clientWidth) < 2 || performance.now() - t0 > 3000) { mo.disconnect(); return fatto({ ms: Math.round(performance.now() - t0), accese }); }
+          requestAnimationFrame(guarda);
+        })();
+      }), k);
+      ok(r.ms <= 600, `${M}: per arrivare a ${k} ci vogliono ${r.ms} ms`);
+      ok(r.accese.length <= 1 && (!r.accese.length || r.accese[0] === k), `${M}: andando a ${k} si accendono anche altre schede (${r.accese.join(' → ')})`);
+      await pg.waitForTimeout(150);
+    }
     ok(gioca.sta, `${M}: Gioca non sta nello schermo`);
     // le colonne di tondi non coprono il nome dell'arena né la scritta della prossima arena (Alex, 13/12: buste più grandi)
     const col = await pg.evaluate(() => {
@@ -203,7 +202,7 @@ srv.listen(0, async () => {
   /* L'iPhone con iOS 26 aperto dall'icona (registrazione e foto di Alex, 12-13/12): schermo 393×852, pagina che iOS
      apre alta 793, barra di stato 59, e sotto la pagina iOS non disegna niente. Il difetto di iOS qui non si può
      rifare: si controlla che la pagina aperta dall'icona sia alta quanto lo schermo intero (100vh, che su quel
-     telefono vale 852), che dal browser resti com'era, che «FTG» stia sotto la barra di stato e che cinque tocchi sul
+     telefono vale 852), che dal browser resti com'era e che cinque tocchi sul
      livello mostrino le misure. */
   for (const home of [true, false]) {
     const reg = await br.newPage({ viewport: { width: 393, height: 793 } });
@@ -212,7 +211,7 @@ srv.listen(0, async () => {
       Object.defineProperty(navigator, 'standalone', { get: () => h });
       document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#sondaN{height:59px!important}</style>'));
     }, home);
-    await reg.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' }); await reg.waitForTimeout(400);
+    await reg.goto(indirizzo, { waitUntil: 'load' }); await reg.waitForTimeout(400);
     const f = await reg.evaluate(() => {
       const d = document.documentElement, alto = (e) => getComputedStyle(e).height;
       // 100vh in punti, misurato da un elemento a parte
@@ -220,14 +219,12 @@ srv.listen(0, async () => {
       const vh = v.getBoundingClientRect().height + 'px'; v.remove();
       // qui 100% e 100vh misurano uguale: si cerca anche la regola nello stile
       const regola = [...document.styleSheets].some((f) => { try { return [...f.cssRules].some((r) => /html\.dalla-home/.test(r.selectorText || '') && r.style.height === '100vh'); } catch { return false; } });
-      return { regola, classe: d.classList.contains('dalla-home'), html: alto(d), body: alto(document.body), vh, ftg: Math.round(document.querySelector('.iN-ftg').getBoundingClientRect().top) };
+      return { regola, classe: d.classList.contains('dalla-home'), html: alto(d), body: alto(document.body), vh };
     });
     if (home) ok(f.regola && f.classe && f.html === f.vh && f.body === f.vh, `iPhone dall'icona: la pagina non è alta quanto lo schermo intero (regola ${f.regola}, classe ${f.classe}, html ${f.html}, body ${f.body}, 100vh ${f.vh})`);
     else ok(!f.classe, 'iPhone dal browser: la pagina ha la classe «dalla-home»');
-    ok(f.ftg >= 59, `iPhone ${home ? 'dall\'icona' : 'dal browser'}: «FTG» comincia a ${f.ftg}, sotto la barra di stato (59)`);
     // cinque tocchi sul livello mostrano le misure
     if (home) {
-      await reg.evaluate(() => document.querySelector('#ingressoN') && document.querySelector('#ingressoN').remove());
       // tocchi col mouse sul punto, senza le attese di Playwright, così stanno dentro i due secondi
       const c = await reg.evaluate(() => { const r = document.querySelector('.liv').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       for (let i = 0; i < 5; i++) await reg.mouse.click(c[0], c[1]);

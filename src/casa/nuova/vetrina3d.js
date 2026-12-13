@@ -19,7 +19,7 @@ const BASE = 'tre-torri/';
 const L = CAMPO.largo / 1000, H = CAMPO.lungo / 1000;
 
 let tela = null, motore = null, scena = null, camera = null, dentro = null, arena = null, pronto = false;
-let figure = [], gruppo = null, chiesti = null, quali = '', prima = 0, visibile = true, tempo = 0;
+let figure = [], gruppo = null, chiesti = null, quali = '', prima = 0, visibile = true, tempo = 0, fermo = false, ultimo = 0;
 
 /* L'animazione «fermo» si guarda intorno e gira il bacino fino a 80 gradi: i giocatori finirebbero di lato o di
    spalle. Si misura quanto il bacino è girato rispetto alla posa di partenza e si gira il corpo al contrario: resta
@@ -145,9 +145,13 @@ function inquadra() {
 function giro() {
   requestAnimationFrame(giro);
   // il tempo tra due fotogrammi, in secondi; dopo una pausa lunga si riparte piano
-  const adesso = performance.now(), dt = Math.min(0.05, (adesso - (prima || adesso)) / 1000);
+  const adesso = performance.now();
+  // fermo mentre la home cambia sezione o con un'altra sezione aperta; poi al massimo V.fps disegni al secondo
+  if (!visibile || document.hidden || fermo) { prima = 0; return; }
+  if (prima && adesso - ultimo < 1000 / V.fps - 4) return;
+  ultimo = adesso;
+  const dt = Math.min(0.05, (adesso - (prima || adesso)) / 1000);
   prima = adesso;
-  if (!visibile || document.hidden) return;
   misure();
   tempo += dt;
   arena.anima(tempo);
@@ -200,4 +204,4 @@ function esulta() {
   return fatto;
 }
 
-window.__vetrina = { monta, esulta, quanti: () => figure.length, pronto: () => pronto };
+window.__vetrina = { monta, esulta, quanti: () => figure.length, pronto: () => pronto, ferma: (si) => { fermo = !!si; } };

@@ -10,7 +10,7 @@
    - la fine partita è una sola, nella home, con i tasti Rigioca (riparte la ricerca), Rivedi e Home;
    - Rivedi rigioca l'ultima partita con pausa, velocità (×1, ×2, ×4) ed esci, finisce come la partita vera (anche
      la resa) e non cambia statistiche né premi; si può rivedere anche dalla pagina Premi della home;
-   - tornando dalla partita non compare la schermata d'ingresso, il progresso resta riaprendo la pagina e nessuna
+   - tornando dalla partita non compare la schermata di caricamento, il progresso resta riaprendo la pagina e nessuna
      pagina dà errori;
    - /tre-torri/ aperta da sola porta alla home; il menu del prototipo c'è solo con /tre-torri/?prova.
    La fine della partita vinta si forza dallo stato (Guaita avversaria giù): qui si prova il passaggio; le regole le
@@ -81,7 +81,7 @@ srv.listen(0, async () => {
     ok(!menu, `prima della ${esito} compare il menu del prototipo`);
     await pg.waitForURL('**/nuova/**', { timeout: 20000 }).catch(() => guai.push(`dopo la ${esito} non si torna alla home (${pg.url()})`));
     await pg.waitForSelector(`#schermoN .fine.${esito}`, { timeout: 10000 }).catch(() => guai.push(`la home non mostra la fine partita (${esito})`));
-    ok(!(await pg.$('#ingressoN')), `tornando dalla partita (${esito}) compare la schermata d'ingresso`);
+    ok(!(await pg.$('#caricaN')), `tornando dalla partita (${esito}) compare la schermata di caricamento`);
     return pg.evaluate(() => (document.querySelector('#schermoN .fine') || { innerText: '' }).innerText.replace(/\s+/g, ' '));
   }
 
