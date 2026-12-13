@@ -919,7 +919,7 @@ export const HOME_NUOVA = {
      posti: dove stanno i giocatori del mazzo, al massimo tanti quanti i posti, [x dal centro, z dal centro del campo
      verso chi guarda] in caselle; titoSu: a che quota vola Tito; esulta: per quanti millesimi esultano dopo GIOCA. */
   plastico: {
-    angolo: 52, apertura: 28, margine: 0.04, fianchi: 36, sopra: 4, ombre: 2048,
+    angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048,
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#2C1A6B', oro: '#FFD84D' },
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
   },

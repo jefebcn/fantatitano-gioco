@@ -84,10 +84,10 @@ const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
    c'è (o senza 3D) si vede l'immagine dell'arena. */
 $('#p-gioca').innerHTML = `
   <div class="arena"><div class="arena-su"></div>
-    <div class="campo3d"><div class="vetrina" id="vetrina"></div>
-      <div class="colonna sx posti" aria-label="${T.bustePremi}"></div>
-      <div class="colonna dx"><button class="tondo" data-fa="amico" aria-label="${T.sfidaAmico}"><span class="disco"><img src="${IC('amici')}" alt=""></span><small>${T.amico}</small></button>
-        <button class="tondo" data-fa="classifica" aria-label="${T.classifica}"><span class="disco"><img src="${IC('classifiche')}" alt=""></span><small>${T.classifica}</small></button></div></div>
+    <div class="campo3d"><div class="vetrina" id="vetrina"></div></div>
+    <div class="colonna sx posti" aria-label="${T.bustePremi}"></div>
+    <div class="colonna dx"><button class="tondo" data-fa="amico" aria-label="${T.sfidaAmico}"><span class="disco"><img src="${IC('amici')}" alt=""></span><small>${T.amico}</small></button>
+        <button class="tondo" data-fa="classifica" aria-label="${T.classifica}"><span class="disco"><img src="${IC('classifiche')}" alt=""></span><small>${T.classifica}</small></button></div>
     <div class="arena-giu"></div></div>
   <div class="comando"><button class="tondo grande" data-fa="mazzo" aria-label="${T.vaiMazzo}"><span class="disco faccia"></span></button>
     <button class="gioca grosso" data-fa="gioca"><img src="${IC('gioca')}" alt="">${T.gioca}</button>
@@ -96,7 +96,7 @@ function disegnaGioca() {
   const i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
   const quota = dopo ? Math.min(1, Math.max(0, (S.coppe - A.da) / (dopo.da - A.da))) : 1;
   $('#p-gioca .arena').style.backgroundImage = `linear-gradient(rgba(18,11,38,.7),rgba(18,11,38,.55) 40%,rgba(18,11,38,.92)),url(${IL(A.figura)})`;
-  $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaN(i + 1, A.da, dopo && dopo.da)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
+  $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaCorta(i + 1)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
   $('#p-gioca .arena-giu').innerHTML = `<div class="strada"><span>${dopo ? T.prossima(dopo.nome) : T.ultima}</span>
       <div class="barra-coppe"><img src="${IC('trofeo')}" alt=""><span class="riga"><i style="width:${Math.round(quota * 100)}%"></i></span><small>${dopo ? T.conto(S.coppe, dopo.da) : T.nCoppe(S.coppe)}</small></div></div>
     <button class="bot" data-fa="bot" aria-label="${T.cambiaBot}"><small>${T.controIl}</small>${T.avversario(T.bot[N.botDi(S)])}</button>`;

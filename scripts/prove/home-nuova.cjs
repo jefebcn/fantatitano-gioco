@@ -67,6 +67,12 @@ srv.listen(0, async () => {
     for (const s of ['.su', '.giu', '#p-gioca']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
     const gioca = await pg.evaluate(() => { const p = document.querySelector('#p-gioca'); return { sta: p.scrollHeight <= p.clientHeight + 1, si: document.querySelector('.tab.si').dataset.va, voci: [...document.querySelectorAll('.tab')].map((t) => t.dataset.va).join() }; });
     ok(gioca.sta, `${M}: Gioca non sta nello schermo`);
+    // le colonne di tondi non coprono il nome dell'arena né la scritta della prossima arena (Alex, 13/12: buste più grandi)
+    const col = await pg.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect(), giu = r('#p-gioca .arena-giu'), su = r('#p-gioca .arena-su h1');
+      return [...document.querySelectorAll('#p-gioca .colonna')].map((c) => { const b = c.getBoundingClientRect(); return { sotto: Math.round(giu.top - b.bottom), fianco: Math.round(b.left < su.left ? su.left - b.right : b.left - su.right) }; });
+    });
+    for (const c of col) ok(c.sotto >= 0 && c.fianco >= 0, `${M}: una colonna di tondi copre le scritte dell'arena ${JSON.stringify(c)}`);
     ok(gioca.si === 'gioca', `${M}: si apre su ${gioca.si}, non su Gioca`);
     ok(gioca.voci === 'premi,mazzo,gioca,squadra,eventi', `${M}: barra in basso ${gioca.voci}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-gioca-${M}.png` });

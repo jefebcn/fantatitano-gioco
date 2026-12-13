@@ -13,6 +13,7 @@ export const T = {
   ingresso: { tocca: 'Tocca per entrare', capitano: 'Capitano', tito: 'Tito, il capitano', coppa: 'La coppa di Fantatitano' },
 
   // Gioca
+  arenaCorta: (n) => `Arena ${n}`,
   arenaN: (n, da, a) => (a ? `Arena ${n} · da ${num(da)} a ${num(a)} coppe` : `Arena ${n} · da ${num(da)} coppe`),
   prossima: (nome) => `Prossima arena: ${nome}`,
   ultima: 'Sei nell\'ultima arena',

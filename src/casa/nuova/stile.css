@@ -88,8 +88,9 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 /* dietro il plastico una luce viola soffusa, che lo stacca dalla foto dello stadio */
 .vetrina.con3d{background:radial-gradient(48% 46% at 50% 52%,rgba(123,77,255,.55),rgba(43,21,138,.35) 60%,transparent 75%)}
 .tela3d{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* le due colonne di tondi sopra il plastico: le buste a sinistra, amico e classifica a destra */
-.colonna{position:absolute;top:4px;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,10px);width:74px}
+/* le due colonne di tondi, dall'alto dell'arena (accanto al nome) sopra il plastico: le buste a sinistra, amico e
+   classifica a destra */
+.colonna{position:absolute;top:6px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,10px);width:74px}
 .colonna.sx{left:0}.colonna.dx{right:0}
 .tondo,.posto{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;font:800 12px var(--testi);text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
 /* i tondi: 52 punti, un po' meno sugli schermi bassi perché la colonna delle buste stia sopra la scritta della prossima arena */
@@ -98,12 +99,16 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .tondo:active .disco,.posto:active .disco{transform:translateY(3px)}
 .tondo small{font:800 12px var(--testi)}
 /* le buste: la figura esce un po' dal tondo; pronta salta, in apertura ha il bordo azzurro, il posto libero è tratteggiato */
-.posto .disco img{width:calc(var(--d) * .85);height:calc(var(--d) * .85);object-fit:contain;transform:rotate(-6deg)}
+/* le buste hanno il tondo più grande degli altri e la figura ne esce in alto (Alex, 13/12: «si fa fatica a vederli») */
+.colonna.sx{width:84px}
+.posto{--d:clamp(46px,7.4vh,64px);padding-top:calc(var(--d) * .44)}
+.posto .disco{--d:clamp(46px,7.4vh,64px)}
+.posto .disco img{width:calc(var(--d) * 1.2);height:calc(var(--d) * 1.2);margin-top:calc(var(--d) * -.22);object-fit:contain;transform:rotate(-8deg);filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
 .posto b{font:800 12px var(--testi)}
 .posto.pronta .disco{background:radial-gradient(circle at 50% 35%,#5BE37A,#1B7A33 70%)}
 .posto.pronta b{color:#7CF59A}
 .posto.pronta img{animation:saltella 1s ease-in-out infinite}
-@keyframes saltella{50%{transform:rotate(4deg) translateY(-4px)}}
+@keyframes saltella{50%{transform:rotate(4deg) translateY(-5px) scale(1.06)}}
 .posto.apre .disco{box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--azzurro),0 4px 0 3px #1B6E91,0 6px 10px 3px rgba(0,0,0,.45)}
 .posto.apre b{color:var(--azzurro)}
 .posto.vuoto .disco{background:rgba(18,11,38,.55);box-shadow:none;border:2px dashed var(--cornice)}
