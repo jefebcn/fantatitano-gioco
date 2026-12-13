@@ -82,7 +82,9 @@
   come un plastico su uno zoccolo (`src/casa/nuova/vetrina3d.js`, valori in `HOME_NUOVA.plastico`), con 1-3 giocatori
   del mazzo piccoli sul prato che esultano a GIOCA. A sinistra c'è la colonna delle buste (tondi col tempo sotto), a
   destra Amico e Classifica. Sotto ci sono la prossima arena e il bot, poi la fascia con GIOCA, il mazzo (il primo
-  giocatore) e il percorso delle arene. Prossimi passi proposti: Mazzo con i giocatori 3D in fondo, schede che scorrono,
+  giocatore) e il percorso delle arene. Poi, su richiesta di Alex: buste più grandi che escono dal tondo, colori più
+  accesi e uno sfondo dipinto con Higgsfield (`public/img/nuova/sfondo-home.webp`, la piazza del borgo di sera col
+  Titano: Alex ha scelto la seconda di tre prove; gli originali non sono nel repo). Prossimi passi proposti: Mazzo con i giocatori 3D in fondo, schede che scorrono,
   caricamento, tendina delle modalità, cammino delle coppe.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la

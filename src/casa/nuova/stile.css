@@ -35,11 +35,11 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .titolo-gioco{font-family:var(--titoli);font-weight:400;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:3px var(--notte);paint-order:stroke fill;text-shadow:0 3px 0 var(--notte),0 5px 8px rgba(0,0,0,.5)}
 /* il pannello: fondo viola notte, cornice chiara, una riga di luce in alto e un po' di spessore sotto */
 .pannello{background:linear-gradient(var(--notte3),var(--notte2));border-radius:var(--raggio);box-shadow:inset 0 2px 0 var(--luce),inset 0 0 0 2px var(--cornice),0 4px 0 rgba(0,0,0,.35)}
-/* lo sfondo: il passaggio di colore dall'alto in basso e sopra qualche luce sfocata, come le lucine di una festa */
+/* lo sfondo: la piazza del borgo di sera col Titano e le tre torri in alto, dipinta con Higgsfield (Alex, 13/12: «lo
+   voglio non unicolore, un'immagine dietro», ha scelto la seconda di tre prove). Il centro è sfumato apposta: ci sta
+   sopra il plastico 3D. Sotto, il passaggio di colore, che si vede finché l'immagine non è arrivata. */
 #app{position:fixed;inset:0;margin:0 auto;max-width:520px;display:flex;flex-direction:column;background:
-  radial-gradient(6px 6px at 18% 34%,rgba(255,255,255,.7),transparent),radial-gradient(5px 5px at 82% 28%,rgba(255,230,140,.7),transparent),
-  radial-gradient(7px 7px at 70% 58%,rgba(255,180,240,.6),transparent),radial-gradient(5px 5px at 12% 66%,rgba(160,220,255,.7),transparent),
-  radial-gradient(60% 30% at 85% 45%,rgba(255,120,220,.35),transparent),radial-gradient(70% 35% at 10% 30%,rgba(90,170,255,.35),transparent),
+  url(img/nuova/sfondo-home.webp) center top/cover no-repeat,
   linear-gradient(var(--cielo1),var(--cielo2) 35%,var(--cielo3) 68%,var(--cielo4))}
 
 /* ---------- barra in alto ---------- */
