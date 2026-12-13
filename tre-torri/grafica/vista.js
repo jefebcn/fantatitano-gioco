@@ -48,7 +48,8 @@ export function creaVista(tela) {
   Object.assign(sole.shadow.camera, { left: -16, right: 16, top: 21, bottom: -21, near: 1, far: 70 });
   sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.03;
   scena.add(sole, sole.target);
-  const arenaViva = montaArena(scena, COLORI);
+  // nella partita c'è anche il paesaggio del Monte Titano attorno al campo
+  const arenaViva = montaArena(scena, COLORI, { conPaesaggio: true });
 
   // Segni sul prato: la zona dove si può schierare, il mirino, gli anelli degli effetti.
   const piatto = (w, h, colore, opacita) => {
