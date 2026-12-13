@@ -910,9 +910,20 @@ export const HOME_NUOVA = {
   ricerca: { attesa: [3000, 5000], vs: 1800 },
   /* La vetrina 3D sopra l'arena (src/casa/nuova/vetrina3d.js): quanti giocatori del mazzo, quanto dura l'esultanza
      prima della ricerca (millesimi), quanto sono alti qui i giocatori (in partita la statura è un'altra, la vetrina
-     li riporta a questa), lo spazio tra due giocatori e la quota di Tito che vola, la telecamera (altezza, distanza,
-     ampiezza in gradi) e il colore della squadra di chi gioca. */
-  vetrina: { quanti: 3, esulta: 1600, statura: 2, spazio: 1.9, titoSu: 1.0, telecamera: { alto: 2.2, lontano: 8, ampiezza: 30 }, colore: '#4B06FC' },
+     li riporta a questa), lo spazio tra due giocatori, il passo indietro di chi sta ai lati, e Tito che vola appena
+     sopra la pedana (quota e dondolo). Alex, 13/12: i giocatori galleggiavano sulla foto dello stadio, piccoli, col
+     deltaplano enorme: ora stanno su una pedana in fondo alla vetrina, grandi, senza gli oggetti dei tratti.
+     telecamera: ampiezza in gradi, di quanto guarda dall'alto (gradi), quanto della vetrina occupa un giocatore in
+     altezza (riempie), quanto spazio resta ai lati del gruppo (margine, in parti della sua larghezza: la pedana
+     può uscire dai lati).
+     pedana: alta e profonda (parti della larghezza), quanto sporge oltre il gruppo, i colori del piano, del bordo
+     d'oro e del bagliore sotto. colore: quello della squadra di chi gioca (le capsule senza modello). */
+  vetrina: {
+    quanti: 3, esulta: 1600, statura: 2, spazio: 1.25, indietro: 0.45, titoSu: 0.35, titoDondola: 0.08,
+    telecamera: { ampiezza: 28, guarda: 8, riempie: 0.72, margine: 0.06 },
+    pedana: { alta: 0.16, profonda: 0.42, sporge: 0.45, piano: '#2C1A6B', centro: '#7B4DFF', bordo: '#FFD84D', bagliore: '#9B7BFF' },
+    colore: '#4B06FC',
+  },
   partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
