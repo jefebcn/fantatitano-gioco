@@ -90,7 +90,12 @@
   sezione vicina; il caricamento (`src/casa/nuova/caricamento.js`, disegno in `pagina.html` per vedersi subito, valori
   in `HOME_NUOVA.caricamento`) mostra Tito davanti alle tre torri (`public/img/nuova/caricamento.webp`, Higgsfield,
   seconda di tre prove), un consiglio e la barra in percentuale finché il plastico è pronto (al massimo 9 secondi),
-  poi l'ingresso. La coppa a destra di GIOCA apre la tendina delle modalità (dall'alto, come nel genere): il cammino
+  poi subito la home: la seconda schermata d'ingresso (fulmine, «FTG 27», «Tocca per entrare») è tolta (Alex,
+  13/12). I tasti in basso (Alex, 13/12: «laggano»): la pagina scorre da sola in 200-320 millesimi
+  (`HOME_NUOVA.schede`, aggancio delle pagine spento mentre corre) e si accende solo la scheda toccata (prima lo
+  scorrimento liscio del browser accendeva una dopo l'altra le schede in mezzo); il plastico 3D sta fermo durante il
+  cambio e fuori da Gioca e disegna al massimo 30 volte al secondo (`HOME_NUOVA.plastico.fps`); `home-nuova.cjs`
+  controlla tempo e scheda accesa. La coppa a destra di GIOCA apre la tendina delle modalità (dall'alto, come nel genere): il cammino
   delle coppe, e chiuse con «In arrivo» la sfida del giorno (4.4) e la sfida a un amico (4.1). Il cammino è la strada
   delle coppe dal basso in alto, una riga ogni 100 (`HOME_NUOVA.cammino`), con le arene e il segno dove sei; nessun
   premio nuovo lungo la strada (servirebbero i numeri di Alex). Da fare: Mazzo con i giocatori 3D in fondo.

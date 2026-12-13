@@ -7,7 +7,7 @@
 import { HOME_NUOVA as H } from '../../config.js';
 
 const C = H.caricamento;
-// salta: nelle prove automatiche la home parte subito, come la schermata d'ingresso
+// salta: nelle prove automatiche la home parte subito
 const salta = () => navigator.webdriver && !/[?&]carica=1/.test(location.search);
 
 let el = null, mostrato = 0, meta = 0, finito = false, poi = null;

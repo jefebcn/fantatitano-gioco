@@ -914,22 +914,21 @@ export const HOME_NUOVA = {
      angolo: inclinazione della telecamera sull'orizzonte (gradi); apertura: apertura verticale (gradi); margine:
      quanto spazio resta attorno al plastico (in parti di mezzo riquadro); fianchi: quanti punti in più restano liberi
      a destra e a sinistra, dove stanno le colonne di tondi; sopra: fin dove arrivano le torri (caselle),
-     da tenere dentro il riquadro; ombre: lato della mappa delle ombre (punti).
+     da tenere dentro il riquadro; ombre: lato della mappa delle ombre (punti); fps: quante volte al secondo si
+     disegna (30 basta per i giocatori fermi che respirano e lascia il telefono libero di rispondere ai tocchi).
      zoccolo: quanto sporge oltre il campo ai lati, dietro e davanti (davanti c'è la piazza in festa), quanto è alto,
      lo spessore del filo d'oro sopra, i colori dei lati e del filo (caselle).
      posti: dove stanno i giocatori del mazzo, al massimo tanti quanti i posti, [x dal centro, z dal centro del campo
      verso chi guarda] in caselle; titoSu: a che quota vola Tito; esulta: per quanti millesimi esultano dopo GIOCA. */
   plastico: {
-    angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048,
+    angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048, fps: 30,
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
   },
   partita: { indirizzo: 'tre-torri/', ritorno: 'nuova/' },
-  // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
-  // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
-  // di un respiro di «Tocca per entrare»; sottoBarra: quanti punti dello spazio vuoto sopra «FTG» possono stare sotto
-  // la barra di stato dell'iPhone (ora, batteria) senza che la scritta la tocchi.
-  ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8, sottoBarra: 20 },
+  /* schede: i tasti in basso (Alex, 13/12: «laggano»). Toccandone uno la pagina scorre fin lì in corsa millesimi
+     (più passo per ogni sezione in più da attraversare, al massimo tetto), senza accendere le schede in mezzo. */
+  schede: { corsa: 200, passo: 40, tetto: 320 },
   // caricamento: la schermata con Tito e la barra (src/casa/nuova/caricamento.js).
   //   passi: dove può arrivare la barra, su 100, quando sono pronti lo script, lo sfondo e il codice del plastico 3D.
   //   corsa: quanto è svelta la barra ad avvicinarsi alla meta; con 3 in un secondo fa il 95% della strada che manca.
