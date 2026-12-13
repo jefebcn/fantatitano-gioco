@@ -141,7 +141,8 @@
   `tinti()` di `tre-torri/grafica/arena.js`). Misura come nella foto del genere: larghe al massimo 2,9 caselle le
   laterali e 3,9 la Guaita su 18 (`VISTA.torri.larghe`). Solo grafica: la simulazione non cambia.
   Poi la vita delle torri come nel genere (Alex, 13/12): stemma a corona d'oro col livello (11, quello della vita
-  dei tornei), numero grande bianco contornato di nero sopra una barra spessa nel colore della squadra; la Guaita
+  dei tornei), numero bianco in Montserrat grassetto (con Anton le cifre stavano attaccate) contornato di nero e con
+  l'ombra, appoggiato sopra una barra spessa nel colore della squadra; la Guaita
   intatta mostra solo la corona; le barre delle proprie torri a metà torre (`VISTA.vitaTorri`, `vitaTorre()` in
   `tre-torri/app/hud.js`).
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,

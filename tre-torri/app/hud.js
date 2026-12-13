@@ -66,7 +66,7 @@ function stemma(g, x, y, lato, livello) {
   const sf = g.createLinearGradient(0, y - l, 0, b);
   sf.addColorStop(0, V.oro); sf.addColorStop(1, V.oroScuro);
   g.fillStyle = sf; g.fill();
-  g.font = `${Math.round(lato * 0.55)}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(lato * 0.48)}px ${MONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = Math.max(1.5, lato * 0.12); g.strokeStyle = V.fondo; g.strokeText(String(livello), x, y + l * 0.22);
   g.fillStyle = COLORI.bianco; g.fillText(String(livello), x, y + l * 0.22);
 }
@@ -82,11 +82,15 @@ function vitaTorre(g, x, y, k, t, colore) {
   const piena = Math.round(larga * Math.max(0, Math.min(1, t.vita / t.vitaMax)));
   g.fillStyle = colore; g.fillRect(sx, sy, piena, alta);
   g.fillStyle = `rgba(255,255,255,${V.luce})`; g.fillRect(sx, sy, piena, Math.max(1, Math.round(alta * 0.35)));
-  g.font = `${Math.round(V.cifre * k)}px ${ANTON}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = `800 ${Math.round(V.cifre * k)}px ${MONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.letterSpacing = `${(V.spazio * k).toFixed(1)}px`;
   g.lineJoin = 'round'; g.lineWidth = Math.max(2, V.contorno * k * 2); g.strokeStyle = V.fondo;
-  const nx = sx + st * 0.32, ny = sy + alta * 0.5;
+  const nx = sx + st * 0.3, ny = sy + alta * V.sopra, giu = Math.max(1, V.ombra * k);
+  // prima l'ombra scura un po' più in basso, poi il contorno e il bianco, come nel genere
+  g.fillStyle = V.fondo; g.strokeText(String(t.vita), nx, ny + giu); g.fillText(String(t.vita), nx, ny + giu);
   g.strokeText(String(t.vita), nx, ny);
   g.fillStyle = COLORI.bianco; g.fillText(String(t.vita), nx, ny);
+  g.letterSpacing = '0px';
   stemma(g, sx - st * 0.15, y, st, V.livello);
 }
 
