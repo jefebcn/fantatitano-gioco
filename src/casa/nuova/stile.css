@@ -60,15 +60,23 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .pagina>*{flex:none}
 
 /* ---------- barra delle sezioni: Gioca al centro, in rilievo ---------- */
-.giu{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(#4C5FB8,#2C3A80);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:56px;border-radius:12px;font:800 12px var(--testi);color:#D7DCFF;text-shadow:0 1px 2px rgba(0,0,0,.5);transition:color .15s}
-.tab .ico{display:grid;place-items:center;width:40px;height:34px;border-radius:10px;transition:transform .15s,background .15s}
-.tab img{width:28px;height:28px}
-.tab.si{color:var(--testo)}
-.tab.si .ico{background:rgba(255,255,255,.12);transform:translateY(-2px)}
-.tab.centro .ico{width:62px;height:62px;margin-top:-26px;border-radius:50%;background:linear-gradient(var(--viola-chiaro),var(--viola));box-shadow:inset 0 2px 0 var(--luce),0 var(--spessore) 0 var(--viola-scuro),0 0 0 3px var(--notte)}
-.tab.centro img{width:34px;height:34px}
-.tab.centro.si .ico{background:linear-gradient(var(--lime-chiaro),var(--lime));box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 var(--spessore) 0 var(--lime-scuro),0 0 0 3px var(--notte);transform:translateY(-3px)}
+.giu{display:flex;align-items:stretch;padding:0 0 env(safe-area-inset-bottom);background:linear-gradient(#3E52AA,#24306E);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 -3px 8px rgba(0,0,0,.3)}
+.tab{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:62px;padding:4px 0 6px;border-left:1px solid rgba(10,14,50,.55);box-shadow:inset 1px 0 0 rgba(255,255,255,.12);font:800 13px var(--testi);color:var(--testo);text-shadow:0 1px 2px #000,0 0 3px #000;transition:flex-grow .2s,background .2s}
+.tab:first-child{border-left:0;box-shadow:none}
+.tab .ico{display:grid;place-items:center;transition:transform .2s}
+.tab img{width:34px;height:34px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));transition:width .2s,height .2s}
+.tab .nome{display:none}
+.tab .fr{display:none;width:22px;height:30px;flex:none}
+.tab .fr::before{content:'';display:block;margin:auto;width:0;height:0;border:7px solid transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.tab .fr.sx::before{border-right:10px solid #CFE6FF;border-left-width:0}
+.tab .fr.dx::before{border-left:10px solid #CFE6FF;border-right-width:0}
+.tab:first-child .fr.sx,.tab:last-child .fr.dx{visibility:hidden}
+.tab.si{flex-grow:1.9;align-items:flex-start;padding-top:0;background:linear-gradient(#7C93F0,#4A62CC);box-shadow:inset 0 2px 0 rgba(255,255,255,.45)}
+.tab.centro.si{background:linear-gradient(var(--oro-chiaro),var(--oro));box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
+.tab.si .fr{display:block;margin-top:14px}
+.tab.si .ico{transform:translateY(-12px)}
+.tab.si img{width:50px;height:50px}
+.tab.si .nome{display:block;position:absolute;left:0;right:0;bottom:5px;text-align:center}
 
 /* ---------- pulsanti con lo spessore ---------- */
 .gioca{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;border-radius:18px;background:linear-gradient(var(--lime-chiaro),var(--lime) 55%,#BCD40F);color:var(--notte);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 0 var(--lime-scuro),0 10px 22px rgba(217,245,31,.22);font:400 34px/1 var(--titoli);letter-spacing:1.5px;text-transform:uppercase;transition:transform .08s,box-shadow .08s}
@@ -85,7 +93,7 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 
 /* ---------- Gioca: il plastico dell'arena, le colonne di tondi, la fascia di GIOCA ---------- */
 /* l'arena prende tutta la larghezza (la pagina ha 12 punti di margine) e tutto lo spazio sopra la fascia di GIOCA */
-#p-gioca{gap:8px;padding-bottom:34px}
+#p-gioca{gap:8px;padding-bottom:18px}
 .arena{position:relative;display:flex;flex-direction:column;flex:1 0 300px;margin:-4px -12px 0;padding:4px 10px 8px;background:transparent center 40%/cover}
 /* con il plastico 3D la foto dello stadio sparisce: resta lo sfondo acceso della home */
 .arena:has(.vetrina.con3d){background-image:none!important}
@@ -120,7 +128,9 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 @keyframes saltella{50%{transform:rotate(4deg) translateY(-5px) scale(1.06)}}
 .posto.apre .disco{box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--azzurro),0 4px 0 3px #1B6E91,0 6px 10px 3px rgba(0,0,0,.45)}
 .posto.apre b{color:var(--azzurro)}
-.posto.vuoto .disco{background:rgba(18,11,38,.55);box-shadow:none;border:2px dashed var(--cornice)}
+.posto.vuoto .disco{background:rgba(20,26,90,.45);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.28)}
+.posto.vuoto .disco img{filter:grayscale(1) brightness(1.5) drop-shadow(0 2px 2px rgba(0,0,0,.3));opacity:.38}
+.posto.vuoto b{color:rgba(255,255,255,.6)}
 .arena-giu{display:flex;align-items:flex-end;gap:8px}
 .strada{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font:800 12px var(--testi);text-shadow:0 1px 2px #000}
 .barra-coppe{display:flex;align-items:center;gap:6px}
@@ -211,6 +221,52 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 
 /* ---------- schermate sopra la home: ricerca dell'avversario e fine partita ---------- */
 #schermoN{position:fixed;inset:0;z-index:50;display:grid;background:var(--notte);overflow-y:auto}
+/* La tendina delle modalità: scende dall'alto sopra la home velata; il tasto con la freccia in alto la richiude */
+#tendinaN{position:fixed;inset:0;z-index:45;background:rgba(10,6,24,.6);animation:tdVelo .22s ease-out both}
+#tendinaN.esce{animation:tdVelo .22s ease-in reverse forwards}
+.td-pannello{display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top) + 34px) 14px 18px;background:linear-gradient(#3A4FC0,#25307A);border-radius:0 0 22px 22px;box-shadow:0 6px 0 #141B52,0 12px 24px rgba(0,0,0,.5);animation:tdScende .26s ease-out both}
+#tendinaN.esce .td-pannello{animation:tdScende .22s ease-in reverse forwards}
+@keyframes tdScende{from{transform:translateY(-105%)}}
+@keyframes tdVelo{from{opacity:0}}
+.td-giu{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 2px);width:76px;height:44px;margin-left:-38px}
+.td-giu::before{content:'';display:block;width:58px;height:28px;margin:8px auto 0;border-radius:0 0 14px 14px;background:linear-gradient(var(--oro-chiaro),var(--oro));box-shadow:0 3px 0 var(--oro-scuro)}
+.td-giu::after{content:'';position:absolute;left:50%;top:16px;width:12px;height:12px;margin-left:-7px;border:solid #6B3B00;border-width:4px 4px 0 0;transform:rotate(-45deg)}
+.td-titolo{margin:0 -14px 2px;padding:8px;font-size:28px;text-align:center;background:linear-gradient(#E8434F,#B5202C);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 #6E0D16}
+.modo{position:relative;display:flex;align-items:stretch;min-height:92px;border-radius:14px;overflow:hidden;text-align:left;background:var(--fig,none) center/cover,linear-gradient(#5D78F0,#3149C4);box-shadow:inset 0 0 0 3px rgba(255,255,255,.5),0 4px 0 #18226A}
+.modo-testo{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 14px;background:linear-gradient(90deg,rgba(20,30,100,.85),rgba(20,30,100,.25));text-shadow:0 2px 2px #000}
+.modo-testo b{font:400 24px/1 var(--titoli);text-transform:uppercase;letter-spacing:.4px}
+.modo-testo small{display:flex;align-items:center;gap:4px;font:800 15px var(--testi);color:var(--oro-chiaro)}
+.modo-testo small img{width:18px;height:18px}
+.modo-ico{display:grid;place-items:center;width:92px;flex:none;background:linear-gradient(#7FB2FF,#3D74E6);box-shadow:inset 3px 0 0 rgba(255,255,255,.35)}
+.modo-ico img{width:54px;height:54px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.modo.chiuso{min-height:76px;background:linear-gradient(#5B3FA8,#3A2678);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 4px 0 #1E1247}
+.modo.chiuso .modo-testo{background:none}
+.modo.chiuso .modo-testo b{font-size:21px}
+.modo.chiuso .modo-testo small{color:var(--testo2)}
+.modo.chiuso .modo-ico{width:76px;background:linear-gradient(#7A58D0,#5236A4)}
+.td-sezione{margin:4px 0 -2px;font:800 13px var(--testi);text-align:center;color:var(--testo2);text-transform:uppercase;letter-spacing:.6px}
+/* Il cammino delle coppe: strada dal basso in alto, coppe a sinistra, arene a destra, il segno dove sei */
+.cammino{display:flex;flex-direction:column;height:100%;min-height:0;padding-top:calc(env(safe-area-inset-top) + 10px);background:linear-gradient(#2F4BD8,#1B2470)}
+.cammino h2{margin:0 0 6px;font-size:30px;text-align:center}
+.cm-strada-tutta{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 20px}
+.cm-riga{display:grid;grid-template-columns:56px 34px 1fr;align-items:center;min-height:52px}
+.cm-riga.con-arena{min-height:118px}
+.cm-coppe{font:800 14px var(--testi);color:var(--testo2);text-align:right;padding-right:6px}
+.cm-strada{position:relative;align-self:stretch;display:grid;place-items:center}
+.cm-strada::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:12px;margin-left:-6px;background:#141B52;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.cm-riga.piena .cm-strada::before{background:linear-gradient(90deg,var(--oro),var(--oro-chiaro),var(--oro))}
+.cm-strada i{position:relative;width:14px;height:14px;border-radius:50%;background:#2C3A90;box-shadow:0 0 0 3px #141B52}
+.cm-riga.piena .cm-strada i{background:var(--oro-chiaro);box-shadow:0 0 0 3px var(--oro-scuro)}
+.cm-tu{position:relative;z-index:1;display:flex;align-items:center;gap:3px;padding:4px 8px;border-radius:10px;background:linear-gradient(var(--lime-chiaro),var(--lime));box-shadow:0 3px 0 var(--lime-scuro),0 0 0 2px #141B52;color:var(--notte);font:800 14px var(--testi);white-space:nowrap}
+.cm-tu img{width:16px;height:16px}
+.cm-arena{display:flex;align-items:center;gap:10px;margin-left:10px;padding:8px;border-radius:14px;background:linear-gradient(#5D78F0,#3149C4);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 4px 0 #18226A}
+.cm-arena img{width:104px;height:84px;flex:none;border-radius:10px;object-fit:cover}
+.cm-arena div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cm-arena b{font:400 20px/1.05 var(--titoli);text-transform:uppercase;letter-spacing:.4px}
+.cm-arena small{font:800 12px var(--testi);color:var(--testo2)}
+.cm-arena.chiusa{filter:saturate(.35) brightness(.8)}
+.cm-giu{display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:rgba(10,14,50,.6)}
+.cm-giu .tasto{min-width:140px;background:linear-gradient(#7FB2FF,#3D74E6);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 #1B3E8F}
 .ricerca,.fine{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:520px;min-height:100%;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:center/cover;text-align:center}
 .ricerca h1{font-size:30px}
 .ricerca.trovato h1{color:var(--lime)}
@@ -278,7 +334,7 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 }
 /* sugli schermi bassi (iPhone SE) l'arena e i posti delle buste si stringono, così Gioca sta tutta nello schermo */
 @media (max-height:700px){.arena{flex-basis:200px}.arena h1{font-size:26px}.posto{height:84px}.posto img{height:46px}.gioca{min-height:60px}}
-@media (prefers-reduced-motion:reduce){.anelli i,.lato.attesa b,.posto.pronta img,.carta.trema .cornice{animation:none}}
+@media (prefers-reduced-motion:reduce){#tendinaN,#tendinaN.esce,.td-pannello,#tendinaN.esce .td-pannello,.anelli i,.lato.attesa b,.posto.pronta img,.carta.trema .cornice{animation:none}}
 
 
 /* ---------- La schermata d'ingresso (ingresso.js), dalla tavola di assets/arrivo/ingresso-verticale ----------

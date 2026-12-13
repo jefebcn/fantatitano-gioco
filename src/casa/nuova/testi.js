@@ -29,6 +29,11 @@ export const T = {
   bustePremi: 'Buste premi', siVincono: 'Si vincono giocando',
   buste: BUSTE,
   postoLibero: 'Vinci per riempire',
+  libero: 'Libero',
+  indietro: 'Sezione prima',
+  modalita: 'Modalità', cammino: 'Cammino delle coppe', sfidaGiorno: 'Sfida del giorno', inArrivo: 'In arrivo',
+  prossimeModalita: 'Prossime modalità', ok: 'OK',
+  avanti: 'Sezione dopo',
   pronta: 'Apri', siApre: 'si apre', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
   tempo: (ms) => {
     const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

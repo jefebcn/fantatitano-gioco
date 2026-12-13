@@ -3,8 +3,10 @@
      di lato dallo schermo, Gioca che sta tutta nello schermo;
    - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
+   - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei;
    - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
+   - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia l'ingresso;
    - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
    - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono».
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
@@ -40,7 +42,13 @@ srv.listen(0, async () => {
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
     // la schermata d'ingresso (nelle prove si chiede con ?ingresso=1): la tavola sta intera nello schermo, le scritte
     // si leggono (almeno 12 punti come si vedono, cioè per quanto è rimpicciolita la tavola), un tocco porta alla home
-    await pg.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' });
+    /* il caricamento (nelle prove si chiede con ?carica=1): Tito, un consiglio e la barra; se ne va da solo quando il
+       plastico è pronto e lascia il posto all'ingresso */
+    await pg.goto(indirizzo + '?carica=1&ingresso=1', { waitUntil: 'commit' });
+    await pg.waitForSelector('#caricaN .cr-consiglio:not([hidden])', { timeout: 10000 }).catch(() => guai.push(`${M}: il caricamento non mostra il consiglio`));
+    const cr = await pg.evaluate(() => { const b = document.querySelector('#caricaN .cr-barra'); return b ? { dentro: b.getBoundingClientRect().bottom <= innerHeight, cifra: /^\d+%$/.test(b.textContent) } : null; });
+    ok(cr && cr.dentro && cr.cifra, `${M}: barra del caricamento ${JSON.stringify(cr)}`);
+    await pg.waitForSelector('#caricaN', { state: 'detached', timeout: 20000 }).catch(() => guai.push(`${M}: il caricamento non se ne va`));
     await pg.waitForSelector('#ingressoN .iN-tocca');
     await pg.evaluate(() => document.fonts.ready);
     await pg.waitForTimeout(700);
@@ -123,6 +131,20 @@ srv.listen(0, async () => {
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(!S.buste[0] && S.monete > monete, `${M}: la busta aperta non ha dato monete`);
 
+    /* la coppa a destra di GIOCA apre la tendina delle modalità (il cammino più due «In arrivo»); il cammino ha tutte
+       le arene e il segno con le coppe, e OK lo chiude */
+    await pg.tap('[data-fa="modalita"]'); await pg.waitForSelector('#tendinaN .modo[data-modo="cammino"]');
+    ok(await pg.evaluate(() => document.querySelectorAll('#tendinaN .modo.chiuso').length) === 2, `${M}: la tendina non ha le due modalità in arrivo`);
+    await pg.tap('#tendinaN [data-modo="cammino"]'); await pg.waitForSelector('#schermoN .cammino');
+    const cm = await pg.evaluate(() => { const tu = document.querySelector('.cm-tu'), l = document.querySelector('.cm-strada-tutta').getBoundingClientRect(); const t = tu && tu.getBoundingClientRect();
+      return { arene: document.querySelectorAll('.cm-arena').length, tu: !!tu && t.top >= l.top && t.bottom <= l.bottom, tendina: document.querySelector('#tendinaN').classList.contains('nas') }; });
+    ok(cm.arene === 3 && cm.tu && cm.tendina, `${M}: cammino ${JSON.stringify(cm)}`);
+    for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} cammino: ${g}`);
+    await pg.tap('#schermoN [data-chiudi]');
+    ok(await pg.evaluate(() => document.querySelector('#schermoN').classList.contains('nas')), `${M}: OK non chiude il cammino`);
+    // le frecce della scheda attiva: da Gioca quella a sinistra porta a Mazzo
+    await pg.tap('.tab.si .fr.sx'); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'mazzo', `${M}: la freccia a sinistra di Gioca non porta a Mazzo`);
     // il Mazzo dalla barra: 8 carte, tre mazzi, la scheda di una carta, una carta fuori entra nel mazzo
     await pg.tap('.tab[data-va="mazzo"]'); await pg.waitForTimeout(700);
     const mazzo = await pg.evaluate(() => ({ si: document.querySelector('.tab.si').dataset.va, carte: document.querySelectorAll('#p-mazzo [data-posto]').length, mazzi: document.querySelectorAll('#p-mazzo [data-mazzo]').length, vista: Math.round(document.querySelector('#p-mazzo').getBoundingClientRect().left) }));

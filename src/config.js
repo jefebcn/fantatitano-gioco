@@ -929,6 +929,15 @@ export const HOME_NUOVA = {
   // di un respiro di «Tocca per entrare»; sottoBarra: quanti punti dello spazio vuoto sopra «FTG» possono stare sotto
   // la barra di stato dell'iPhone (ora, batteria) senza che la scritta la tocchi.
   ingresso: { tavola: [430, 932], entra: 500, esce: 420, pulsa: 1.8, sottoBarra: 20 },
+  // caricamento: la schermata con Tito e la barra (src/casa/nuova/caricamento.js).
+  //   passi: dove può arrivare la barra, su 100, quando sono pronti lo script, lo sfondo e il codice del plastico 3D.
+  //   corsa: quanto è svelta la barra ad avvicinarsi alla meta; con 3 in un secondo fa il 95% della strada che manca.
+  //   chiude: in quanti millesimi va a 100 quando tutto è pronto.
+  //   massimo: dopo quanti millesimi si entra anche se il plastico non è pronto. esce: millesimi della dissolvenza.
+  caricamento: { passi: { app: 35, sfondo: 55, vetrina: 75 }, corsa: 3, chiude: 350, massimo: 9000, esce: 400 },
+  // cammino: la strada delle coppe aperta dalla tendina delle modalità. passo: una riga ogni tante coppe; oltre: fin
+  // dove arriva sopra l'ultima arena; tendina: millesimi della tendina che risale chiudendosi.
+  cammino: { passo: 100, oltre: 400, tendina: 220 },
 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.

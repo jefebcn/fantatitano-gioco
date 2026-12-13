@@ -8,6 +8,7 @@
    telecamera. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CAMPO, TORRI, VISTA, PERSONAGGI } from '../sim/config.js';
 
 const L = CAMPO.largo / 1000, H = CAMPO.lungo / 1000;
@@ -21,7 +22,8 @@ const arena = new Map();
 const TINTE = { erba: '#55AA40', lastre: '#CDB48C', acqua: '#1E9DB3', muro: '#B9B09A' };
 const dipinti = new Map();
 export async function caricaArena(base = '') {
-  const caricatore = new GLTFLoader();
+  // torri e cresta sono compresse con Meshopt (scripts/personaggi-leggeri.mjs, lato 1024)
+  const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const immagini = Object.keys(TINTE).map(async (nome) => {
     try {
       const im = new Image();

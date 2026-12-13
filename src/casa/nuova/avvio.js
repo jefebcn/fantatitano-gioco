@@ -15,6 +15,7 @@ import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
 import { ingresso } from './ingresso.js';
+import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
 const CHIAVE = 'ftg-nuova';
@@ -42,8 +43,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CSS_PREMIO}${CSS}</style
 document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>
   <main id="pagine">${SEZIONI.map((k) => `<section class="pagina" id="p-${k}" aria-label="${T.sezioni[k]}"></section>`).join('')}</main>
-  <nav class="giu">${SEZIONI.map((k) => `<button class="tab${k === 'gioca' ? ' centro' : ''}" data-va="${k}"><span class="ico"><img src="${IC(k)}" alt=""></span><span>${T.sezioni[k]}</span></button>`).join('')}</nav>
-</div><div id="finestraN" class="nas" role="dialog" aria-modal="true"></div><div id="schermoN" class="nas"></div><div id="gira">${T.gira}</div>`);
+  <nav class="giu">${SEZIONI.map((k) => `<button class="tab${k === 'gioca' ? ' centro' : ''}" data-va="${k}"><i class="fr sx" data-passo="-1" aria-label="${T.indietro}"></i><span class="ico"><img src="${IC(k)}" alt=""></span><i class="fr dx" data-passo="1" aria-label="${T.avanti}"></i><span class="nome">${T.sezioni[k]}</span></button>`).join('')}</nav>
+</div><div id="finestraN" class="nas" role="dialog" aria-modal="true"></div><div id="schermoN" class="nas"></div><div id="tendinaN" class="nas" role="dialog" aria-modal="true"></div><div id="gira">${T.gira}</div>`);
 const pagine = $('#pagine');
 
 // ---------- barra in alto: livello, nome e coppe; monete e diamanti ----------
@@ -58,7 +59,13 @@ function disegnaSu() {
 let attuale = 'gioca';
 function vaiA(k, liscio = true) { pagine.scrollTo({ left: SEZIONI.indexOf(k) * pagine.clientWidth, behavior: liscio ? 'smooth' : 'instant' }); segna(k); }
 function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); }
-$('.giu').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) vaiA(b.dataset.va); });
+/* Le frecce ai lati della scheda attiva portano alla sezione vicina, come scorrere col dito; toccando un'altra
+   scheda si va lì. */
+$('.giu').addEventListener('click', (e) => {
+  const f = e.target.closest('.tab.si .fr');
+  if (f) { const k = SEZIONI[SEZIONI.indexOf(attuale) + Number(f.dataset.passo)]; if (k) vaiA(k); return; }
+  const b = e.target.closest('.tab'); if (b) vaiA(b.dataset.va);
+});
 pagine.addEventListener('scroll', () => { const k = SEZIONI[Math.round(pagine.scrollLeft / Math.max(1, pagine.clientWidth))]; if (k && k !== attuale) segna(k); }, { passive: true });
 // girando il telefono la larghezza cambia: si resta sulla stessa sezione
 let largo = 0;
@@ -79,7 +86,7 @@ const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
 // ---------- Gioca: il plastico dell'arena, le buste, GIOCA ----------
 /* Come nelle schermate del genere che Alex ha mandato il 13/12: al centro l'arena in 3D come un plastico (vetrina3d.js),
    a sinistra la colonna delle buste, a destra amico e classifica, sotto il cammino verso la prossima arena e la
-   fascia con GIOCA in mezzo, il mazzo a sinistra e il percorso delle arene a destra.
+   fascia con GIOCA in mezzo, il mazzo a sinistra e a destra la coppa che apre la tendina delle modalità.
    Il riquadro del plastico nasce una volta sola (la tela non si rifà); il resto si ridisegna. Finché il plastico non
    c'è (o senza 3D) si vede l'immagine dell'arena. */
 $('#p-gioca').innerHTML = `
@@ -91,7 +98,7 @@ $('#p-gioca').innerHTML = `
     <div class="arena-giu"></div></div>
   <div class="comando"><button class="tondo grande" data-fa="mazzo" aria-label="${T.vaiMazzo}"><span class="disco faccia"></span></button>
     <button class="gioca grosso" data-fa="gioca"><img src="${IC('gioca')}" alt="">${T.gioca}</button>
-    <button class="tondo grande" data-fa="percorso" aria-label="${T.percorsoTitolo}"><span class="disco"><img src="${IC('trofeo')}" alt=""></span></button></div>`;
+    <button class="tondo grande" data-fa="modalita" aria-label="${T.modalita}"><span class="disco"><img src="${IC('trofeo')}" alt=""></span></button></div>`;
 function disegnaGioca() {
   const i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
   const quota = dopo ? Math.min(1, Math.max(0, (S.coppe - A.da) / (dopo.da - A.da))) : 1;
@@ -108,7 +115,8 @@ function disegnaGioca() {
 // un posto della colonna delle buste: un tondo con la busta e sotto il tempo, o vuoto
 function posto(b, i) {
   const c = N.comeSta(b, ora());
-  if (c.stato === 'vuoto') return `<div class="posto vuoto" aria-label="${T.postoLibero}"><span class="disco"></span></div>`;
+  // il posto libero mostra una busta grigia in trasparenza: si capisce che lì ne arriva una vincendo
+  if (c.stato === 'vuoto') return `<div class="posto vuoto" aria-label="${T.postoLibero}"><span class="disco"><img src="${IL(H.buste.blu.figura)}" alt=""></span><b>${T.libero}</b></div>`;
   const img = `<span class="disco"><img src="${IL(H.buste[b.tipo].figura)}" alt="${T.buste[b.tipo]}"></span>`;
   if (c.stato === 'pronta') return `<button class="posto pronta" data-busta="${i}">${img}<b>${T.pronta}</b></button>`;
   if (c.stato === 'apre') return `<button class="posto apre" data-busta="${i}">${img}<b data-resta="${i}">${T.tempo(c.resta)}</b></button>`;
@@ -123,7 +131,7 @@ $('#p-gioca').addEventListener('click', (e) => {
     amico: () => apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p>${chiudi}`),
     classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
     mazzo: () => vaiA('mazzo'),
-    percorso: () => vaiA('premi'),
+    modalita: apriModalita,
   })[f.dataset.fa]();
 });
 
@@ -155,9 +163,15 @@ const inVetrina = () => N.mazzo(S).filter((k) => carta(k).modello).slice(0, H.pl
 let vetrina = null;
 function caricaVetrina() {
   const m = document.querySelector('meta[name="vetrina"]');
-  if (!m || /[?&]vetrina=0/.test(location.search)) return;
+  if (!m || /[?&]vetrina=0/.test(location.search)) return fine();
   const s = document.createElement('script'); s.src = m.content; s.async = true;
-  s.onload = () => { vetrina = window.__vetrina || null; if (vetrina) vetrina.monta($('#vetrina'), inVetrina()); };
+  // la schermata di caricamento resta finché il plastico non è pronto, coi giocatori sopra (o finché non fallisce)
+  s.onload = () => {
+    avanza('vetrina');
+    vetrina = window.__vetrina || null;
+    if (vetrina) vetrina.monta($('#vetrina'), inVetrina()).then(fine, fine); else fine();
+  };
+  s.onerror = fine;
   document.body.appendChild(s);
 }
 const vetrinaDiNuovo = () => { if (vetrina) vetrina.monta($('#vetrina'), inVetrina()); };
@@ -166,6 +180,49 @@ function premiGioca() {
   const g = $('#p-gioca .gioca'), dura = vetrina && vetrina.esulta() ? H.plastico.esulta : 0;
   g.disabled = true;
   setTimeout(() => { g.disabled = false; ricerca(); }, dura);
+}
+
+// ---------- La tendina delle modalità e il cammino delle coppe ----------
+/* Come nel genere: il tondo con la coppa fa scendere dall'alto la tendina delle modalità. Oggi si gioca solo il
+   cammino delle coppe; la sfida del giorno (passo 4.4) e la sfida a un amico (4.1) ci sono già, chiuse, con
+   «In arrivo». Il cammino è la strada delle coppe dal basso in alto, con le arene e il punto dove sei. */
+const tendina = $('#tendinaN');
+const LUCCHETTO = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#FFE27A" stroke="#4A2C00" stroke-width="1.5" d="M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
+function apriModalita() {
+  const chiuso = (titolo, nota) => `<div class="modo chiuso"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
+  tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
+    <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
+    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small></span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
+    <p class="td-sezione">${T.prossimeModalita}</p>
+    ${chiuso(T.sfidaGiorno, T.inArrivo)}${chiuso(T.sfidaAmico, T.inArrivo)}</div>`;
+  tendina.classList.remove('nas', 'esce');
+}
+function chiudiModalita(poi) {
+  tendina.classList.add('esce');
+  setTimeout(() => { tendina.classList.add('nas'); tendina.innerHTML = ''; if (poi) poi(); }, H.cammino.tendina);
+}
+tendina.addEventListener('click', (e) => {
+  if (e.target === tendina || e.target.closest('[data-chiudi]')) return chiudiModalita();
+  if (e.target.closest('[data-modo="cammino"]')) chiudiModalita(apriCammino);
+});
+
+/* Il cammino: una riga ogni H.cammino.passo coppe, dalla più alta in cima a zero in fondo, fino a H.cammino.oltre
+   coppe dopo l'ultima arena. La striscia è piena fin dove sei arrivato; dove comincia un'arena c'è il suo riquadro;
+   sulla riga delle tue coppe c'è il segno con quante ne hai. Si apre già scorso fin lì. */
+function apriCammino() {
+  const C = H.cammino, cima = H.arene[H.arene.length - 1].da + C.oltre, qui = Math.floor(S.coppe / C.passo) * C.passo;
+  let righe = '';
+  for (let v = cima; v >= 0; v -= C.passo) {
+    const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a];
+    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b><small>${T.botArena(T.bot[A.bot])}</small></div></div>` : '';
+    righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span>${riquadro}</div>`;
+  }
+  schermo.innerHTML = `<div class="cammino"><h2 class="titolo-gioco">${T.cammino}</h2><div class="cm-strada-tutta">${righe}</div>
+    <div class="cm-giu"><button class="tasto" data-chiudi>${T.ok}</button></div></div>`;
+  schermo.classList.remove('nas');
+  schermo.onclick = (e) => { if (e.target.closest('[data-chiudi]')) chiudiSchermo(); };
+  const tu = schermo.querySelector('.cm-tu'), lista = schermo.querySelector('.cm-strada-tutta');
+  if (tu) lista.scrollTop += tu.getBoundingClientRect().top - lista.getBoundingClientRect().top - lista.clientHeight / 2;
 }
 
 // ---------- Ricerca dell'avversario (fase 1: dopo qualche secondo entra sempre il bot) ----------
@@ -315,8 +372,14 @@ vaiA('gioca', false);
 const dalReplay = P.leggi(P.CHIAVE_RITORNO);
 P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
-// sopra la home appena pronta, la schermata d'ingresso (non quando si torna da una partita o dal replay)
-else if (!dalReplay) ingresso();
+/* Prima il caricamento con Tito, poi la schermata d'ingresso; non quando si torna da una partita o dal replay.
+   Il consiglio è su una carta del mazzo o uno di quelli che valgono sempre. */
+const scelte = [...N.mazzo(S).filter((k) => T.consigli[k]), 'sempre'];
+const consiglio = `<b>${T.consiglio}</b>${T.consigli[scelte[Math.floor(Math.random() * scelte.length)]]}`;
+inizia(consiglio, !tornato && !dalReplay, () => { if (!tornato && !dalReplay) ingresso(); });
+const sfondo = new Image();
+sfondo.src = 'img/nuova/sfondo-home.webp';
+sfondo.decode().then(() => avanza('sfondo'), () => avanza('sfondo'));
 caricaVetrina();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna

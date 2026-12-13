@@ -84,8 +84,20 @@
   destra Amico e Classifica. Sotto ci sono la prossima arena e il bot, poi la fascia con GIOCA, il mazzo (il primo
   giocatore) e il percorso delle arene. Poi, su richiesta di Alex: buste più grandi che escono dal tondo, colori più
   accesi e uno sfondo dipinto con Higgsfield (`public/img/nuova/sfondo-home.webp`, la piazza del borgo di sera col
-  Titano: Alex ha scelto la seconda di tre prove; gli originali non sono nel repo). Prossimi passi proposti: Mazzo con i giocatori 3D in fondo, schede che scorrono,
-  caricamento, tendina delle modalità, cammino delle coppe.
+  Titano: Alex ha scelto la seconda di tre prove; gli originali non sono nel repo). Poi (13/12, «procedi con questi
+  punti»): il posto libero delle buste è una busta grigia in trasparenza con «Libero»; la barra in basso ha riquadri
+  piatti, quella attiva più larga e chiara (oro per Gioca) con l'icona grande, il nome e due frecce che portano alla
+  sezione vicina; il caricamento (`src/casa/nuova/caricamento.js`, disegno in `pagina.html` per vedersi subito, valori
+  in `HOME_NUOVA.caricamento`) mostra Tito davanti alle tre torri (`public/img/nuova/caricamento.webp`, Higgsfield,
+  seconda di tre prove), un consiglio e la barra in percentuale finché il plastico è pronto (al massimo 9 secondi),
+  poi l'ingresso. La coppa a destra di GIOCA apre la tendina delle modalità (dall'alto, come nel genere): il cammino
+  delle coppe, e chiuse con «In arrivo» la sfida del giorno (4.4) e la sfida a un amico (4.1). Il cammino è la strada
+  delle coppe dal basso in alto, una riga ogni 100 (`HOME_NUOVA.cammino`), con le arene e il segno dove sei; nessun
+  premio nuovo lungo la strada (servirebbero i numeri di Alex). Da fare: Mazzo con i giocatori 3D in fondo.
+- **Meno traffico (13/12).** Con l'ok di Alex i 10 personaggi del bucket sono stati caricati leggeri come
+  `3d/<id>_v2.glb` (6,4 → 1,7 MB, cache di un anno, originali intatti; `PERSONAGGI.versione`). Torri e cresta
+  dell'arena (`public/tre-torri/arena/`) compresse allo stesso modo con l'immagine a 1024: 1,9 → 0,64 MB, per home e
+  partita. Ricetta in `docs/RICETTE.md`.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi
