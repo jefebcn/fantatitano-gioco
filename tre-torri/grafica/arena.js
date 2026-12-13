@@ -157,11 +157,14 @@ function prato() {
   g.fillStyle = C.erba; g.fillRect(px(0), py(0), L * P, H * P);
   const erba = motivo(g, 'erba', P);
   if (typeof erba !== 'string') { g.globalAlpha = C.grana; g.fillStyle = erba; g.fillRect(px(0), py(0), L * P, H * P); g.globalAlpha = 1; }
-  // Le tessere: ognuna un po' più chiara o più scura, con luce e ombra sui bordi.
+  /* Le tessere: ognuna appena più chiara o più scura, con luce e ombra leggere sui bordi, e le strisce di taglio
+     larghe due caselle (una sì e una no più scure). */
+  const luce = [S.luce[0], S.luce[1] * S.prato], ombra = [S.ombra[0], S.ombra[1] * S.prato];
   for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
     const v = (caso() * 2 - 1) * S.varia;
     g.fillStyle = v > 0 ? `rgba(255,255,225,${v})` : `rgba(0,24,0,${-v})`; g.fillRect(px(x), py(y), P, P);
-    lastra(g, px(x), py(y), P, P, null, S.luce, S.ombra, P);
+    if (Math.floor(y / 2) % 2) { g.fillStyle = `rgba(6,70,24,${C.strisce})`; g.fillRect(px(x), py(y), P, P); }
+    lastra(g, px(x), py(y), P, P, null, luce, ombra, P);
   }
   g.strokeStyle = S.giunto; g.lineWidth = S.giuntoLargo * P;
   g.beginPath();

@@ -163,6 +163,10 @@
   triangoli i primi tre e 10.000 la porta, alleggeriti a 512 e 1024). Li carica solo la partita
   (`caricaArena(base, true)`); alberi 70, cespugli 45, massi 22 e solo gli alberi fanno ombra, perché il telefono non
   fatichi. Anche il plastico della home prende pavimento, sentieri e basamenti. Solo grafica: la simulazione non cambia.
+  Alex, dopo la prima prova: «sembra troppo una scacchiera e con colori troppo spenti». Prato di nuovo verde vivo
+  (`VISTA.campo.erba`), giunti quasi invisibili, luce e ombra delle lastre del prato al 30% di quelle di pietra
+  (`tessera.prato`), strisce di taglio di due caselle (`strisce`), sole più forte e lilla più leggero (`VISTA.luci`),
+  acqua più chiara.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

@@ -265,10 +265,11 @@ export const VISTA = {
   // Lato della mappa delle ombre in pixel.
   ombre: 2048,
   /* Le luci della partita. Nella foto del genere la luce è morbida, le ombre cadono in basso a sinistra e non sono
-     nere ma blu-viola: la luce del cielo (che riempie le ombre) è lilla, quella del sole calda e più debole di prima.
+     nere ma blu-viola: la luce del cielo (che riempie le ombre) è appena lilla, quella del sole calda. Alex, 13/12:
+     «colori troppo spenti», quindi il sole è forte e il lilla leggero.
      cielo e terra: i due colori della luce che viene dall'alto e dal basso, e la sua forza; sole: colore, forza e da
      dove arriva [x, y, z] in caselle (x verso destra, z verso chi guarda). */
-  luci: { cielo: '#DCD8FF', terra: '#6F7A66', forza: 1.75, sole: '#FFF1DC', soleForza: 2.0, da: [7, 20, -7] },
+  luci: { cielo: '#E8E8FF', terra: '#74806A', forza: 1.65, sole: '#FFF4E2', soleForza: 2.45, da: [7, 20, -7] },
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
   /* La vita delle torri copiata dalla foto del genere (Alex, 13/12, misurata al punto: schermo largo 923, 18 caselle
@@ -308,7 +309,11 @@ export const VISTA = {
      appena visibili, il bordo verso l'alto più chiaro e quello verso il basso più scuro, colori morbidi e non accesi.
      Da noi resta un prato da calcio, fatto allo stesso modo.
        punti: quanti punti di tela per casella. passo: ogni quante caselle si ripete ciascuna immagine dipinta.
-       erba: il colore medio del prato; grana: quanto si vede sopra l'erba dipinta. tessera: quanto cambia il tono da
+       Alex, 13/12, dopo la prima prova: «sembra troppo una scacchiera e con colori troppo spenti». Il prato è tornato
+       verde vivo, i giunti si vedono appena e le lastre del prato hanno luce e ombra leggere (tessera.prato, la parte
+       di quelle delle lastre di pietra); tornano le strisce di taglio del campo da calcio, larghe due caselle.
+       erba: il colore medio del prato; grana: quanto si vede sopra l'erba dipinta; strisce: quanto scuriscono le
+       strisce di taglio. tessera: quanto cambia il tono da
        una casella all'altra (misurato sulla foto: circa 4 su 100), giunto e sua larghezza, luce sul bordo alto e ombra
        su quello basso (larghezza e forza), il seme che tiene le caselle sempre uguali. linee: quanto si vedono le
        linee bianche del campo. incise: le caselle col pallone inciso (nella foto ci sono simboli incisi su poche
@@ -324,14 +329,14 @@ export const VISTA = {
   campo: {
     punti: 48,
     passo: { erba: 4, lastre: 3, acqua: 3.2, muro: 2.4 },
-    erba: '#7AB27A', grana: 0.2,
-    tessera: { varia: 0.045, giunto: 'rgba(24,58,30,.32)', giuntoLargo: 0.05, luce: [0.07, 0.13], ombra: [0.08, 0.12], seme: 7331 },
+    erba: '#6CBE4C', grana: 0.3, strisce: 0.08,
+    tessera: { varia: 0.025, giunto: 'rgba(24,58,30,.09)', giuntoLargo: 0.025, luce: [0.07, 0.13], ombra: [0.08, 0.12], prato: 0.3, seme: 7331 },
     linee: 0.5,
     incise: [[6, 20], [12, 22], [5, 27], [13, 30]],
     sentiero: { largo: 1, toni: ['#FBE7D3', '#EEDDC2'], giunto: '#B7A491', spazio: 0.05 },
     bordo: { toni: ['#C7B89F', '#BBAC93'], giunto: '#8D7F6A' },
     basamenti: { guaita: 4, cesta: 3, montale: 3, alto: 0.12, toni: ['#DCCAB1', '#D2BFA5'], lato: '#A8957C', filo: 0.07, filoVisto: 0.55 },
-    acqua: { tinta: '#C2EBC9', fondo: '#8FBFB4', scorre: 0.012 },
+    acqua: { tinta: '#E2FBF4', fondo: '#9FCFD2', scorre: 0.012 },
     cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
     piazza: 80, piazzaTinta: '#C4A27C',
   },
@@ -421,7 +426,7 @@ export const VISTA = {
        modello rispetto alla forma semplice che sostituisce. Ogni modello ha circa 3000 triangoli: alberi, cespugli e
        massi sono meno di prima (erano 120, 90 e 34) perché il telefono non fatichi, e solo gli alberi fanno ombra. */
     modelli: ['albero', 'cespuglio', 'massi', 'porta'],
-    prato: { tinta: '#86AE72', bordo: 0.45, davanti: 7 },
+    prato: { tinta: '#9CCB7E', bordo: 0.45, davanti: 7 },
     alberi: { quanti: 70, vicino: 0.5, lontano: 8, rocce: 2.4, cipressi: 0.3, cipresso: [2.8, 4.2], tondo: [2, 3],
       chiome: ['#2F6B2A', '#3C7F30', '#4E8F37', '#2A5A2E'], tronco: '#6B4A2E', modello: 1.15 },
     cespugli: { quanti: 45, grande: [0.35, 0.75], colore: '#4F9A3A', modello: 1.5 },
