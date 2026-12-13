@@ -21,7 +21,8 @@ const arena = new Map();
 /* Le immagini dipinte del terreno, lette una volta: il colore accanto è quello che si usa se l'immagine manca. */
 const TINTE = { erba: '#55AA40', lastre: '#CDB48C', acqua: '#1E9DB3', muro: '#B9B09A' };
 const dipinti = new Map();
-export async function caricaArena(base = '') {
+// conPaesaggio: anche i pezzi del paesaggio attorno al campo (solo la partita li usa)
+export async function caricaArena(base = '', conPaesaggio = false) {
   // torri e cresta sono compresse con Meshopt (scripts/personaggi-leggeri.mjs, lato 1024)
   const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const immagini = Object.keys(TINTE).map(async (nome) => {
@@ -32,7 +33,8 @@ export async function caricaArena(base = '') {
       dipinti.set(nome, im);
     } catch (e) { console.warn('arena: immagine non caricata', nome, e); }
   });
-  await Promise.all([...immagini, ...['guaita', 'cesta', 'cresta'].map(async (nome) => {
+  // i pezzi del paesaggio (albero, cespuglio, massi, porta) servono solo nella partita: se mancano restano le forme semplici
+  await Promise.all([...immagini, ...['guaita', 'cesta', 'cresta', ...(conPaesaggio ? VISTA.paesaggio.modelli : [])].map(async (nome) => {
     try {
       const g = await caricatore.loadAsync(base + PERSONAGGI.arena + nome + '.glb');
       g.scene.updateMatrixWorld(true);
@@ -95,51 +97,108 @@ function archi(m) {
 // Numeri sempre uguali per le decorazioni (rocce, pubblico, macerie): non toccano la partita.
 export function semi(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
-/* Il terreno dipinto su una tela: una casella di lastre tutto attorno, il prato a scacchi e strisce con l'ombra della
-   cornice sui bordi, le linee del campo, i sentieri lastricati dai ponti alle torri e il letto del fossato. L'acqua
-   non è qui: scorre su un piano suo. */
+/* Una lastra dipinta come nella foto del genere: il suo tono, una fascia di luce sul bordo alto e una più
+   sottile a sinistra, una d'ombra sul bordo basso e una più sottile a destra. luce e ombra sono [larghezza in
+   caselle, forza]; P sono i punti di tela per casella. */
+function lastra(g, x, y, w, h, tono, luce, ombra, P) {
+  if (tono) { g.fillStyle = tono; g.fillRect(x, y, w, h); }
+  const l = P * luce[0], o = P * ombra[0];
+  g.fillStyle = `rgba(255,255,255,${luce[1]})`; g.fillRect(x, y, w, l); g.fillRect(x, y + l, l * 0.6, h - l);
+  g.fillStyle = `rgba(0,0,0,${ombra[1]})`; g.fillRect(x, y + h - o, w, o); g.fillRect(x + w - o * 0.6, y, o * 0.6, h - o);
+}
+
+/* Un piano di lastre di pietra largo w e lungo h caselle, una lastra per casella in due toni a turno, con un
+   giunto scuro attorno a ognuna; con «filo» un bordo nel colore della squadra. Serve ai basamenti e ai ponti. */
+function telaLastre(w, h, toni, giunto, filo = null) {
+  const P = 64, S = VISTA.campo.tessera, c = document.createElement('canvas'); c.width = Math.round(w * P); c.height = Math.round(h * P);
+  const g = c.getContext('2d'), sp = P * VISTA.campo.sentiero.spazio;
+  g.fillStyle = giunto; g.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    lastra(g, x * P + sp, y * P + sp, Math.min(P, (w - x) * P) - sp * 2, Math.min(P, (h - y) * P) - sp * 2, toni[(x + y) % 2], S.luce, S.ombra, P);
+  }
+  if (filo) {
+    const B = VISTA.campo.basamenti, f = B.filo * P;
+    g.globalAlpha = B.filoVisto; g.strokeStyle = filo; g.lineWidth = f;
+    g.strokeRect(f * 1.5, f * 1.5, c.width - f * 3, c.height - f * 3); g.globalAlpha = 1;
+  }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+/* Il pallone inciso su una lastra del prato, al centro della casella x, y: un cerchio scavato (ombra in alto,
+   luce in basso) e il pentagono in mezzo. */
+function inciso(g, cx, cy, P) {
+  const r = P * 0.27;
+  g.lineWidth = P * 0.045;
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(cx, cy + P * 0.025, r, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(16,48,20,.26)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(16,48,20,.2)'; g.beginPath();
+  for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k * Math.PI * 2) / 5; g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 0.42, cy + Math.sin(a) * r * 0.42); }
+  g.closePath(); g.fill();
+}
+
+/* Il terreno dipinto su una tela, come il pavimento della foto del genere ma a prato: tutto attorno l'anello di
+   blocchi di pietra; dentro il prato fatto di tessere di una casella, ognuna di un tono appena diverso, con i giunti,
+   la luce in alto e l'ombra in basso; qualche pallone inciso; le linee del campo; i sentieri di lastre chiare dai
+   ponti alle torri e il letto del fossato. L'acqua non è qui: scorre su un piano suo. */
 function prato() {
-  const C = VISTA.campo, P = C.punti, W = (L + 2) * P, Hh = (H + 2) * P;
+  const C = VISTA.campo, P = C.punti, W = (L + 2) * P, Hh = (H + 2) * P, S = C.tessera, caso = semi(S.seme);
   const c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const g = c.getContext('2d');
   const px = (x) => (x + 1) * P, py = (y) => (y + 1) * P;
-  g.fillStyle = motivo(g, 'lastre', P); g.fillRect(0, 0, W, Hh);
-  g.fillStyle = 'rgba(70,52,34,.28)'; g.fillRect(0, 0, W, Hh);
-  g.fillStyle = motivo(g, 'erba', P); g.fillRect(px(0), py(0), L * P, H * P);
-  g.fillStyle = C.velo; g.fillRect(px(0), py(0), L * P, H * P);
-  // Strisce di taglio larghe due caselle (una sì e una no più scure) e scacchi delle caselle (una sì e una no più chiare).
-  for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
-    if (Math.floor(y / 2) % 2) { g.fillStyle = `rgba(6,70,24,${C.striscia})`; g.fillRect(px(x), py(y), P, P); }
-    if ((x + y) % 2) { g.fillStyle = `rgba(235,255,170,${C.scacco})`; g.fillRect(px(x), py(y), P, P); }
+  // L'anello di pietra: un blocco per casella fuori dal campo.
+  g.fillStyle = C.bordo.giunto; g.fillRect(0, 0, W, Hh);
+  const sp = P * C.sentiero.spazio;
+  for (let y = 0; y < H + 2; y++) for (let x = 0; x < L + 2; x++) {
+    if (x > 0 && x < L + 1 && y > 0 && y < H + 1) continue;
+    lastra(g, x * P + sp, y * P + sp, P - sp * 2, P - sp * 2, C.bordo.toni[(x + y) % 2], S.luce, S.ombra, P);
   }
-  // L'ombra della cornice: il prato scurisce verso i quattro bordi.
-  for (const [x0, y0, x1, y1] of [[0, 0, 0, C.ombra], [0, H, 0, H - C.ombra], [0, 0, C.ombra, 0], [L, 0, L - C.ombra, 0]]) {
+  // Il prato: il colore medio e sopra, leggera, l'erba dipinta.
+  g.fillStyle = C.erba; g.fillRect(px(0), py(0), L * P, H * P);
+  const erba = motivo(g, 'erba', P);
+  if (typeof erba !== 'string') { g.globalAlpha = C.grana; g.fillStyle = erba; g.fillRect(px(0), py(0), L * P, H * P); g.globalAlpha = 1; }
+  // Le tessere: ognuna un po' più chiara o più scura, con luce e ombra sui bordi.
+  for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
+    const v = (caso() * 2 - 1) * S.varia;
+    g.fillStyle = v > 0 ? `rgba(255,255,225,${v})` : `rgba(0,24,0,${-v})`; g.fillRect(px(x), py(y), P, P);
+    lastra(g, px(x), py(y), P, P, null, S.luce, S.ombra, P);
+  }
+  g.strokeStyle = S.giunto; g.lineWidth = S.giuntoLargo * P;
+  g.beginPath();
+  for (let x = 0; x <= L; x++) { g.moveTo(px(x), py(0)); g.lineTo(px(x), py(H)); }
+  for (let y = 0; y <= H; y++) { g.moveTo(px(0), py(y)); g.lineTo(px(L), py(y)); }
+  g.stroke();
+  for (const [x, y] of C.incise) for (const yy of [y, H - 1 - y]) inciso(g, px(x + 0.5), py(yy + 0.5), P);
+  // L'ombra della cornice: il prato scurisce appena verso i quattro bordi.
+  for (const [x0, y0, x1, y1] of [[0, 0, 0, 0.6], [0, H, 0, H - 0.6], [0, 0, 0.6, 0], [L, 0, L - 0.6, 0]]) {
     const sf = g.createLinearGradient(px(x0), py(y0), px(x1), py(y1));
-    sf.addColorStop(0, 'rgba(10,40,16,.38)'); sf.addColorStop(1, 'rgba(10,40,16,0)');
+    sf.addColorStop(0, 'rgba(10,40,16,.22)'); sf.addColorStop(1, 'rgba(10,40,16,0)');
     g.fillStyle = sf; g.fillRect(px(0), py(0), L * P, H * P);
   }
-  g.strokeStyle = 'rgba(40,30,18,.75)'; g.lineWidth = P * 0.1; g.strokeRect(px(0), py(0), L * P, H * P);
-  g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = P * 0.09; g.lineCap = 'butt';
+  // Le linee del campo, come dipinte sulle tessere.
+  g.globalAlpha = C.linee; g.strokeStyle = '#FFFFFF'; g.lineWidth = P * 0.08; g.lineCap = 'butt';
   g.strokeRect(px(0.45), py(0.45), (L - 0.9) * P, (H - 0.9) * P);
   for (const [y0, v] of [[0.45, 1], [H - 0.45, -1]]) {
     g.strokeRect(px(3.5), py(y0), 11 * P, v * 4.45 * P);
     for (const x0 of [0.45, L - 0.45]) { g.beginPath(); g.arc(px(x0), py(y0), P * 0.6, 0, Math.PI * 2); g.stroke(); }
   }
-  // I sentieri: dal ponte alla torre principale passando davanti alla torre di lato. Prima il bordo scuro, poi le lastre.
-  const tg = TORRI.guaita, metaCresta = (CAMPO.crestaDa + CAMPO.crestaA) / 2000;
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const [colore, largo] of [['rgba(52,36,20,.6)', C.sentiero + C.sentieroBordo * 2], [motivo(g, 'lastre', P), C.sentiero], [C.sentieroVelo, C.sentiero]]) {
-    g.strokeStyle = colore; g.lineWidth = P * largo;
-    for (const lato of [0, 1]) {
-      const yy = (y) => (lato ? H - y : y);
-      for (const v of CAMPO.varchi) {
-        g.beginPath();
-        g.moveTo(px(v.x / 1000), py(metaCresta));
-        g.lineTo(px(v.x / 1000), py(yy(tg.y / 1000)));
-        g.lineTo(px(tg.x / 1000), py(yy(tg.y / 1000)));
-        g.stroke();
-      }
+  g.globalAlpha = 1;
+  /* I sentieri: dal ponte giù fino all'altezza della Guaita, poi di lato fino a lei. Una lastra per casella, sulle
+     caselle il cui centro sta sul percorso. */
+  const tg = TORRI.guaita, D = C.sentiero, caselle = new Set();
+  for (const lato of [0, 1]) {
+    const yy = (y) => (lato ? H - y : y), riga = Math.floor(yy(tg.y / 1000)), fiume = lato ? CAMPO.crestaDa / 1000 : CAMPO.crestaA / 1000;
+    for (const v of CAMPO.varchi) {
+      const colonna = Math.floor(v.x / 1000), y0 = Math.min(fiume, yy(tg.y / 1000)), y1 = Math.max(fiume, yy(tg.y / 1000));
+      for (let r = 0; r < H; r++) if (r + 0.5 >= y0 && r + 0.5 <= y1) caselle.add(colonna + ',' + r);
+      const x0 = Math.min(v.x, tg.x) / 1000, x1 = Math.max(v.x, tg.x) / 1000;
+      for (let k = 0; k < L; k++) if (k + 0.5 >= x0 && k + 0.5 <= x1) caselle.add(k + ',' + riga);
     }
+  }
+  for (const chiave of caselle) {
+    const [x, y] = chiave.split(',').map(Number), m = (1 - D.largo) / 2;
+    g.fillStyle = D.giunto; g.fillRect(px(x + m), py(y + m), D.largo * P, D.largo * P);
+    lastra(g, px(x + m) + sp, py(y + m) + sp, D.largo * P - sp * 2, D.largo * P - sp * 2, D.toni[(x + y) % 2], S.luce, S.ombra, P);
   }
   /* Il fossato, dipinto per ultimo così taglia le linee del campo e i sentieri: la telecamera guarda verso l'alto del
      campo, quindi si vede la parete della sponda lontana (muro che scurisce scendendo), poi il fondo sotto l'acqua. */
@@ -153,6 +212,18 @@ function prato() {
   return t;
 }
 
+/* I basamenti di pietra sotto le torri, come nella foto del genere: una lastra quadrata appena rialzata, divisa in
+   lastre di una casella, col filo nel colore di chi la difende. Restano anche quando la torre cade. */
+function basamenti(scena, colori) {
+  const B = VISTA.campo.basamenti, lato = new T.MeshStandardMaterial({ color: B.lato, roughness: 0.9 });
+  for (const chi of [0, 1]) for (const [nome, t] of Object.entries(TORRI)) {
+    const n = B[nome], sopra = new T.MeshStandardMaterial({ map: telaLastre(n, n, B.toni, VISTA.campo.sentiero.giunto, colori[chi]), roughness: 0.9 });
+    const m = new T.Mesh(new T.BoxGeometry(n, B.alto, n), [lato, lato, sopra, lato, lato, lato]);
+    m.position.set(X(t.x), B.alto / 2, Z(chi ? CAMPO.lungo - t.y : t.y)); m.receiveShadow = true;
+    scena.add(m);
+  }
+}
+
 const pietra = new T.MeshStandardMaterial({ color: '#D8D0BE', roughness: 0.92 });
 const pietraScura = new T.MeshStandardMaterial({ color: '#B0A690', roughness: 0.95 });
 
@@ -164,7 +235,7 @@ function fossato(scena) {
   const fonda = (a - da) - F.parete - F.bordo, piano = new T.PlaneGeometry(L + 2, fonda);
   const scuro = new T.Color(VISTA.campo.acqua.fondo), chiaro = new T.Color('#FFFFFF');
   piano.setAttribute('color', new T.Float32BufferAttribute([scuro, scuro, chiaro, chiaro].flatMap((c) => [c.r, c.g, c.b]), 3));
-  const mAcqua = dipinto('acqua', L + 2, fonda);
+  const mAcqua = dipinto('acqua', L + 2, fonda, VISTA.campo.acqua.tinta);
   mAcqua.vertexColors = true; mAcqua.roughness = 0.35;
   const acqua = new T.Mesh(piano, mAcqua);
   acqua.rotation.x = -Math.PI / 2; acqua.position.set(0, 0.012, da + F.parete + fonda / 2); acqua.receiveShadow = true; scena.add(acqua);
@@ -176,11 +247,12 @@ function fossato(scena) {
     c.position.set((x0 + x1) / 2, F.sponda / 2, z); c.castShadow = true; c.receiveShadow = true; scena.add(c);
   }
   for (const v of CAMPO.varchi) scena.add(ponte(X(v.x), mezzo, largoPonte, a - da));
+  ninfee(scena, da + F.parete + 0.1, a - F.bordo - 0.1, largoPonte);
   rocceAiLati(scena);
   return (ora) => { if (mAcqua.map) mAcqua.map.offset.x = ora * VISTA.campo.acqua.scorre; };
 }
 
-// Le assi del ponte dipinte su una tela: tavole di traverso rispetto a chi lo attraversa.
+// Le assi di legno dipinte su una tela (casse e paletti della piazza): tavole di traverso.
 function assi() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const g = c.getContext('2d'), caso = semi(911);
@@ -193,11 +265,32 @@ function assi() {
   return t;
 }
 
-/* Un ponte: il piano di assi (più basso dell'anello delle unità, che deve vedersi sopra), due parapetti di pietra ai
-   lati e quattro pilastri in testa. È largo quanto il varco e sporge un po' sulle due sponde. */
+/* Le ninfee sull'acqua, tra z0 e z1 e lontane dai ponti: foglie tonde con lo spicchio tagliato, girate a caso, e
+   su alcune un fiore rosa. Foglie e fiori sono due soli pezzi ripetuti. */
+function ninfee(scena, z0, z1, largoPonte) {
+  const N = VISTA.fossato.ninfee, r = semi(N.seme), posti = [];
+  for (let k = 0; k < N.quante * 20 && posti.length < N.quante; k++) {
+    const x = (r() * 2 - 1) * (L / 2 + 0.6), z = z0 + r() * (z1 - z0), raggio = N.grande[0] + r() * (N.grande[1] - N.grande[0]);
+    if (CAMPO.varchi.some((v) => Math.abs(x - X(v.x)) < largoPonte / 2 + N.ponti + raggio)) continue;
+    if (posti.some((p) => Math.hypot(p.x - x, p.z - z) < p.raggio + raggio + 0.1)) continue;
+    posti.push({ x, z, raggio, giro: r() * Math.PI * 2, fiore: r() < N.fiori });
+  }
+  const pezzo = new T.Object3D();
+  const foglie = new T.InstancedMesh(new T.CircleGeometry(1, 18, 0.35, Math.PI * 2 - 0.7).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: N.foglia, roughness: 0.6 }), posti.length);
+  posti.forEach((p, i) => { pezzo.position.set(p.x, 0.03, p.z); pezzo.rotation.set(0, p.giro, 0); pezzo.scale.setScalar(p.raggio); pezzo.updateMatrix(); foglie.setMatrixAt(i, pezzo.matrix); });
+  foglie.receiveShadow = true; scena.add(foglie);
+  const conFiore = posti.filter((p) => p.fiore);
+  const fiori = new T.InstancedMesh(new T.ConeGeometry(0.5, 0.6, 6).translate(0, 0.3, 0), new T.MeshStandardMaterial({ color: N.fiore, roughness: 0.5, flatShading: true }), Math.max(1, conFiore.length));
+  conFiore.forEach((p, i) => { pezzo.position.set(p.x, 0.03, p.z); pezzo.rotation.set(0, p.giro, 0); pezzo.scale.setScalar(p.raggio * 0.55); pezzo.updateMatrix(); fiori.setMatrixAt(i, pezzo.matrix); });
+  fiori.count = conFiore.length; fiori.castShadow = true; scena.add(fiori);
+}
+
+/* Un ponte di pietra chiara come quelli della foto del genere: il piano di lastre (più basso dell'anello delle
+   unità, che deve vedersi sopra), due parapetti ai lati e quattro pilastri in testa. È largo quanto il varco e
+   sporge un po' sulle due sponde. */
 function ponte(x, z, largo, fascia) {
   const P = VISTA.fossato.ponte, g = new T.Group(), lungo = fascia + P.oltre * 2;
-  const piano = new T.Mesh(new T.BoxGeometry(largo, P.piano, lungo), new T.MeshStandardMaterial({ map: assi(), roughness: 0.9 }));
+  const D = VISTA.campo.sentiero, piano = new T.Mesh(new T.BoxGeometry(largo, P.piano, lungo), new T.MeshStandardMaterial({ map: telaLastre(largo, lungo, D.toni, D.giunto), roughness: 0.9 }));
   piano.position.y = P.piano / 2; piano.receiveShadow = true; g.add(piano);
   for (const s of [-1, 1]) {
     const par = new T.Mesh(new T.BoxGeometry(P.spalla, P.parapetto, lungo), pietra);
@@ -319,8 +412,8 @@ function tinti(mat, colore) {
   return t;
 }
 
-/* Una torre dal modello: alta e larga al massimo quanto dice VISTA.torri, poggiata sul prato e centrata sul suo posto, con il disco
-   nel colore della squadra sotto e la bandierina in cima all'asta. */
+/* Una torre dal modello: alta e larga al massimo quanto dice VISTA.torri, poggiata sul suo basamento e centrata sul
+   suo posto, con la bandierina in cima all'asta. */
 function torreVera(nome, colore) {
   // Cesta e Montale sono la stessa torre laterale (arena/cesta.glb)
   const m = arena.get(nome === 'montale' ? 'cesta' : nome);
@@ -333,15 +426,11 @@ function torreVera(nome, colore) {
   c.scale.setScalar(k); c.position.set(-cx * k, -m.box.min.y * k, -cz * k);
   // il modello ha la porta verso chi lo guarda: girato, ogni torre guarda l'avversario e di quelle nemiche si vede la porta
   const girata = new T.Group(); girata.rotation.y = Math.PI; girata.add(c);
+  girata.position.y = VISTA.campo.basamenti.alto;
   g.add(girata);
-  const r = TORRI[nome].raggio / 1000 * VISTA.discoTorre;
-  const disco = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: VISTA.discoVisto, depthWrite: false }));
-  disco.rotation.x = -Math.PI / 2; disco.position.y = 0.025; g.add(disco);
-  const bordo = new T.Mesh(new T.RingGeometry(r * 0.93, r, 48), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthWrite: false }));
-  bordo.rotation.x = -Math.PI / 2; bordo.position.y = 0.03; g.add(bordo);
   // La bandierina appesa alla punta dell'asta, che sta più in alto di tutto.
   const telo = new T.Mesh(new T.PlaneGeometry(0.62, 0.4), new T.MeshStandardMaterial({ color: colore, side: T.DoubleSide, emissive: colore, emissiveIntensity: 0.3 }));
-  telo.position.set((cx - m.punta.x) * k + 0.33, alta - 0.25, (cz - m.punta.z) * k); telo.castShadow = true; g.add(telo);
+  telo.position.set((cx - m.punta.x) * k + 0.33, alta - 0.25 + VISTA.campo.basamenti.alto, (cz - m.punta.z) * k); telo.castShadow = true; g.add(telo);
   return { gruppo: g, cima: alta * VISTA.torri.cima };
 }
 
@@ -357,21 +446,23 @@ export function macerie(raggio, seme) {
 }
 
 /* La cornice attorno al campo: un muretto di pietra sui quattro lati, interrotto dove il fossato esce dai fianchi,
-   con sopra una fascia nel colore di chi difende quella metà e quattro pilastri d'angolo con la bandierina. Sta
-   fuori dal campo: non copre le caselle del bordo. */
+   con sopra, sui due lati corti, una fascia nel colore di chi difende quella metà, e quattro pilastri d'angolo con
+   la bandierina. Sta fuori dal campo: non copre le caselle del bordo. */
 function cornice(scena, colori) {
   const K = VISTA.campo.cornice, lx = L / 2 + K.fuori, lz = H / 2 + K.fuori;
   const da = Z(CAMPO.crestaDa) - VISTA.fossato.torrione.oltre, a = Z(CAMPO.crestaA) + VISTA.fossato.torrione.oltre;
+  // senza colore, un muretto di sola pietra (i lati lunghi)
   const muretto = (x, z, largo, lungo, colore) => {
     const m = new T.Mesh(new T.BoxGeometry(largo, K.alta, lungo), dipinto('muro', Math.max(largo, lungo), K.larga * 2));
     m.position.set(x, K.alta / 2, z); m.castShadow = true; m.receiveShadow = true; scena.add(m);
+    if (!colore) return;
     const f = new T.Mesh(new T.BoxGeometry(largo > lungo ? largo : K.fascia, K.fasciaAlta, largo > lungo ? K.fascia : lungo),
       new T.MeshStandardMaterial({ color: colore, roughness: 0.55, emissive: colore, emissiveIntensity: 0.22 }));
     f.position.set(x, K.alta + K.fasciaAlta / 2, z); scena.add(f);
   };
   // Il giocatore 0 sta verso la telecamera: la sua metà è quella con z positivo.
   for (const [lato, z0, z1] of [[1, -lz, da], [0, a, lz]]) {
-    for (const s of [-1, 1]) muretto(s * lx, (z0 + z1) / 2, K.larga, z1 - z0, colori[lato]);
+    for (const s of [-1, 1]) muretto(s * lx, (z0 + z1) / 2, K.larga, z1 - z0, null);
     muretto(0, lato ? -lz : lz, lx * 2, K.larga, colori[lato]);
     for (const s of [-1, 1]) {
       const g = new T.Group(), p = new T.Mesh(new T.BoxGeometry(K.pilastro, K.pilastroAlto, K.pilastro), dipinto('muro', K.pilastro, K.pilastroAlto));
@@ -485,6 +576,38 @@ function piazza(scena) {
   return (ora) => nastri.forEach((n, i) => { n.rotation.x = Math.sin(ora * 2.1 + i * 1.3) * 0.25; n.rotation.z = Math.sin(ora * 1.4 + i) * 0.08; });
 }
 
+/* Un modello del paesaggio pronto da ripetere: la sua prima figura con la forma portata ad altezza 1, poggiata a
+   terra e centrata, e il suo materiale. Se il modello manca, niente. */
+const pezzi = new Map();
+function modello(nome) {
+  if (pezzi.has(nome)) return pezzi.get(nome);
+  const m = arena.get(nome);
+  let p = null;
+  if (m) {
+    let figura = null;
+    m.scena.traverse((o) => { if (o.isMesh && !figura) figura = o; });
+    if (figura) {
+      // i modelli compressi tengono posizioni e normali in interi piccoli: prima di spostarli si riportano a numeri veri
+      const geo = figura.geometry.clone();
+      for (const nome of ['position', 'normal']) {
+        const at = geo.attributes[nome];
+        if (!at || at.array instanceof Float32Array) continue;
+        const v = new Float32Array(at.count * 3);
+        for (let i = 0; i < at.count; i++) { v[i * 3] = at.getX(i); v[i * 3 + 1] = at.getY(i); v[i * 3 + 2] = at.getZ(i); }
+        geo.setAttribute(nome, new T.BufferAttribute(v, 3));
+      }
+      geo.applyMatrix4(figura.matrixWorld);
+      geo.computeBoundingBox();
+      const b = geo.boundingBox, k = 1 / (b.max.y - b.min.y);
+      geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).scale(k, k, k);
+      geo.computeBoundingBox();
+      p = { geo, mat: figura.material, largo: Math.max(geo.boundingBox.max.x - geo.boundingBox.min.x, geo.boundingBox.max.z - geo.boundingBox.min.z) };
+    }
+  }
+  pezzi.set(nome, p);
+  return p;
+}
+
 /* Il paesaggio del Monte Titano attorno al campo (VISTA.paesaggio), solo nella partita: prato con una fascia di lastre
    attorno alla cornice, cipressi, alberi tondi, cespugli e massi sparsi, e oltre la Guaita lontana un tratto di mura.
    Alberi, cespugli e massi sono pochi pezzi ripetuti (InstancedMesh), così il telefono non fatica. */
@@ -516,7 +639,7 @@ function paesaggio(scena) {
   };
   const pezzo = new T.Object3D();
   // un pezzo ripetuto, «metti» lo sistema per la copia numero i e dice false se non trova posto; i colori sono uno a caso per copia
-  const ripeti = (geo, mat, quanti, metti, colori = null) => {
+  const ripeti = (geo, mat, quanti, metti, colori = null, ombra = true) => {
     const m = new T.InstancedMesh(geo, mat, Math.max(1, quanti));
     let n = 0;
     for (let i = 0; i < quanti; i++) {
@@ -525,7 +648,7 @@ function paesaggio(scena) {
       if (colori) m.setColorAt(n, new T.Color(colori[Math.floor(r() * colori.length)]));
       n++;
     }
-    m.count = n; m.castShadow = true; m.receiveShadow = true; scena.add(m);
+    m.count = n; m.castShadow = ombra; m.receiveShadow = true; scena.add(m);
     return m;
   };
   // alberi: prima si sceglie dove e di che tipo, poi tronchi e chiome in due gruppi ripetuti
@@ -537,24 +660,39 @@ function paesaggio(scena) {
   for (const a of alberi) a.alto = tra(a.cipresso ? A.cipresso : A.tondo);
   const legno = new T.MeshStandardMaterial({ color: A.tronco, roughness: 0.9 });
   const chioma = () => new T.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.85, flatShading: true });
-  ripeti(new T.CylinderGeometry(0.08, 0.12, 1, 6).translate(0, 0.5, 0), legno, alberi.length, (o, i) => {
-    const a = alberi[i]; o.position.set(a.p[0], 0, a.p[1]); o.rotation.set(0, a.giro, 0); o.scale.set(1, a.alto * (a.cipresso ? 0.2 : 0.4), 1); return true;
+  // i tronchi: quelli degli alberi dal modello ce li hanno già
+  const tronchi = modello('albero') ? alberi.filter((a) => a.cipresso) : alberi;
+  ripeti(new T.CylinderGeometry(0.08, 0.12, 1, 6).translate(0, 0.5, 0), legno, tronchi.length, (o, i) => {
+    const a = tronchi[i]; o.position.set(a.p[0], 0, a.p[1]); o.rotation.set(0, a.giro, 0); o.scale.set(1, a.alto * (a.cipresso ? 0.2 : 0.4), 1); return true;
   });
   const cipressi = alberi.filter((a) => a.cipresso), tondi = alberi.filter((a) => !a.cipresso);
   ripeti(new T.ConeGeometry(0.42, 1, 7).translate(0, 0.5, 0), chioma(), cipressi.length, (o, i) => {
     const a = cipressi[i]; o.position.set(a.p[0], a.alto * 0.12, a.p[1]); o.rotation.set(0, a.giro, 0); o.scale.set(1, a.alto * 0.88, 1); return true;
   }, A.chiome);
-  ripeti(new T.IcosahedronGeometry(0.6, 0), chioma(), tondi.length, (o, i) => {
+  // gli alberi tondi: il modello dipinto (Alex, 13/12: alberi come quelli folti della foto del genere), se no una palla
+  const albero = modello('albero');
+  if (albero) ripeti(albero.geo, albero.mat, tondi.length, (o, i) => {
+    const a = tondi[i]; o.position.set(a.p[0], 0, a.p[1]); o.rotation.set(0, a.giro, 0); o.scale.setScalar(a.alto * A.modello); return true;
+  });
+  else ripeti(new T.IcosahedronGeometry(0.6, 0), chioma(), tondi.length, (o, i) => {
     const a = tondi[i], s = a.alto * 0.5; o.position.set(a.p[0], a.alto * 0.62, a.p[1]); o.rotation.set(0, a.giro, 0); o.scale.set(s, s * 0.85, s); return true;
   }, A.chiome);
   // cespugli e massi, più vicini al bordo
-  const C = P.cespugli, mCesp = new T.MeshStandardMaterial({ color: C.colore, roughness: 0.9, flatShading: true });
-  ripeti(new T.IcosahedronGeometry(1, 0), mCesp, C.quanti, (o) => {
+  const C = P.cespugli, cespuglio = modello('cespuglio');
+  if (cespuglio) ripeti(cespuglio.geo, cespuglio.mat, C.quanti, (o) => {
+    const p = posto(0.2, A.lontano * 0.6); if (!p) return false;
+    const s = tra(C.grande) * C.modello; o.position.set(p[0], 0, p[1]); o.rotation.set(0, r() * 6, 0); o.scale.setScalar(s); return true;
+  }, null, false);
+  else ripeti(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: C.colore, roughness: 0.9, flatShading: true }), C.quanti, (o) => {
     const p = posto(0.2, A.lontano * 0.6); if (!p) return false;
     const s = tra(C.grande); o.position.set(p[0], s * 0.4, p[1]); o.rotation.set(0, r() * 6, 0); o.scale.set(s, s * 0.7, s); return true;
   });
-  const M = P.massi, mMassi = new T.MeshStandardMaterial({ color: M.colore, roughness: 0.95, flatShading: true });
-  ripeti(new T.DodecahedronGeometry(1, 0), mMassi, M.quanti, (o) => {
+  const M = P.massi, massi = modello('massi');
+  if (massi) ripeti(massi.geo, massi.mat, M.quanti, (o) => {
+    const p = posto(0.15, A.lontano * 0.7); if (!p) return false;
+    const s = tra(M.grande) * M.modello; o.position.set(p[0], 0, p[1]); o.rotation.set(0, r() * 6, 0); o.scale.setScalar(s); return true;
+  }, null, false);
+  else ripeti(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: M.colore, roughness: 0.95, flatShading: true }), M.quanti, (o) => {
     const p = posto(0.15, A.lontano * 0.7); if (!p) return false;
     const s = tra(M.grande); o.position.set(p[0], s * 0.3, p[1]); o.rotation.set(r() * 3, r() * 6, r() * 3); o.scale.set(s, s * 0.7, s * 0.9); return true;
   });
@@ -565,7 +703,15 @@ function paesaggio(scena) {
   // i merli sul muro, uno ogni 0,9 caselle
   const quantiMerli = Math.round(largo / 0.9);
   ripeti(new T.BoxGeometry(0.3, 0.33, 0.5), pietra, quantiMerli, (o, i) => { o.position.set(-largo / 2 + (i + 0.5) * (largo / quantiMerli), W.alto + 0.165, zm); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); return true; });
+  // la porta del Titano in mezzo alle mura, davanti al muro
+  const porta = arena.get('porta');
+  if (porta) {
+    const b = porta.box, k = W.porta.largo / (b.max.x - b.min.x), c = porta.scena.clone(true);
+    c.scale.setScalar(k); c.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, zm + W.porta.avanti - (b.min.z + b.max.z) / 2 * k);
+    scena.add(c);
+  }
   for (let x = -largo / 2 + W.passo / 2; x < largo / 2; x += W.passo) {
+    if (porta && Math.abs(x) < W.porta.largo / 2 + 0.6) continue;
     const t = new T.Group(), lato2 = W.spesso * 1.6, corpo = new T.Mesh(new T.BoxGeometry(lato2, W.torretta, lato2), dipinto('muro', lato2, W.torretta));
     corpo.position.y = W.torretta / 2; corpo.castShadow = true; corpo.receiveShadow = true; t.add(corpo);
     merli(t, quadrato(lato2 / 2 - 0.06), W.torretta, 0.22, 2);
@@ -582,6 +728,7 @@ export function montaArena(scena, colori, { conPaesaggio = false } = {}) {
   const campo = new T.Mesh(new T.PlaneGeometry(L + 2, H + 2), new T.MeshStandardMaterial({ map: prato(), roughness: 0.95 }));
   campo.rotation.x = -Math.PI / 2; campo.receiveShadow = true; scena.add(campo);
   const scorre = fossato(scena);
+  basamenti(scena, colori);
   cornice(scena, colori);
   if (conPaesaggio && VISTA.paesaggio) paesaggio(scena);
   const nastri = piazza(scena);

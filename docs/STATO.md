@@ -151,6 +151,18 @@
   sopra la barra per l'avversario e a cavallo sotto per le proprie; la Guaita intatta mostra solo la corona. Misure
   in `VISTA.vitaTorri` (in caselle, prese dalla foto: corona 0,64, barra 2,18 × 0,31, cifre alte 0,41), disegno in
   `vitaTorre()` di `tre-torri/app/hud.js`.
+- **Arena come la foto del genere (13/12, Alex: «graficamente il più simile possibile», la grafica e non la mappa).**
+  Misure prese dalla foto: pavimento di lastre di una casella quasi dello stesso tono (±4%), giunti appena visibili,
+  bordo alto più chiaro e basso più scuro; sentieri larghi una casella di lastre chiare (241,219,199) una per casella;
+  basamento di pietra sotto ogni torre (3 × 3 le laterali, 4 × 4 la Guaita) che resta anche a torre caduta; ponti di
+  pietra; acqua verde acqua spento con le ninfee; ombre in basso a sinistra, morbide e lilla. Da noi resta il prato da
+  calcio con le linee e qualche pallone inciso (`VISTA.campo`, `VISTA.luci`, `VISTA.fossato.ninfee`; `prato()`,
+  `basamenti()`, `ninfee()` in `tre-torri/grafica/arena.js`). Tolti il disco colorato sotto le torri e le strisce
+  colorate sui lati lunghi della cornice. Il paesaggio usa quattro pezzi dipinti con Higgsfield e fatti 3D (albero,
+  cespuglio coi fiori viola, massi col muschio, porta del Titano col pallone: `public/tre-torri/arena/*.glb`, 3000
+  triangoli i primi tre e 10.000 la porta, alleggeriti a 512 e 1024). Li carica solo la partita
+  (`caricaArena(base, true)`); alberi 70, cespugli 45, massi 22 e solo gli alberi fanno ombra, perché il telefono non
+  fatichi. Anche il plastico della home prende pavimento, sentieri e basamenti. Solo grafica: la simulazione non cambia.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

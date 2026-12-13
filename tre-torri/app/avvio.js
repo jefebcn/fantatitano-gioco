@@ -344,7 +344,7 @@ Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), documen
   try {
     // Torri, rocce, animazioni e oggetti prima della scena: la scena monta l'arena appena nasce.
     precaricaRitratti(Object.keys(CARTE));
-    await Promise.all([caricaArena(), caricaAnimazioni(), caricaOggetti()]);
+    await Promise.all([caricaArena('', true), caricaAnimazioni(), caricaOggetti()]);
     vista = creaVista(tela3d);
   } catch (e) {
     mostra(`<div class="riquadro"><h2>Il 3D non parte</h2><p>Questo telefono o browser non riesce a disegnare la partita in 3D (WebGL).</p></div>`);
