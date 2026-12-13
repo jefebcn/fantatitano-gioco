@@ -24,8 +24,9 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/w
    indirizzo che ne esce (scritto dalla radice del sito) è un errore. Sempre un errore: un file chiesto che non c'è
    (per esempio cercato nella cartella sbagliata prima che la pagina sapesse la sua). */
 // fuori: indirizzi chiesti fuori dalla cartella del gioco; mancanti: file chiesti che non ci sono, tranne i personaggi
-// sul computer (PERSONAGGI.cartelleProva: si provano in ordine e la copia locale può mancare, in CI manca sempre)
-const atteso = (u) => u === '/favicon.ico' || /\/tre-torri\/personaggi\/[\w-]+\.glb$/.test(u.split('?')[0]);
+// sul computer (PERSONAGGI.cartelleProva: personaggi/ e poi mascotte/, provate in ordine; la copia locale può mancare,
+// in CI manca sempre, e in mascotte/ c'è solo Tito: per gli altri arriva la capsula col nome). Tito deve esserci.
+const atteso = (u) => u === '/favicon.ico' || /\/tre-torri\/(personaggi\/|mascotte\/(?!tito\.glb$))[\w-]+\.glb$/.test(u.split('?')[0]);
 const CARTELLA = process.env.CARTELLA || '', fuori = [], mancanti = [];
 const srv = http.createServer((q, r) => {
   // l'icona del sito la chiede il browser da solo, alla radice: non è un indirizzo del gioco
