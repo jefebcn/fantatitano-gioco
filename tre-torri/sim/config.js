@@ -266,6 +266,14 @@ export const VISTA = {
   ombre: 2048,
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
+  /* La vita delle torri come nel genere (Alex, 13/12). A sinistra lo stemma a corona d'oro col livello delle torri
+     (la vita è quella del livello 11 dei tornei), a destra la barra spessa nel colore della squadra con sopra il
+     numero grande bianco contornato di nero. Misure in caselle del campo (18 di larghezza): larga e alta la barra
+     (principale per la Guaita), cifre l'altezza del numero, stemma il lato della corona, contorno lo spessore del
+     nero. La Guaita intatta mostra solo la corona, come nel genere; la barra appare quando la colpiscono. Le barre
+     delle proprie torri stanno a metà torre (quota mia, parte dell'altezza), quelle dell'avversario sopra. */
+  vitaTorri: { livello: 11, larga: 2.5, principale: 3.1, alta: 0.36, cifre: 0.56, stemma: 0.9, contorno: 0.11, mia: 0.5,
+    oro: '#FFC93C', oroScuro: '#B8741A', fondo: '#1A1420', luce: 0.35 },
   sopraUnita: 3.8,
   /* Barre della vita delle unità (punti dello schermo): spessore, larghezza minima, bordo del colore della squadra,
      e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra

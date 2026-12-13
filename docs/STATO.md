@@ -140,6 +140,10 @@
   gli stendardi bianchi prendono il colore della squadra (`VISTA.stendardi`, ritocco del materiale in
   `tinti()` di `tre-torri/grafica/arena.js`). Misura come nella foto del genere: larghe al massimo 2,9 caselle le
   laterali e 3,9 la Guaita su 18 (`VISTA.torri.larghe`). Solo grafica: la simulazione non cambia.
+  Poi la vita delle torri come nel genere (Alex, 13/12): stemma a corona d'oro col livello (11, quello della vita
+  dei tornei), numero grande bianco contornato di nero sopra una barra spessa nel colore della squadra; la Guaita
+  intatta mostra solo la corona; le barre delle proprie torri a metà torre (`VISTA.vitaTorri`, `vitaTorre()` in
+  `tre-torri/app/hud.js`).
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi
