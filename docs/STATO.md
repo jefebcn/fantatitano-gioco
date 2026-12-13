@@ -77,6 +77,12 @@
   `tre-torri/grafica/vista.js`); in `tre-torri/grafica/arena.js` `piazza` fa paletti, corda, palo con lo scudo delle
   tre torri dipinto su tela e i nastri che ondeggiano, casse e barili, e `festoni` tende i fili di bandierine (una sola
   geometria per tutte) tra punti scritti in `VISTA.contorno.festoni.fili`, anche fuori dallo schermo.
+- **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, da confermare sul telefono di Alex).** Con iOS 26,
+  pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
+  barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi
+  ha lo stesso difetto, la pagina aperta dall'icona è alta `100vh` (classe `dalla-home` da `src/casa/nuova/altezza.js`,
+  regola in `stile.css`; stessa regola in `public/tre-torri/index.html`), così iOS rimisura. Cinque tocchi sul numero
+  del livello mostrano le misure dello schermo, se la fascia restasse.
 - **Barra in alto come nel genere (12/12).** Alex: «guarda la parte alta nel video e modifica tempo, corone e posizione
   del nome avversario». Il video è tagliato in alto: si vedono solo un cartellino col nome in alto a sinistra, sopra il
   campo, e il bollino «×2» in alto a destra. Da noi (`barraAlta` in `tre-torri/app/hud.js`): niente fascia nera, un

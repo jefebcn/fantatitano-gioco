@@ -171,34 +171,31 @@ srv.listen(0, async () => {
   const pg = await br.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   await pg.goto(indirizzo, { waitUntil: 'load' }); await pg.waitForSelector('#gira');
   ok(await pg.isVisible('#gira'), 'col telefono girato non compare «Gira il telefono»');
-  // l'iPhone a tutto schermo che dà alla pagina l'altezza dello schermo meno la barra di stato (foto di Alex, 12/12):
-  // schermo 393×852, pagina alta 793, barra di stato 59. Le schermate fisse devono arrivare in fondo allo schermo
-  // e «FTG» deve stare sotto la barra.
-  const dif = await br.newPage({ viewport: { width: 393, height: 793 } });
-  await dif.addInitScript(() => {
-    Object.defineProperty(screen, 'height', { get: () => 852 }); Object.defineProperty(screen, 'width', { get: () => 393 });
-    document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#sondaN{height:59px!important}</style>'));
-  });
-  await dif.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' }); await dif.waitForTimeout(400);
-  const fondo = await dif.evaluate(() => ['#ingressoN', '#app'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom)).concat(Math.round(document.querySelector('.iN-ftg').getBoundingClientRect().top)));
-  ok(fondo[0] === 852 && fondo[1] === 852, `iPhone con la pagina corta: ingresso e home finiscono a ${fondo[0]} e ${fondo[1]}, non a 852`);
-  ok(fondo[2] >= 59, `iPhone con la pagina corta: «FTG» comincia a ${fondo[2]}, sotto la barra di stato (59)`);
-  await dif.close();
-  // l'iPhone della registrazione di Alex (12/12, 20:40): aperto dall'icona, la pagina dichiara tutto lo schermo
-  // (852) ma le schermate fisse finiscono a 793. Anche qui devono arrivare in fondo; e dal browser, senza
-  // icona, non si sposta niente
+  /* L'iPhone con iOS 26 aperto dall'icona (registrazione e foto di Alex, 12-13/12): schermo 393×852, pagina che iOS
+     apre alta 793, barra di stato 59, e sotto la pagina iOS non disegna niente. Il difetto di iOS qui non si può
+     rifare: si controlla che la pagina aperta dall'icona sia alta quanto lo schermo intero (100vh, che su quel
+     telefono vale 852), che dal browser resti com'era, che «FTG» stia sotto la barra di stato e che cinque tocchi sul
+     livello mostrino le misure. */
   for (const home of [true, false]) {
     const reg = await br.newPage({ viewport: { width: 393, height: 793 } });
     await reg.addInitScript((h) => {
       Object.defineProperty(screen, 'height', { get: () => 852 }); Object.defineProperty(screen, 'width', { get: () => 393 });
       Object.defineProperty(navigator, 'standalone', { get: () => h });
-      Object.defineProperty(Element.prototype, 'clientHeight', { get() { return this === document.documentElement ? 852 : this.getBoundingClientRect().height; } });
       document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#sondaN{height:59px!important}</style>'));
     }, home);
     await reg.goto(indirizzo + '?ingresso=1', { waitUntil: 'load' }); await reg.waitForTimeout(400);
-    const f = await reg.evaluate(() => ['#ingressoN', '#app'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom)));
-    const atteso = home ? 852 : 793;
-    ok(f[0] === atteso && f[1] === atteso, `iPhone ${home ? 'dall\'icona' : 'dal browser'} con la pagina che dice 852: ingresso e home finiscono a ${f[0]} e ${f[1]}, non a ${atteso}`);
+    const f = await reg.evaluate(() => {
+      const d = document.documentElement, alto = (e) => getComputedStyle(e).height;
+      // 100vh in punti, misurato da un elemento a parte
+      const v = document.createElement('div'); v.style.cssText = 'position:absolute;height:100vh'; document.body.appendChild(v);
+      const vh = v.getBoundingClientRect().height + 'px'; v.remove();
+      // qui 100% e 100vh misurano uguale: si cerca anche la regola nello stile
+      const regola = [...document.styleSheets].some((f) => { try { return [...f.cssRules].some((r) => /html\.dalla-home/.test(r.selectorText || '') && r.style.height === '100vh'); } catch { return false; } });
+      return { regola, classe: d.classList.contains('dalla-home'), html: alto(d), body: alto(document.body), vh, ftg: Math.round(document.querySelector('.iN-ftg').getBoundingClientRect().top) };
+    });
+    if (home) ok(f.regola && f.classe && f.html === f.vh && f.body === f.vh, `iPhone dall'icona: la pagina non è alta quanto lo schermo intero (regola ${f.regola}, classe ${f.classe}, html ${f.html}, body ${f.body}, 100vh ${f.vh})`);
+    else ok(!f.classe, 'iPhone dal browser: la pagina ha la classe «dalla-home»');
+    ok(f.ftg >= 59, `iPhone ${home ? 'dall\'icona' : 'dal browser'}: «FTG» comincia a ${f.ftg}, sotto la barra di stato (59)`);
     // cinque tocchi sul livello mostrano le misure
     if (home) {
       await reg.evaluate(() => document.querySelector('#ingressoN') && document.querySelector('#ingressoN').remove());
@@ -206,7 +203,7 @@ srv.listen(0, async () => {
       const c = await reg.evaluate(() => { const r = document.querySelector('.liv').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       for (let i = 0; i < 5; i++) await reg.mouse.click(c[0], c[1]);
       const testo = await reg.evaluate(() => (document.querySelector('#misureN') || {}).textContent || '');
-      ok(/giù 59/.test(testo), `cinque tocchi sul livello: le misure non compaiono o sono sbagliate («${testo.replace(/\n/g, ' · ')}»)`);
+      ok(/manca giù 59/.test(testo) && /barra su 59/.test(testo), `cinque tocchi sul livello: le misure non compaiono o sono sbagliate («${testo.replace(/\n/g, ' · ')}»)`);
       if (out) await reg.screenshot({ path: `${out}/nuova-misure.png` });
     }
     await reg.close();

@@ -1,13 +1,10 @@
-/* L'altezza vera dello schermo per /nuova/ (foto e registrazione di Alex, 12/12/2026).
-   Su iPhone, con la pagina aperta a tutto schermo (dalla schermata Home), iOS a volte fa finire le schermate fisse
-   prima del fondo: sotto resta una fascia vuota alta proprio quanto la barra di stato in alto (59 punti).
-   Qui si misura quanto manca e lo si scrive nella variabile --giu: in stile.css le schermate fisse scendono di tanto.
-   Si misura in due modi, perché iOS non dice sempre la stessa bugia:
-   1. la pagina dichiara l'altezza dello schermo meno la barra di stato;
-   2. aperta dalla schermata Home, un elemento fisso appoggiato al fondo finisce prima del fondo dello schermo
-      (così era sull'iPhone di Alex nella registrazione delle 20:40, dove il primo modo non scattava).
-   Dove la pagina è già alta quanto lo schermo, --giu resta 0.
-   Le misure si rileggono a ogni fotogramma, perché girando l'iPhone arrivano tardi (CLAUDE.md, trappole).
+/* L'altezza vera dello schermo per /nuova/ (registrazione e foto di Alex, 12-13/12/2026).
+   Su iPhone con iOS 26, con la pagina aperta dall'icona sulla schermata Home e la barra di stato trasparente, iOS apre
+   la pagina più corta dello schermo di quanto è alta la barra di stato (59 punti) e sotto lascia una fascia dove non
+   disegna niente: nemmeno le schermate fisse allungate fin là (era la correzione di prima, non serviva).
+   Quello che funziona, secondo chi ha lo stesso difetto, è una pagina alta quanto lo schermo intero (100vh): iOS
+   rimisura la finestra e le schermate fisse arrivano in fondo. Qui si mette la classe «dalla-home» sulla pagina
+   aperta dall'icona; la regola sta in stile.css.
    Cinque tocchi svelti sul numero del livello, in alto a sinistra, mostrano le misure: servono a capire un telefono
    dove la fascia resta. */
 
@@ -36,37 +33,24 @@ function fondoFisso() {
 }
 
 /** Vero se la pagina è stata aperta dall'icona sulla schermata Home, senza le barre del browser. */
-function dallaHome() {
-  return navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+export function dallaHome() {
+  return navigator.standalone === true || (typeof matchMedia === 'function'
+    && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
 }
 
-/** Lo schermo in punti: su iPhone screen.height è sempre il lato lungo, anche col telefono girato. */
-function latoSchermo(alta, larga) {
-  return larga < alta ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-}
-
-/** Quanti punti mancano in fondo alla pagina rispetto allo schermo intero (0 se non manca niente). */
+/** Quanti punti mancano tra il fondo delle schermate fisse e il fondo dello schermo (0 se arrivano in fondo). */
 export function mancaGiu() {
   const alta = document.documentElement.clientHeight, larga = document.documentElement.clientWidth;
-  const su = margineSu();
-  if (!(su > 0)) return 0;
-  const lato = latoSchermo(alta, larga);
-  // primo modo: la pagina è lo schermo meno la barra di stato, al punto
-  const primo = Math.abs(alta + su - lato) < 1.5 ? su : 0;
-  // secondo modo: dalla schermata Home la pagina comincia in cima allo schermo, quindi le schermate fisse devono
-  // finire a «lato»; se finiscono prima, di non più della barra di stato, manca la differenza
-  const buco = lato - fondoFisso();
-  const secondo = dallaHome() && buco > 0.5 && buco < su + 1.5 ? buco : 0;
-  return Math.max(primo, secondo);
+  // lo schermo in punti: su iPhone screen.height è sempre il lato lungo, anche col telefono girato
+  const lato = larga < alta ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  return Math.max(0, Math.round((lato - fondoFisso()) * 10) / 10);
 }
 
-/** Tiene aggiornata la variabile --giu per tutta la vita della pagina. */
+/** Mette la classe «dalla-home» sulla pagina aperta dall'icona e tiene aggiornate le misure, se sono a vista. */
 export function seguiAltezza() {
-  let ultima = -1;
+  document.documentElement.classList.toggle('dalla-home', dallaHome());
   (function guarda() {
-    const m = mancaGiu();
-    if (m !== ultima) { ultima = m; document.documentElement.style.setProperty('--giu', m + 'px'); }
-    if (cartello) scriviMisure(m);
+    if (cartello) scriviMisure();
     requestAnimationFrame(guarda);
   })();
 }
@@ -74,7 +58,7 @@ export function seguiAltezza() {
 // ---------- le misure a vista, per capire un telefono dove la fascia resta ----------
 let cartello = null;
 
-function scriviMisure(m) {
+function scriviMisure() {
   const d = document.documentElement, v = window.visualViewport;
   const righe = [
     `schermo ${screen.width}×${screen.height}`,
@@ -83,8 +67,8 @@ function scriviMisure(m) {
     `vista ${v ? Math.round(v.width) + '×' + Math.round(v.height) + ' da ' + Math.round(v.offsetTop) : '-'}`,
     `barra su ${margineSu()}`,
     `fondo fisso ${Math.round(fondoFisso() * 10) / 10}`,
-    `dalla Home ${dallaHome() ? 'sì' : 'no'}`,
-    `giù ${m}`,
+    `dalla Home ${dallaHome() ? 'sì' : 'no'} ${d.classList.contains('dalla-home') ? '(classe)' : ''}`,
+    `manca giù ${mancaGiu()}`,
   ];
   cartello.textContent = righe.join('\n');
 }
@@ -97,7 +81,7 @@ export function misureAVista() {
   cartello.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:99;margin:0;padding:8px 10px;'
     + 'border-radius:8px;background:rgba(0,0,0,.85);color:#D9F51F;font:700 13px/1.35 monospace;white-space:pre;pointer-events:none';
   document.body.appendChild(cartello);
-  scriviMisure(mancaGiu());
+  scriviMisure();
 }
 
 /** Cinque tocchi svelti su un elemento (entro due secondi) accendono o spengono le misure. */
