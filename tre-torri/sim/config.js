@@ -266,16 +266,19 @@ export const VISTA = {
   ombre: 2048,
   // Barre della vita: quanto sopra la torre e sopra il personaggio (caselle).
   sopraTorre: 1.2,
-  /* La vita delle torri come nel genere (Alex, 13/12). A sinistra lo stemma a corona d'oro col livello delle torri
-     (la vita è quella del livello 11 dei tornei), a destra la barra spessa nel colore della squadra con sopra il
-     numero grande bianco contornato di nero. Misure in caselle del campo (18 di larghezza): larga e alta la barra
-     (principale per la Guaita), cifre la grandezza del numero (Montserrat grassetto, tondo e largo: con Anton le
-     cifre stavano attaccate, Alex 13/12), spazio tra una cifra e l'altra, ombra quanto scende l'ombra scura sotto
-     il numero, sopra dove poggia il numero (0 sul bordo alto della barra, 1 su quello basso: la barra si vede quasi
-     tutta, come nel genere), stemma il lato della corona, contorno lo spessore del nero. La Guaita intatta mostra solo la corona, come nel genere; la barra appare quando la colpiscono. Le barre
-     delle proprie torri stanno a metà torre (quota mia, parte dell'altezza), quelle dell'avversario sopra. */
-  vitaTorri: { livello: 11, larga: 2.6, principale: 3.2, alta: 0.32, cifre: 0.52, spazio: 0.04, ombra: 0.06, stemma: 0.9, contorno: 0.08, sopra: 0.15, mia: 0.5,
-    oro: '#FFC93C', oroScuro: '#B8741A', fondo: '#1A1420', luce: 0.35 },
+  /* La vita delle torri copiata dalla foto del genere (Alex, 13/12, misurata al punto: schermo largo 923, 18 caselle
+     da 51 punti). Tutte le misure in caselle (un diciottesimo della larghezza dello schermo). corona: larga e alta,
+     a sinistra e centrata sulla barra; barra: lunga dopo la corona (principale per la Guaita) e alta, bordo scuro
+     intorno, luce la parte alta più chiara; cifre: alte (senza contorno) e larghe per quattro cifre, dentro quanto
+     partono dopo l'inizio della barra, in Lilita One (tonda e pesante come quella del genere: con Anton e Montserrat
+     le cifre stavano attaccate), contorno lo spessore del bordo scuro e tinta quanto il bianco prende il colore della
+     squadra. Le cifre dell'avversario poggiano sul bordo alto della barra, le proprie partono da metà barra e
+     scendono sotto. La Guaita intatta mostra solo la corona (coronaSola volte più grande); la barra appare quando
+     la colpiscono. Le barre delle proprie torri stanno a metà torre (mia, parte dell'altezza), quelle
+     dell'avversario sopra. livello: il numero nella corona (la vita è quella del livello 11 dei tornei). */
+  vitaTorri: { livello: 11, corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31,
+    bordo: 0.04, luce: 0.5, cifre: 0.41, largheCifre: 1.29, dentro: 0.16, contorno: 0.05, tinta: 0.15, mia: 0.5,
+    oro: '#FCE13A', oroScuro: '#D99A12', bordoOro: '#4C2800' },
   sopraUnita: 3.8,
   /* Barre della vita delle unità (punti dello schermo): spessore, larghezza minima, bordo del colore della squadra,
      e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra
