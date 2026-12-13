@@ -10,6 +10,9 @@ export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC
 const ANTON = 'Anton, Impact, sans-serif', MONT = 'Montserrat, sans-serif';
 const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO', regista: 'REGISTA', ala: 'ALA', bomber: 'BOMBER', mascotte: 'LEGGENDARIA', terzino: 'TERZINO', curva: 'CURVA' };
 
+// Il ruolo scritto sotto il nome: la classe del giocatore, o AZIONE.
+export const ruolo = (id) => (CARTE[id].azione ? 'AZIONE' : CLASSE[CARTE[id].classe] || '');
+
 /* La card 2D del giocatore, scaricata la prima volta che serve. Finché non è arrivata, o se non arriva, si vede la
    sigla del ruolo. */
 const foto = new Map();
@@ -274,6 +277,19 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
   for (const e of scritte) {
     const p = (ora - e.da) / e.dura;
     if (p < 0 || p > 1) continue;
+    if (e.fermo) {
+      // il nome della carta appena messa: fermo sopra il punto, sparisce alla fine
+      const N = VISTA.nomeCarta, [px, py] = vista.proietta(e.x, e.y, N.quota);
+      g.globalAlpha = p < N.sparisce ? 1 : (1 - p) / (1 - N.sparisce);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = COLORI.inchiostro;
+      g.font = `${Math.round(k * 0.95)}px ${ANTON}`; g.strokeText(e.testo, px, py); g.fillStyle = e.colore; g.fillText(e.testo, px, py);
+      if (e.sotto) {
+        g.font = `800 ${Math.round(k * 0.4)}px ${MONT}`; g.lineWidth = 3;
+        g.strokeText(e.sotto, px, py + k * 0.62); g.fillText(e.sotto, px, py + k * 0.62);
+      }
+      g.globalAlpha = 1;
+      continue;
+    }
     const [px, py] = vista.proietta(e.x, e.y, 3);
     g.globalAlpha = 1 - p;
     g.font = `${Math.round(k * 1.05)}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'middle';

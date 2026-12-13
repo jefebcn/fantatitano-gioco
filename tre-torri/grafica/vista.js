@@ -56,10 +56,10 @@ export function creaVista(tela) {
     const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: opacita, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.visible = false; scena.add(m); return m;
   };
-  const zona = piatto(CAMPO.largo / 1000, (CAMPO.lungo - CAMPO.crestaA) / 1000, VISTA.mio, 0.16);
-  zona.position.set(0, 0.03, Z((CAMPO.crestaA + CAMPO.lungo) / 2));
-  const avanti = CAMPO.varchi.map(() => piatto(CAMPO.largo / 2000, CAMPO.avanzaDopoTorre / 1000 + (CAMPO.crestaA - CAMPO.crestaDa) / 1000, VISTA.mio, 0.16));
-  avanti.forEach((m, i) => m.position.set(X(i ? CAMPO.largo * 0.75 : CAMPO.largo * 0.25), 0.2, Z(CAMPO.crestaA - (CAMPO.avanzaDopoTorre + CAMPO.crestaA - CAMPO.crestaDa) / 2)));
+  /* La parte vietata, una metà per lato: un velo rosso lungo un'unità e un bordo, stirati e spostati a ogni
+     fotogramma fin dove arriva il divieto in quella metà. */
+  const V = VISTA.vietata, sacca = CAMPO.avanzaDopoTorre + CAMPO.crestaA - CAMPO.crestaDa;
+  const vietata = CAMPO.varchi.map(() => ({ velo: piatto(CAMPO.largo / 2000, 1, V.colore, V.velo), bordo: piatto(CAMPO.largo / 2000, V.bordo, V.colore, V.bordoVelo) }));
   const mirino = new T.Mesh(new T.RingGeometry(0.9, 1, 48), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false }));
   mirino.rotation.x = -Math.PI / 2; mirino.visible = false; scena.add(mirino);
 
@@ -133,7 +133,7 @@ export function creaVista(tela) {
     };
     let d = 40;
     for (let giro = 0; giro < 8; giro++) {
-      let lo = 5, hi = 220;
+      let lo = 5, hi = 2000;
       for (let i = 0; i < 30; i++) {
         const mid = (lo + hi) / 2, b = prova(mid);
         if (b.x0 < -1 || b.x1 > 1 || b.y1 - b.y0 > sopra - sotto) lo = mid; else hi = mid;
@@ -144,6 +144,8 @@ export function creaVista(tela) {
       const meta = (sopra + sotto) / 2 + (VISTA.contorno.sotto * (sopra - sotto - (b.y1 - b.y0))) / 2;
       centro.z -= ((b.y0 + b.y1) / 2 - meta) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
     }
+    // con l'apertura stretta la telecamera sta lontana: si vede fino a VISTA.profondita caselle oltre il centro del campo
+    camera.far = d + VISTA.profondita;
     prova(d);
   }
 
@@ -337,8 +339,15 @@ export function creaVista(tela) {
     // Mentre si trascina una carta: la zona dove si può schierare e il punto dove cade.
     const c = scelta ? CARTE[scelta] : null;
     const unita = !!c && !c.azione;
-    zona.visible = unita;
-    CAMPO.varchi.forEach((v, i) => { avanti[i].visible = unita && !s.torri.some((t) => t.lato === 1 && t.viva && t.nome === (i ? 'montale' : 'cesta')); });
+    CAMPO.varchi.forEach((v, i) => {
+      const { velo, bordo } = vietata[i], x = X(i ? CAMPO.largo * 0.75 : CAMPO.largo * 0.25);
+      // caduta la torre avversaria di questa metà, la sacca davanti a lei si apre
+      const aperta = !s.torri.some((t) => t.lato === 1 && t.viva && t.nome === (i ? 'montale' : 'cesta'));
+      const fin = CAMPO.crestaA - (aperta ? sacca : 0);
+      velo.visible = bordo.visible = unita;
+      velo.scale.y = fin / 1000; velo.position.set(x, V.alto, Z(fin / 2));
+      bordo.position.set(x, V.alto + 0.01, Z(fin) - V.bordo / 2);
+    });
     mirino.visible = !!(c && mira);
     if (mirino.visible) {
       const r = c.azione ? (AZIONI[c.azione].area || AZIONI[c.azione].raggio) / 1000 : 0.9;
@@ -379,5 +388,15 @@ export function creaVista(tela) {
   }
 
   const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);
-  return { inquadra, aggiorna, proietta, suCampo, esulta, azzera, cimaTorre };
+  /* La foto della scena com'è adesso, rimpicciolita a `largo` punti: si disegna e si copia subito, prima che il
+     browser svuoti la tela. */
+  function foto(largo, qualita) {
+    renderer.render(scena, camera);
+    const c = document.createElement('canvas'), k = Math.min(1, largo / tela.width);
+    c.width = Math.round(tela.width * k); c.height = Math.round(tela.height * k);
+    c.getContext('2d').drawImage(tela, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', qualita);
+  }
+
+  return { inquadra, aggiorna, proietta, suCampo, esulta, azzera, cimaTorre, foto };
 }

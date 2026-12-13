@@ -487,6 +487,10 @@ niente regole). Le due pagine si parlano con la memoria della scheda (sessionSto
   interi** (`Math.round(s.esito.durata / PASSI_SECONDO)`); `cardUsate` = quante volte il giocatore ha giocato ogni
   carta, `{ azzurro: 3, … }`. `erroriEsito(x)` dice se la forma va bene.
 - Il seed dell'esito deve essere quello della richiesta: la home conta un esito solo una volta e solo se è suo.
+- Insieme all'esito la partita lascia `tretorri.foto` (`CHIAVE_FOTO`, dal 13/12): la foto dell'arena a fine festa,
+  un JPEG piccolo scritto nell'indirizzo (`data:image/jpeg;base64,…`, `VISTA.fotoFine`). La home la legge una volta
+  sola, la tiene solo se `fotoValida(f)` e la mette sfocata dietro la fine partita, come nel genere. Senza foto la fine
+  partita resta sul fondo scuro.
 
 **Cosa chiedo alla partita** (nei tuoi file, quando puoi):
 1. In `tre-torri/app/avvio.js`, all'avvio: se c'è `tretorri.richiesta` valida (`erroriRichiesta(r, carte)` vuoto),

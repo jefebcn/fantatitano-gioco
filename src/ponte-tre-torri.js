@@ -17,6 +17,9 @@ export const CHIAVE_REPLAY = 'tretorri.replay';
 // le chiavi nella memoria della scheda (sessionStorage): si cancellano chiudendo la scheda
 export const CHIAVE_RICHIESTA = 'tretorri.richiesta';
 export const CHIAVE_ESITO = 'tretorri.esito';
+/* la foto dell'arena a fine partita (un JPEG piccolo), lasciata dalla partita insieme all'esito: la home la mette
+   sfocata dietro il risultato */
+export const CHIAVE_FOTO = 'tretorri.foto';
 // il segno che la partita lascia tornando alla home dal replay: la home non rimostra la schermata d'ingresso
 export const CHIAVE_RITORNO = 'tretorri.ritorno';
 export const LIVELLI_BOT = ['facile', 'medio', 'difficile'];
@@ -100,3 +103,5 @@ export function nomeBot(seed) {
 export function scrivi(chiave, valore) { try { sessionStorage.setItem(chiave, JSON.stringify(valore)); return true; } catch { return false; } }
 export function leggi(chiave) { try { return JSON.parse(sessionStorage.getItem(chiave)); } catch { return null; } }
 export function togli(chiave) { try { sessionStorage.removeItem(chiave); } catch { /* niente da togliere */ } }
+// La foto va bene solo se è un'immagine JPEG scritta per intero nell'indirizzo, e non troppo grande.
+export const fotoValida = (f) => typeof f === 'string' && f.length < 400000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);

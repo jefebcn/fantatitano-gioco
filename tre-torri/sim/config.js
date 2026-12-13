@@ -176,11 +176,14 @@ export const BOT = {
 
 /* La vista 3D (non tocca la partita): telecamera, colori, misure dei personaggi. Una casella = un'unità del mondo 3D. */
 export const VISTA = {
-  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: 66 al
-     posto di 56, il campo si vede più dall'alto e riempie lo schermo del telefono. */
-  angolo: 66,
-  apertura: 30,
+  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: le
+     torri si devono vedere un po' di fronte e non dalla cima, e il campo resta quasi un rettangolo. Per questo
+     l'angolo resta basso e l'apertura è stretta, con la telecamera lontana (quasi senza prospettiva). margine: caselle
+     attorno al campo che restano nell'inquadratura. profondita: fin dove si vede, in caselle oltre il centro del campo. */
+  angolo: 56,
+  apertura: 12,
   margine: 0.3,
+  profondita: 120,
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
@@ -269,9 +272,9 @@ export const VISTA = {
   // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
   cammina: 1.0,
   camminataNormale: 0.9,
-  // Torri vere: altezza in caselle, asta compresa. cima: la parte della torre da cui partono i palloni e sopra cui
-  // sta la barra della vita.
-  torri: { guaita: 4.6, cesta: 3.8, montale: 3.8, cima: 0.78 },
+  /* Torri vere: altezza in caselle, asta compresa (Alex, 13/12: il 15% più grandi, come nella foto del genere). cima:
+     la parte della torre da cui partono i palloni e sopra cui sta la barra della vita. */
+  torri: { guaita: 5.3, cesta: 4.4, montale: 4.4, cima: 0.78 },
   // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
   discoTorre: 1.1,
   discoVisto: 0.45,
@@ -330,7 +333,9 @@ export const VISTA = {
   },
   /* Il contorno del campo, come nel video: niente pubblico, sotto il campo una piazza lastricata in festa. Le misure
      sono in caselle; z si conta dal bordo del campo verso la telecamera, x dal centro. `sotto`: quanta parte dello
-     spazio libero tra la barra in alto e le carte va sotto il campo (0 a metà, 1 tutto sotto, dove sta la piazza).
+     spazio libero tra la barra in alto e le carte va sotto il campo (0 a metà, 1 tutto sotto, dove sta la piazza, -1
+     tutto sopra). Alex, 13/12: come nella foto del genere il campo sta in basso, vicino alle carte, e sopra si vede il
+     paesaggio.
      Paletti: i due pali di legno uniti da una corda (dove stanno, quanto sono alti, quanto cala la corda a metà).
      Stemma: il palo al centro con lo scudo delle tre torri e i nastri che pendono (dove sta, alto quanto, quanto è
      largo lo scudo, quanto è piegato all'indietro verso la telecamera in radianti, i colori di scudo, torri e nastri). Festoni: i fili di bandierine, ognuno da un punto [x, y, z]
@@ -338,7 +343,7 @@ export const VISTA = {
      quanto ondeggia (radianti) e quante volte al secondo. Casse a sinistra e barili a destra: quanto sono grandi e
      dove stanno, coppie [x, z]. */
   contorno: {
-    sotto: 1,
+    sotto: -0.6,
     paletti: { x: 4.6, z: 1.6, alto: 2, cala: 0.4 },
     stemma: { z: 3.3, alto: 2.3, largo: 1.9, piega: 0.35, scudo: '#7B4DFF', torri: '#FFD84D', nastri: ['#7B4DFF', '#FFD84D', '#FFFFFF'] },
     festoni: {
@@ -373,6 +378,16 @@ export const VISTA = {
     massi: { quanti: 34, grande: [0.25, 0.75], colore: '#A9A398' },
     mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7 },
   },
+  /* Mentre si sceglie una carta da mettere in campo, la parte dove non si può va coperta di rosso come nel genere
+     (Alex, 13/12): il colore, quanto si vede il velo, a che quota sta (sopra acqua e ponti), quanto è largo in caselle
+     il bordo acceso dove finisce e quanto si vede. Quando cade una torre avversaria il velo si ritira dalla sacca
+     davanti a lei, dove si può schierare. */
+  vietata: { colore: '#FF3B3B', velo: 0.32, alto: 0.3, bordo: 0.14, bordoVelo: 0.9 },
+  // La foto dell'arena lasciata alla home a fine partita: quanti punti di larghezza e la qualità del JPEG.
+  fotoFine: { largo: 360, qualita: 0.72 },
+  /* Il nome della carta appena messa in campo, sopra il punto dove cade, con il ruolo sotto più piccolo: per quanti
+     secondi, a che quota in caselle e da che punto (parte del tempo) comincia a sparire. */
+  nomeCarta: { dura: 1.4, quota: 3.4, sparisce: 0.7 },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],
 };
