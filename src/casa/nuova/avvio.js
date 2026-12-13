@@ -309,37 +309,47 @@ function ricerca() {
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
 function leggiEsito() {
   const x = P.leggi(P.CHIAVE_ESITO), r = P.leggi(P.CHIAVE_RICHIESTA);
+  const foto = P.leggi(P.CHIAVE_FOTO);
+  P.togli(P.CHIAVE_FOTO);
   if (!x) return null;
   P.togli(P.CHIAVE_ESITO); P.togli(P.CHIAVE_RICHIESTA);
   // un esito rovinato, o di una partita che non è l'ultima chiesta da qui (seed diverso), non vale
   if (P.erroriEsito(x).length || !S.ultimoSeed || x.seed !== S.ultimoSeed) return null;
   S.ultimoSeed = 0;
-  return { x, r };
+  return { x, r, foto: P.fotoValida(foto) ? foto : null };
 }
 // Rivedere l'ultima partita: la pagina della partita la rigioca da sola, con pausa, velocità ed esci, e torna qui.
 function rivedi() { location.assign(`${H.partita.indirizzo}?${P.RIVEDI}`); }
-function finePartita({ x, r }) {
+/* La fine partita come nel genere (Alex, 13/12): dietro, sfocata, la foto dell'arena lasciata dalla partita; in
+   alto l'esito, poi l'avversario e tu, ognuno con le sue tre corone, e sotto i premi in riquadri. */
+function finePartita({ x, r, foto }) {
   const dato = N.registra(S, x.esito); salva();
   // la partita appena finita si può rivedere, se la partita l'ha lasciata nella memoria del telefono
   const salvata = P.leggiReplay(), siRivede = !!salvata && salvata.seme === x.seed;
   const piu = Object.entries(x.cardUsate).filter(([k, n]) => carta(k) && n > 0).sort((a, b) => b[1] - a[1])[0];
-  const riga = (img, testo, cl = '') => `<div class="${cl}">${img ? `<img src="${img}" alt="">` : ''}<span>${testo}</span></div>`;
-  const righe = [
-    riga(IC('trofeo'), T.rCoppe(dato.coppe)),
-    dato.monete ? riga(IL('icona-monete'), T.rMonete(dato.monete)) : '',
-    dato.xp ? riga(IC('premi'), T.rXp(dato.xp)) : '',
-    dato.busta ? riga(IL(H.buste[dato.busta].figura), T.rBusta(dato.busta, dato.posto + 1)) : '',
-    dato.pieni ? riga('', T.rPieni) : '',
-    dato.arena !== null ? riga(IL(H.arene[dato.arena].figura), T.rArena(H.arene[dato.arena].nome), 'qui') : ''].join('');
-  schermo.innerHTML = `<div class="fine ${x.esito}">
+  const corone = (n) => `<span class="tre" aria-label="${T.corone}: ${n}">${[0, 1, 2].map((i) => `<img class="${i < n ? 'si' : 'no'}" src="${IC('corona')}" alt="">`).join('')}</span>`;
+  const premio = (img, valore, nome) => `<div class="premio pannello"><img src="${img}" alt=""><b>${valore}</b><small>${nome}</small></div>`;
+  const premi = [
+    dato.monete ? premio(IL('icona-monete'), `+${T.num(dato.monete)}`, T.monete) : '',
+    dato.xp ? premio(IC('premi'), `+${T.num(dato.xp)}`, T.pXp) : '',
+    dato.busta ? premio(IL(H.buste[dato.busta].figura), T.buste[dato.busta], T.pPosto(dato.posto + 1)) : ''].join('');
+  const righe = [dato.pieni ? `<div>${T.rPieni}</div>` : '',
+    dato.arena !== null ? `<div class="qui"><img src="${IL(H.arene[dato.arena].figura)}" alt=""><span>${T.rArena(H.arene[dato.arena].nome)}</span></div>` : ''].join('');
+  schermo.innerHTML = `<div class="fine ${x.esito}">${foto ? '<div class="fondo-foto"></div>' : ''}
     <p class="esito titolo-gioco">${T.esiti[x.esito]}</p>
-    ${r && r.avversario ? `<p class="nota">${T.contro(r.avversario.nome, T.bot[r.livelloBot] || r.livelloBot)}</p>` : ''}
-    <div class="corone pannello"><div class="mie"><small>${T.tue}</small><b>${x.corone[0]}</b></div><img src="${IC('corona')}" alt="${T.corone}"><div class="sue"><small>${T.sue}</small><b>${x.corone[1]}</b></div></div>
+    <div class="sfida">
+      <div class="lato suo pannello"><div><b>${r && r.avversario ? r.avversario.nome : T.sue}</b>${r ? `<small>${T.botLivello(T.bot[r.livelloBot] || r.livelloBot)}</small>` : ''}</div>${corone(x.corone[1])}</div>
+      <p class="vs titolo-gioco">${T.vs}</p>
+      <div class="lato mio pannello"><div><b>${S.nome || T.tue}</b><small class="coppe"><img src="${IC('trofeo')}" alt="">${T.rCoppe(dato.coppe)}</small></div>${corone(x.corone[0])}</div>
+    </div>
     <p class="nota">${[T.motivi[x.motivo], T.durataPartita(x.durata)].filter(Boolean).join(' · ')}</p>
     ${piu ? `<p class="nota">${T.piuUsata(carta(piu[0]).nome, piu[1])}</p>` : ''}
-    <div class="righe pannello">${righe}</div>
+    ${premi ? `<div class="premi">${premi}</div>` : ''}
+    ${righe ? `<div class="righe">${righe}</div>` : ''}
     <div class="tasti"><button class="gioca" data-fa="ancora">${T.rigioca}</button>
       <div class="${siRivede ? 'due' : ''}">${siRivede ? `<button class="tasto" data-fa="rivedi">${T.rivedi}</button>` : ''}<button class="tasto" data-fa="casa">${T.tornaHome}</button></div></div></div>`;
+  // la foto si mette dallo script e non nel testo, così non passa mai dentro l'HTML
+  if (foto) $('.fondo-foto', schermo).style.backgroundImage = `url("${foto}")`;
   schermo.classList.remove('nas');
   schermo.onclick = (e) => {
     const f = e.target.closest('[data-fa]'); if (!f) return;

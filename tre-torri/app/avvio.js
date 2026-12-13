@@ -8,7 +8,7 @@ import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
-import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura } from './hud.js';
+import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura, ruolo } from './hud.js';
 import * as P from '../../src/ponte-tre-torri.js';
 import { HOME_NUOVA } from '../../src/config.js';
 
@@ -179,7 +179,12 @@ function fine() {
     const r = richiesta;
     P.scrivi(P.CHIAVE_ESITO, { versione: P.VERSIONE, seed: r.seed, esito: e.vince === -1 ? 'pareggio' : e.vince === 0 ? 'vittoria' : 'sconfitta',
       motivo: e.motivo, corone: [e.corone[0], e.corone[1]], durata, cardUsate: { ...G.carte } });
-    setTimeout(() => location.replace(r.ritorno), VISTA.esultaFine * 1000);
+    setTimeout(() => {
+      // la foto dell'arena a fine festa: la home la mette sfocata dietro il risultato, come nel genere
+      const f = vista ? vista.foto(VISTA.fotoFine.largo, VISTA.fotoFine.qualita) : null;
+      if (P.fotoValida(f)) P.scrivi(P.CHIAVE_FOTO, f);
+      location.replace(r.ritorno);
+    }, VISTA.esultaFine * 1000);
     return;
   }
   setTimeout(() => {
@@ -279,7 +284,11 @@ const valida = (c) => !!c && !!scelta && (CARTE[scelta].azione || zonaValida(s, 
 function prova(c) {
   if (c && !controlla(s, 0, scelta, c[0], c[1])) {
     const fatta = giocata(s, 0, scelta, c[0], c[1]);
-    if (fatta) registro.push({ ...fatta });
+    if (fatta) {
+      registro.push({ ...fatta });
+      // come nel genere, il nome della carta appena messa resta un momento sopra il punto
+      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
+    }
     scelta = null;
   }
   mira = null;

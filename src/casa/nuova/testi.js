@@ -82,6 +82,8 @@ export const T = {
   rCoppe: (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))} coppe`, rMonete: (n) => `+${num(n)} monete`, rXp: (n) => `+${num(n)} esperienza`,
   rBusta: (tipo, posto) => `${BUSTE[tipo]} nel posto ${posto}`,
   rPieni: 'I posti delle buste sono pieni: questa volta niente busta.',
+  // sotto i riquadri dei premi a fine partita
+  pXp: 'Esperienza', pPosto: (n) => `posto ${n}`,
   rArena: (nome) => `Nuova arena: ${nome}!`,
   rigioca: 'Rigioca', tornaHome: 'Home', rivedi: 'Rivedi',
   ultimaPartita: (nome) => `Ultima partita: contro ${nome}`,

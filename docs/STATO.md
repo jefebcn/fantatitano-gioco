@@ -119,6 +119,13 @@
   `tre-torri/grafica/arena.js`, tutto procedurale e sempre uguale grazie al seme). La simulazione non cambia
   (`npm run sim` identico prima e dopo). Il tema giungla e tempio con l'acqua delle foto è un'idea per un'arena futura,
   da fare solo quando Alex lo chiede.
+  Poi, dal confronto con la sua foto (Alex: «tutte, procedi»): telecamera a 76° (quasi dall'alto, il campo arriva fino
+  alle carte, la piazza in festa sul telefono non si vede più), torri il 15% più grandi (`VISTA.torri`); scegliendo un
+  giocatore la parte dove non si può schierare si copre di rosso con un bordo (`VISTA.vietata`, al posto del velo viola
+  sulla propria metà), e la carta messa in campo mostra un momento nome e ruolo (`VISTA.nomeCarta`). La fine partita
+  della home è rifatta come nel genere: dietro la foto sfocata dell'arena lasciata dalla partita (`tretorri.foto`),
+  esito, avversario e tu con le tre corone ognuno, VS, i premi in riquadri. Barra delle carte invariata (energia
+  sopra, prossima a destra): la decide Alex.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

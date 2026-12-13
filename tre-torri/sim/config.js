@@ -176,9 +176,9 @@ export const BOT = {
 
 /* La vista 3D (non tocca la partita): telecamera, colori, misure dei personaggi. Una casella = un'unità del mondo 3D. */
 export const VISTA = {
-  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: 66 al
-     posto di 56, il campo si vede più dall'alto e riempie lo schermo del telefono. */
-  angolo: 66,
+  /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: prima
+     66 al posto di 56, poi 76 dopo il confronto con la sua foto, quasi dall'alto, e il campo arriva fino alle carte. */
+  angolo: 76,
   apertura: 30,
   margine: 0.3,
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
@@ -269,9 +269,9 @@ export const VISTA = {
   // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
   cammina: 1.0,
   camminataNormale: 0.9,
-  // Torri vere: altezza in caselle, asta compresa. cima: la parte della torre da cui partono i palloni e sopra cui
-  // sta la barra della vita.
-  torri: { guaita: 4.6, cesta: 3.8, montale: 3.8, cima: 0.78 },
+  /* Torri vere: altezza in caselle, asta compresa (Alex, 13/12: il 15% più grandi, come nella foto del genere). cima:
+     la parte della torre da cui partono i palloni e sopra cui sta la barra della vita. */
+  torri: { guaita: 5.3, cesta: 4.4, montale: 4.4, cima: 0.78 },
   // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
   discoTorre: 1.1,
   discoVisto: 0.45,
@@ -373,6 +373,16 @@ export const VISTA = {
     massi: { quanti: 34, grande: [0.25, 0.75], colore: '#A9A398' },
     mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7 },
   },
+  /* Mentre si sceglie una carta da mettere in campo, la parte dove non si può va coperta di rosso come nel genere
+     (Alex, 13/12): il colore, quanto si vede il velo, a che quota sta (sopra acqua e ponti), quanto è largo in caselle
+     il bordo acceso dove finisce e quanto si vede. Quando cade una torre avversaria il velo si ritira dalla sacca
+     davanti a lei, dove si può schierare. */
+  vietata: { colore: '#FF3B3B', velo: 0.32, alto: 0.3, bordo: 0.14, bordoVelo: 0.9 },
+  // La foto dell'arena lasciata alla home a fine partita: quanti punti di larghezza e la qualità del JPEG.
+  fotoFine: { largo: 360, qualita: 0.72 },
+  /* Il nome della carta appena messa in campo, sopra il punto dove cade, con il ruolo sotto più piccolo: per quanti
+     secondi, a che quota in caselle e da che punto (parte del tempo) comincia a sparire. */
+  nomeCarta: { dura: 1.4, quota: 3.4, sparisce: 0.7 },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],
 };
