@@ -11,6 +11,10 @@
 @font-face{font-family:Montserrat;font-weight:600;src:url(../font/montserrat-600-latin.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Montserrat;font-weight:800;src:url(../font/montserrat-800-latin.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;background:#0A0A0C;color:#fff;overflow:hidden;font-family:Montserrat,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* iPhone con la pagina aperta dall'icona (iOS 26): iOS la apre più corta dello schermo di quanto è alta la barra di
+   stato e sotto non disegna niente. Alta quanto lo schermo intero (100vh), iOS rimisura (come la home, altezza.js). */
+html.dalla-home,html.dalla-home body{height:100vh}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 #tela,#tela3d{position:fixed;left:0;top:env(safe-area-inset-top);width:100vw;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));touch-action:none;display:block}
 #barra-replay{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;box-sizing:border-box}
 #barra-replay[hidden]{display:none}
@@ -62,6 +66,8 @@ button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
 </style>
 </head>
 <body>
+<!-- aperta dall'icona sulla schermata Home: la classe che fa la pagina alta quanto lo schermo (stile qui sopra) -->
+<script>if (navigator.standalone === true) document.documentElement.classList.add('dalla-home');</script>
 <canvas id="tela3d"></canvas>
 <canvas id="tela"></canvas>
 <div id="barra-replay" hidden><span>Replay</span><button type="button" data-fa="pausa">Pausa</button><button type="button" data-fa="veloce">1x</button><button type="button" data-fa="esci">Esci</button></div>
