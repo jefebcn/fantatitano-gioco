@@ -8,7 +8,8 @@
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
    - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia l'ingresso;
    - la schermata d'ingresso sta intera, si legge e un tocco porta alla home;
-   - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono».
+   - riaprendo la pagina lo stato c'è ancora; col telefono girato compare «Gira il telefono»;
+   - con un account finto: la copia dell'account con più partite arriva sul telefono, e i cambi tornano sull'account.
    Uso: npm run build && node scripts/prove/home-nuova.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -235,6 +236,40 @@ srv.listen(0, async () => {
       if (out) await reg.screenshot({ path: `${out}/nuova-misure.png` });
     }
     await reg.close();
+  }
+  /* L'account Fantatitano (account.js), con uno finto al posto di Supabase: senza accesso nel browser lo script non si
+     scarica; con l'accesso, la copia dell'account che ha giocato di più prende il posto di quella del telefono, il nome
+     arriva dall'account e ogni cambio, poco dopo, va anche sull'account. */
+  {
+    const ctx = await br.newContext({ viewport: { width: 393, height: 852 } });
+    let scaricato = 0;
+    await ctx.route('**/nuova/account.js*', (r) => { scaricato++; r.fulfill({ contentType: 'text/javascript', body: `window.__account = {
+      avvia: async () => ({ id: 'u1', nome: '<i>Alex</i>' }),
+      carica: async () => window.__finto.dati,
+      salva: async (d) => { window.__finto.salvati.push(JSON.parse(JSON.stringify(d))); return { ok: true }; } };` }); });
+    const pg = await ctx.newPage();
+    await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForTimeout(500);
+    ok(scaricato === 0, 'senza accesso nel browser lo script dell\'account si scarica lo stesso');
+    // il telefono ha giocato 2 partite, l'account 7
+    await pg.evaluate((sessione) => {
+      localStorage.setItem(sessione, '{}');
+      localStorage.setItem('ftg-nuova', JSON.stringify({ ...window.__nuova.stato(), coppe: 60, partite: { vittorie: 2, sconfitte: 0, pareggi: 0 } }));
+    }, 'sb-nskgzpbcssnpfuxmbepa-auth-token');
+    await pg.addInitScript(() => { window.__finto = { salvati: [], dati: { v: 2, coppe: 250, esperienza: 70, rev: 12, partite: { vittorie: 7, sconfitte: 0, pareggi: 0 } } }; });
+    await pg.reload({ waitUntil: 'load' });
+    const preso = await pg.waitForFunction(() => window.__nuova.stato().coppe === 250, null, { timeout: 5000 }).then(() => true, () => false);
+    const a = await pg.evaluate(() => ({ S: window.__nuova.stato(), nome: document.querySelector('.su .chi b').textContent, salvati: window.__finto.salvati.length, telefono: JSON.parse(localStorage.getItem('ftg-nuova')) }));
+    ok(scaricato === 1 && preso, `con l'accesso la copia dell'account (250 coppe) non ha preso il posto di quella del telefono (script ${scaricato}, coppe ${a.S.coppe})`);
+    ok(a.S.conto === 'u1' && a.telefono.coppe === 250 && a.telefono.conto === 'u1', 'la copia scelta non è tornata sul telefono legata all\'account');
+    ok(a.nome === 'iAlex/i', `il nome non arriva dall'account, ripulito («${a.nome}»)`);
+    ok(a.salvati === 1, `dopo la scelta la copia non è stata rimessa sull'account (${a.salvati})`);
+    // un cambio (il secondo mazzo) va sull'account poco dopo
+    await pg.evaluate(() => document.querySelector('[data-mazzo="1"]').click());
+    // HOME_NUOVA.account.ritardo (1500) e un po' di margine
+    await pg.waitForTimeout(1900);
+    const b = await pg.evaluate(() => window.__finto.salvati);
+    ok(b.length === 2 && b[1].attivo === 1 && b[1].rev > b[0].rev, `il cambio di mazzo non è arrivato sull'account (${b.length} salvataggi)`);
+    await ctx.close();
   }
   await br.close(); srv.close();
   for (const g of guai) console.log('✗ ' + g);

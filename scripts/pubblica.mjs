@@ -23,10 +23,13 @@ const NUOVA = join(P, 'nuova', 'app.js');
 mkdirSync(join(P, 'nuova'), { recursive: true });
 // la vetrina 3D (src/casa/nuova/vetrina3d.js) è uno script a parte che la home carica dopo: l'indirizzo sta in un meta
 const VETRINA = join(P, 'nuova', 'vetrina.js');
+// lo stesso per lo script dell'account Fantatitano (src/casa/nuova/account.js)
+const ACCOUNT = join(P, 'nuova', 'account.js');
 const versioneDi = (f) => (existsSync(f) ? hash(readFileSync(f)) : 'dev');
 writeFileSync(join(P, 'nuova', 'index.html'), readFileSync('src/casa/nuova/pagina.html', 'utf8')
   .replace('src="nuova/app.js"', `src="nuova/app.js?v=${versioneDi(NUOVA)}"`)
-  .replace('content="nuova/vetrina.js"', `content="nuova/vetrina.js?v=${versioneDi(VETRINA)}"`));
+  .replace('content="nuova/vetrina.js"', `content="nuova/vetrina.js?v=${versioneDi(VETRINA)}"`)
+  .replace('content="nuova/account.js"', `content="nuova/account.js?v=${versioneDi(ACCOUNT)}"`));
 
 // da precaricare: la pagina, gli script, i font, le texture e le immagini che servono già alla prima schermata e alla
 // prima partita (gli stemmi piccoli, maschera della divisa, pelle e occhi). Gli stemmi grandi si salvano al primo uso.

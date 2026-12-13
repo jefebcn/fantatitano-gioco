@@ -28,10 +28,12 @@ const $ = (s, d = document) => d.querySelector(s);
 let spostamento = 0;
 const ora = () => Date.now() + spostamento;
 
-// ---------- salvataggio sul telefono ----------
+// ---------- salvataggio sul telefono (e sull'account, più sotto) ----------
 let S;
 try { S = N.leggi(localStorage.getItem(CHIAVE)); } catch { S = N.nuovo(); }
-const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch { /* senza memoria si gioca lo stesso */ } };
+const scriviTelefono = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch { /* senza memoria si gioca lo stesso */ } };
+// ogni cambio conta un salvataggio in più (rev), va sul telefono subito e sull'account poco dopo
+const salva = () => { S.rev = (S.rev || 0) + 1; scriviTelefono(); prossimoSalvataggio(); };
 
 // ---------- la pagina ----------
 document.title = T.titolo;
@@ -182,6 +184,47 @@ function premiGioca() {
   setTimeout(() => { g.disabled = false; ricerca(); }, dura);
 }
 
+// ---------- la copia sull'account Fantatitano (account.js) ----------
+/* Dentro Fantatitano chi gioca ha già fatto l'accesso nell'app: lo script dell'account lo ritrova, legge la copia
+   salvata lì e tiene quella giusta (N.scegli, senza domande); poi ogni cambio va anche sull'account. Senza accesso,
+   o se la copia dell'account non si riesce a leggere, si gioca con quella del telefono come sempre. */
+let conto = null, chi = null, inCoda = 0, conflitti = 0;
+function caricaConto() {
+  const m = document.querySelector('meta[name="account"]');
+  let accesso = null;
+  try { accesso = localStorage.getItem(H.account.sessione); } catch { /* senza memoria niente account */ }
+  if (!m || !accesso || /[?&]account=0/.test(location.search)) return;
+  const s = document.createElement('script'); s.src = m.content; s.async = true;
+  s.onload = () => {
+    const a = window.__account;
+    if (a) a.avvia(H.account).then((u) => { if (u) { chi = u; return allinea(a); } }).catch(() => { conto = null; });
+  };
+  document.body.appendChild(s);
+}
+// legge la copia dell'account, sceglie quale tenere e la rimette sia sul telefono sia sull'account
+async function allinea(a) {
+  const dati = await a.carica();
+  const remoto = dati ? N.leggi(JSON.stringify(dati)) : null;
+  const via = N.scegli(S, remoto, chi.id);
+  if (via !== 'locale') { S = via === 'remoto' ? remoto : N.nuovo(); scelta = null; }
+  S.conto = chi.id;
+  S.nome = N.nomeMostrato(chi.nome) || S.nome;
+  conto = a;
+  scriviTelefono(); disegnaTutto();
+  if (via !== 'locale') vetrinaDiNuovo();
+  return salvaConto();
+}
+function prossimoSalvataggio() {
+  if (!conto) return;
+  clearTimeout(inCoda); inCoda = setTimeout(salvaConto, H.account.ritardo);
+}
+async function salvaConto() {
+  const r = await conto.salva(S);
+  if (r.ok) conflitti = 0;
+  // un altro telefono ha salvato nel frattempo: si rilegge e si sceglie di nuovo (non all'infinito)
+  else if (r.conflitto && ++conflitti <= 2) return allinea(conto).catch(() => {});
+}
+
 // ---------- La tendina delle modalità e il cammino delle coppe ----------
 /* Come nel genere: il tondo con la coppa fa scendere dall'alto la tendina delle modalità. Oggi si gioca solo il
    cammino delle coppe; la sfida del giorno (passo 4.4) e la sfida a un amico (4.1) ci sono già, chiuse, con
@@ -258,7 +301,7 @@ function ricerca() {
     // la richiesta per la partita: mazzo, livello del bot, seed e i nomi da mostrare (src/ponte-tre-torri.js)
     S.ultimoSeed = seed; salva();
     P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: m, livelloBot, avversario: { nome },
-      giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: H.partita.ritorno });
+      giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname });
     attesa = setTimeout(() => { attesa = null; if (!window.__nuovaResta) location.assign(H.partita.indirizzo); }, H.ricerca.vs);
   }, dura);
 }
@@ -381,6 +424,7 @@ const sfondo = new Image();
 sfondo.src = 'img/nuova/sfondo-home.webp';
 sfondo.decode().then(() => avanza('sfondo'), () => avanza('sfondo'));
 caricaVetrina();
+caricaConto();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna
 setInterval(() => {

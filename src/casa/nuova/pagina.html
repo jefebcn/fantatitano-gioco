@@ -2,9 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<!-- La home di Tre Torri, in prova a /nuova/ (src/casa/nuova/avvio.js). Gli indirizzi partono dalla radice del sito,
+<!-- La home di Tre Torri, in prova a /nuova/ (src/casa/nuova/avvio.js). Gli indirizzi partono dalla cartella del gioco,
      così immagini e caratteri sono gli stessi del gioco di oggi. Lo stile arriva con lo script. -->
-<base href="/">
+<!-- la cartella del gioco: la radice del sito, o /gioco/ dentro Fantatitano (fantatitano.site/gioco/nuova/) -->
+<script>document.write('<base href="' + location.pathname.replace(/nuova\/[^/]*$/, '') + '">');</script>
 <link rel="apple-touch-icon" href="icona-192.png">
 <link rel="icon" href="icona-192.png">
 <meta name="robots" content="noindex, nofollow">
@@ -12,6 +13,8 @@
 <link rel="preload" as="image" href="img/nuova/caricamento.webp">
 <!-- la vetrina 3D, caricata dalla home dopo che si è disegnata (scripts/pubblica.mjs ci mette la versione) -->
 <meta name="vetrina" content="nuova/vetrina.js">
+<!-- la copia del progresso sull'account Fantatitano (account.js), scaricata solo se nel browser c'è un accesso -->
+<meta name="account" content="nuova/account.js">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">

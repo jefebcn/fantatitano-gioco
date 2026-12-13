@@ -43,6 +43,25 @@ ok(N.fiatoMedio(MAZZO_INIZIALE) === Math.round(MAZZO_INIZIALE.reduce((s, k) => s
 // il salvataggio: si rilegge uguale; uno rovinato o vecchio non rompe niente
 ok(JSON.stringify(N.leggi(JSON.stringify(S))) === JSON.stringify(S), 'lo stato si rilegge uguale');
 ok(N.leggi('{rotto').v === N.VERSIONE, 'un salvataggio rovinato riparte da capo');
+
+// la copia sull'account (N.scegli): quale tenere tra telefono e account, senza domande
+{
+  const gioca = (st, n) => { for (let i = 0; i < n; i++) N.registra(st, 'vittoria'); return st; };
+  const tel = gioca(N.nuovo(), 2), acc = gioca(N.nuovo(), 5);
+  ok(N.scegli(tel, null, 'a') === 'locale', 'senza copia sull\'account resta quella del telefono');
+  ok(N.scegli(N.nuovo(), acc, 'a') === 'remoto', 'su un telefono nuovo arriva la copia dell\'account');
+  ok(N.scegli(tel, acc, 'a') === 'remoto' && N.scegli(acc, tel, 'a') === 'locale', 'vince la copia con più partite');
+  const uguale = gioca(N.nuovo(), 2);
+  uguale.rev = 9; tel.rev = 4;
+  ok(N.scegli(tel, uguale, 'a') === 'remoto' && N.scegli(uguale, tel, 'a') === 'locale', 'a pari partite vince quella salvata più volte');
+  ok(N.scegli(tel, { ...tel }, 'a') === 'locale', 'a pari tutto resta quella del telefono');
+  const diB = { ...gioca(N.nuovo(), 9), conto: 'b' };
+  ok(N.scegli(diB, acc, 'a') === 'remoto', 'la copia di un altro account non passa a questo, anche se ha giocato di più');
+  ok(N.scegli(diB, null, 'a') === 'nuovo' && N.scegli(diB, null, 'b') === 'locale', 'un altro account senza copia riparte da capo');
+  ok(N.scegli({ ...tel, conto: 'a' }, acc, 'a') === 'remoto', 'stesso account: vince chi ha giocato di più');
+  ok(JSON.stringify(N.leggi(JSON.stringify(acc))) === JSON.stringify(acc) && N.nuovo().rev === 0 && N.nuovo().conto === null, 'rev e conto si rileggono');
+  ok(N.nomeMostrato('<b>Alex</b> & "co"') === 'bAlex/b  co' && N.nomeMostrato('x'.repeat(40)).length === H.account.nome && N.nomeMostrato(null) === '', 'il nome dell\'account si mostra senza segni pericolosi e non troppo lungo');
+}
 ok(N.leggi(JSON.stringify({ v: 1, monete: 77, trofei: 900 })).monete === 77, 'da un salvataggio vecchio si tengono le monete');
 
 // ---------- coppe, arene, bot ----------

@@ -15,15 +15,21 @@
    - /tre-torri/ aperta da sola porta alla home; il menu del prototipo c'è solo con /tre-torri/?prova.
    La fine della partita vinta si forza dallo stato (Guaita avversaria giù): qui si prova il passaggio; le regole le
    provano «npm run replay» e «npm run sim».
-   Uso: npm run build && node scripts/prove/giro-tre-torri.cjs [cartella per le foto] */
+   Uso: npm run build && [CARTELLA=/gioco] node scripts/prove/giro-tre-torri.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..', 'public'), out = process.argv[2];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary' };
-const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+/* Con CARTELLA=/gioco il gioco si serve sotto quella cartella, come dentro Fantatitano (fantatitano.site/gioco/): ogni
+   indirizzo che ne esce (scritto dalla radice del sito) è un errore. */
+const CARTELLA = process.env.CARTELLA || '', fuori = [];
+const srv = http.createServer((q, r) => {
+  // l'icona del sito la chiede il browser da solo, alla radice: non è un indirizzo del gioco
+  if (CARTELLA && !q.url.startsWith(CARTELLA + '/')) { if (q.url !== '/favicon.ico') fuori.push(q.url); r.writeHead(404); return r.end(); }
+  const u = q.url.slice(CARTELLA.length).split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 
 srv.listen(0, async () => {
-  const br = await chromium.launch(), guai = [], base = `http://localhost:${srv.address().port}`;
+  const br = await chromium.launch(), guai = [], base = `http://localhost:${srv.address().port}${CARTELLA}`;
   const ok = (cond, cosa) => { if (!cond) guai.push(cosa); };
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   // in ogni pagina si segna se compare il menu del prototipo (i tasti del livello)
@@ -193,6 +199,7 @@ srv.listen(0, async () => {
   await pg.waitForSelector('[data-livello]', { timeout: 20000 }).catch(() => guai.push('/tre-torri/?prova non mostra il menu del prototipo'));
 
   await br.close(); srv.close();
+  if (fuori.length) guai.push(`indirizzi fuori dalla cartella ${CARTELLA}: ${[...new Set(fuori)].join(', ')}`);
   if (guai.length) { console.error(`giro di Tre Torri: ${guai.length} problemi\n- ${guai.join('\n- ')}`); process.exit(1); }
   console.log(`giro di Tre Torri: a posto (resa e vittoria dalla home; coppe ${ora.coppe}, monete ${prima.monete} → ${ora.monete}, busta ${ora.buste.filter(Boolean).join(', ')})`);
 });

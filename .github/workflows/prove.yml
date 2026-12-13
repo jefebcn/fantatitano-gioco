@@ -75,3 +75,5 @@ jobs:
         run: node scripts/prove/home-nuova.cjs
       - name: Tre Torri - giro completo dalla home (livello scelto una volta sola, resa e vittoria, premi nella home, Rigioca, Rivedi, Home)
         run: node scripts/prove/giro-tre-torri.cjs
+      - name: Tre Torri - lo stesso giro sotto /gioco/, come dentro Fantatitano (nessun indirizzo fuori dalla cartella)
+        run: CARTELLA=/gioco node scripts/prove/giro-tre-torri.cjs

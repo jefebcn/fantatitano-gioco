@@ -886,7 +886,8 @@ export const INGRESSO = { centro: .88, entra: 500, esce: 420, pulsa: 1.8 };
 // ricerca: la ricerca dell'avversario (finta nella fase 1, entra sempre il bot): quanti millesimi dura, dal minimo al
 //   massimo, e quanti millesimi resta la schermata col nome dell'avversario prima della partita.
 // plastico: l'arena 3D al centro di Gioca, con sopra i giocatori del mazzo (vedi sotto).
-// partita: l'indirizzo della partita e quello a cui torna.
+// partita: l'indirizzo della partita e quello a cui torna, a partire dalla cartella del gioco (la radice del sito, o
+//   /gioco/ dentro Fantatitano).
 export const HOME_NUOVA = {
   inizio: { monete: 500, diamanti: 60, coppe: 0 },
   coppe: { vittoria: 30, sconfitta: 25 },
@@ -923,7 +924,7 @@ export const HOME_NUOVA = {
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
   },
-  partita: { indirizzo: '/tre-torri/', ritorno: '/nuova/' },
+  partita: { indirizzo: 'tre-torri/', ritorno: 'nuova/' },
   // ingresso: la schermata d'ingresso di /nuova/ (src/casa/nuova/ingresso.js). tavola: la misura del disegno in punti,
   // che si rimpicciolisce per stare intera nello schermo; entra ed esce: millisecondi della dissolvenza; pulsa: secondi
   // di un respiro di «Tocca per entrare»; sottoBarra: quanti punti dello spazio vuoto sopra «FTG» possono stare sotto
@@ -938,6 +939,16 @@ export const HOME_NUOVA = {
   // cammino: la strada delle coppe aperta dalla tendina delle modalità. passo: una riga ogni tante coppe; oltre: fin
   // dove arriva sopra l'ultima arena; tendina: millesimi della tendina che risale chiudendosi.
   cammino: { passo: 100, oltre: 400, tendina: 220 },
+  // account: la copia del progresso sull'account Fantatitano (src/casa/nuova/account.js, supabase/003-tretorri-progressi.sql).
+  //   indirizzo e chiave: quelli pubblici del progetto Supabase dell'app, gli stessi di src/cloud.js.
+  //   sessione: dove l'app tiene l'accesso nel browser; se non c'è, lo script dell'account non si scarica nemmeno.
+  //   ritardo: millesimi dopo l'ultimo cambio prima di salvare sull'account (più cambi di fila, un salvataggio solo).
+  //   attesa: millesimi oltre i quali si lascia perdere l'account e si gioca con la copia del telefono.
+  //   nome: quante lettere del nome dell'account si mostrano al massimo.
+  account: {
+    indirizzo: 'https://nskgzpbcssnpfuxmbepa.supabase.co', chiave: 'sb_publishable_3ji0uoP5OW9LBzGhQ9QDSg_JoSJigHa',
+    sessione: 'sb-nskgzpbcssnpfuxmbepa-auth-token', ritardo: 1500, attesa: 8000, nome: 18,
+  },
 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.

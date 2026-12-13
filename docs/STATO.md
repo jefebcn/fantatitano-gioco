@@ -98,6 +98,18 @@
   `3d/<id>_v2.glb` (6,4 → 1,7 MB, cache di un anno, originali intatti; `PERSONAGGI.versione`). Torri e cresta
   dell'arena (`public/tre-torri/arena/`) compresse allo stesso modo con l'immagine a 1024: 1,9 → 0,64 MB, per home e
   partita. Ricetta in `docs/RICETTE.md`.
+- **Account Fantatitano (passo 1.6, 13/12, deciso da Alex: si entra da Fantatitano e tutto si salva su quell'account).**
+  Il gioco ora funziona anche dentro una cartella (`fantatitano.site/gioco/nuova/`): `<base>` calcolato in
+  `pagina.html`, indirizzi relativi in `HOME_NUOVA.partita` e in `src/ponte-tre-torri.js`; la CI rifà il giro di Tre
+  Torri sotto `/gioco/` e segnala ogni indirizzo che esce dalla cartella (`CARTELLA=/gioco`). Se nel browser c'è
+  l'accesso dell'app (`HOME_NUOVA.account.sessione`), la home scarica `nuova/account.js` (Supabase, script a parte),
+  legge la copia sull'account e tiene quella giusta senza domande (`scegli` in `stato.js`: la copia di un altro
+  account non passa; altrimenti più partite, poi più salvataggi `rev`); ogni cambio va sull'account 1,5 s dopo, e se
+  un altro telefono ha salvato nel frattempo si rilegge e si sceglie di nuovo. Il nome arriva da `profiles`. Senza
+  accesso tutto come prima, sul telefono. **Manca, serve l'ok di Alex:** applicare `supabase/003-tretorri-progressi.sql`
+  al database dell'app (finché non c'è, la lettura fallisce e si resta sul telefono) e far arrivare `/gioco/*` a questo
+  deploy nel repo dell'app (PR #114, da non unire finché Alex non pubblica). Da verificare lì: che l'app tenga
+  l'accesso nella chiave predefinita di Supabase.
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

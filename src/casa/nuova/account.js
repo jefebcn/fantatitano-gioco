@@ -1,0 +1,57 @@
+/* La copia del progresso di Tre Torri sull'account Fantatitano (tabella e funzioni in supabase/003-tretorri-progressi.sql).
+   Alex, 13/12: si entra direttamente da Fantatitano (fantatitano.site/gioco), già dentro con l'account dell'app,
+   e tutto si salva su quell'account. Stessa origine dell'app, quindi stessa sessione nel browser: qui non si chiede
+   mai di accedere, si ritrova l'accesso che c'è già.
+   È uno script a parte (public/nuova/account.js), che la home scarica solo se nel browser c'è un accesso: così chi
+   gioca fuori da Fantatitano non scarica il codice di Supabase. La home lo trova in window.__account.
+   La sicurezza sta nelle funzioni del database, che leggono e scrivono solo la riga di chi ha fatto l'accesso. */
+import { createClient } from '@supabase/supabase-js';
+
+// le voci di HOME_NUOVA.account (src/config.js): le passa la home, così qui non si scarica tutta la configurazione
+let A = null, sb = null, chi = null, base = null;
+
+// una promessa che si arrende dopo «attesa» millesimi: senza rete si gioca lo stesso
+const entro = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tempo')), A.attesa))]);
+const riga = (data) => (Array.isArray(data) ? data[0] : data) || null;
+
+/** Ritrova l'accesso dell'app. Torna { id, nome } di chi è dentro, o null (nessun accesso, o niente rete). */
+async function avvia(voci) {
+  A = voci;
+  try {
+    sb = createClient(A.indirizzo, A.chiave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: A.sessione } });
+    const { data } = await entro(sb.auth.getSession());
+    const u = data && data.session && data.session.user;
+    if (!u) return null;
+    chi = u.id;
+    let nome = (u.user_metadata && (u.user_metadata.display_name || u.user_metadata.full_name)) || '';
+    // il nome mostrato nell'app, se c'è; serve solo a mostrarlo
+    try { const r = await entro(sb.from('profiles').select('display_name').eq('id', u.id).maybeSingle()); if (r.data && r.data.display_name) nome = r.data.display_name; } catch { /* resta quello dell'accesso */ }
+    return { id: chi, nome };
+  } catch { sb = null; chi = null; return null; }
+}
+
+/** La copia sull'account: i dati salvati, o null se non ce n'è ancora una. Se non si riesce a leggerla, errore. */
+async function carica() {
+  const { data, error } = await entro(sb.rpc('tretorri_carica'));
+  if (error) throw error;
+  const r = riga(data);
+  base = r ? r.aggiornato_at : null;
+  return r && r.dati;
+}
+
+/**
+ * Salva sull'account. { ok: true } se è andata; { ok: false, conflitto: true } se un altro dispositivo ha salvato dopo
+ * l'ultima copia letta qui (il database non sovrascrive: la home rilegge e sceglie); { ok: false } senza rete.
+ */
+async function salva(dati) {
+  if (!sb || !chi) return { ok: false };
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_salva', { p_dati: dati, p_base: base }));
+    if (error) throw error;
+    const r = riga(data);
+    if (r && r.ok) { base = r.aggiornato_at; return { ok: true }; }
+    return { ok: false, conflitto: !!(r && r.aggiornato_at) };
+  } catch { return { ok: false }; }
+}
+
+window.__account = { avvia, carica, salva };
