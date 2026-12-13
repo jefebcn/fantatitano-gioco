@@ -935,6 +935,9 @@ export const HOME_NUOVA = {
   //   chiude: in quanti millesimi va a 100 quando tutto è pronto.
   //   massimo: dopo quanti millesimi si entra anche se il plastico non è pronto. esce: millesimi della dissolvenza.
   caricamento: { passi: { app: 35, sfondo: 55, vetrina: 75 }, corsa: 3, chiude: 350, massimo: 9000, esce: 400 },
+  // cammino: la strada delle coppe aperta dalla tendina delle modalità. passo: una riga ogni tante coppe; oltre: fin
+  // dove arriva sopra l'ultima arena; tendina: millesimi della tendina che risale chiudendosi.
+  cammino: { passo: 100, oltre: 400, tendina: 220 },
 };
 // ---------- Valutazioni mostrate (home, carte dei giocatori, mercato) ----------
 // La forza usata in partita non cambia: qui si decide solo che numero si vede. Funzioni in src/dati/scala.js.

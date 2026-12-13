@@ -44,7 +44,7 @@ document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>
   <main id="pagine">${SEZIONI.map((k) => `<section class="pagina" id="p-${k}" aria-label="${T.sezioni[k]}"></section>`).join('')}</main>
   <nav class="giu">${SEZIONI.map((k) => `<button class="tab${k === 'gioca' ? ' centro' : ''}" data-va="${k}"><i class="fr sx" data-passo="-1" aria-label="${T.indietro}"></i><span class="ico"><img src="${IC(k)}" alt=""></span><i class="fr dx" data-passo="1" aria-label="${T.avanti}"></i><span class="nome">${T.sezioni[k]}</span></button>`).join('')}</nav>
-</div><div id="finestraN" class="nas" role="dialog" aria-modal="true"></div><div id="schermoN" class="nas"></div><div id="gira">${T.gira}</div>`);
+</div><div id="finestraN" class="nas" role="dialog" aria-modal="true"></div><div id="schermoN" class="nas"></div><div id="tendinaN" class="nas" role="dialog" aria-modal="true"></div><div id="gira">${T.gira}</div>`);
 const pagine = $('#pagine');
 
 // ---------- barra in alto: livello, nome e coppe; monete e diamanti ----------
@@ -86,7 +86,7 @@ const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
 // ---------- Gioca: il plastico dell'arena, le buste, GIOCA ----------
 /* Come nelle schermate del genere che Alex ha mandato il 13/12: al centro l'arena in 3D come un plastico (vetrina3d.js),
    a sinistra la colonna delle buste, a destra amico e classifica, sotto il cammino verso la prossima arena e la
-   fascia con GIOCA in mezzo, il mazzo a sinistra e il percorso delle arene a destra.
+   fascia con GIOCA in mezzo, il mazzo a sinistra e a destra la coppa che apre la tendina delle modalità.
    Il riquadro del plastico nasce una volta sola (la tela non si rifà); il resto si ridisegna. Finché il plastico non
    c'è (o senza 3D) si vede l'immagine dell'arena. */
 $('#p-gioca').innerHTML = `
@@ -98,7 +98,7 @@ $('#p-gioca').innerHTML = `
     <div class="arena-giu"></div></div>
   <div class="comando"><button class="tondo grande" data-fa="mazzo" aria-label="${T.vaiMazzo}"><span class="disco faccia"></span></button>
     <button class="gioca grosso" data-fa="gioca"><img src="${IC('gioca')}" alt="">${T.gioca}</button>
-    <button class="tondo grande" data-fa="percorso" aria-label="${T.percorsoTitolo}"><span class="disco"><img src="${IC('trofeo')}" alt=""></span></button></div>`;
+    <button class="tondo grande" data-fa="modalita" aria-label="${T.modalita}"><span class="disco"><img src="${IC('trofeo')}" alt=""></span></button></div>`;
 function disegnaGioca() {
   const i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
   const quota = dopo ? Math.min(1, Math.max(0, (S.coppe - A.da) / (dopo.da - A.da))) : 1;
@@ -131,7 +131,7 @@ $('#p-gioca').addEventListener('click', (e) => {
     amico: () => apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p>${chiudi}`),
     classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
     mazzo: () => vaiA('mazzo'),
-    percorso: () => vaiA('premi'),
+    modalita: apriModalita,
   })[f.dataset.fa]();
 });
 
@@ -180,6 +180,49 @@ function premiGioca() {
   const g = $('#p-gioca .gioca'), dura = vetrina && vetrina.esulta() ? H.plastico.esulta : 0;
   g.disabled = true;
   setTimeout(() => { g.disabled = false; ricerca(); }, dura);
+}
+
+// ---------- La tendina delle modalità e il cammino delle coppe ----------
+/* Come nel genere: il tondo con la coppa fa scendere dall'alto la tendina delle modalità. Oggi si gioca solo il
+   cammino delle coppe; la sfida del giorno (passo 4.4) e la sfida a un amico (4.1) ci sono già, chiuse, con
+   «In arrivo». Il cammino è la strada delle coppe dal basso in alto, con le arene e il punto dove sei. */
+const tendina = $('#tendinaN');
+const LUCCHETTO = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#FFE27A" stroke="#4A2C00" stroke-width="1.5" d="M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
+function apriModalita() {
+  const chiuso = (titolo, nota) => `<div class="modo chiuso"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
+  tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
+    <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
+    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small></span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
+    <p class="td-sezione">${T.prossimeModalita}</p>
+    ${chiuso(T.sfidaGiorno, T.inArrivo)}${chiuso(T.sfidaAmico, T.inArrivo)}</div>`;
+  tendina.classList.remove('nas', 'esce');
+}
+function chiudiModalita(poi) {
+  tendina.classList.add('esce');
+  setTimeout(() => { tendina.classList.add('nas'); tendina.innerHTML = ''; if (poi) poi(); }, H.cammino.tendina);
+}
+tendina.addEventListener('click', (e) => {
+  if (e.target === tendina || e.target.closest('[data-chiudi]')) return chiudiModalita();
+  if (e.target.closest('[data-modo="cammino"]')) chiudiModalita(apriCammino);
+});
+
+/* Il cammino: una riga ogni H.cammino.passo coppe, dalla più alta in cima a zero in fondo, fino a H.cammino.oltre
+   coppe dopo l'ultima arena. La striscia è piena fin dove sei arrivato; dove comincia un'arena c'è il suo riquadro;
+   sulla riga delle tue coppe c'è il segno con quante ne hai. Si apre già scorso fin lì. */
+function apriCammino() {
+  const C = H.cammino, cima = H.arene[H.arene.length - 1].da + C.oltre, qui = Math.floor(S.coppe / C.passo) * C.passo;
+  let righe = '';
+  for (let v = cima; v >= 0; v -= C.passo) {
+    const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a];
+    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b><small>${T.botArena(T.bot[A.bot])}</small></div></div>` : '';
+    righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span>${riquadro}</div>`;
+  }
+  schermo.innerHTML = `<div class="cammino"><h2 class="titolo-gioco">${T.cammino}</h2><div class="cm-strada-tutta">${righe}</div>
+    <div class="cm-giu"><button class="tasto" data-chiudi>${T.ok}</button></div></div>`;
+  schermo.classList.remove('nas');
+  schermo.onclick = (e) => { if (e.target.closest('[data-chiudi]')) chiudiSchermo(); };
+  const tu = schermo.querySelector('.cm-tu'), lista = schermo.querySelector('.cm-strada-tutta');
+  if (tu) lista.scrollTop += tu.getBoundingClientRect().top - lista.getBoundingClientRect().top - lista.clientHeight / 2;
 }
 
 // ---------- Ricerca dell'avversario (fase 1: dopo qualche secondo entra sempre il bot) ----------

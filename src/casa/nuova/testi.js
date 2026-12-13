@@ -31,6 +31,8 @@ export const T = {
   postoLibero: 'Vinci per riempire',
   libero: 'Libero',
   indietro: 'Sezione prima',
+  modalita: 'Modalità', cammino: 'Cammino delle coppe', sfidaGiorno: 'Sfida del giorno', inArrivo: 'In arrivo',
+  prossimeModalita: 'Prossime modalità', ok: 'OK',
   avanti: 'Sezione dopo',
   pronta: 'Apri', siApre: 'si apre', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
   tempo: (ms) => {

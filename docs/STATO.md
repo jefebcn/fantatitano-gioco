@@ -90,7 +90,10 @@
   sezione vicina; il caricamento (`src/casa/nuova/caricamento.js`, disegno in `pagina.html` per vedersi subito, valori
   in `HOME_NUOVA.caricamento`) mostra Tito davanti alle tre torri (`public/img/nuova/caricamento.webp`, Higgsfield,
   seconda di tre prove), un consiglio e la barra in percentuale finché il plastico è pronto (al massimo 9 secondi),
-  poi l'ingresso. Da fare: tendina delle modalità, cammino delle coppe, Mazzo con i giocatori 3D in fondo.
+  poi l'ingresso. La coppa a destra di GIOCA apre la tendina delle modalità (dall'alto, come nel genere): il cammino
+  delle coppe, e chiuse con «In arrivo» la sfida del giorno (4.4) e la sfida a un amico (4.1). Il cammino è la strada
+  delle coppe dal basso in alto, una riga ogni 100 (`HOME_NUOVA.cammino`), con le arene e il segno dove sei; nessun
+  premio nuovo lungo la strada (servirebbero i numeri di Alex). Da fare: Mazzo con i giocatori 3D in fondo.
 - **Meno traffico (13/12).** Con l'ok di Alex i 10 personaggi del bucket sono stati caricati leggeri come
   `3d/<id>_v2.glb` (6,4 → 1,7 MB, cache di un anno, originali intatti; `PERSONAGGI.versione`). Torri e cresta
   dell'arena (`public/tre-torri/arena/`) compresse allo stesso modo con l'immagine a 1024: 1,9 → 0,64 MB, per home e

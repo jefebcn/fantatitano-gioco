@@ -3,6 +3,7 @@
      di lato dallo schermo, Gioca che sta tutta nello schermo;
    - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
+   - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei;
    - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
    - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia l'ingresso;
@@ -130,6 +131,17 @@ srv.listen(0, async () => {
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(!S.buste[0] && S.monete > monete, `${M}: la busta aperta non ha dato monete`);
 
+    /* la coppa a destra di GIOCA apre la tendina delle modalità (il cammino più due «In arrivo»); il cammino ha tutte
+       le arene e il segno con le coppe, e OK lo chiude */
+    await pg.tap('[data-fa="modalita"]'); await pg.waitForSelector('#tendinaN .modo[data-modo="cammino"]');
+    ok(await pg.evaluate(() => document.querySelectorAll('#tendinaN .modo.chiuso').length) === 2, `${M}: la tendina non ha le due modalità in arrivo`);
+    await pg.tap('#tendinaN [data-modo="cammino"]'); await pg.waitForSelector('#schermoN .cammino');
+    const cm = await pg.evaluate(() => { const tu = document.querySelector('.cm-tu'), l = document.querySelector('.cm-strada-tutta').getBoundingClientRect(); const t = tu && tu.getBoundingClientRect();
+      return { arene: document.querySelectorAll('.cm-arena').length, tu: !!tu && t.top >= l.top && t.bottom <= l.bottom, tendina: document.querySelector('#tendinaN').classList.contains('nas') }; });
+    ok(cm.arene === 3 && cm.tu && cm.tendina, `${M}: cammino ${JSON.stringify(cm)}`);
+    for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} cammino: ${g}`);
+    await pg.tap('#schermoN [data-chiudi]');
+    ok(await pg.evaluate(() => document.querySelector('#schermoN').classList.contains('nas')), `${M}: OK non chiude il cammino`);
     // le frecce della scheda attiva: da Gioca quella a sinistra porta a Mazzo
     await pg.tap('.tab.si .fr.sx'); await pg.waitForTimeout(700);
     ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'mazzo', `${M}: la freccia a sinistra di Gioca non porta a Mazzo`);
