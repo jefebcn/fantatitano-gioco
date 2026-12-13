@@ -276,9 +276,13 @@ export const VISTA = {
   // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
   cammina: 1.0,
   camminataNormale: 0.9,
-  /* Torri vere: altezza in caselle, asta compresa (Alex, 13/12: il 15% più grandi, come nella foto del genere). cima:
-     la parte della torre da cui partono i palloni e sopra cui sta la barra della vita. */
-  torri: { guaita: 5.3, cesta: 4.4, montale: 4.4, cima: 0.78 },
+  /* Torri vere: altezza massima in caselle e larghezza massima (larghe) in caselle; vale la misura che arriva prima.
+     Come nella foto del genere (Alex, 13/12: «troppo grandi»), su 18 caselle di campo la laterale è larga circa 3 e
+     la principale circa 4. cima: la parte della torre da cui partono i palloni e sopra cui sta la barra della vita. */
+  torri: { guaita: 5.3, cesta: 4.4, montale: 4.4, cima: 0.78, larghe: { guaita: 3.9, cesta: 2.9, montale: 2.9 } },
+  /* Gli stendardi bianchi dei modelli delle torri prendono il colore della squadra: si tingono i punti dell'immagine
+     chiari (canale più scuro sopra «chiaro», da 0 a 1) e quasi senza colore (canali distanti meno di «grigio»). */
+  stendardi: { chiaro: 0.74, grigio: 0.09, sfuma: 0.04 },
   // Disco sotto le torri, nel colore della squadra: quanto è largo rispetto alla torre e quanto si vede.
   discoTorre: 1.1,
   discoVisto: 0.45,
