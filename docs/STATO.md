@@ -128,6 +128,23 @@
   della home è rifatta come nel genere: dietro la foto sfocata dell'arena lasciata dalla partita (`tretorri.foto`),
   esito, avversario e tu con le tre corone ognuno, VS, i premi in riquadri. Barra delle carte invariata (energia
   sopra, prossima a destra): la decide Alex.
+- **Vita delle torri come nel genere (13/12, Alex: «il più simile»).** Guaita 4824, Cesta e Montale 3052 (livello
+  dei tornei). Con la vita più alta e il danno di prima le partite andavano quasi tutte ai supplementari: il danno di
+  ogni classe è raddoppiato (azioni e torri invariate). `npm run sim` su 1000 partite: Guaita abbattuta 518 (prima
+  582), supplementari 18,4% (uguale), pareggi 1,6% (2,1%), nessuna carta fuori dal 45-55%, nessuna anomalia.
+- **Torri nuove in stile cartone (13/12, Alex: «più belle e stilose», poi «troppo grandi»).** Disegni fatti con
+  Higgsfield (pietra chiara e oro, Guaita con quattro riflettori e il pallone in cima, laterale con tetto di legno,
+  porta a rete e pallone) e trasformati in 3D (`meshy_v7_image_to_3d`, 10.000 triangoli), alleggeriti con
+  `scripts/personaggi-leggeri.mjs` a 1024: `public/tre-torri/arena/guaita.glb` e `cesta.glb` (Cesta e Montale usano
+  lo stesso modello, `montale.glb` tolto). Ogni torre guarda l'avversario, così delle torri nemiche si vede la porta;
+  gli stendardi bianchi prendono il colore della squadra (`VISTA.stendardi`, ritocco del materiale in
+  `tinti()` di `tre-torri/grafica/arena.js`). Misura come nella foto del genere: larghe al massimo 2,9 caselle le
+  laterali e 3,9 la Guaita su 18 (`VISTA.torri.larghe`). Solo grafica: la simulazione non cambia.
+  Poi la vita delle torri come nel genere (Alex, 13/12): stemma a corona d'oro col livello (11, quello della vita
+  dei tornei), numero bianco in Montserrat grassetto (con Anton le cifre stavano attaccate) contornato di nero e con
+  l'ombra, appoggiato sopra una barra spessa nel colore della squadra; la Guaita
+  intatta mostra solo la corona; le barre delle proprie torri a metà torre (`VISTA.vitaTorri`, `vitaTorre()` in
+  `tre-torri/app/hud.js`).
 - **Fascia vuota in basso su iPhone aperto dall'icona (12-13/12, confermato a posto dalle foto di Alex).** Con iOS 26,
   pagina aperta dall'icona e barra di stato trasparente, iOS apre la pagina più corta dello schermo di 59 punti (la
   barra di stato) e sotto non disegna niente: allungare le schermate fisse (#247, #255) non serviva. Ora, come fa chi

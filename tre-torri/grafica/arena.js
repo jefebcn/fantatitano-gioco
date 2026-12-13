@@ -32,7 +32,7 @@ export async function caricaArena(base = '') {
       dipinti.set(nome, im);
     } catch (e) { console.warn('arena: immagine non caricata', nome, e); }
   });
-  await Promise.all([...immagini, ...['guaita', 'cesta', 'montale', 'cresta'].map(async (nome) => {
+  await Promise.all([...immagini, ...['guaita', 'cesta', 'cresta'].map(async (nome) => {
     try {
       const g = await caricatore.loadAsync(base + PERSONAGGI.arena + nome + '.glb');
       g.scene.updateMatrixWorld(true);
@@ -298,16 +298,42 @@ export function creaTorre(nome, colore) {
   return { gruppo: g, cima };
 }
 
-/* Una torre dal modello: alta quanto dice VISTA.torri, poggiata sul prato e centrata sul suo posto, con il disco
+/* Il materiale di una torre con gli stendardi bianchi nel colore della squadra (VISTA.stendardi): uno per materiale e
+   colore, così le sei torri ne usano pochi. */
+const tinte = new Map();
+function tinti(mat, colore) {
+  const chiave = mat.uuid + colore;
+  if (tinte.has(chiave)) return tinte.get(chiave);
+  const t = mat.clone(), S = VISTA.stendardi, tinta = new T.Color(colore);
+  t.onBeforeCompile = (sh) => {
+    sh.uniforms.tinta = { value: tinta };
+    sh.fragmentShader = 'uniform vec3 tinta;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 chiara = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+      float basso = min(min(chiara.r, chiara.g), chiara.b), alto = max(max(chiara.r, chiara.g), chiara.b);
+      float bianco = smoothstep(${S.chiaro.toFixed(3)} - ${S.sfuma.toFixed(3)}, ${S.chiaro.toFixed(3)}, basso)
+        * (1.0 - smoothstep(${S.grigio.toFixed(3)}, ${(S.grigio + S.sfuma).toFixed(3)}, alto - basso));
+      diffuseColor.rgb = mix(diffuseColor.rgb, tinta * (0.35 + 0.75 * dot(diffuseColor.rgb, vec3(0.3333))), bianco);`);
+  };
+  t.customProgramCacheKey = () => 'stendardi';
+  tinte.set(chiave, t);
+  return t;
+}
+
+/* Una torre dal modello: alta e larga al massimo quanto dice VISTA.torri, poggiata sul prato e centrata sul suo posto, con il disco
    nel colore della squadra sotto e la bandierina in cima all'asta. */
 function torreVera(nome, colore) {
-  const m = arena.get(nome);
+  // Cesta e Montale sono la stessa torre laterale (arena/cesta.glb)
+  const m = arena.get(nome === 'montale' ? 'cesta' : nome);
   if (!m) return null;
-  const alta = VISTA.torri[nome], k = alta / (m.box.max.y - m.box.min.y);
+  const { max, min } = m.box, largo = Math.max(max.x - min.x, max.z - min.z);
+  const k = Math.min(VISTA.torri[nome] / (max.y - min.y), VISTA.torri.larghe[nome] / largo), alta = (max.y - min.y) * k;
   const cx = (m.box.min.x + m.box.max.x) / 2, cz = (m.box.min.z + m.box.max.z) / 2;
   const g = new T.Group(), c = m.scena.clone(true);
+  c.traverse((o) => { if (o.isMesh) o.material = tinti(o.material, colore); });
   c.scale.setScalar(k); c.position.set(-cx * k, -m.box.min.y * k, -cz * k);
-  g.add(c);
+  // il modello ha la porta verso chi lo guarda: girato, ogni torre guarda l'avversario e di quelle nemiche si vede la porta
+  const girata = new T.Group(); girata.rotation.y = Math.PI; girata.add(c);
+  g.add(girata);
   const r = TORRI[nome].raggio / 1000 * VISTA.discoTorre;
   const disco = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: VISTA.discoVisto, depthWrite: false }));
   disco.rotation.x = -Math.PI / 2; disco.position.y = 0.025; g.add(disco);
@@ -315,7 +341,7 @@ function torreVera(nome, colore) {
   bordo.rotation.x = -Math.PI / 2; bordo.position.y = 0.03; g.add(bordo);
   // La bandierina appesa alla punta dell'asta, che sta più in alto di tutto.
   const telo = new T.Mesh(new T.PlaneGeometry(0.62, 0.4), new T.MeshStandardMaterial({ color: colore, side: T.DoubleSide, emissive: colore, emissiveIntensity: 0.3 }));
-  telo.position.set((m.punta.x - cx) * k + 0.33, alta - 0.25, (m.punta.z - cz) * k); telo.castShadow = true; g.add(telo);
+  telo.position.set((cx - m.punta.x) * k + 0.33, alta - 0.25, (cz - m.punta.z) * k); telo.castShadow = true; g.add(telo);
   return { gruppo: g, cima: alta * VISTA.torri.cima };
 }
 

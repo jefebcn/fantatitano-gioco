@@ -56,9 +56,42 @@ export function impagina(w, h) {
   return { w, h, alto, basso, carte, fiato: fiatoB };
 }
 
-function barra(g, x, y, larga, parte, colore) {
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - larga / 2 - 1, y - 1, larga + 2, 7);
-  g.fillStyle = colore; g.fillRect(x - larga / 2, y, larga * Math.max(0, parte), 5);
+/* Lo stemma del livello: una corona d'oro col contorno scuro e il numero in mezzo. x, y è il centro, lato in punti. */
+function stemma(g, x, y, lato, livello) {
+  const V = VISTA.vitaTorri, l = lato / 2, b = y + l * 0.75, a = y - l * 0.55;
+  g.beginPath();
+  g.moveTo(x - l, b); g.lineTo(x - l, a); g.lineTo(x - l * 0.5, y - l * 0.1); g.lineTo(x, y - l);
+  g.lineTo(x + l * 0.5, y - l * 0.1); g.lineTo(x + l, a); g.lineTo(x + l, b); g.closePath();
+  g.lineJoin = 'round'; g.lineWidth = Math.max(1.5, lato * 0.1); g.strokeStyle = V.fondo; g.stroke();
+  const sf = g.createLinearGradient(0, y - l, 0, b);
+  sf.addColorStop(0, V.oro); sf.addColorStop(1, V.oroScuro);
+  g.fillStyle = sf; g.fill();
+  g.font = `800 ${Math.round(lato * 0.48)}px ${MONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = Math.max(1.5, lato * 0.12); g.strokeStyle = V.fondo; g.strokeText(String(livello), x, y + l * 0.22);
+  g.fillStyle = COLORI.bianco; g.fillText(String(livello), x, y + l * 0.22);
+}
+
+/* La vita di una torre come nel genere: corona a sinistra, barra spessa e numero grande sopra. x, y è il centro
+   della barra, k i punti di una casella. */
+function vitaTorre(g, x, y, k, t, colore) {
+  const V = VISTA.vitaTorri, st = V.stemma * k;
+  if (t.principale && t.vita >= t.vitaMax) { stemma(g, x, y, st * 1.15, V.livello); return; }
+  const larga = (t.principale ? V.principale : V.larga) * k, alta = Math.max(5, V.alta * k);
+  const sx = Math.round(x - (larga + st * 0.6) / 2 + st * 0.6), sy = Math.round(y - alta / 2), bordo = Math.max(1.5, k * 0.06);
+  g.fillStyle = V.fondo; g.fillRect(sx - bordo, sy - bordo, larga + bordo * 2, alta + bordo * 2);
+  const piena = Math.round(larga * Math.max(0, Math.min(1, t.vita / t.vitaMax)));
+  g.fillStyle = colore; g.fillRect(sx, sy, piena, alta);
+  g.fillStyle = `rgba(255,255,255,${V.luce})`; g.fillRect(sx, sy, piena, Math.max(1, Math.round(alta * 0.35)));
+  g.font = `800 ${Math.round(V.cifre * k)}px ${MONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.letterSpacing = `${(V.spazio * k).toFixed(1)}px`;
+  g.lineJoin = 'round'; g.lineWidth = Math.max(2, V.contorno * k * 2); g.strokeStyle = V.fondo;
+  const nx = sx + st * 0.3, ny = sy + alta * V.sopra, giu = Math.max(1, V.ombra * k);
+  // prima l'ombra scura un po' più in basso, poi il contorno e il bianco, come nel genere
+  g.fillStyle = V.fondo; g.strokeText(String(t.vita), nx, ny + giu); g.fillText(String(t.vita), nx, ny + giu);
+  g.strokeText(String(t.vita), nx, ny);
+  g.fillStyle = COLORI.bianco; g.fillText(String(t.vita), nx, ny);
+  g.letterSpacing = '0px';
+  stemma(g, sx - st * 0.15, y, st, V.livello);
 }
 
 /* La barra della vita di un'unità: fondo scuro, bordo e parte piena del colore della squadra, così si capisce di chi
@@ -257,10 +290,9 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
   for (const t of s.torri) {
     if (!t.viva) continue;
     const col = t.lato === 0 ? COLORI.mio : COLORI.suo;
-    const [x, y] = vista.proietta(t.x, t.y, vista.cimaTorre(t.id) + VISTA.sopraTorre);
-    barra(g, x, y, t.raggio / 1000 * k * 1.3, t.vita / t.vitaMax, t.attiva ? col : COLORI.grigio);
-    g.font = `${Math.max(10, Math.round(k * 0.45))}px ${ANTON}`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = COLORI.bianco;
-    g.fillText(String(t.vita), x, y - 1);
+    const quota = t.lato === 0 ? vista.cimaTorre(t.id) * VISTA.vitaTorri.mia : vista.cimaTorre(t.id) + VISTA.sopraTorre;
+    const [x, y] = vista.proietta(t.x, t.y, quota);
+    vitaTorre(g, x, y, k, t, t.attiva ? col : COLORI.grigio);
   }
   // Le barre delle unità ferite: prima si decide dove stanno tutte, poi si disegnano, così non si coprono.
   const barre = [];
