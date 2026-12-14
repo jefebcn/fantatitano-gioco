@@ -477,6 +477,37 @@ export const PERSONAGGI = {
   ritratti: BUCKET,
 };
 
+/* Le figurine animate (Alex, 14/12): una tavola per carta, 6 colonne × 5 righe di fotogrammi da `lato` pixel, fatta
+   da scripts/figurine.mjs partendo dai disegni di Alex. Le righe: 0 cammina verso l'alto (di schiena), 1 verso il
+   basso, 2 di lato verso destra (a sinistra si specchia), 3 colpo di lato (anche verso l'alto), 4 colpo verso il
+   basso. Chi sta a terra ha il punto più basso del corpo alla riga `piedi`, chi vola il centro del corpo a `centro`.
+   I giocatori veri stanno nel bucket (figurine/<id><versione>.webp) e mai nel repo; le misure di ogni tavola, che
+   non sono immagini, stanno in public/tre-torri/figurine.json.
+   sorgente: come si pulisce il disegno. soglia: un pixel è sfondo se il suo canale più scuro arriva a tanto ed è
+   collegato al bordo della cella; scuro: il canale più scuro sotto cui il bordo del disegno resta pieno (tra i due
+   si toglie l'alone bianco), per `alone` pixel dal fondo; buco: il bianco chiuso dentro al disegno resta (palloni,
+   occhi), ma da tanti pixel in su è fondo (dentro l'arco teso, tra le aste del deltaplano). aste: le carte disegnate con
+   cavi e corde, dove restavano anche buchi bianchi piccoli (Alex, 14/12: «parti bianche su Bernardi e Azzurro»): lì
+   è fondo ogni buco da `bucoPiccolo` pixel in su, tranne gli spicchi del pallone, riconosciuti perché nel riquadro
+   attorno almeno `palla.nero` dei pixel sono neri e al massimo `palla.colore` sono colorati. In questi disegni un buco si riconosce già da `sogliaAste` (vicino alle corde
+   il bianco si sporca di grigio). Anche le briciole da
+   `briciola` pixel in su, se arrivano a `vicino` pixel dal fondo (occhi e denti stanno dentro la faccia); minimo: le macchie più piccole di tanti pixel si buttano;
+   angolo: la parte dell'ultima cella, in basso a destra, dove si toglie la firma del generatore; margine: pixel
+   lasciati vuoti attorno al disegno. qualita: della compressione WebP (colore e trasparenza). */
+export const FIGURINE = {
+  colonne: 6,
+  righe: 5,
+  lato: 256,
+  piedi: 235,
+  centro: 128,
+  gesti: { su: 0, giu: 1, lato: 2, colpoLato: 3, colpoGiu: 4 },
+  fps: 10,
+  versione: '_v1',
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+    minimo: 30, angolo: 0.15, margine: 2 },
+  qualita: { colore: 88, trasparenza: 90 },
+};
+
 /* Gli oggetti dei tratti, attaccati a un osso del giocatore (pacchetto 2, LEGGIMI_ASSET_3D). misura: il lato lungo
    in parti della statura. quota: dove sta il centro, in parti della statura dai piedi, nella posa ad A del modello.
    avanti e lato spostano un po' l'oggetto, sempre in parti della statura. Le cavalcature restano fuori per ora. */
