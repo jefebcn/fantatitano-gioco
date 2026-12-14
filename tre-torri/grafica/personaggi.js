@@ -1,12 +1,14 @@
 /* I personaggi 3D di Tre Torri. Ogni carta giocatore ha il suo modello (<id>.glb), tutti con lo stesso scheletro da
    24 ossa: le animazioni condivise (fermo, camminata, corsa, tiro, scivolata, tuffo, caduta, esultanza) si caricano
    una volta e valgono per tutti. Gli oggetti dei tratti (deltaplano, cappelli, arco) si attaccano a un osso.
-   Se il modello non c'è si usa una capsula col nome. */
+   Se il modello non c'è si usa una capsula col nome. Le carte che hanno la figurina disegnata la usano al posto del
+   modello (figurine.js): le funzioni qui sotto passano a lei. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
+import { precaricaFigurine, haFigurina, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina } from './figurine.js';
 
 // i personaggi nel bucket sono compressi con Meshopt (scripts/personaggi-leggeri.mjs)
 const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -66,6 +68,7 @@ async function caricaColpi(base) {
 /* Dopo quanti secondi dall'inizio del gesto arriva il contatto: zero per i gesti che partono sul colpo. Il colpo di
    chi vola («volo») ha il contatto scritto nella sua posa. */
 export function anticipo(nome, f) {
+  if (f && f.tipo === 'figurina') return anticipoFigurina();
   if (nome === 'tiro') return VISTA.tiroRincorsa / VISTA.tiroRitmo;
   if (nome === 'volo') return f && f.posaVolo && f.posaVolo.attacco ? f.posaVolo.attacco.tocco : 0;
   return contatti[nome] != null ? contatti[nome] / VISTA.colpi.ritmo : 0;
@@ -199,7 +202,7 @@ export async function caricaModello(id, base = '') {
 
 // Carica prima della partita i modelli delle carte dei due mazzi, così le figure nascono subito.
 export async function precarica(carte, base = '') {
-  await Promise.all(carte.map((c) => caricaModello(CARTE[c] && CARTE[c].modello, base)));
+  await Promise.all([...carte.map((c) => caricaModello(CARTE[c] && CARTE[c].modello, base)), precaricaFigurine(carte, base)]);
 }
 
 // Il cartellino col nome sopra la capsula: una scritta su una tela, sempre rivolta verso la telecamera.
@@ -245,6 +248,8 @@ function draghetto(colore) {
 // conOggetto: false nella vetrina della home, dove il deltaplano o il cappello coprirebbero gli altri.
 export function creaFigura(idCard, colore, inVolo = false, conOggetto = true) {
   const c = CARTE[idCard];
+  // In partita chi ha la figurina disegnata usa quella, la vetrina della home, che non mette gli oggetti, resta col 3D.
+  if (conOggetto && haFigurina(idCard)) return creaFigurina(idCard, c.classe === 'mascotte' || c.tratto === 'vola');
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
   const m = c.modello ? pronti.get(c.modello) : null;
@@ -305,6 +310,7 @@ function inAttacco(f, dt) {
 }
 
 export function anima(f, v, dt) {
+  if (f.tipo === 'figurina') { animaFigurina(f, v, dt); return; }
   if (f.festa != null) f.festa += dt;
   if (!f.mixer) {
     // Capsule e Tito: un piccolo saltello quando si muovono, più alto e più svelto in festa.
@@ -359,6 +365,7 @@ export function anima(f, v, dt) {
 /* Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso), «scivolata», «tuffo», «caduta» o
    «esultanza». La caduta resta sull'ultimo fotogramma: dopo la figura sparisce. */
 export function gesto(f, nome) {
+  if (f.tipo === 'figurina') { if (nome === 'tiro') colpoFigurina(f); return; }
   if (f.attivo === 'caduta') return;
   // Chi vola colpisce muovendo la posa: nessuna clip, solo il tempo del colpo.
   if (nome === 'volo') {
@@ -378,16 +385,18 @@ export function gesto(f, nome) {
 
 // Chi prende un colpo si accende per un attimo.
 export function colpito(f) {
+  if (f.tipo === 'figurina') f.lampo = VISTA.lampo.dura;
   if (f.materiali) f.lampo = VISTA.lampo.dura;
 }
 
 // true se il personaggio ha quel gesto, per scegliere un'alternativa quando manca.
-export const haGesto = (f, nome) => (nome === 'volo' ? !!(f.posa && f.posaVolo.attacco) : !!(f.mixer && f.azioni[nome]));
+export const haGesto = (f, nome) => (f.tipo === 'figurina' ? nome === 'tiro' : nome === 'volo' ? !!(f.posa && f.posaVolo.attacco) : !!(f.mixer && f.azioni[nome]));
 
 /* La festa di chi vince: chi sta a terra fa la sua esultanza e la ripete, chi vola gira su sé stesso (in anima),
    capsule e Tito saltellano. */
 export function festeggia(f, nome) {
   f.festa = 0;
+  if (f.tipo === 'figurina') return;
   if (f.posa || !f.mixer || !f.azioni[nome] || f.attivo === 'caduta') return;
   gesto(f, nome);
   const a = f.azioni[nome];
