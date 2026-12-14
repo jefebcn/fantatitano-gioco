@@ -16,3 +16,6 @@ __pycache__/
 # Tre Torri: i personaggi 3D dei giocatori veri non vanno nel repo pubblico (in produzione dal bucket personaggi)
 public/tre-torri/personaggi/
 public/tre-torri/app.js
+
+# I fogli originali dei personaggi (giocatori veri): mai nel repo, che è pubblico
+raw_sprites/
