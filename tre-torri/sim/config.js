@@ -406,6 +406,19 @@ export const VISTA = {
   /* Un colpo da vicino che non tocca il bersaglio (tra i corpi più di `passaggio` caselle, misurate come nella
      partita, dai bordi) si vede come un passaggio: il pallone parte e arriva, invece di colpire l'aria. */
   passaggio: 0.35,
+  /* Il tutorial della prima partita (piano, passo 3.2): fumetti di Tito sopra la partita, solo grafica.
+     attesa: secondi dopo la prima carta entro cui un avversario deve entrare nella tua metà per il fumetto «Difendi»
+     (se non arriva si passa ad «Attacca»); difendi e attacca: secondi in cui restano quei fumetti (difendi si chiude
+     prima se metti una carta, ma non prima di minimo secondi). Col bot «primo» il primo avversario entra nella tua
+     metà dopo 22 s in mediana, entro 35 s nell'80% delle partite (200 semi, 15/12). fumetto: largo (parte dello schermo), tito (lato
+     del disegno in punti), stacco dal bordo, colori. freccia: alta e larga in punti, quanto salta, giri al secondo.
+     anello: giri al secondo del bordo che pulsa attorno a quello da guardare; raggio sul prato in caselle. */
+  tutorial: {
+    attesa: 35, difendi: 8, minimo: 2.5, attacca: 7,
+    fumetto: { largo: 0.9, tito: 62, stacco: 14, sfondo: 'rgba(18,11,38,.94)', bordo: '#7B4DFF', titolo: '#FFD84D' },
+    freccia: { alta: 30, larga: 26, salta: 9, ritmo: 1.6, colore: '#FFD84D', contorno: '#0A0A0C' },
+    anello: { ritmo: 1.3, colore: '#FFD84D', raggio: 1.6 },
+  },
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
   caduta: 0.8,
