@@ -80,8 +80,12 @@ export const RITARDO_GIOCATA = 0;
    arrivare all'altro telefono. turno: ogni quanti passi il server manda il punto fin dove si può andare avanti.
    attesa: millesimi in cui la stanza aspetta il secondo giocatore, poi si chiude. assenza: millesimi dopo i quali chi
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
-   messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 120000, assenza: 30000, nome: 18, messaggio: 600, versione: 1 };
+   messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano.
+   Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
+   ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
+   (pagina nascosta, telefono lento) li fa tutti in una volta. */
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 120000, assenza: 30000, nome: 18, messaggio: 600, versione: 1,
+  indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12 };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
 export const VISIONE = 5500;

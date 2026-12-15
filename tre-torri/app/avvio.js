@@ -1,8 +1,11 @@
 /* Il prototipo di Tre Torri (fase 1): menu, mazzo, ricerca avversario finta, VS, partita contro il bot, risultato e
    replay. La simulazione va a passi fissi da 50 ms; la grafica disegna a ogni fotogramma a metà tra due passi.
-   Il giocatore è sempre il lato 0, in basso. */
-import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO } from '../sim/config.js';
-import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida } from '../sim/partita.js';
+   Contro il bot il giocatore è il lato 0, in basso. Nella partita in diretta contro una persona (richiesta.diretta)
+   può essere il lato 1: la vista, la HUD e i tocchi vedono allora il campo girato (girato.js), con lui in basso. */
+import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DIRETTA } from '../sim/config.js';
+import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, fiato, improntaStato } from '../sim/partita.js';
+import { segui, turno, avanzaFino, ritardo } from '../sim/segui.js';
+import { girato, giraEvento, giraPosizioni, giraY } from './girato.js';
 import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
 import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
@@ -43,6 +46,11 @@ let scelta = null, mira = null, trascina = false, finita = false;
 // Il tutorial della prima partita (tutorial.js): solo se la home lo chiede, o nelle prove con «?prova&tutorial».
 let tut = null;
 const vecchie = new Map();
+/* Il lato del giocatore: 0 contro il bot, 0 o 1 nella partita in diretta (e nel suo replay). Col lato 1 la grafica
+   riceve lo stato girato. dir: la partita in diretta, col collegamento al server (null contro il bot). */
+let lato = 0, dir = null;
+const visto = () => (lato ? girato(s) : s);
+const pulito = (n) => String(n).replace(/[&<>"']/g, '');
 /* Il contatore dei fotogrammi al secondo (passo 2.8): con «?fps» (anche aperto prima nella home) in alto al centro, sotto il nome
    compaiono i fotogrammi al secondo dell'ultimo tratto di VISTA.fps.ogni secondi, il più basso visto in questa partita
    e il fotogramma più lento del tratto in millesimi. Solo grafica: la partita non lo vede. */
@@ -152,6 +160,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   if (vista) vista.azzera();
   schermo.hidden = true; pausa.hidden = !!dati; uscita.hidden = true;
   velocita = 1; fermo = false; resaAl = null;
+  lato = dati && dati.lato ? dati.lato : 0;
   barra.hidden = !dati; scriviBarra();
   mazzoPartita = mazzi;
 }
@@ -183,13 +192,19 @@ barra.onclick = (e) => {
 
 function fine() {
   finita = true;
-  const e = s.esito;
+  // esito e giocatori come li vede il giocatore: lui è il lato 0 anche se in diretta giocava dal lato 1
+  const v = visto(), e = v.esito;
   // Si fa festa solo a partita vinta sul campo: Guaita abbattuta o tempo scaduto, non dopo una resa.
-  if (vista && e.vince >= 0 && VISTA.festa.motivi.includes(e.motivo)) vista.esulta(s, e.vince);
+  if (vista && e.vince >= 0 && VISTA.festa.motivi.includes(e.motivo)) vista.esulta(v, e.vince);
   // La resa non è una giocata: si segna a che passo è arrivata, così il replay finisce dove è finita la partita.
-  if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
+  if (dir) {
+    // in diretta: tutte le giocate dal server, il lato per rivederla girata e chi si è arreso
+    chiudiDiretta();
+    scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: dir.giocate, livello, nomeBot, lato,
+      ...(dir.resa ? { resa: dir.resa.passo, resaLato: dir.resa.lato } : {}) });
+  } else if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
   barra.hidden = true;
-  const G = s.giocatori[0];
+  const G = v.giocatori[0];
   const piu = Object.entries(G.carte).sort((a, b) => b[1] - a[1])[0];
   const titolo = e.vince === -1 ? 'PAREGGIO' : e.vince === 0 ? 'HAI VINTO' : 'HAI PERSO';
   const come = { guaita: 'Guaita abbattuta', tempo: 'a fine tempo', golden: 'golden gol ai supplementari', torri: 'torre messa peggio', pari: 'tutto pari', resa: 'resa' }[e.motivo];
@@ -239,7 +254,8 @@ function leggiRichiesta() {
 let nascostaDa = null, recupero = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { nascostaDa = Date.now(); return; }
-  if (nascostaDa !== null && s && !replay && s.fase !== 'fine') recupero += Math.max(0, Date.now() - nascostaDa);
+  // in diretta il tempo lo dà il server: al ritorno il telefono è indietro rispetto al turno e recupera da sé
+  if (nascostaDa !== null && s && !replay && !dir && s.fase !== 'fine') recupero += Math.max(0, Date.now() - nascostaDa);
   nascostaDa = null;
   // il primo fotogramma dopo il ritorno non conta il tempo fuori una seconda volta
   prima = 0;
@@ -255,15 +271,20 @@ function recupera(ora) {
 function unPasso(ora) {
   for (const u of s.unita) vecchie.set(u.id, [u.x, u.y]);
   if (replay) {
-    // la resa della partita vera, al passo in cui è arrivata
-    if (replay.resa === s.passo) return arrenditi(s, 0);
+    // la resa della partita vera, al passo in cui è arrivata (in diretta può essersi arreso l'altro)
+    if (replay.resa === s.passo) return arrenditi(s, replay.resaLato || 0);
     for (const gg of replay.giocate) if (gg.passo === s.passo) s.giocate.push({ ...gg });
   } else {
     const fatta = pensa(s, bot);
     if (fatta) registro.push({ ...fatta });
   }
   passo(s);
-  for (const e of s.eventi) {
+  mostraEventi(s.eventi, ora);
+}
+// Gli eventi di un passo per la grafica, girati se il giocatore è il lato 1.
+function mostraEventi(lista, ora) {
+  for (const e0 of lista) {
+    const e = lato ? giraEvento(e0) : e0;
     eventi.push(e);
     if (e.t === 'torre') scritte.push({ x: e.x, y: e.y, testo: 'TORRE GIÙ!', colore: e.lato === 0 ? COLORI.suo : COLORI.mio, da: ora, dura: 1.6 });
   }
@@ -280,23 +301,26 @@ function ciclo(t) {
   // Il tutorial può tenere ferma la partita: allora non corre neanche il tempo passato fuori dall'app.
   const attende = ferma(tut);
   if (attende) { recupero = 0; accumulo = 0; }
-  if (recupero > 0 && !replay && s.fase !== 'fine') recupera(ora);
-  if (s.fase !== 'fine' && schermo.hidden && !attende) {
+  if (recupero > 0 && !replay && !dir && s.fase !== 'fine') recupera(ora);
+  if (dir) passiDiretta(ora, dt);
+  else if (s.fase !== 'fine' && schermo.hidden && !attende) {
     // il replay può andare più svelto o stare fermo; la partita vera va sempre al suo passo
     accumulo += dt * 1000 * (replay ? (fermo ? 0 : velocita) : 1);
     while (accumulo >= PASSO_MS && s.fase !== 'fine') { accumulo -= PASSO_MS; unPasso(ora); }
     if (s.fase === 'fine' && !finita) fine();
   }
   const k = s.fase === 'fine' ? 1 : Math.min(1, accumulo / PASSO_MS);
-  const pos = new Map();
-  for (const u of s.unita) { const v = vecchie.get(u.id); pos.set(u.id, v ? [v[0] + (u.x - v[0]) * k, v[1] + (u.y - v[1]) * k] : [u.x, u.y]); }
+  const vere = new Map();
+  for (const u of s.unita) { const v = vecchie.get(u.id); vere.set(u.id, v ? [v[0] + (u.x - v[0]) * k, v[1] + (u.y - v[1]) * k] : [u.x, u.y]); }
+  // la grafica vede il campo dal lato del giocatore: stato e posizioni girati se è il lato 1
+  const v = visto(), pos = lato ? giraPosizioni(vere) : vere;
   // Gli eventi si svuotano prima di mostrarli: se uno fa inciampare la vista, non si ripete a ogni fotogramma.
   const daMostrare = eventi;
   eventi = [];
-  vista.aggiorna(s, pos, daMostrare, ora, dt, scelta, mira);
+  vista.aggiorna(v, pos, daMostrare, ora, dt, scelta, mira);
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
-  disegna(g, L, s, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
-  if (tut) disegnaTutorial(g, L, s, vista, tut, ora);
+  disegna(g, L, v, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
+  if (tut) disegnaTutorial(g, L, v, vista, tut, ora);
 }
 
 // ---------- dita ----------
@@ -307,8 +331,9 @@ function casella(x, y) {
   const c = vista.suCampo(x, y);
   return c && c[0] >= 0 && c[0] <= CAMPO.largo && c[1] >= 0 && c[1] <= CAMPO.lungo ? c : null;
 }
-const valida = (c) => !!c && !!scelta && (CARTE[scelta].azione || zonaValida(s, 0, c[0], c[1]));
+const valida = (c) => !!c && !!scelta && (CARTE[scelta].azione || zonaValida(visto(), 0, c[0], c[1]));
 function prova(c) {
+  if (dir) return provaDiretta(c);
   if (c && !controlla(s, 0, scelta, c[0], c[1])) {
     const fatta = giocata(s, 0, scelta, c[0], c[1]);
     if (fatta) {
@@ -328,7 +353,9 @@ tela.addEventListener('pointerdown', (e) => {
   // il fumetto che si chiude toccando prende il tocco tutto per sé
   if (tut && tocco(tut, s)) return;
   const [x, y] = punto(e);
-  const c = cartaSotto(L, s, x, y);
+  const c = cartaSotto(L, visto(), x, y);
+  // in diretta una carta appena mandata al server resta in mano finché non si esegue: non si rigioca
+  if (c && dir && dir.inviate.some((i) => i.carta === c)) return;
   if (c) { scelta = scelta === c ? null : c; trascina = !!scelta; tela.setPointerCapture(e.pointerId); return; }
   if (scelta) prova(casella(x, y));
 });
@@ -348,7 +375,14 @@ tela.addEventListener('pointerup', (e) => {
 /* Alex, 12/12: il tasto per arrendersi non c'è (non c'è nel video). C'è il tasto della pausa, che però non ferma la
    partita: apre un riquadro da cui si continua o si esce, e uscire vale come una sconfitta (si perdono le coppe di
    una partita persa, mai sotto zero). Sotto il riquadro la partita va avanti. */
-function resaOra() { if (s && s.fase !== 'fine' && !replay) { uscita.hidden = true; resaAl = s.passo; arrenditi(s, 0); fine(); } }
+function resaOra() {
+  if (!s || s.fase === 'fine' || replay) return;
+  uscita.hidden = true;
+  // in diretta la resa la decide il server, che la manda a tutti e due; senza rete si perde subito
+  if (dir && dir.ws && dir.ws.readyState === 1) return dir.ws.send(JSON.stringify({ t: 'resa' }));
+  if (dir) return perdiDiretta();
+  resaAl = s.passo; arrenditi(s, 0); fine();
+}
 pausa.onclick = () => {
   if (!s || s.fase === 'fine' || replay) return;
   const perdi = Math.min(HOME_NUOVA.coppe.sconfitta, richiesta && richiesta.giocatore ? richiesta.giocatore.coppe : HOME_NUOVA.coppe.sconfitta);
@@ -361,6 +395,156 @@ uscita.onclick = (e) => {
   if (b && b.dataset.fa === 'esci') resaOra();
   else if (b || e.target === uscita) uscita.hidden = true;
 };
+
+// ---------- partita in diretta ----------
+/* Contro una persona (richiesta.diretta, fase 4): la partita la fa girare la stanza sul server (server/src/stanza.js).
+   Il telefono si collega, entra con nome e mazzo e al «via» rifà da sé la partita (sim/segui.js), senza mai andare
+   oltre il turno del server. Le giocate vanno al server, che le controlla e le rimanda a tutti e due col passo in cui
+   si eseguono. Se cade la rete il telefono si ricollega con la sua chiave; dopo DIRETTA.assenza fuori ha perso. */
+function avviaDiretta() {
+  dir = { url: richiesta.diretta.server || DIRETTA.indirizzo, stanza: richiesta.diretta.stanza, ws: null, f: null, lato: 0, chiave: null,
+    numero: 0, inviate: [], giocate: [], resa: null, fine: null, uguale: null, chiuso: false, fuoriDa: null, partita: false };
+  mostra(`<div class="riquadro"><p class="piccolo">Partita</p><h2>Aspetto l'avversario…</h2><div class="rotella"></div></div>`);
+  collega();
+}
+
+function collega() {
+  if (dir.chiuso) return;
+  let ws;
+  try { ws = new WebSocket(`${dir.url}/stanza/${dir.stanza}`); } catch { return cadutaRete(); }
+  dir.ws = ws;
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'entra', v: DIRETTA.versione, nome: richiesta.giocatore.nome, mazzo: richiesta.mazzo,
+    ...(dir.chiave ? { chiave: dir.chiave } : {}) }));
+  ws.onmessage = (e) => {
+    let m = null;
+    try { m = JSON.parse(e.data); } catch { m = null; }
+    if (m && dir.ws === ws) dalServer(m);
+  };
+  ws.onclose = () => { if (dir.ws === ws) { dir.ws = null; cadutaRete(); } };
+}
+
+// la rete è caduta (o il server non risponde): si riprova fra poco, finché non è passato troppo tempo
+function cadutaRete() {
+  if (dir.chiuso) return;
+  if (dir.fuoriDa === null) dir.fuoriDa = Date.now();
+  if (Date.now() - dir.fuoriDa > DIRETTA.assenza) return perdiDiretta();
+  setTimeout(collega, DIRETTA.riprova);
+}
+
+function dalServer(m) {
+  if (m.t === 'attesa') {
+    dir.chiave = m.chiave; dir.fuoriDa = null;
+    // la stanza ha ricominciato da capo mentre si era fuori: la partita è persa
+    if (dir.f) perdiDiretta();
+  } else if (m.t === 'via') viaDiretta(m);
+  else if (m.t === 'turno' && dir.f) {
+    turno(dir.f, m);
+    dir.giocate.push(...(m.giocate || []));
+    if (m.resa) dir.resa = m.resa;
+    // le mie giocate arrivate dal server non sono più in attesa
+    for (const gg of m.giocate || []) {
+      const i = gg.giocatore === dir.lato ? dir.inviate.findIndex((x) => x.carta === gg.idCard) : -1;
+      if (i >= 0) dir.inviate.splice(i, 1);
+    }
+  } else if (m.t === 'no') dir.inviate = dir.inviate.filter((x) => x.n !== m.n);
+  else if (m.t === 'fine') { dir.fine = m; controllaImpronta(); }
+  else if (m.t === 'assente' || m.t === 'rientrato') {
+    scritte.push({ x: CAMPO.largo / 2, y: CAMPO.lungo / 2, testo: m.t === 'assente' ? `${nomeBot.toUpperCase()} È USCITO` : `${nomeBot.toUpperCase()} È TORNATO`,
+      colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
+  } else if (m.t === 'errore') {
+    dir.chiuso = true;
+    if (dir.f) return perdiDiretta();
+    const testo = m.perche === 'nessun avversario' ? 'Nessun avversario è arrivato.' : 'La partita non si può giocare adesso.';
+    mostra(`<div class="riquadro"><h2>Niente partita</h2><p>${testo}</p><button id="a-casa" class="grande">Home</button></div>`);
+    document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
+  }
+}
+
+// il via (anche per chi rientra: tutta la partita da capo fin qui, poi si continua da dove si è)
+async function viaDiretta(m) {
+  const primo = !dir.f;
+  dir.chiave = m.chiave; dir.fuoriDa = null; dir.lato = m.lato;
+  dir.f = segui(m);
+  dir.giocate = (m.giocate || []).slice(); dir.resa = m.resa || null; dir.inviate = [];
+  nomeBot = pulito(m.nomi[1 - m.lato]);
+  mazzoPartita = m.mazzi;
+  if (primo) await precarica([...m.mazzi[0], ...m.mazzi[1]]);
+  s = dir.f.s; lato = dir.lato; bot = null; replay = null; registro = []; tut = null;
+  vecchie.clear(); eventi = []; accumulo = 0;
+  if (dir.partita) return;
+  // la prima volta: la partita compare
+  dir.partita = true;
+  finita = false; scelta = null; mira = null; trascina = false;
+  if (vista) vista.azzera();
+  schermo.hidden = true; pausa.hidden = false; uscita.hidden = true; barra.hidden = true;
+}
+
+/* Il tempo in diretta: un passo ogni PASSO_MS, mai oltre il turno del server. Se il telefono è rimasto indietro (pagina
+   nascosta, telefono lento) fa in una volta i passi mancanti e delle cose passate tiene solo le torri cadute. */
+function passiDiretta(ora, dt) {
+  const f = dir.f;
+  if (!f || s !== f.s) return;
+  if (s.fase !== 'fine' && ritardo(f) > DIRETTA.recupera) {
+    while (ritardo(f) > DIRETTA.turno && s.fase !== 'fine') unPassoDiretta(ora);
+    eventi = eventi.filter((e) => e.t === 'torre');
+    vecchie.clear(); accumulo = 0;
+  }
+  accumulo += dt * 1000;
+  while (accumulo >= PASSO_MS && s.passo < f.fino && s.fase !== 'fine') { accumulo -= PASSO_MS; unPassoDiretta(ora); }
+  // fermi al turno il tempo non si accumula, se no al turno dopo si correrebbe. La resa vale anche lì
+  if (s.passo >= f.fino) accumulo = Math.min(accumulo, PASSO_MS);
+  avanzaFino(f, s.passo);
+  if (s.fase === 'fine' && !finita) fine();
+}
+function unPassoDiretta(ora) {
+  for (const u of s.unita) vecchie.set(u.id, [u.x, u.y]);
+  mostraEventi(avanzaFino(dir.f, s.passo + 1), ora);
+}
+
+// il fiato delle carte mandate al server e non ancora eseguite
+const inAttesa = () => dir.inviate.reduce((a, i) => a + costo(i.carta), 0);
+// una giocata in diretta: si controlla qui (coordinate vere, non girate) e si manda al server, che la rimanda a tutti
+function provaDiretta(c) {
+  if (c) {
+    const x = c[0] | 0, y = (lato ? giraY(c[1]) : c[1]) | 0, ws = dir.ws;
+    if (!controlla(s, lato, scelta, x, y) && fiato(s, lato) - inAttesa() >= costo(scelta) && ws && ws.readyState === 1) {
+      const n = dir.numero++;
+      ws.send(JSON.stringify({ t: 'gioca', n, carta: scelta, x, y }));
+      dir.inviate.push({ n, carta: scelta });
+      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
+      scelta = null;
+    }
+  }
+  mira = null;
+}
+
+// persa senza il server (rete assente da troppo, stanza ricominciata): la partita finisce qui come una resa
+function perdiDiretta() {
+  dir.chiuso = true;
+  if (!dir.f) {
+    mostra(`<div class="riquadro"><h2>Niente rete</h2><p>Non riesco a raggiungere il server delle partite.</p><button id="a-casa" class="grande">Home</button></div>`);
+    document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
+    return;
+  }
+  if (s.fase === 'fine') return;
+  dir.resa = { lato, passo: s.passo };
+  arrenditi(s, lato);
+}
+
+// a fine partita la rete non serve più
+function chiudiDiretta() {
+  dir.chiuso = true;
+  controllaImpronta();
+  if (dir.ws) try { dir.ws.close(1000, 'finita'); } catch { /* già chiusa */ }
+}
+
+/* L'impronta del server e quella del telefono devono essere uguali: se no il telefono ha visto un'altra partita. Non
+   dovrebbe succedere mai: si segna come errore (vale l'esito del server, che la home riceve comunque da qui). */
+function controllaImpronta() {
+  if (!dir.fine || !dir.f || dir.f.s.fase !== 'fine' || dir.uguale !== null) return;
+  dir.uguale = improntaStato(dir.f.s) === dir.fine.impronta;
+  if (!dir.uguale) console.error('partita in diretta: la partita del telefono è diversa da quella del server', dir.fine.esito);
+}
 
 // ---------- avvio ----------
 // il carattere delle cifre della vita delle torri si usa solo nella tela: va chiesto, se no non si carica
@@ -390,9 +574,21 @@ Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), documen
   if (gia && gia.seed === richiesta.seed) return location.replace(richiesta.ritorno);
   // Dalla home: niente menu, niente seconda scelta del livello, niente seconda ricerca. Si parte subito.
   livello = richiesta.livelloBot;
+  if (richiesta.diretta) return avviaDiretta();
   nomeBot = richiesta.avversario.nome.replace(/[&<>"']/g, '');
   avvia(richiesta.seed, null, richiesta.mazzo.slice());
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { tutorial: () => (tut ? quale(tut) : null), stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };
+window.treTorri = { tutorial: () => (tut ? quale(tut) : null), stato: () => s, visto: () => (s ? visto() : null), lato: () => lato,
+  diretta: () => (dir ? { lato: dir.lato, uguale: dir.uguale, fine: !!dir.fine, collegato: !!dir.ws && dir.ws.readyState === 1, giocate: dir.giocate.length } : null),
+  chiudiRete: () => dir && dir.ws && dir.ws.close(),
+  // il dito finto delle prove in diretta: una carta unità che si può pagare, messa nel punto (x, y) del campo visto
+  provaDito: (x, y) => {
+    if (!s || s.fase === 'fine' || !dir) return false;
+    const c = visto().giocatori[0].mano.find((k) => !CARTE[k].azione && costo(k) <= fiato(s, lato) - inAttesa() && !dir.inviate.some((i) => i.carta === k));
+    if (!c) return false;
+    const n = dir.numero;
+    scelta = c; prova([x, y]); scelta = null;
+    return dir.numero > n;
+  }, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };

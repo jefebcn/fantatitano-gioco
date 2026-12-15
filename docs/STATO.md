@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 15/12/2026
+- **Partita in diretta nella pagina (fase 4, primo pezzo):** con `diretta: { stanza }` nella richiesta della home la
+  partita gioca contro una persona sul server delle partite invece che contro il bot: giocate mandate al server,
+  pausa ed «esci» come resa, rientro con la chiave se cade la rete, impronta controllata a fine partita. Chi gioca dal
+  lato 1 vede il campo girato (`tre-torri/app/girato.js`), anche nel replay. La home non la usa ancora: arriva con la
+  ricerca dell'avversario (sala sul server, prossima PR). Prova `scripts/prove/diretta-pagine.cjs` nella CI. La
+  simulazione non cambia: `npm run replay` uguale.
 - **Figurine:** tutte e nove le carte coi giocatori veri hanno la figurina (Tordella l'ultima, `tordella_v2` nel
   bucket: la prima tavola era sbagliata ed è stata cancellata con l'ok di Alex).
 - **Bot:** i livelli erano al contrario (il facile batteva il difficile 2 volte su 3). Ora facile contro medio vince il

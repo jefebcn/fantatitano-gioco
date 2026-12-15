@@ -48,5 +48,7 @@ jobs:
         run: node scripts/prove/giro-tre-torri.cjs
       - name: Tre Torri - lo stesso giro sotto /gioco/, come dentro Fantatitano (nessun indirizzo fuori dalla cartella)
         run: CARTELLA=/gioco node scripts/prove/giro-tre-torri.cjs
+      - name: Partita in diretta nelle pagine (due browser e il server acceso in locale, campo girato, rientro, resa)
+        run: (cd server && npm ci) && node scripts/prove/diretta-pagine.cjs
       - name: Tre Torri - tutorial della prima partita (fumetti, partita ferma finché non si fa quello che chiedono, solo la prima volta)
         run: node scripts/prove/tutorial-tre-torri.cjs

@@ -23,6 +23,14 @@ Dal 12/12 il server del gioco nuovo sta su Cloudflare Workers, piano gratuito, c
 - Prove: `npm run diretta` (stanza e due telefoni finti, orologio finto, rete con ritardi: entra nella CI) e
   `node scripts/prove/diretta-rete.mjs <indirizzo> [secondi della resa]` (due telefoni finti in tempo reale su un
   server vero, `npx wrangler dev` in `server/` oppure quello su Cloudflare).
+- Nella pagina (dal 15/12, `tre-torri/app/avvio.js`): con `diretta: { stanza }` nella richiesta della home la partita
+  si collega alla stanza invece di usare il bot. Le giocate partono dal telefono (controllate prima in locale) e
+  tornano dal server; pausa ed «esci» mandano la resa; se cade la rete si ricollega ogni `DIRETTA.riprova` con la
+  chiave. Chi gioca dal lato 1 vede il campo girato (`tre-torri/app/girato.js`: lati scambiati e solo la y
+  specchiata, perché i nomi delle corsie vanno con la x). A fine partita confronta l'impronta col server: se è
+  diversa è un errore nella console. Il replay della diretta ricorda il lato e chi si è arreso.
+  Prova: `node scripts/prove/diretta-pagine.cjs` (due browser, accende da sé `npx wrangler dev`; con `intera` la
+  partita va fino in fondo; nella CI).
 - Piano gratuito: solo stanze di tipo SQLite (`new_sqlite_classes`), 100.000 richieste al giorno,
   5 GB in tutto. Oltre il limite Cloudflare blocca, non addebita. Nessun metodo di pagamento salvato.
 
@@ -49,4 +57,4 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- La partita in diretta nella pagina (telefono del lato 1 con il campo girato) e la sfida dalla home col link.
+- La ricerca dell'avversario (sala sul server) e la sfida dalla home col link.

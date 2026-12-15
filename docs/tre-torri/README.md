@@ -13,7 +13,8 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
   - `arena.js` — campo, al centro il fossato con i due ponti sulle corsie (i «varchi» delle regole), rocce del Titano
     e torrioni ai lati, Guaita, Cesta, Montale.
   - `vista.js` — figure, anelli viola e arancio, palloni, effetti, telecamera fissa.
-- `tre-torri/app/` — schermate (menu, mazzo, ricerca, partita, risultato) e barra in basso con fiato e carte;
+- `tre-torri/app/` — schermate (menu, mazzo, ricerca, partita, risultato) e barra in basso con fiato e carte; nella
+  partita in diretta il telefono del lato 1 passa alla grafica lo stato girato di `girato.js` (lati scambiati, y specchiata);
   `tutorial.js` i fumetti di Tito della prima partita (prova: `/tre-torri/?prova&tutorial`).
 - `tre-torri/strumenti/` — `npm run sim` (bot contro bot; con `--principiante` in basso gioca il giocatore di prova, chi è nuovo, da `principiante.mjs`) e `npm run replay` (stesso seed + stesse giocate = stesso stato).
 

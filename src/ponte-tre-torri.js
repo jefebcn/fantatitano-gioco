@@ -39,13 +39,17 @@ export const LIVELLI_BOT = ['primo', 'facile', 'medio', 'difficile'];
 export const ESITI = ['vittoria', 'sconfitta', 'pareggio'];
 
 const intero = (n) => Number.isInteger(n);
+// il codice di una stanza sul server delle partite, come lo accetta server/src/index.js
+export const CODICE_STANZA = /^[a-z0-9-]{1,40}$/;
 const testo = (t) => typeof t === 'string' && t.length > 0;
 
 /**
  * Controlla una richiesta della home. Torna l'elenco degli errori (vuoto se va bene).
  * carte: le chiavi delle carte che il mazzo può contenere (CARTE della partita, senza quelle solo del bot).
  * Forma: { versione, seed, mazzo: [8 chiavi diverse], livelloBot, avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno,
- *   tutorial?: true alla prima partita, per i fumetti che spiegano come si gioca }
+ *   tutorial?: true alla prima partita, per i fumetti che spiegano come si gioca,
+   diretta?: { stanza, server? } per la partita in diretta contro una persona: il codice della stanza sul server delle
+   partite e, solo per le prove, un altro indirizzo del server (ws:// o wss://) }
  */
 export function erroriRichiesta(r, carte) {
   const e = [];
@@ -59,6 +63,8 @@ export function erroriRichiesta(r, carte) {
   if (!r.giocatore || !testo(r.giocatore.nome) || !intero(r.giocatore.livello) || !intero(r.giocatore.coppe)) e.push('giocatore: nome, livello, coppe');
   if (!testo(r.ritorno)) e.push('ritorno: l\'indirizzo della home');
   if (r.tutorial !== undefined && typeof r.tutorial !== 'boolean') e.push('tutorial: true o false');
+  if (r.diretta !== undefined && (!r.diretta || typeof r.diretta !== 'object' || !CODICE_STANZA.test(r.diretta.stanza)
+    || (r.diretta.server !== undefined && !/^wss?:\/\/[\w.:-]+$/.test(r.diretta.server)))) e.push('diretta: { stanza, server? }');
   return e;
 }
 
@@ -81,7 +87,8 @@ export function erroriEsito(x) {
 /**
  * Controlla la partita salvata per rivederla. Torna l'elenco degli errori (vuoto se va bene).
  * carte: tutte le chiavi delle carte della partita, comprese quelle solo del bot; senza, i mazzi non si controllano.
- * Forma: { seme, mazzi: [[8 chiavi], [8 chiavi]], giocate: [{ passo, ... }], livello, nomeBot, resa?: passo }
+ * Forma: { seme, mazzi: [[8 chiavi], [8 chiavi]], giocate: [{ passo, ... }], livello, nomeBot, resa?: passo,
+ *   lato?: 1 per una partita in diretta giocata dal lato 1 (si rivede col campo girato), resaLato?: chi si è arreso }
  */
 export function erroriReplay(r, carte = null) {
   if (!r || typeof r !== 'object') return ['manca'];
@@ -92,6 +99,8 @@ export function erroriReplay(r, carte = null) {
   if (!LIVELLI_BOT.includes(r.livello)) e.push('livello');
   if (!testo(r.nomeBot)) e.push('nomeBot');
   if (r.resa !== undefined && r.resa !== null && !intero(r.resa)) e.push('resa');
+  if (r.lato !== undefined && r.lato !== 0 && r.lato !== 1) e.push('lato');
+  if (r.resaLato !== undefined && r.resaLato !== 0 && r.resaLato !== 1) e.push('resaLato');
   return e;
 }
 // La partita salvata, se c'è ed è fatta bene; se no niente.
