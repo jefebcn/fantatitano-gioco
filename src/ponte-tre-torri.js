@@ -32,7 +32,8 @@ const testo = (t) => typeof t === 'string' && t.length > 0;
 /**
  * Controlla una richiesta della home. Torna l'elenco degli errori (vuoto se va bene).
  * carte: le chiavi delle carte che il mazzo può contenere (CARTE della partita, senza quelle solo del bot).
- * Forma: { versione, seed, mazzo: [8 chiavi diverse], livelloBot, avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno }
+ * Forma: { versione, seed, mazzo: [8 chiavi diverse], livelloBot, avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno,
+ *   tutorial?: true alla prima partita, per i fumetti che spiegano come si gioca }
  */
 export function erroriRichiesta(r, carte) {
   const e = [];
@@ -45,6 +46,7 @@ export function erroriRichiesta(r, carte) {
   if (!r.avversario || !testo(r.avversario.nome)) e.push('avversario.nome');
   if (!r.giocatore || !testo(r.giocatore.nome) || !intero(r.giocatore.livello) || !intero(r.giocatore.coppe)) e.push('giocatore: nome, livello, coppe');
   if (!testo(r.ritorno)) e.push('ritorno: l\'indirizzo della home');
+  if (r.tutorial !== undefined && typeof r.tutorial !== 'boolean') e.push('tutorial: true o false');
   return e;
 }
 

@@ -37,6 +37,13 @@
     tremare sulla riva. Unità bloccate vicino al fossato in 300 partite: da 588 a 170 (passi da fermi da 32301 a 2914).
     `npm run sim`: carte tutte tra 45% e 55%, livelli come prima (facile contro medio 29%, medio contro difficile 44%,
     chi è nuovo contro primo 92%). I replay salvati prima del cambio non finiscono più uguali.
+- **Tutorial della prima partita (passo 3.2):** alla primissima partita contro il bot «per iniziare» Tito spiega in
+  cinque fumetti: il Fiato (si tocca per andare avanti), scegli una carta, mettila nella tua metà (un cerchio davanti
+  alla Cesta), poi Difendi sulla torre minacciata quando entra il primo avversario e Attacca sulla Guaita. I primi tre
+  tengono ferma la partita (tempo e bot aspettano); gli altri due spariscono da soli (`VISTA.tutorial`). La home lo
+  chiede con `tutorial: true` nella richiesta (`conTutorial` in `src/casa/nuova/stato.js`); dalla seconda partita
+  non c'è più. Si prova a mano con `/tre-torri/?prova&tutorial`, in automatico con
+  `scripts/prove/tutorial-tre-torri.cjs` (anche nella CI). La partita non cambia: `npm run replay` uguale.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

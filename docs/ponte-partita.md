@@ -41,8 +41,9 @@ Fatto, sulla richiesta di Alex. Il nome del gioco di riferimento non c'è più i
 **Il passaggio** (`src/ponte-tre-torri.js`, file nuovo e condiviso: solo chiavi, controlli di forma e il nome del bot,
 niente regole). Le due pagine si parlano con la memoria della scheda (sessionStorage):
 - la home scrive `tretorri.richiesta` e apre `/tre-torri/`:
-  `{ versione: 1, seed, mazzo: [8 chiavi di CARTE], livelloBot: 'facile' | 'medio' | 'difficile',
-  avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno: '/nuova/' }`;
+  `{ versione: 1, seed, mazzo: [8 chiavi di CARTE], livelloBot: 'primo' | 'facile' | 'medio' | 'difficile',
+  avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno: '/nuova/', tutorial?: true }`
+  (`tutorial` solo alla primissima partita contro il bot `primo`: la partita mostra i fumetti di `tutorial.js`);
 - la partita, finita, scrive `tretorri.esito` e va a `ritorno`:
   `{ versione: 1, seed, esito: 'vittoria' | 'sconfitta' | 'pareggio', motivo, corone: [mie, sue], durata, cardUsate }`.
   `motivo` è quello di `s.esito.motivo` (`guaita`, `golden`, `tempo`, `torri`, `pari`, `resa`); `durata` in **secondi

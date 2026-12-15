@@ -69,6 +69,8 @@ export const arenaDi = (coppe) => H.arene.reduce((k, a, i) => (coppe >= a.da ? i
 export const livelloGiocatore = (xp) => H.esperienza.livelli.reduce((k, soglia, i) => (xp >= soglia ? i + 1 : k), 1);
 /** Le prime partite di chi comincia, finché non vince la prima volta: contro il bot gentile (H.primo). */
 export const primePartite = (S) => S.partite.vittorie === 0 && S.partite.sconfitte + S.partite.pareggi < H.primo.partite;
+/** Il tutorial dentro la partita (passo 3.2): solo alla primissima partita, se si gioca col bot gentile. */
+export const conTutorial = (S, livelloBot) => livelloBot === 'primo' && S.partite.vittorie + S.partite.sconfitte + S.partite.pareggi === 0;
 /** Il livello del bot che si incontra: quello scelto, o se non c'è scelta il bot gentile delle prime partite, poi
     quello dell'arena raggiunta. */
 export const botDi = (S) => S.livelloBot || (primePartite(S) ? 'primo' : H.arene[S.arenaMax].bot);

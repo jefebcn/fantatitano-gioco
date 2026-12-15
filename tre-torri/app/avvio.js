@@ -9,6 +9,7 @@ import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura, ruolo } from './hud.js';
+import { nuovoTutorial, avanzaTutorial, disegnaTutorial, ferma, tocco, quale } from './tutorial.js';
 import * as P from '../../src/ponte-tre-torri.js';
 import { HOME_NUOVA } from '../../src/config.js';
 
@@ -39,6 +40,8 @@ const indirizzo = new URLSearchParams(location.search), rivedi = indirizzo.has(P
 // Nel replay: quante volte più svelto del vero, se è fermo; nella partita vera, a che passo ci si è arresi.
 let velocita = 1, fermo = false, resaAl = null;
 let scelta = null, mira = null, trascina = false, finita = false;
+// Il tutorial della prima partita (tutorial.js): solo se la home lo chiede, o nelle prove con «?prova&tutorial».
+let tut = null;
 const vecchie = new Map();
 
 // Le misure si prendono dalla tela a ogni fotogramma (su iPhone, girando il telefono, «resize» arriva troppo presto).
@@ -128,6 +131,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   registro = [];
   vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false;
   scelta = null; mira = null; trascina = false;
+  tut = !dati && ((richiesta && richiesta.tutorial) || (inProva && indirizzo.has('tutorial'))) ? nuovoTutorial() : null;
   if (vista) vista.azzera();
   schermo.hidden = true; pausa.hidden = !!dati; uscita.hidden = true;
   velocita = 1; fermo = false; resaAl = null;
@@ -254,8 +258,12 @@ function ciclo(t) {
   const ora = t / 1000, dt = Math.min(0.25, ora - (prima || ora));
   prima = ora;
   if (!s || !vista) return;
+  if (tut) avanzaTutorial(tut, s, scelta);
+  // Il tutorial può tenere ferma la partita: allora non corre neanche il tempo passato fuori dall'app.
+  const attende = ferma(tut);
+  if (attende) { recupero = 0; accumulo = 0; }
   if (recupero > 0 && !replay && s.fase !== 'fine') recupera(ora);
-  if (s.fase !== 'fine' && schermo.hidden) {
+  if (s.fase !== 'fine' && schermo.hidden && !attende) {
     // il replay può andare più svelto o stare fermo; la partita vera va sempre al suo passo
     accumulo += dt * 1000 * (replay ? (fermo ? 0 : velocita) : 1);
     while (accumulo >= PASSO_MS && s.fase !== 'fine') { accumulo -= PASSO_MS; unPasso(ora); }
@@ -270,6 +278,7 @@ function ciclo(t) {
   vista.aggiorna(s, pos, daMostrare, ora, dt, scelta, mira);
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
   disegna(g, L, s, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
+  if (tut) disegnaTutorial(g, L, s, vista, tut, ora);
 }
 
 // ---------- dita ----------
@@ -298,6 +307,8 @@ const SOPRA = 28;
 
 tela.addEventListener('pointerdown', (e) => {
   if (!s || s.fase === 'fine' || replay || !schermo.hidden) return;
+  // il fumetto che si chiude toccando prende il tocco tutto per sé
+  if (tut && tocco(tut, s)) return;
   const [x, y] = punto(e);
   const c = cartaSotto(L, s, x, y);
   if (c) { scelta = scelta === c ? null : c; trascina = !!scelta; tela.setPointerCapture(e.pointerId); return; }
@@ -366,4 +377,4 @@ Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), documen
 });
 
 // In prova: accesso allo stato per gli script di controllo.
-window.treTorri = { stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };
+window.treTorri = { tutorial: () => (tut ? quale(tut) : null), stato: () => s, vista: () => vista, registro: () => registro, livello: () => livello, nomeBot: () => nomeBot, senzaFigura, VISTA };
