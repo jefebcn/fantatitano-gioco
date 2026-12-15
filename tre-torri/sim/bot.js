@@ -129,6 +129,9 @@ function attacca(s, bot) {
      almeno metà vita (la spinta del giocatore esperto). */
   const sostiene = P.sostiene && s.unita.some((u) => u.lato === bot.lato && u.tipo !== 'struttura' && u.vita * 2 >= u.vitaMax && specchio(bot.lato, u.y) < CAMPO.crestaA);
   if (f < soglia && f < 10 && !sostiene) return null;
+  /* apre: nei primi `apre` passi il bot non attacca, difende soltanto (passo 3.4): chi comincia non perde una torre nei
+     primi secondi e ha il tempo di guardare la sua mano. */
+  if (P.apre && s.passo < P.apre) return null;
   const mano = pagabili(s, bot).filter((c) => !CARTE[c].azione && statistiche(c).tipo !== 'struttura');
   if (!mano.length) return null;
   const t = torreDebole(s, bot);

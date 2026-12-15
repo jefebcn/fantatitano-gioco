@@ -3,7 +3,8 @@
    Con --contro il bot in alto gioca a quel livello: così si misura quanto un livello è più forte di un altro.
    Con --principiante in basso gioca il giocatore di prova (chi è nuovo) al posto del bot: si misura quanto è
    difficile ogni livello per chi comincia, con il mazzo iniziale.
-   Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, e controlla che
+   Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, il ritmo (torri cadute
+   entro 30 e 60 s, rimonte di chi perde la prima torre, durate fino a 2 minuti, da 2 a 3 e oltre) e controlla che
    nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
 import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO, MAZZO_INIZIALE } from '../sim/config.js';
 import { nuovaPartita, passo, fiato } from '../sim/partita.js';
@@ -20,6 +21,9 @@ const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};
 let durata = 0, supplementari = 0, anomalie = [], massimo = 0;
 // Corone prese da chi sta in basso e in alto, e il passo in cui cade la prima torre di ognuno (per la mediana).
 const corone = [0, 0], primaCaduta = [[], []];
+/* Il ritmo (passo 3.4): chi perde la prima torre e poi vince o pareggia (rimonta), e le durate (fino a 2 minuti, da 2
+   a 3, oltre i 3 coi supplementari). */
+const rimonte = { perse: 0, vinte: 0, pari: 0 }, durate = [0, 0, 0];
 const t0 = Date.now();
 
 for (let k = 0; k < N; k++) {
@@ -50,6 +54,11 @@ for (let k = 0; k < N; k++) {
   for (const l of [0, 1]) { corone[l] += s.esito.corone[l]; if (primaCaduta[l].length === k) primaCaduta[l].push(null); }
   motivi[s.esito.motivo] = (motivi[s.esito.motivo] || 0) + 1;
   durata += s.esito.durata;
+  durate[s.esito.durata <= 120 * PASSI_SECONDO ? 0 : s.esito.durata <= 180 * PASSI_SECONDO ? 1 : 2]++;
+  // chi ha perso per primo una torre: il lato con la prima caduta più presto (a pari passo nessuno)
+  const [a, b] = primaCaduta.map((v) => v[k]);
+  const primo = a == null && b == null ? null : b == null || (a != null && a < b) ? 0 : a == null || b < a ? 1 : null;
+  if (primo != null) { rimonte.perse++; if (s.esito.vince === primo) rimonte.vinte++; if (s.esito.vince === -1) rimonte.pari++; }
   if (fuSupp) supplementari++;
   for (const l of [0, 1]) for (const c of mazzi[l]) {
     conta[c].partite++;
@@ -65,6 +74,10 @@ console.log(`durata media ${(durata / N / PASSI_SECONDO).toFixed(1)} s · supple
 // La mediana dei secondi alla prima torre caduta, tra le partite in cui ne cade almeno una.
 const mediana = (v) => { const a = v.filter((x) => x != null).sort((p, q) => p - q); return a.length ? `${(a[a.length >> 1] / PASSI_SECONDO).toFixed(0)} s (in ${pc(a.length, N)} delle partite)` : 'mai'; };
 console.log(`corone medie: in basso ${(corone[0] / N).toFixed(2)}, in alto ${(corone[1] / N).toFixed(2)} · prima torre caduta in basso ${mediana(primaCaduta[0])}, in alto ${mediana(primaCaduta[1])}`);
+// Quante prime torri cadono presto: entro 30 e 60 secondi, per chi sta in basso e in alto.
+const presto = (l, sec) => primaCaduta[l].filter((x) => x != null && x <= sec * PASSI_SECONDO).length;
+console.log(`prima torre entro 30 s: in basso ${pc(presto(0, 30), N)}, in alto ${pc(presto(1, 30), N)} · entro 60 s: in basso ${pc(presto(0, 60), N)}, in alto ${pc(presto(1, 60), N)}`);
+console.log(`rimonte: chi perde per primo una torre poi vince ${pc(rimonte.vinte, rimonte.perse)}, pareggia ${pc(rimonte.pari, rimonte.perse)} (${rimonte.perse} partite) · durata fino a 2:00 ${pc(durate[0], N)}, 2:00-3:00 ${pc(durate[1], N)}, oltre ${pc(durate[2], N)}`);
 // Con il giocatore di prova i mazzi sono fissi: le vittorie per carta non dicono niente e non si stampano.
 if (!nuovo) console.log('vittorie quando la carta è nel mazzo (obiettivo tra 45% e 55%):');
 if (!nuovo) for (const [c, v] of Object.entries(conta).filter(([, v]) => v.partite).sort((a, b) => b[1].vinte / b[1].partite - a[1].vinte / a[1].partite)) {
