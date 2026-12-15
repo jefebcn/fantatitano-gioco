@@ -9,7 +9,7 @@
      il pallone di lato.
    - Una scala sola per tutti i fotogrammi dello stesso personaggio.
    I disegni sono di giocatori veri: ingresso e uscita stanno fuori dal repo (pubblico). Nel repo va solo il JSON.
-   Uso: node scripts/figurine.mjs <cartella dei disegni, <id carta>.jpg|png|webp> <cartella di uscita> */
+   Uso: node scripts/figurine.mjs <cartella dei disegni, <id carta>.jpg|png|webp o <id carta>_extra.jpg> <cartella di uscita> */
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -163,7 +163,10 @@ const manifesto = { lato: L, colonne: C, righe: R, piedi: PIEDI, centro: CENTRO,
 const file = fs.readdirSync(entrata).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
 for (const nomeFile of file) {
   const id = path.basename(nomeFile).replace(/\.[^.]+$/, '');
-  const st = statistiche(id);
+  /* Il secondo foglio di una carta (<id>_extra, FIGURINE.extra) ha le stesse regole della carta: si pulisce e si
+     scala da solo, il gioco poi lo porta alla stessa statura con la sua misura in `alto`. */
+  const carta = id.replace(/_extra$/, '');
+  const st = statistiche(carta);
   if (!st) { console.log(`✗ ${nomeFile}: «${id}» non è una carta giocatore`); continue; }
   const vola = st.tipo === 'aria';
   const { data, info } = await sharp(path.join(entrata, nomeFile)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -174,7 +177,7 @@ for (const nomeFile of file) {
     const x0 = Math.round(c * W / C), x1 = Math.round((c + 1) * W / C), y0 = Math.round(r * H / R), y1 = Math.round((r + 1) * H / R);
     const w = x1 - x0, h = y1 - y0, px = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) data.copy(px, y * w * 4, ((y0 + y) * W + x0) * 4, ((y0 + y) * W + x1) * 4);
-    const p = pulisci(px, w, h, r === R - 1 && c === C - 1, S.aste.includes(id), S.maglia.includes(id));
+    const p = pulisci(px, w, h, r === R - 1 && c === C - 1, S.aste.includes(carta), S.maglia.includes(carta));
     tolti += p.tolti; buchi += p.buchi; firma ||= p.firma;
     if (!p.tenuti.length) { celle.push({ r, c, w, h, px, vuota: true }); continue; }
     const corpo = p.tenuti.reduce((a, b) => (b.area > a.area ? b : a));

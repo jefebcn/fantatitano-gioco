@@ -48,3 +48,8 @@ Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese,
   `NODE_USE_ENV_PROXY=1 SUPABASE_CHIAVE=proxy-injected`, perché il fetch di Node passa dal proxy che la mette
   nell'intestazione «apikey». Gli originali si scaricano dall'indirizzo pubblico del bucket.
 - I file dei personaggi non vanno mai nel repo (è pubblico): restano sul computer di chi li prepara e nel bucket.
+- Una tavola di figurine nuova (anche un secondo foglio `<id>_extra.jpg`): `node scripts/figurine.mjs <cartella dei
+  disegni> <cartella di uscita>` fuori dal repo, controllo a occhio di `<id>-prova.png`, misura `alto` dal
+  figurine.json in `FIGURINE.alto`; per provarla sul computer la copia va in `public/tre-torri/personaggi/figurine/<id>.webp`
+  (ignorata da git). Poi, con l'ok di Alex, POST nel bucket a `figurine/<id><versione>.webp` con `x-upsert: false`
+  (come in `carica-personaggi.mjs`, tipo `image/webp`). Fatto così il 15/12 per `bernardi_extra_v1.webp`.

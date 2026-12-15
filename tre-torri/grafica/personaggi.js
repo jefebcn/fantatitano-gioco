@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
-import { precaricaFigurine, haTavola, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina, spintaFigurina, lasciaFigurina } from './figurine.js';
+import { precaricaFigurine, haTavola, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina, spintaFigurina, lasciaFigurina, koFigurina, cadeFigurina } from './figurine.js';
 
 // i personaggi nel bucket sono compressi con Meshopt (scripts/personaggi-leggeri.mjs)
 const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -326,7 +326,7 @@ export function anima(f, v, dt) {
 /* Fa partire un gesto: «tiro» (con il piede che tocca il pallone adesso), «scivolata», «tuffo», «caduta» o
    «esultanza». La caduta resta sull'ultimo fotogramma: dopo la figura sparisce. */
 export function gesto(f, nome) {
-  if (f.tipo === 'figurina') { if (nome === 'tiro') colpoFigurina(f); return; }
+  if (f.tipo === 'figurina') { if (nome === 'tiro') colpoFigurina(f); else if (nome === 'caduta') koFigurina(f); return; }
   if (f.attivo === 'caduta') return;
   // Chi vola colpisce muovendo la posa: nessuna clip, solo il tempo del colpo.
   if (nome === 'volo') {
@@ -351,7 +351,7 @@ export function colpito(f) {
 }
 
 // true se il personaggio ha quel gesto, per scegliere un'alternativa quando manca.
-export const haGesto = (f, nome) => (f.tipo === 'figurina' ? nome === 'tiro' : nome === 'volo' ? !!(f.posa && f.posaVolo.attacco) : !!(f.mixer && f.azioni[nome]));
+export const haGesto = (f, nome) => (f.tipo === 'figurina' ? nome === 'tiro' || (nome === 'caduta' && cadeFigurina(f)) : nome === 'volo' ? !!(f.posa && f.posaVolo.attacco) : !!(f.mixer && f.azioni[nome]));
 
 /* La festa di chi vince: chi sta a terra fa la sua esultanza e la ripete, chi vola gira su sé stesso (in anima),
    capsule e Tito saltellano. */

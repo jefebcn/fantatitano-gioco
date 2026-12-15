@@ -68,6 +68,11 @@
   non ha il foglio di figurine). Tolto dai mazzi del bot (`BOT.mazzi`), al suo posto Azzurro, Bernardi o Tordella.
   Misure su 1000 partite, giocatore di prova: contro il primo vince 91,5 → 92,7%, facile 59,1 → 62,3%, medio
   39,6 → 40,2%, difficile 15,5 → 15,3%; nessuna anomalia, replay uguali. La carta resta (`soloBot`) per quando arriva il foglio.
+- **Secondo foglio di Bernardi (15/12):** `bernardi_extra` (6 × 5, nel bucket `figurine/bernardi_extra_v1.webp`, mai nel
+  repo): tiro verso l'alto di schiena, fermo di fronte e di schiena, esultanza, colpito a terra. `FIGURINE.extra` dice
+  chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
+  festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
+  `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)
