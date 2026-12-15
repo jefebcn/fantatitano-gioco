@@ -1,7 +1,8 @@
 /* Il plastico 3D al centro della home di Tre Torri: l'arena della partita in piccolo (prato, fossato coi ponti,
    cornice, piazza in festa, le sei torri), poggiata su uno zoccolo e vista un po' dall'alto, come nelle schermate
    del genere che Alex ha mandato il 13/12. Sul prato, nella mia metà, 1-3 giocatori del mazzo in uso, piccoli come
-   in partita, fermi con l'animazione «fermo»; quando si tocca GIOCA esultano.
+   in partita. Chi ha la figurina (come in partita) vive: respira, ogni tanto fa due passi attorno al suo posto e
+   torna, ogni tanto fa il suo colpo; gli altri stanno fermi col modello 3D. Quando si tocca GIOCA esultano.
    È uno script a parte (public/nuova/vetrina.js) che la home carica dopo essersi disegnata, perché three.js pesa:
    la home si apre subito anche su un telefono lento, e fino a che il plastico non c'è si vede l'immagine dell'arena.
    Arena, torri, modelli e animazioni li fanno i moduli della partita (tre-torri/grafica/arena.js e personaggi.js):
@@ -9,7 +10,8 @@
    produzione i giocatori veri non sono nel repo) quel giocatore non si vede. */
 import * as T from 'three';
 import { caricaArena, montaArena, creaTorre, X, Z } from '../../../tre-torri/grafica/arena.js';
-import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto } from '../../../tre-torri/grafica/personaggi.js';
+import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto, festeggia } from '../../../tre-torri/grafica/personaggi.js';
+import { precaricaFigurine, haFigurina } from '../../../tre-torri/grafica/figurine.js';
 import { CARTE, CAMPO, TORRI, VISTA } from '../../../tre-torri/sim/config.js';
 import { HOME_NUOVA } from '../../config.js';
 
@@ -156,11 +158,45 @@ function giro() {
   tempo += dt;
   arena.anima(tempo);
   for (const f of figure) {
+    if (f.tipo === 'figurina') { vive(f, dt); continue; }
     anima(f, 0, dt);
     // durante l'esultanza il corpo segue il gesto, senza correzione
     if (f.gesto > 0) f.corpo.rotation.y = 0; else dritto(f);
   }
   motore.render(scena, camera);
+}
+
+/* La vita di una figurina sul plastico (V.vita): ferma rivolta a chi guarda, respira; dopo una pausa va verso un
+   punto vicino al suo posto, poi torna; a volte, ferma, fa il suo colpo. Non è la partita: qui il caso può essere
+   quello del browser. In festa saltella e basta. */
+const tra = ([a, b]) => a + Math.random() * (b - a);
+function vive(f, dt) {
+  const W = V.vita;
+  if (f.festa != null) { anima(f, 0, dt); return; }
+  f.respiro = (f.respiro || Math.random() * 6) + dt;
+  f.corpo.scale.y = 1 + Math.sin(f.respiro * W.respiro) * W.gonfia;
+  if (f.pausa > 0) {
+    f.pausa -= dt;
+    f.radice.rotation.y = 0;
+    anima(f, 0, dt);
+    return;
+  }
+  const p = f.radice.position, dx = f.meta[0] - p.x, dz = f.meta[1] - p.z, d = Math.hypot(dx, dz), passo = W.passo * dt;
+  if (d <= passo) {
+    p.x = f.meta[0]; p.z = f.meta[1];
+    f.radice.rotation.y = 0;
+    f.pausa = tra(W.pausa);
+    // la prossima meta: se è lontano da casa torna, se no un punto a caso attorno al posto
+    const lontano = Math.hypot(p.x - f.casa[0], p.z - f.casa[1]) > 0.1;
+    const a = Math.random() * Math.PI * 2, r = tra(W.raggio);
+    f.meta = lontano ? f.casa.slice() : [f.casa[0] + Math.cos(a) * r, f.casa[1] + Math.sin(a) * r * W.schiaccia];
+    if (Math.random() < W.colpo) gesto(f, 'tiro');
+    anima(f, 0, dt);
+    return;
+  }
+  p.x += (dx / d) * passo; p.z += (dz / d) * passo;
+  f.radice.rotation.y = Math.atan2(dx, dz);
+  anima(f, W.passo, dt);
 }
 
 /* Mette sul prato queste carte (chiavi), al posto di quelle di prima: nei punti di V.posti (caselle, x dal centro e z
@@ -171,16 +207,23 @@ async function giocatori(carte) {
   quali = chiave;
   if (!chiesti) chiesti = caricaAnimazioni(BASE);
   await chiesti;
-  await Promise.all(carte.map((k) => caricaModello(CARTE[k].modello, BASE)));
+  await Promise.all([precaricaFigurine(carte, BASE), ...carte.map((k) => caricaModello(CARTE[k].modello, BASE))]);
   // nel frattempo il mazzo può essere cambiato di nuovo: vale solo l'ultima richiesta
   if (chiave !== quali) return;
   for (const f of figure) gruppo.remove(f.radice);
-  figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, false) })).filter(({ f }) => f.tipo === 'modello').map(({ k, f }) => { f.carta = k; return f; });
+  // con la figurina come in partita (che la mette quando c'è l'oggetto); se no il modello 3D, se c'è
+  figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, haFigurina(k)) }))
+    .filter(({ f }) => f.tipo === 'modello' || f.tipo === 'figurina').map(({ k, f }) => { f.carta = k; return f; });
   figure.forEach((f, i) => {
     const [x, z] = V.posti[i];
-    // Tito, la mascotte, vola: qui sta appena sopra il prato
-    f.radice.position.set(x, CARTE[f.carta].classe === 'mascotte' ? V.titoSu : 0, z);
+    // Tito, la mascotte, vola: il modello 3D sta appena sopra il prato, la figurina in volo si alza da sola
+    f.radice.position.set(x, CARTE[f.carta].classe === 'mascotte' && f.tipo === 'modello' ? V.titoSu : 0, z);
     gruppo.add(f.radice);
+    if (f.tipo === 'figurina') {
+      // ognuna parte da un punto diverso della sua pausa, così non si muovono tutte insieme
+      f.casa = [x, z]; f.meta = [x, z]; f.pausa = tra(V.vita.pausa) * Math.random();
+      return;
+    }
     // il bacino e quanto è girato nella posa di partenza, prima di ogni animazione: è la direzione da tenere
     f.modello.traverse((o) => { if (!f.bacino && o.isBone && /hips/i.test(o.name)) f.bacino = o; });
     if (f.bacino) f.dritto = giroBacino(f);
@@ -200,7 +243,10 @@ async function monta(el, carte) {
 // Tutti esultano; torna false se non c'è nessuno che possa farlo (così la home non aspetta per niente).
 function esulta() {
   let fatto = false;
-  for (const f of figure) if (f.mixer && f.azioni.esultanza) { gesto(f, 'esultanza'); fatto = true; }
+  for (const f of figure) {
+    if (f.tipo === 'figurina') { f.radice.rotation.y = 0; festeggia(f); fatto = true; }
+    else if (f.mixer && f.azioni.esultanza) { gesto(f, 'esultanza'); fatto = true; }
+  }
   return fatto;
 }
 
