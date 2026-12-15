@@ -6,7 +6,7 @@ import { HOME_NUOVA as H } from '../../config.js';
 import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi } from './carte.js';
 
 const ORA = 3600e3;
-// versione 2: Tre Torri (coppe, carte della partita); i salvataggi della prova di prima tengono solo nome e saldi
+// versione 2: Tre Torri, con coppe e carte della partita. I salvataggi della prova di prima tengono solo nome e saldi
 export const VERSIONE = 2;
 
 /** Lo stato di chi apre il gioco per la prima volta. */

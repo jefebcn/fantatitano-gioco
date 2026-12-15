@@ -32,4 +32,4 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- Modulo delle regole condiviso tra server, gioco e computer avversario (vedi `regole.md`, §9).
+- Modulo delle regole condiviso tra server, gioco e computer avversario (oggi `tre-torri/sim/`, che non usa niente del browser).

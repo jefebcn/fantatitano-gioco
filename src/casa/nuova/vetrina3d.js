@@ -10,7 +10,7 @@
    produzione i giocatori veri non sono nel repo) quel giocatore non si vede. */
 import * as T from 'three';
 import { caricaArena, montaArena, creaTorre, X, Z } from '../../../tre-torri/grafica/arena.js';
-import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto, festeggia } from '../../../tre-torri/grafica/personaggi.js';
+import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto, festeggia, lascia } from '../../../tre-torri/grafica/personaggi.js';
 import { precaricaFigurine, haFigurina } from '../../../tre-torri/grafica/figurine.js';
 import { CARTE, CAMPO, TORRI, VISTA } from '../../../tre-torri/sim/config.js';
 import { HOME_NUOVA } from '../../config.js';
@@ -210,8 +210,8 @@ async function giocatori(carte) {
   await Promise.all([precaricaFigurine(carte, BASE), ...carte.map((k) => caricaModello(CARTE[k].modello, BASE))]);
   // nel frattempo il mazzo può essere cambiato di nuovo: vale solo l'ultima richiesta
   if (chiave !== quali) return;
-  for (const f of figure) gruppo.remove(f.radice);
-  // con la figurina come in partita (che la mette quando c'è l'oggetto); se no il modello 3D, se c'è
+  for (const f of figure) { gruppo.remove(f.radice); lascia(f); }
+  // con la figurina come in partita, che la mette quando c'è l'oggetto. Se no il modello 3D, se c'è
   figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, haFigurina(k)) }))
     .filter(({ f }) => f.tipo === 'modello' || f.tipo === 'figurina').map(({ k, f }) => { f.carta = k; return f; });
   figure.forEach((f, i) => {
@@ -240,7 +240,7 @@ async function monta(el, carte) {
   await giocatori(carte.slice(0, V.posti.length));
 }
 
-// Tutti esultano; torna false se non c'è nessuno che possa farlo (così la home non aspetta per niente).
+// Tutti esultano. Torna false se non c'è nessuno che possa farlo: così la home non aspetta per niente.
 function esulta() {
   let fatto = false;
   for (const f of figure) {

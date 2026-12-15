@@ -496,6 +496,17 @@ export const PERSONAGGI = {
    alzaVolo: chi vola ha il centro del corpo tanto sopra la quota della sua posa (in parti della statura), così come
    nei modelli 3D sono i piedi a stare a quella quota.
    luce: quanto si scurisce la figura per stare con la luce del campo (1 = colori del disegno).
+   Il movimento fatto dal codice sopra il disegno (Alex, 15/12: «senso di movimento un po' rigido»), tutto solo grafico.
+   peso: le carte su un mezzo (moto, toro, ruspa), un po' più grandi di chi va a piedi. veicoli: le stesse, che
+   sobbalzano e lasciano polvere al posto dei passi. ritmo: la camminata va da tanto a tanto `fps`, secondo la velocità
+   vera; fpsColpo: il colpo è più svelto; fermo: secondi in cui il fotogramma del colpo resta fermo (il tocco si sente).
+   ombra: l'ovale scuro sotto i piedi, largo e profondo in stature, e quanto è scuro.
+   molla: lo schiaccia e allunga quando la figura tocca terra, quando colpisce e a GIOCA; forza: quanto si allarga
+   (e si abbassa) all'inizio, dura: in quanti secondi torna com'era. passi: chi cammina sale e scende di `su` stature
+   per passo e si inclina di `piega` gradi; chi è su un mezzo sobbalza di `su` stature `volte` al secondo e si inclina
+   di `piega` gradi. polvere: gli sbuffi dietro i piedi o le ruote; ogni quanti secondi ne parte uno da un mezzo,
+   quanto vive, quanto è grande alla partenza e alla fine (stature), quanto sale, quanto è chiaro e di che colore
+   (passi a piedi, mezzi).
    sorgente: come si pulisce il disegno. soglia: un pixel è sfondo se il suo canale più scuro arriva a tanto ed è
    collegato al bordo della cella; scuro: il canale più scuro sotto cui il bordo del disegno resta pieno (tra i due
    si toglie l'alone bianco), per `alone` pixel dal fondo; buco: il bianco chiuso dentro al disegno resta (palloni,
@@ -530,6 +541,15 @@ export const FIGURINE = {
   dondolo: 0.12,
   alzaVolo: 0.5,
   luce: 0.92,
+  peso: { babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
+  veicoli: ['babboni', 'nanni', 'pasolini'],
+  ritmo: [7, 11],
+  fpsColpo: 13,
+  fermo: 0.06,
+  ombra: { larga: 0.42, fonda: 0.16, scura: 0.3 },
+  molla: { forza: 0.12, dura: 0.12 },
+  passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
+  polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },

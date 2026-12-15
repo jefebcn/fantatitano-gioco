@@ -2,14 +2,29 @@
    prende i fotogrammi dalla tavola della carta (FIGURINE in sim/config.js). Sta nel campo 3D come le altre cose:
    la profondità la sistema la scena, chi vola si disegna sopra chi sta a terra.
    Da che parte guarda la figura lo decide già la vista, girando la radice: qui si legge quel giro e si sceglie la
-   riga (di schiena, di fronte, di lato) e se specchiarla. Tutto dipende solo dal tempo che passa, mai da numeri a
-   caso: la stessa partita si vede sempre uguale. */
+   riga (di schiena, di fronte, di lato) e se specchiarla. Sopra il disegno il codice aggiunge il movimento: ombra a
+   terra, passo che sale e scende, schiaccia e allunga, polvere dietro i piedi e le ruote. Tutto dipende solo dal tempo
+   che passa, mai da numeri a caso: la stessa partita si vede sempre uguale. */
 import * as T from 'three';
 import { FIGURINE, VISTA, CARTE } from '../sim/config.js';
 
 const F = FIGURINE;
 const fogli = new Map();
 const caricatore = new T.TextureLoader().setCrossOrigin('anonymous');
+
+/* Un tondo sfumato, pieno al centro e trasparente al bordo, in bianco o in nero: in nero è la macchia delle ombre, in
+   bianco lo sbuffo di polvere (il colore glielo dà il materiale). Una sola tela per tinta. */
+const tondi = {};
+export function tondoSfumato(nero = true) {
+  const k = nero ? 'nero' : 'bianco';
+  if (tondi[k]) return tondi[k];
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), s = g.createRadialGradient(32, 32, 0, 32, 32, 32), t = nero ? '0,0,0' : '255,255,255';
+  s.addColorStop(0, `rgba(${t},1)`); s.addColorStop(0.55, `rgba(${t},.85)`); s.addColorStop(1, `rgba(${t},0)`);
+  g.fillStyle = s; g.fillRect(0, 0, 64, 64);
+  tondi[k] = new T.CanvasTexture(c);
+  return tondi[k];
+}
 
 // Le cartelle delle tavole: sul computer di prova mai il bucket.
 function cartelle() {
@@ -47,7 +62,8 @@ export const haFigurina = (idCard) => F.attive && fogli.get(idCard) instanceof T
 
 /* La figura: una radice da mettere in campo, con dentro l'immagine. A terra il punto d'appoggio sono i piedi, in volo
    il centro del corpo. Ogni figura ha la sua copia della tavola (stessa immagine, fotogramma suo) e il suo materiale,
-   così può accendersi da sola quando prende un colpo. */
+   così può accendersi da sola quando prende un colpo. Chi sta a terra ha sotto i piedi il suo ovale d'ombra; chi è su
+   un mezzo è un po' più grande (peso). */
 export function creaFigurina(idCard, inVolo) {
   const c = CARTE[idCard];
   const mappa = fogli.get(idCard).clone();
@@ -56,7 +72,8 @@ export function creaFigurina(idCard, inVolo) {
   materiale.color.setScalar(F.luce);
   const immagine = new T.Sprite(materiale);
   // L'immagine è larga quanto la cella: la cella sta al corpo come `lato` sta ad `alto`.
-  const statura = VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1);
+  const peso = F.peso[idCard] || 1;
+  const statura = VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1) * peso;
   const lato = (statura * F.statura * F.lato) / F.alto[idCard];
   immagine.scale.set(lato, lato, 1);
   immagine.center.set(0.5, inVolo ? 1 - F.centro / F.lato : 1 - F.piedi / F.lato);
@@ -65,7 +82,20 @@ export function creaFigurina(idCard, inVolo) {
   immagine.renderOrder = inVolo ? 2 : 1;
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo); corpo.add(immagine);
-  return { radice, corpo, immagine, materiale, mappa, lato, tipo: 'figurina', vola: inVolo, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0 };
+  /* L'ombra sta in un piano che gira al contrario della radice: l'ovale resta sempre largo verso lo schermo, da
+     qualunque parte guardi la figura. Si disegna prima dell'anello della squadra, che le resta sopra. */
+  let piano = null;
+  if (!inVolo) {
+    const O = F.ombra;
+    const ombra = new T.Mesh(new T.PlaneGeometry(statura * O.larga, statura * O.fonda), new T.MeshBasicMaterial({ map: tondoSfumato(), transparent: true, opacity: O.scura, depthWrite: false }));
+    ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.03; ombra.renderOrder = -1;
+    piano = new T.Group(); piano.add(ombra); radice.add(piano);
+  }
+  return {
+    radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
+    mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
+    tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0,
+  };
 }
 
 /* Da dove guarda la radice alla riga della tavola. Il giro y della radice punta la figura verso (sin, cos) sul campo;
@@ -78,50 +108,144 @@ function verso(f, colpo) {
   return [colpo ? G.colpoGiu : G.giu, false];
 }
 
-// Mette in vista il fotogramma n della riga r. La tavola ha la riga 0 in alto, la texture conta dal basso.
+/* Mette in vista il fotogramma n della riga r. La tavola ha la riga 0 in alto, la texture conta dal basso. Lo
+   schiaccia e allunga cambia la forma dell'immagine attorno ai piedi: più larga e più bassa, o il contrario. */
 function fotogramma(f, r, n) {
   f.mappa.offset.set(n / F.colonne, 1 - (r + 1) / F.righe);
-  f.immagine.scale.x = f.specchio ? -f.lato : f.lato;
+  let largo = 1, alto = 1;
+  if (f.molla) {
+    const k = Math.max(0, 1 - f.molla.t / F.molla.dura), d = F.molla.forza * k * k * f.molla.verso;
+    largo = 1 + d; alto = 1 - d;
+  }
+  f.immagine.scale.set((f.specchio ? -f.lato : f.lato) * largo, f.lato * alto, 1);
+}
+
+/* Fa partire lo schiaccia e allunga: verso 1 si allarga e si abbassa (tocca terra), -1 si stringe e si allunga
+   (il colpo). */
+export function spintaFigurina(f, verso = 1) {
+  f.molla = { t: 0, verso };
+}
+
+/* Uno sbuffo dietro la figura: di polvere dietro le ruote e gli zoccoli, d'erba dietro i piedi. Gli sbuffi stanno
+   accanto alla figura (nello stesso gruppo), così restano dove sono nati mentre lei va avanti. Lo spostamento di lato
+   viene dal conto degli sbuffi, non dal caso. */
+function sbuffo(f) {
+  const casa = f.radice.parent;
+  if (!casa) return;
+  const P = F.polvere;
+  let s = f.sbuffi.find((q) => q.vita <= 0);
+  if (!s) {
+    const m = new T.SpriteMaterial({ map: tondoSfumato(false), transparent: true, depthWrite: false });
+    s = { sprite: new T.Sprite(m), vita: 0 };
+    // Lo sbuffo cresce dal prato in su: il punto d'appoggio è in basso, così non finisce sotto terra.
+    s.sprite.center.set(0.5, 0.15);
+    s.sprite.renderOrder = 0;
+    f.sbuffi.push(s);
+  }
+  if (s.sprite.parent !== casa) casa.add(s.sprite);
+  s.sprite.material.color.set(f.mezzo ? P.mezzi : P.piedi);
+  const r = f.radice.rotation.y, dietro = f.statura * 0.1, lato = (((f.sbuffiFatti++ * 5) % 7) - 3) / 3 * f.statura * 0.07;
+  const p = f.radice.position;
+  s.sprite.position.set(p.x - Math.sin(r) * dietro + Math.cos(r) * lato, p.y + f.statura * 0.01, p.z - Math.cos(r) * dietro - Math.sin(r) * lato);
+  s.sprite.visible = true;
+  s.vita = P.vive;
+}
+
+// Gli sbuffi crescono, salgono un poco e svaniscono.
+function polvere(f, dt) {
+  const P = F.polvere;
+  for (const s of f.sbuffi) {
+    if (s.vita <= 0) continue;
+    s.vita -= dt;
+    if (s.vita <= 0) { s.sprite.visible = false; continue; }
+    const k = 1 - s.vita / P.vive, misura = (P.da + (P.a - P.da) * k) * f.statura;
+    s.sprite.scale.set(misura, misura * 0.7, 1);
+    s.sprite.position.y += (P.sale * f.statura * dt) / P.vive;
+    s.sprite.material.opacity = P.chiara * (1 - k);
+  }
+}
+
+// Quando la figura esce di scena, i suoi sbuffi se ne vanno con lei.
+export function lasciaFigurina(f) {
+  for (const s of f.sbuffi) if (s.sprite.parent) s.sprite.parent.remove(s.sprite);
+  f.sbuffi.length = 0;
 }
 
 /* Avanza la figurina di dt secondi; v è la velocità in caselle al secondo. Durante il colpo si gioca la riga del colpo
-   una volta sola; altrimenti la camminata, più svelta se si corre. Ferma resta sul primo fotogramma, tranne chi vola
-   che continua a muoversi. */
+   una volta sola, con un attimo di fermo sul fotogramma del tocco; altrimenti la camminata, che va più o meno svelta
+   secondo la velocità vera. Ferma resta sul primo fotogramma, tranne chi vola che continua a muoversi.
+   Mentre cammina, chi va a piedi sale e scende a ogni passo e ondeggia appena; chi è su un mezzo sobbalza fitto.
+   `slancio` porta questo movimento da zero a pieno e ritorno, così fermarsi non dà scatti. */
 export function animaFigurina(f, v, dt) {
+  f.tempo += dt;
+  if (f.piano) f.piano.rotation.y = -f.radice.rotation.y;
+  if (f.molla && (f.molla.t += dt) >= F.molla.dura) f.molla = null;
+  polvere(f, dt);
   if (f.lampo > 0) {
     f.lampo = Math.max(0, f.lampo - dt);
     const L = VISTA.lampo, k = f.lampo / L.dura;
     f.materiale.color.setScalar(F.luce * (1 + k * L.dipinto));
     f.corpo.scale.setScalar(1 + k * L.gonfia);
   }
+  f.materiale.rotation = 0;
   if (f.festa != null) {
     f.festa += dt;
     f.fase += dt * F.fps;
     f.specchio = false;
+    // A ogni salto, quando tocca terra, si schiaccia.
+    const balzo = Math.floor((f.festa * 6) / Math.PI);
+    if (balzo !== f.balzo) { f.balzo = balzo; spintaFigurina(f, 1); }
     fotogramma(f, F.gesti.giu, Math.floor(f.fase) % F.colonne);
     f.corpo.position.y = Math.abs(Math.sin(f.festa * 6)) * F.salto * VISTA.statura;
     return;
   }
   if (f.colpo != null) {
     f.colpo += dt;
-    const n = Math.floor(f.colpo * F.fps);
-    if (n < F.colonne) { fotogramma(f, f.riga, n); return; }
+    const tocco = F.colpo / F.fpsColpo, t = f.colpo < tocco ? f.colpo : Math.max(tocco, f.colpo - F.fermo);
+    const n = Math.floor(t * F.fpsColpo + 1e-6);
+    if (n < F.colonne) {
+      if (n >= F.colpo && !f.toccato) { f.toccato = true; spintaFigurina(f, -1); }
+      f.slancio = 0;
+      f.corpo.position.y = 0;
+      fotogramma(f, f.riga, n);
+      return;
+    }
     f.colpo = null;
   }
   const [r, specchio] = verso(f, false);
   f.riga = r; f.specchio = specchio;
   const muove = v > 0.15;
-  if (muove || f.vola) f.fase += dt * F.fps * (muove ? Math.min(1.6, Math.max(0.6, v / F.passo)) : 1);
+  const ritmo = muove ? Math.min(F.ritmo[1], Math.max(F.ritmo[0], (F.fps * v) / F.passo)) : F.fps;
+  if (muove || f.vola) f.fase += dt * ritmo;
   fotogramma(f, r, muove || f.vola ? Math.floor(f.fase) % F.colonne : 0);
-  f.corpo.position.y = f.vola ? Math.sin(f.fase * 0.6) * F.dondolo : 0;
+  if (f.vola) { f.corpo.position.y = Math.sin(f.fase * 0.6) * F.dondolo; return; }
+  f.slancio += ((muove ? 1 : 0) - f.slancio) * Math.min(1, dt * 8);
+  const S = F.passi, onda = Math.sin((f.fase * Math.PI) / 3);
+  if (f.mezzo) {
+    f.corpo.position.y = (0.5 + 0.5 * Math.sin(f.tempo * S.mezzo.volte * Math.PI * 2)) * S.mezzo.su * f.statura * f.slancio;
+    f.materiale.rotation = onda * S.mezzo.piega * (Math.PI / 180) * f.slancio;
+  } else {
+    // Un passo ogni tre fotogrammi: su e giù a ogni passo, l'ondeggiare a ogni coppia di passi.
+    f.corpo.position.y = Math.abs(onda) * S.su * f.statura * f.slancio;
+    f.materiale.rotation = onda * S.piega * (Math.PI / 180) * f.slancio;
+  }
+  if (!muove) return;
+  // La polvere: dai mezzi a tempo fisso, dai piedi a ogni passo.
+  if (f.mezzo) {
+    f.prossimo -= dt;
+    if (f.prossimo <= 0) { f.prossimo = F.polvere.ogni; sbuffo(f); }
+  } else {
+    const passo = Math.floor(f.fase / 3);
+    if (passo !== f.passoFatto) { f.passoFatto = passo; sbuffo(f); }
+  }
 }
 
 // Il colpo: la riga si sceglie adesso, da dove guarda la figura, e resta quella fino alla fine.
 export function colpoFigurina(f) {
   if (f.festa != null) return;
   const [r, specchio] = verso(f, true);
-  f.riga = r; f.specchio = specchio; f.colpo = 0;
+  f.riga = r; f.specchio = specchio; f.colpo = 0; f.toccato = false;
 }
 
 // Quanto manca, dall'inizio del colpo, al fotogramma in cui parte il pallone.
-export const anticipoFigurina = () => F.colpo / F.fps;
+export const anticipoFigurina = () => F.colpo / F.fpsColpo;

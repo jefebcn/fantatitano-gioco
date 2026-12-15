@@ -2,7 +2,8 @@
 
 Cosa abbiamo ripreso da lavori di altri, con che licenza, e cosa abbiamo solo studiato. Regola del progetto: le
 meccaniche di altri giochi si possono riprendere, grafica, file, marchi e codice no, se la licenza non lo permette.
-Le fonti dei modelli e delle animazioni della partita sono nel README; quelle dei ritratti in `docs/ritratti.md`.
+Le fonti dei modelli e delle animazioni sono in `docs/tre-torri/README.md`. Le voci sul vecchio calcio 3D restano qui
+per memoria: quel codice è stato tolto il 15/12 (`docs/archivio-partita-3d.md`).
 
 ## Ripreso, con licenza che lo permette
 
@@ -32,7 +33,7 @@ Le fonti dei modelli e delle animazioni della partita sono nel README; quelle de
   - **passaggio e smarcamento con lo stesso voto** (`elizacontroller.cpp`, righe 796-926 e 1008-1060): l'idea che chi è
     senza palla si muova per alzare il voto che gli dà chi passa (`votoPassaggio`, `puntoVoto`, `SMARCA`). Il voto è il
     nostro, di suo c'è l'idea e la distanza di 10,5 m tra compagni.
-- Lo studio completo, con cosa è stato provato e scartato: `docs/studio-ia.md`.
+- Lo studio completo, con cosa è stato provato e scartato, era in `docs/studio-ia.md` (nel commit d'archivio).
 
 ## Musica
 

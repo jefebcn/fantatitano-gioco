@@ -21,8 +21,9 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
   tiro (il colpo di chi non ha gesti suoi), scivolata (primo colpo di chi ha la carica), tuffo (portiere, primo
   colpo su chi gli arriva addosso), caduta (chi muore), esultanza (nella vetrina della home; in partita la festa ha le sue, vedi sotto).
 - I colpi di ognuno stanno in un file solo, `public/tre-torri/animazioni/colpi.json`: destro, sinistro, piatto,
-  lancio, testa, testa_salto, contrasto, rimessa, rinvio, ognuno col suo momento di contatto (`tocco`). Lo genera
-  `node scripts/animazioni-tre-torri.mjs` dalla libreria libera del repo. Chi usa quali: `VISTA.colpi` in
+  lancio, testa, testa_salto, contrasto, rimessa, rinvio, ognuno col suo momento di contatto (`tocco`). Lo generava
+  uno script dalla libreria del vecchio calcio 3D, tolta il 15/12: il file resta così, per un colpo nuovo le fonti
+  sono nel commit d'archivio (`docs/archivio-partita-3d.md`). Chi usa quali: `VISTA.colpi` in
   `config.js` (per carta, poi per classe). Il gesto parte in anticipo, così il contatto cade sul colpo.
 - Chi vola non usa clip per colpire: la posa di volo si piega verso quella dell'attacco (`posaVolo.<posa>.attacco`).
 - A partita vinta sul campo (non dopo una resa) chi vince fa festa: nello stesso file ci sono quattro esultanze
