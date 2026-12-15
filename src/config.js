@@ -87,7 +87,7 @@ export const HOME_NUOVA = {
      tra un movimento e l'altro (da-a); colpo: probabilità di fare il colpo a ogni fermata; respiro e gonfia: velocità
      e ampiezza del respiro da fermi. */
   plastico: {
-    angolo: 52, apertura: 28, margine: 0.04, fianchi: 44, sopra: 4, ombre: 2048, fps: 30,
+    angolo: 52, apertura: 28, margine: 0.04, fianchi: 52, sopra: 4, ombre: 2048, fps: 30,
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
     vita: { passo: 1.1, raggio: [0.8, 1.6], schiaccia: 0.6, pausa: [1.5, 4], colpo: 0.35, respiro: 2.2, gonfia: 0.015 },

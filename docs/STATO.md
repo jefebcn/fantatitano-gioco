@@ -10,6 +10,11 @@
 - **Pulizia:** tolto il vecchio calcio 3D, la home vecchia, il prototipo 2D, gli strumenti del calciatore e le loro
   prove (elenco e dove ritrovarli: `docs/archivio-partita-3d.md`). «/» porta alla home `nuova/`; il nuovo `sw.js`
   toglie la memoria del gioco vecchio dai telefoni. La CI ora prova solo Tre Torri e la home.
+- **Movimento delle figurine (solo grafica, `FIGURINE` in `tre-torri/sim/config.js`):** ovale d'ombra sotto chi sta
+  a terra; moto, toro e ruspa più grandi del 15%; chi cammina sale e scende e ondeggia, chi è su un mezzo sobbalza;
+  sbuffi d'erba o di polvere dietro piedi e ruote; schiaccia e allunga quando tocca terra, quando colpisce e a GIOCA;
+  camminata da 7 a 11 fotogrammi al secondo secondo la velocità, colpo a 13 con un fermo di 60 ms sul tocco.
+  Nella home le colonne di tondi stanno a 6 punti dal bordo e il plastico è un filo più stretto.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
-import { precaricaFigurine, haFigurina, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina } from './figurine.js';
+import { precaricaFigurine, haFigurina, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina, spintaFigurina, lasciaFigurina } from './figurine.js';
 
 // i personaggi nel bucket sono compressi con Meshopt (scripts/personaggi-leggeri.mjs)
 const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -396,10 +396,20 @@ export const haGesto = (f, nome) => (f.tipo === 'figurina' ? nome === 'tiro' : n
    capsule e Tito saltellano. */
 export function festeggia(f, nome) {
   f.festa = 0;
-  if (f.tipo === 'figurina') return;
+  if (f.tipo === 'figurina') { spintaFigurina(f, 1); return; }
   if (f.posa || !f.mixer || !f.azioni[nome] || f.attivo === 'caduta') return;
   gesto(f, nome);
   const a = f.azioni[nome];
   a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false;
   f.gesto = Infinity;
+}
+
+// La figura tocca terra (dopo la caduta d'entrata): la figurina si schiaccia un attimo, i modelli 3D non cambiano.
+export function atterra(f) {
+  if (f.tipo === 'figurina') spintaFigurina(f, 1);
+}
+
+// La figura esce di scena: si porta via quello che aveva lasciato attorno (gli sbuffi della figurina).
+export function lascia(f) {
+  if (f.tipo === 'figurina') lasciaFigurina(f);
 }

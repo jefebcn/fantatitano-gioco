@@ -4,7 +4,8 @@
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, X, Z } from './arena.js';
-import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia } from './personaggi.js';
+import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
+import { tondoSfumato } from './figurine.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -17,18 +18,6 @@ function creaPallone() {
   const m = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), new T.MeshStandardMaterial({ map: t, roughness: 0.5 }));
   m.castShadow = true;
   return m;
-}
-
-// La macchia dell'ombra di chi vola: nera al centro, sfumata verso il bordo. Una sola tela per tutti.
-let telaMacchia = null;
-function macchia() {
-  if (telaMacchia) return telaMacchia;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), s = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(0.55, 'rgba(0,0,0,.85)'); s.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = s; g.fillRect(0, 0, 64, 64);
-  telaMacchia = new T.CanvasTexture(c);
-  return telaMacchia;
 }
 
 export function creaVista(tela) {
@@ -207,7 +196,7 @@ export function creaVista(tela) {
     if (u.tipo === 'aria') {
       // Chi vola ha a terra una macchia scura e morbida, dritta sotto di lui: più è lontana dal corpo, più si capisce che è in alto.
       const O = VISTA.ombraVolo, S = VISTA.statura * (CARTE[u.carta].classe === 'mascotte' ? VISTA.mascotte : 1);
-      const ombra = new T.Mesh(new T.PlaneGeometry(S * O.larga, S * O.fonda), new T.MeshBasicMaterial({ map: macchia(), transparent: true, opacity: O.scura, depthWrite: false }));
+      const ombra = new T.Mesh(new T.PlaneGeometry(S * O.larga, S * O.fonda), new T.MeshBasicMaterial({ map: tondoSfumato(), transparent: true, opacity: O.scura, depthWrite: false }));
       ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
     }
     scena.add(f.radice);
@@ -218,6 +207,7 @@ export function creaVista(tela) {
   // Chi esce dal campo cade (se ha l'animazione) e poi si rimpicciolisce fino a sparire.
   function togliFigura(f, ora) {
     scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra);
+    lascia(f);
     const cade = haGesto(f, 'caduta');
     if (cade) gesto(f, 'caduta');
     uscite.push({ f, da: ora + (cade ? VISTA.caduta : 0) });
@@ -241,6 +231,9 @@ export function creaVista(tela) {
       const entra = Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + entra * entra * 4;
       f.radice.position.set(X(x), quota, Z(y));
+      // Quando tocca terra dopo la caduta d'entrata si schiaccia un attimo.
+      if (f.cade && entra === 0) atterra(f);
+      f.cade = entra > 0;
       f.anello.position.set(X(x), 0.05, Z(y));
       if (f.ombra) f.ombra.position.set(X(x), 0.04, Z(y));
       const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
