@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: npm run controlla
       - run: npm run prova
+      - name: Partita in diretta (stanza del server e due telefoni finti)
+        run: npm run diretta
       - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale
         run: npm run replay
       - name: Tre Torri - 1000 partite bot contro bot, nessuna anomalia
