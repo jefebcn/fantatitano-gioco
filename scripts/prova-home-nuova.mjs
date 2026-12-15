@@ -57,6 +57,11 @@ for (const k of CARTE) {
   ok(PR.every((p, i) => !i || p.coppe > PR[i - 1].coppe) && PR.every((p) => p.monete || p.diamanti || p.busta || p.carta), 'premi del cammino in fila e tutti con qualcosa');
   ok(PR.every((p) => !p.busta || H.buste[p.busta]) && PR.every((p) => !p.carta || CARTE.includes(p.carta)), 'buste e carte dei premi esistono');
   ok(PR.every((p) => p.coppe <= H.arene[H.arene.length - 1].da + H.cammino.oltre), 'tutti i premi stanno sul cammino');
+  // le monete dei premi non scendono mai salendo il cammino
+  const soloMonete = PR.filter((p) => p.monete).map((p) => p.monete);
+  ok(soloMonete.every((m, i) => !i || m >= soloMonete[i - 1]), `monete dei premi sempre in salita (${soloMonete.join(', ')})`);
+  // chi comincia ha abbastanza carte aperte per un mazzo intero, e il mazzo iniziale non ha carte chiuse
+  ok(CARTE.length - N.CHIUSE.length >= MAZZO_INIZIALE.length && !MAZZO_INIZIALE.some((k) => N.CHIUSE.includes(k)), `carte aperte all'inizio: ${CARTE.length - N.CHIUSE.length} per un mazzo da ${MAZZO_INIZIALE.length}`);
   const C = N.nuovo();
   ok(N.premiPronti(C) === 0 && N.prendiPremio(C, 50) === null, 'a zero coppe nessun premio');
   C.coppe = 60; N.registra(C, 'vittoria');

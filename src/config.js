@@ -125,7 +125,7 @@ export const HOME_NUOVA = {
       { coppe: 200, busta: 'argento' },
       { coppe: 300, monete: 300, diamanti: 10 },
       { coppe: 400, busta: 'oro', carta: 'fusco' },
-      { coppe: 500, monete: 270 },
+      { coppe: 500, monete: 350 },
       { coppe: 600, busta: 'argento' },
       { coppe: 700, monete: 400, diamanti: 15 },
       { coppe: 800, carta: 'tito' },
