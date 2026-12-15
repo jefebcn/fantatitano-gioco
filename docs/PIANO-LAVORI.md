@@ -98,10 +98,10 @@ delle unità sullo schermo; fotogrammi al secondo sul telefono di Alex; la simul
 
 | # | Passo |
 |---|---|
-| 3.1 | Prima partita contro un bot molto gentile: chi è nuovo vince o ci va vicino e prende la prima busta |
+| 3.1 | Prima partita contro un bot molto gentile: chi è nuovo vince o ci va vicino e prende la prima busta. **Fatto il 15/12**: bot `primo` (`BOT.primo`, mazzi senza azioni) finché non si vince la prima volta, al massimo 3 partite (`HOME_NUOVA.primo`); misurato col giocatore di prova (`npm run sim -- --principiante --contro primo`): chi è nuovo vince il 91%, nel 61% delle partite il bot gli butta giù almeno una torre |
 | 3.2 | Tutorial di 30-60 secondi dentro la prima partita: Fiato, scegli o trascina la carta, schiera nella tua metà, difendi Cesta e Montale, attacca la Guaita |
-| 3.3 | Tre livelli davvero diversi per reazione, errori e scelte (mai più danno); misurati con un giocatore di prova che gioca semplice |
-| 3.4 | Ritmo: partite di 2-3 minuti, rimonte possibili, nessuna torre laterale che cade nei primi secondi col bot facile |
+| 3.3 | Tre livelli davvero diversi per reazione, errori e scelte (mai più danno); misurati con un giocatore di prova che gioca semplice. **Giocatore di prova pronto il 15/12** (`tre-torri/strumenti/principiante.mjs`): contro facile vince il 60%, contro medio il 33%, contro difficile il 26%; medio e difficile sono ancora vicini |
+| 3.4 | Ritmo: partite di 2-3 minuti, rimonte possibili, nessuna torre laterale che cade nei primi secondi col bot facile. **Misura del 15/12** (giocatore di prova, mediana della prima torre persa): col facile 71 s, ma col medio 27 s e col difficile 29 s |
 | 3.5 | Scheda della carta completa: ruolo, costo, vita, danno, velocità, gittata, bersagli, abilità in una frase, rarità |
 | 3.6 | Mazzo pieno e tocco un'altra carta: avviso e sostituzione guidata (oggi c'è solo da «Usa nel mazzo») |
 

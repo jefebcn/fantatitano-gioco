@@ -17,7 +17,7 @@ export const T = {
   prossima: (nome) => `Prossima arena: ${nome}`,
   ultima: 'Sei nell\'ultima arena',
   conto: (n, tot) => `${num(n)} / ${num(tot)}`,
-  bot: { facile: 'facile', medio: 'medio', difficile: 'difficile' },
+  bot: { primo: 'per iniziare', facile: 'facile', medio: 'medio', difficile: 'difficile' },
   avversario: (l) => `Bot ${l}`, controIl: 'Avversario', cambiaBot: 'Tocca per cambiare il livello del bot',
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
   amico: 'Amico', vaiMazzo: 'Il tuo mazzo',

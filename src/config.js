@@ -48,6 +48,8 @@ export const PREMIO = {
 // ricerca: la ricerca dell'avversario (finta nella fase 1, entra sempre il bot): quanti millesimi dura, dal minimo al
 //   massimo, e quanti millesimi resta la schermata col nome dell'avversario prima della partita.
 // plastico: l'arena 3D al centro di Gioca, con sopra i giocatori del mazzo (vedi sotto).
+// primo: le prime partite di chi comincia si giocano contro il bot «primo», molto gentile (tre-torri/sim/config.js),
+//   finché non vince la prima volta e al massimo per `partite` partite; poi arriva il bot dell'arena.
 // partita: l'indirizzo della partita e quello a cui torna, a partire dalla cartella del gioco (la radice del sito, o
 //   /gioco/ dentro Fantatitano).
 export const HOME_NUOVA = {
@@ -60,6 +62,7 @@ export const HOME_NUOVA = {
     { nome: 'Stadio del Titano', da: 1000, bot: 'difficile', figura: 'stadio-alto' },
   ],
   esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
+  primo: { partite: 3 },
   posti: 4,
   giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
   buste: {

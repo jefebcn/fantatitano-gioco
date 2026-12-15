@@ -95,7 +95,7 @@ srv.listen(0, async () => {
     ok(dopo > 2000 && dopo < 6000, `${M}: il bot arriva dopo ${dopo} millesimi, non tra 3 e 5 secondi`);
     const ric = await pg.evaluate(() => ({ r: JSON.parse(sessionStorage.getItem('tretorri.richiesta')), nome: document.querySelector('.lato.suo b').textContent, S: window.__nuova.stato() }));
     const r = ric.r || {};
-    ok(r.versione === 1 && r.seed > 0 && r.seed === ric.S.ultimoSeed && r.mazzo.length === 8 && r.livelloBot === 'facile' && r.avversario.nome === ric.nome && r.ritorno === '/nuova/',
+    ok(r.versione === 1 && r.seed > 0 && r.seed === ric.S.ultimoSeed && r.mazzo.length === 8 && r.livelloBot === 'primo' && r.avversario.nome === ric.nome && r.ritorno === '/nuova/',
       `${M}: richiesta per la partita ${JSON.stringify(r)}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-trovato-${M}.png` });
 

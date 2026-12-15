@@ -15,6 +15,12 @@
   sbuffi d'erba o di polvere dietro piedi e ruote; schiaccia e allunga quando tocca terra, quando colpisce e a GIOCA;
   camminata da 7 a 11 fotogrammi al secondo secondo la velocità, colpo a 13 con un fermo di 60 ms sul tocco.
   Nella home le colonne di tondi stanno a 6 punti dal bordo e il plastico è un filo più stretto.
+- **Prima partita (passo 3.1):** chi comincia incontra il bot `primo` finché non vince la prima volta (al massimo 3
+  partite, `HOME_NUOVA.primo`); nella home si legge «Bot per iniziare». Il bot risponde solo a metà degli attacchi
+  (`difende`, solo suo: gli altri livelli giocano le stesse partite di prima, controllato sugli stessi semi). Nuovo
+  `npm run sim -- --principiante --contro <livello>`: in basso gioca il giocatore di prova (chi è nuovo, mazzo
+  iniziale); la simulazione stampa anche corone medie e quando cade la prima torre. Chi è nuovo vince: primo 91%,
+  facile 60%, medio 33%, difficile 26%. Da guardare nel 3.4: col medio la prima torre di chi è nuovo cade a 27 s.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

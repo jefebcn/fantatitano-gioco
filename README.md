@@ -30,7 +30,7 @@ L'indirizzo principale porta alla home (`/nuova/`); la partita è `/tre-torri/` 
 | `tre-torri/sim/` | La partita vera, senza grafica: passi fissi, numeri interi, seed. Tutti i valori di gioco in `config.js`; il bot in `bot.js` |
 | `tre-torri/grafica/` | La vista three.js: arena, torri, figurine dei giocatori, effetti. Non cambia mai la partita |
 | `tre-torri/app/` | Schermata della partita, barra delle carte, replay |
-| `tre-torri/strumenti/` | `npm run sim` (bot contro bot, bilanciamento) e `npm run replay` (stessa partita rigiocata uguale) |
+| `tre-torri/strumenti/` | `npm run sim` (bot contro bot, bilanciamento; `--principiante` per chi è nuovo) e `npm run replay` (stessa partita rigiocata uguale) |
 | `server/` | Il server delle partite online (Cloudflare), per ora una stanza che fa da eco (`docs/nuovo-gioco/server.md`) |
 | `scripts/` | `pubblica.mjs` (build), `figurine.mjs` (fogli dei personaggi), `personaggi-leggeri.mjs` e `carica-personaggi.mjs` (modelli 3D nel bucket), `controlla-commenti.mjs`, `prova-home-nuova.mjs`; prove nel browser in `scripts/prove/` |
 | `public/` | Il sito: `nuova/` e `tre-torri/` (le parti generate le fa la build), `img/`, `font/` |

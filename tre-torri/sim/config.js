@@ -150,6 +150,13 @@ export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bern
    attaccare senza minacce; accumula: fiato a cui parte la spinta grossa. Il facile aspetta tanto fiato e attacca
    poco. Misurati (15/12, 400 partite a mazzi scambiati): facile contro medio vince il 32%, medio contro difficile il 43%. */
 export const BOT = {
+  /* primo: il bot delle prime partite di chi comincia (piano, passo 3.1). Risponde subito ma solo a metà degli attacchi
+     (difende: percentuale; gli altri livelli rispondono sempre), mette male le carte, sceglie la difesa a caso e
+     attacca solo col fiato pieno; non usa azioni (mazzi più sotto). Rispondere tardi non lo indebolisce: lascia
+     arrivare gli attaccanti sotto le sue torri, che lo aiutano. Misurato (15/12, 1000 partite col giocatore di prova
+     e il mazzo iniziale, `npm run sim -- --principiante --contro primo`): chi è nuovo vince il 91%, ma nel 61% delle
+     partite perde almeno una torre (contro il facile vince il 60%). */
+  primo: { reazione: [5, 10], errore: 2500, risposte: 0, attesa: 10, accumula: 10, difende: 50 },
   facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8 },
   medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 4 },
   difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 0 },
@@ -162,8 +169,19 @@ export const BOT = {
      3 volte il suo danno. */
   falloUnita: 2,
   falloFerita: 3,
+  /* Il giocatore di prova delle misure (strumenti/principiante.mjs), che nel gioco non scende mai in campo: gioca come
+     chi è nuovo. Ogni `ogni` passi, se ha il fiato che si è prefissato (un numero tra soglia[0] e soglia[1]), mette una
+     carta a caso, mai un'azione. reagisce: percentuale delle volte in cui, con un nemico nella sua metà, la mette
+     davanti a lui; le altre volte la mette in una corsia a caso, tra fondo[0] e fondo[1] dal fiume verso casa, spostata
+     di lato fino a `sparso`. */
+  principiante: { ogni: 20, soglia: [5, 10], reagisce: 50, sparso: 1500, fondo: [1000, 7000] },
   // Mazzi del bot: tre per livello, scelti a caso a ogni partita.
   mazzi: {
+    primo: [
+      ['tordella', 'nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni'],
+      ['tordella', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fusco', 'pesciarelli'],
+      ['nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni', 'pesciarelli'],
+    ],
     facile: [
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni'],
       ['pesciarelli', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fallo', 'contropiede'],

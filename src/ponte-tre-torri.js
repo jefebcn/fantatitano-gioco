@@ -22,7 +22,8 @@ export const CHIAVE_ESITO = 'tretorri.esito';
 export const CHIAVE_FOTO = 'tretorri.foto';
 // il segno che la partita lascia tornando alla home dal replay: la home non rimostra la schermata d'ingresso
 export const CHIAVE_RITORNO = 'tretorri.ritorno';
-export const LIVELLI_BOT = ['facile', 'medio', 'difficile'];
+// primo: il bot gentile delle prime partite di chi comincia (HOME_NUOVA.primo)
+export const LIVELLI_BOT = ['primo', 'facile', 'medio', 'difficile'];
 export const ESITI = ['vittoria', 'sconfitta', 'pareggio'];
 
 const intero = (n) => Number.isInteger(n);
@@ -40,7 +41,7 @@ export function erroriRichiesta(r, carte) {
   if (!intero(r.seed) || r.seed <= 0) e.push('seed: un intero positivo');
   if (!Array.isArray(r.mazzo) || r.mazzo.length !== 8 || new Set(r.mazzo).size !== 8) e.push('mazzo: 8 carte diverse');
   else if (carte && r.mazzo.some((c) => !carte.includes(c))) e.push('mazzo: una carta che non esiste');
-  if (!LIVELLI_BOT.includes(r.livelloBot)) e.push('livelloBot: facile, medio o difficile');
+  if (!LIVELLI_BOT.includes(r.livelloBot)) e.push('livelloBot: primo, facile, medio o difficile');
   if (!r.avversario || !testo(r.avversario.nome)) e.push('avversario.nome');
   if (!r.giocatore || !testo(r.giocatore.nome) || !intero(r.giocatore.livello) || !intero(r.giocatore.coppe)) e.push('giocatore: nome, livello, coppe');
   if (!testo(r.ritorno)) e.push('ritorno: l\'indirizzo della home');
