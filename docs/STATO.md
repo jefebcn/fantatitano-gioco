@@ -21,6 +21,22 @@
   `npm run sim -- --principiante --contro <livello>`: in basso gioca il giocatore di prova (chi è nuovo, mazzo
   iniziale); la simulazione stampa anche corone medie e quando cade la prima torre. Chi è nuovo vince: primo 91%,
   facile 60%, medio 33%, difficile 26%. Da guardare nel 3.4: col medio la prima torre di chi è nuovo cade a 27 s.
+- **Correzioni dalla prova su telefono (Alex, 15/12):**
+  - *Tordella* non mostra più il vecchio modello 3D (maglia verde, maniche rosse): compariva quando la tavola non era
+    ancora arrivata al momento in cui nasceva la figura. Ora chi ha la figurina usa sempre quella (si mostra appena
+    arriva) e i segnaposti (capsula col nome, draghetto) non ci sono più. Da struttura si posa subito su un piccolo
+    piedistallo (niente caduta dal cielo, che sembrava un secondo di camminata), sta di fronte e respira, tira con
+    la riga del lancio. Trascinando la sua carta si vede il cerchio tratteggiato della gittata vera.
+  - *Barre della vita* delle figurine sopra la testa (prima tagliavano il busto); quelle delle torri si disegnano
+    dopo quelle delle unità; la corona del livello delle laterali sta più a sinistra.
+  - *Torri colpite*: lampo bianco e tremito di un attimo, crepe sulla facciata sotto metà vita.
+  - *Colpi da vicino*: se tra i due corpi c'è spazio (`VISTA.passaggio`) si vede il pallone partire e arrivare. La
+    gittata era già misurata dai bordi dei corpi, nella partita non cambia.
+  - *Ponti (regola della partita)*: chi passa il ponte punta al centro (`CAMPO.varcoTieni`), non torna indietro verso
+    la riva, ricorda da che parte gira attorno a un ostacolo e, se il ponte è chiuso da chi combatte, spinge invece di
+    tremare sulla riva. Unità bloccate vicino al fossato in 300 partite: da 588 a 170 (passi da fermi da 32301 a 2914).
+    `npm run sim`: carte tutte tra 45% e 55%, livelli come prima (facile contro medio 29%, medio contro difficile 44%,
+    chi è nuovo contro primo 92%). I replay salvati prima del cambio non finiscono più uguali.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

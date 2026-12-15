@@ -26,6 +26,11 @@ export const CAMPO = {
   ],
   // Mezza larghezza di un varco.
   varcoMezzo: 1200,
+  /* Chi passa il ponte punta al suo centro: resta entro varcoTieni dalla linea di mezzo, così ha sempre margine dal
+     bordo e non cammina sulla riva (Alex, 15/12: Bernardi fermo sulla riva accanto al ponte). */
+  varcoTieni: 300,
+  // Sul ponte si resta ancora così lontani dal bordo, oltre il proprio raggio: è la corsia del ponte.
+  varcoMargine: 100,
   // Quanto avanza la zona di schieramento in una corsia quando cade la torre laterale avversaria.
   avanzaDopoTorre: 4000,
   // Distanza minima dal bordo per schierare.
@@ -113,7 +118,7 @@ export const TRATTI = {
 };
 
 /* Le carte della fase 1 (scelte di Alex, 12/12): 8 giocatori, Tito e 3 azioni. modello: nome del file 3D del
-   personaggio (<id>.glb), null se non c'è ancora (si vede una capsula col nome). Pesciarelli sta solo nei mazzi
+   personaggio (<id>.glb), usato solo dalle carte senza figurina (Pesciarelli). Pesciarelli sta solo nei mazzi
    del bot: attaccante, Bomber senza tratto (Alex, 12/12). piuCosto: correzione del costo per il tratto, +1 se il
    tratto aggiunge e basta, 0 se ha anche un difetto (Alex, 12/12), poi tarata col simulatore. */
 export const CARTE = {
@@ -303,11 +308,20 @@ export const VISTA = {
      squadra. Le cifre dell'avversario poggiano sul bordo alto della barra, le proprie partono da metà barra e
      scendono sotto. La Guaita intatta mostra solo la corona (coronaSola volte più grande); la barra appare quando
      la colpiscono. Le barre delle proprie torri stanno a metà torre (mia, parte dell'altezza), quelle
-     dell'avversario sopra. livello: il numero nella corona (la vita è quella del livello 11 dei tornei). */
-  vitaTorri: { livello: 11, corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31,
+     dell'avversario sopra. livello: il numero nella corona (la vita è quella del livello 11 dei tornei).
+     staccoCorona: sulle torri laterali la corona si sposta di tanto a sinistra, per non toccare le cifre (Alex, 15/12:
+     5-6 punti sullo schermo del telefono). */
+  vitaTorri: { livello: 11, corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31, staccoCorona: 0.26,
     bordo: 0.04, luce: 0.5, cifre: 0.41, largheCifre: 1.29, dentro: 0.16, contorno: 0.05, tinta: 0.15, mia: 0.5,
     oro: '#FCE13A', oroScuro: '#D99A12', bordoOro: '#4C2800' },
   sopraUnita: 3.8,
+  /* La barra di chi sta a terra disegnato con la figurina: sopra la testa, a tante stature dai piedi contate lungo il
+     verso «in su» dello schermo (la figurina sta dritta verso la telecamera, non verso il cielo). */
+  sopraTesta: 1.16,
+  /* Mentre si trascina una struttura (il portiere), il cerchio della sua gittata vera attorno al punto dove cade
+     (Alex, 15/12): bordo tratteggiato (trattini e spazi in punti, spessore), velo chiaro dentro, quanti punti fanno
+     il giro. Il raggio è quello della partita: gittata più il corpo, fin dove arriva il bordo di chi viene colpito. */
+  gittataStruttura: { trattino: 6, linea: 2, bordo: 'rgba(255,255,255,.9)', velo: 'rgba(255,255,255,0.08)', punti: 72 },
   /* Barre della vita delle unità (punti dello schermo): spessore, larghezza minima, bordo del colore della squadra,
      e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra
      l'altra invece di coprirla (al massimo `pila` volte). */
@@ -381,6 +395,17 @@ export const VISTA = {
      secondi; i modelli dipinti con la luce propria diventano più chiari di `dipinto` volte. Intanto il corpo si
      gonfia di `gonfia` (parti di sé) e torna com'era. */
   lampo: { colore: '#FFFFFF', forza: 0.4, dipinto: 1.2, dura: 0.16, gonfia: 0.09 },
+  /* La torre colpita (Alex, 15/12): si accende di bianco per `lampo` secondi (forza della luce) e trema di `trema`
+     caselle (circa un punto e mezzo sullo schermo del telefono). Sotto `crepe` della vita (parte) le si aprono le
+     crepe sulla facciata: tante righe scure, larghe `larghe` della torre, alte `alte` della sua cima, sempre uguali
+     per la stessa torre (seme). */
+  torreColpita: { lampo: 0.09, forza: 0.7, trema: 0.07, crepe: 0.5, righe: 5, larghe: 0.62, alte: 0.62, seme: 4409 },
+  /* Il piedistallo sotto le strutture (il portiere): un disco di pietra largo `parte` del corpo, alto `alto` caselle,
+     coi colori della pietra dei basamenti. */
+  piedistallo: { parte: 0.78, alto: 0.07, colore: '#E3D3B6', lato: '#A8957C' },
+  /* Un colpo da vicino che non tocca il bersaglio (tra i corpi più di `passaggio` caselle, misurate come nella
+     partita, dai bordi) si vede come un passaggio: il pallone parte e arriva, invece di colpire l'aria. */
+  passaggio: 0.35,
   // Chi esce dal campo: quanto dura la caduta prima di sparire (secondi). Il portiere si tuffa su chi arriva entro
   // questa distanza (caselle), da più lontano tira.
   caduta: 0.8,
@@ -474,10 +499,10 @@ const BUCKET = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/publi
 
 /* Dove si trovano i personaggi 3D (<id>.glb), provati in ordine. I giocatori veri stanno nel bucket
    (personaggi/3d/<id>.glb, Alex 12/12) e mai nel repo. Tito c'è anche nel repo (mascotte/), perché non è una
-   persona: se il bucket non risponde si usa quello. Se un file manca si vede la capsula col nome.
+   persona: se il bucket non risponde si usa quello. Se un file manca la figura resta vuota (solo l'anello).
    Sul computer (prove automatiche e sviluppo, indirizzi in «locali») il bucket non si usa mai: il traffico gratis
    di Supabase è poco e serve anche a fantatitano.site (12/12). Lì si prende la copia in public/tre-torri/personaggi/,
-   che non va nel repo (.gitignore), e se manca Tito o la capsula. */
+   che non va nel repo (.gitignore), e se manca Tito o la figura vuota. */
 export const PERSONAGGI = {
   cartelle: [BUCKET + '3d/', 'mascotte/'],
   cartelleProva: ['personaggi/', 'mascotte/'],
@@ -524,7 +549,8 @@ export const PERSONAGGI = {
    per passo e si inclina di `piega` gradi; chi è su un mezzo sobbalza di `su` stature `volte` al secondo e si inclina
    di `piega` gradi. polvere: gli sbuffi dietro i piedi o le ruote; ogni quanti secondi ne parte uno da un mezzo,
    quanto vive, quanto è grande alla partenza e alla fine (stature), quanto sale, quanto è chiaro e di che colore
-   (passi a piedi, mezzi).
+   (passi a piedi, mezzi). respiro: le strutture (Tordella) stanno ferme di fronte e respirano, allungandosi di `ampio`
+   (parte dell'altezza) `ritmo` volte al secondo (Alex, 15/12).
    sorgente: come si pulisce il disegno. soglia: un pixel è sfondo se il suo canale più scuro arriva a tanto ed è
    collegato al bordo della cella; scuro: il canale più scuro sotto cui il bordo del disegno resta pieno (tra i due
    si toglie l'alone bianco), per `alone` pixel dal fondo; buco: il bianco chiuso dentro al disegno resta (palloni,
@@ -568,6 +594,7 @@ export const FIGURINE = {
   molla: { forza: 0.12, dura: 0.12 },
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
+  respiro: { ampio: 0.018, ritmo: 0.45 },
   sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },

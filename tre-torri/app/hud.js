@@ -2,7 +2,7 @@
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
 import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
-import { fiato, costo } from '../sim/partita.js';
+import { fiato, costo, statistiche } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
 export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
@@ -129,7 +129,22 @@ function vitaTorre(g, x, y, k, t, colore) {
   g.strokeText(testo, nx, ny);
   g.fillStyle = tono(colore, 1 - V.tinta); g.fillText(testo, nx, ny);
   g.letterSpacing = '0px';
-  stemma(g, sx - cw / 2, y, cw, ch, V.livello);
+  stemma(g, sx - cw / 2 - (t.principale ? 0 : V.staccoCorona * k), y, cw, ch, V.livello);
+}
+
+/* Il cerchio della gittata di una struttura mentre la si trascina: tratteggiato, con un velo chiaro dentro, disegnato
+   sul prato (ogni punto del giro portato sullo schermo, così ha la prospettiva del campo). */
+function gittata(g, vista, idCard, x, y) {
+  const st = statistiche(idCard), G = VISTA.gittataStruttura, r = st.gittata + st.raggio;
+  g.beginPath();
+  for (let i = 0; i <= G.punti; i++) {
+    const a = (i / G.punti) * Math.PI * 2, [px, py] = vista.proietta(x + Math.cos(a) * r, y + Math.sin(a) * r, 0);
+    if (i) g.lineTo(px, py); else g.moveTo(px, py);
+  }
+  g.closePath();
+  g.fillStyle = G.velo; g.fill();
+  g.setLineDash([G.trattino, G.trattino]); g.lineWidth = G.linea; g.strokeStyle = G.bordo; g.stroke();
+  g.setLineDash([]);
 }
 
 /* La barra della vita di un'unità: fondo scuro, bordo e parte piena del colore della squadra, così si capisce di chi
@@ -321,17 +336,12 @@ function pannello(g, L, s, scelta) {
   }
 }
 
-/* Disegna tutto sopra la scena. vista dà proietta e cimaTorre; scritte sono i testi che salgono (torre caduta). */
-export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay) {
+/* Disegna tutto sopra la scena. vista dà proietta e cimaTorre; scritte sono i testi che salgono (torre caduta);
+   mira: [x, y, valida] mentre si trascina una carta, o null. */
+export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay, mira = null) {
   g.clearRect(0, 0, L.w, L.h);
   const k = L.w / 18;
-  for (const t of s.torri) {
-    if (!t.viva) continue;
-    const col = t.lato === 0 ? COLORI.mio : COLORI.suo;
-    const quota = t.lato === 0 ? vista.cimaTorre(t.id) * VISTA.vitaTorri.mia : vista.cimaTorre(t.id) + VISTA.sopraTorre;
-    const [x, y] = vista.proietta(t.x, t.y, quota);
-    vitaTorre(g, x, y, k, t, t.attiva ? col : COLORI.grigio);
-  }
+  if (scelta && mira && !CARTE[scelta].azione && statistiche(scelta).tipo === 'struttura') gittata(g, vista, scelta, mira[0], mira[1]);
   // Le barre delle unità ferite: prima si decide dove stanno tutte, poi si disegnano, così non si coprono.
   const barre = [];
   for (const u of s.unita) {
@@ -340,10 +350,19 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay)
     // La barra di chi vola sta sopra la sua quota di volo, dove dice la sua posa, più su quanto più è grande il corpo.
     const classe = CARTE[u.carta].classe, corpo = VISTA.statura * (classe === 'mascotte' ? VISTA.mascotte : 1);
     const volo = VISTA.posaVolo[VISTA.posaVolo.diClasse[classe] || 'disteso'];
-    const [x, y] = vista.proietta(p[0], p[1], u.tipo === 'aria' ? volo.quota + corpo * volo.barra : VISTA.sopraUnita);
+    // Chi sta a terra con la figurina ha la barra sopra la testa (vista.testa).
+    const [x, y] = (u.tipo !== 'aria' && vista.testa(u.id)) || vista.proietta(p[0], p[1], u.tipo === 'aria' ? volo.quota + corpo * volo.barra : VISTA.sopraUnita);
     barre.push({ x, y, larga: Math.round(Math.max(VISTA.barra.minima, u.raggio / 1000 * k * 1.6)), parte: u.vita / u.vitaMax, colore: u.lato === 0 ? COLORI.mio : COLORI.suo });
   }
   for (const b of impilaBarre(barre)) barraUnita(g, b.x, b.y, b.larga, b.parte, b.colore);
+  // La vita delle torri dopo quella delle unità: nessuna barra di chi le attacca la copre.
+  for (const t of s.torri) {
+    if (!t.viva) continue;
+    const col = t.lato === 0 ? COLORI.mio : COLORI.suo;
+    const quota = t.lato === 0 ? vista.cimaTorre(t.id) * VISTA.vitaTorri.mia : vista.cimaTorre(t.id) + VISTA.sopraTorre;
+    const [x, y] = vista.proietta(t.x, t.y, quota);
+    vitaTorre(g, x, y, k, t, t.attiva ? col : COLORI.grigio);
+  }
   for (const e of scritte) {
     const p = (ora - e.da) / e.dura;
     if (p < 0 || p > 1) continue;

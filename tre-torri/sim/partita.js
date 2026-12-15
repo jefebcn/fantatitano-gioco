@@ -118,7 +118,7 @@ function esegui(s, g) {
     const dx = st.quanti > 1 ? ((k % 2) * 2 - 1) * 400 : 0, dy = st.quanti > 1 ? ((k >> 1) * 2 - 1) * 400 : 0;
     const u = { id: s.prossimoId++, lato: g.giocatore, carta: g.idCard, ...st, x: g.x + dx, y: g.y + dy, vitaMax: st.vita,
       entraA: s.passo + ENTRATA, carica: 0, ingaggio: false, bersaglio: 0,
-      colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0 };
+      colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0, giro: 0, giroDa: 0 };
     s.unita.push(u);
     s.eventi.push({ t: 'entra', id: u.id });
   }
@@ -148,7 +148,8 @@ function valido(chi, b) {
 const bordo = (a, b) => distanza(a.x, a.y, b.x, b.y) - a.raggio - b.raggio;
 
 /* Dove va adesso un'unità di terra che vuole arrivare in (tx, ty): se c'è la cresta in mezzo, prima al varco
-   (quello che allunga meno la strada), poi dritta. Le unità in volo vanno sempre dritte. */
+   (quello che allunga meno la strada), poi dritta. Sul ponte si tiene vicino alla linea di mezzo (CAMPO.varcoTieni).
+   Le unità in volo vanno sempre dritte. */
 function tappa(u, tx, ty) {
   if (u.tipo === 'aria') return [tx, ty];
   const parte = (y) => (y < CAMPO.crestaDa ? 1 : y > CAMPO.crestaA ? -1 : 0);
@@ -156,11 +157,15 @@ function tappa(u, tx, ty) {
   if (pu === pt && pu !== 0) return [tx, ty];
   let v = CAMPO.varchi[0], migliore = Infinity;
   for (const w of CAMPO.varchi) { const l = Math.abs(u.x - w.x) + Math.abs(tx - w.x); if (l < migliore) { migliore = l; v = w; } }
-  const largo = Math.max(150, CAMPO.varcoMezzo - u.raggio - 100);
+  const largo = Math.max(150, CAMPO.varcoMezzo - u.raggio - CAMPO.varcoMargine);
+  // il punto del ponte verso cui andare: dov'è adesso, ma mai più lontano di varcoTieni dalla linea di mezzo
+  const centro = v.x + Math.max(-CAMPO.varcoTieni, Math.min(CAMPO.varcoTieni, u.x - v.x));
   const uscita = pt > 0 ? CAMPO.crestaDa - u.raggio - 50 : pt < 0 ? CAMPO.crestaA + u.raggio + 50 : ty;
-  if (pu !== 0 && Math.abs(u.x - v.x) > largo) return [v.x, pu > 0 ? CAMPO.crestaDa - u.raggio - 50 : CAMPO.crestaA + u.raggio + 50];
+  // Fuori dalla corsia del ponte va prima sulla riva davanti al ponte; se è già più avanti della riva, solo di lato.
+  if (pu > 0 && Math.abs(u.x - v.x) > largo) return [centro, Math.max(u.y, CAMPO.crestaDa - u.raggio - 50)];
+  if (pu < 0 && Math.abs(u.x - v.x) > largo) return [centro, Math.min(u.y, CAMPO.crestaA + u.raggio + 50)];
   if (pt === 0) return [tx, ty];
-  return [Math.abs(u.x - v.x) > largo ? v.x : u.x, uscita];
+  return [centro, uscita];
 }
 
 // Quanto va veloce adesso (in percento): contropiede in più, incantesimo in meno.
@@ -171,10 +176,11 @@ function ritmo(s, u) {
   return r;
 }
 
-// true se un corpo di raggio r in (x, y) starebbe sul fossato fuori dai varchi.
-function sulFossato(x, y, r) {
+// true se un corpo di raggio r in (x, y) starebbe sul fossato fuori dai varchi. Con stretto conta anche il margine
+// della corsia del ponte, CAMPO.varcoMargine in più dal bordo, come in tappa.
+function sulFossato(x, y, r, stretto = false) {
   if (y <= CAMPO.crestaDa - r || y >= CAMPO.crestaA + r) return false;
-  return !CAMPO.varchi.some((v) => Math.abs(x - v.x) <= CAMPO.varcoMezzo - r);
+  return !CAMPO.varchi.some((v) => Math.abs(x - v.x) <= CAMPO.varcoMezzo - r - (stretto ? CAMPO.varcoMargine : 0));
 }
 
 /* Il punto verso cui camminare per aggirare la prima cosa ferma che u ha davanti e che toccherebbe con questo passo
@@ -189,7 +195,7 @@ function aggira(s, u, tx, ty, passo, b) {
   const prova = (o, r) => {
     const ox = o.x - u.x, oy = o.y - u.y, od = radice(ox * ox + oy * oy);
     if (od >= u.raggio + r + passo || ox * dx + oy * dy <= 0 || od >= vicino) return;
-    vicino = od; ostacolo = { ox, oy, od };
+    vicino = od; ostacolo = { ox, oy, od, id: o.id };
   };
   if (u.tipo === 'terra') for (const t of s.torri) if (t.viva && t !== b) prova(t, t.raggio);
   for (const w of s.unita) {
@@ -204,11 +210,22 @@ function aggira(s, u, tx, ty, passo, b) {
   // in pieno: di lato, perpendicolare alla linea dei centri, lungo quanto il passo che restava
   const diLato = (verso) => [Math.trunc(-oy * verso * d / od), Math.trunc(ox * verso * d / od)];
   let verso = (ox * dy - oy * dx) !== 0 ? Math.sign(ox * dy - oy * dx) : (u.id % 2 ? 1 : -1);
-  if (radice(lx * lx + ly * ly) * CAMPO.aggira < d) [lx, ly] = diLato(verso);
-  // Chi sta a terra non gira verso il fossato fuori dai varchi: lì non può andare, prende l'altro lato.
-  if (u.tipo === 'terra' && sulFossato(u.x + Math.sign(lx) * passo, u.y + Math.sign(ly) * passo, u.raggio)) {
+  // Chi ha già cominciato a girare attorno a questo ostacolo continua dalla stessa parte: senza, davanti a un ostacolo
+  // appoggiato al fossato andrebbe un passo da una parte e uno dall'altra, senza muoversi.
+  const ricorda = u.giroDa === ostacolo.id && u.giro !== 0 && u.giro !== verso;
+  if (ricorda) verso = u.giro;
+  if (ricorda || radice(lx * lx + ly * ly) * CAMPO.aggira < d) [lx, ly] = diLato(verso);
+  /* Chi sta a terra non gira verso il fossato fuori dai varchi: lì non può andare, prende l'altro lato. Se anche
+     l'altro lato finisce nel fossato, o lo porta indietro (il ponte è chiuso da chi combatte), va dritto e spinge:
+     le spinte lo fanno passare, invece di lasciarlo a tremare sulla riva. */
+  // Il fossato con il margine della corsia del ponte: lo scarto non porta fuori dalla corsia.
+  const nelFossato = (x, y) => u.tipo === 'terra' && sulFossato(u.x + Math.sign(x) * passo, u.y + Math.sign(y) * passo, u.raggio, true);
+  if (nelFossato(lx, ly)) {
     verso = -verso; [lx, ly] = diLato(verso);
+    // indietro: lo scarto lo allontana dalla meta
+    if (nelFossato(lx, ly) || lx * dx + ly * dy < 0) return [tx, ty];
   }
+  u.giro = verso; u.giroDa = ostacolo.id;
   return [u.x + lx, u.y + ly];
 }
 

@@ -3,7 +3,7 @@
    Il giocatore che guarda è sempre il lato 0, in basso. */
 import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
-import { montaArena, creaTorre, macerie, semi, X, Z } from './arena.js';
+import { montaArena, creaTorre, macerie, semi, crepe, X, Z } from './arena.js';
 import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
 import { tondoSfumato } from './figurine.js';
 
@@ -144,6 +144,16 @@ export function creaVista(tela) {
     const v = new T.Vector3(X(x), h, Z(y)).project(camera);
     return [(v.x + 1) / 2 * larghezza, (1 - v.y) / 2 * altezza];
   };
+  /* Sopra la testa di una figurina a terra, in pixel dello schermo: dai piedi si sale lungo il verso «in su» della
+     telecamera, come sta dritta l'immagine. null per chi non è una figurina a terra. */
+  const suSchermo = new T.Vector3(), punta = new T.Vector3();
+  const testa = (id) => {
+    const f = figure.get(id);
+    if (!f || f.tipo !== 'figurina' || f.vola) return null;
+    suSchermo.setFromMatrixColumn(camera.matrixWorld, 1);
+    punta.copy(f.radice.position).addScaledVector(suSchermo, f.statura * VISTA.sopraTesta).project(camera);
+    return [(punta.x + 1) / 2 * larghezza, (1 - punta.y) / 2 * altezza];
+  };
   const raggio = new T.Raycaster(), piano = new T.Plane(new T.Vector3(0, 1, 0), 0), punto = new T.Vector3();
   // Dal punto dello schermo al punto del campo sotto il dito, in millesimi di casella.
   const suCampo = (px, py) => {
@@ -159,12 +169,30 @@ export function creaVista(tela) {
     o.rotation.y += d * k;
   };
 
+  /* Una torre: il suo gruppo, la cima, i materiali che si accendono quando è colpita (con la loro luce di prima) e
+     le crepe sulla facciata verso la telecamera, che si vedono quando la vita scende sotto VISTA.torreColpita.crepe. */
   function nuovaTorre(t) {
-    const { gruppo, cima } = creaTorre(t.nome, COLORI[t.lato]);
+    const { gruppo, cima, materiali } = creaTorre(t.nome, COLORI[t.lato]);
     gruppo.position.set(X(t.x), 0, Z(t.y));
     if (t.lato === 1) gruppo.rotation.y = Math.PI;
     scena.add(gruppo);
-    torri.set(t.id, { gruppo, cima, viva: true });
+    const C = VISTA.torreColpita, largo = VISTA.torri.larghe[t.nome];
+    const crepa = new T.Sprite(new T.SpriteMaterial({ map: crepe(), transparent: true, depthWrite: false }));
+    // girata la torre (quelle dell'avversario), la facciata verso chi guarda sta dall'altra parte del gruppo
+    crepa.scale.set(largo * C.larghe * (t.id % 2 ? 1 : -1), cima * C.alte, 1);
+    crepa.position.set(0, cima * 0.5, (t.lato === 1 ? -1 : 1) * largo * 0.58);
+    crepa.visible = false; gruppo.add(crepa);
+    torri.set(t.id, { gruppo, cima, viva: true, crepa, casa: gruppo.position.clone(), colpita: -1,
+      materiali: materiali.map((m) => ({ m, luce: m.emissive.clone(), forza: m.emissiveIntensity })) });
+  }
+
+  // La torre colpita adesso: lampo bianco e tremito, che si spengono da soli in VISTA.torreColpita.lampo secondi.
+  function scuotiTorre(v, ora) {
+    const C = VISTA.torreColpita, k = Math.max(0, 1 - (ora - v.colpita) / C.lampo);
+    for (const x of v.materiali) {
+      if (k > 0) { x.m.emissive.set('#FFFFFF'); x.m.emissiveIntensity = k * C.forza; } else { x.m.emissive.copy(x.luce); x.m.emissiveIntensity = x.forza; }
+    }
+    v.gruppo.position.set(v.casa.x + Math.sin(ora * 140) * C.trema * k, 0, v.casa.z + Math.cos(ora * 110) * C.trema * k * 0.5);
   }
 
   /* Il gesto di un colpo sul punto x, y: chi ha la carica entra in scivolata al primo colpo; il portiere si tuffa
@@ -183,7 +211,8 @@ export function creaVista(tela) {
   }
 
   function nuovaFigura(u) {
-    const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria');
+    const fisso = u.tipo === 'struttura';
+    const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria', true, fisso);
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
     // L'anello sotto l'unità, del colore della squadra.
     const r = u.raggio / 1000;
@@ -199,14 +228,23 @@ export function creaVista(tela) {
       const ombra = new T.Mesh(new T.PlaneGeometry(S * O.larga, S * O.fonda), new T.MeshBasicMaterial({ map: tondoSfumato(), transparent: true, opacity: O.scura, depthWrite: false }));
       ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.04; scena.add(ombra); f.ombra = ombra;
     }
+    /* La struttura si posa subito al suo posto, su un piccolo piedistallo di pietra, e si schiaccia un attimo come
+       chi tocca terra: niente caduta dal cielo (Alex, 15/12). */
+    if (fisso) {
+      const P = VISTA.piedistallo, pietra = new T.MeshStandardMaterial({ color: P.colore, roughness: 0.85 });
+      const lato = new T.MeshStandardMaterial({ color: P.lato, roughness: 0.9 });
+      const base = new T.Mesh(new T.CylinderGeometry(r * P.parte, r * P.parte * 1.06, P.alto, 32), [lato, pietra, pietra]);
+      base.receiveShadow = true; scena.add(base); f.piedistallo = base;
+      atterra(f);
+    }
     scena.add(f.radice);
-    f.x = u.x; f.y = u.y; f.carta = u.carta; f.colpi = 0; f.mira = 0; f.suMira = 0; f.preparato = false;
+    f.x = u.x; f.y = u.y; f.carta = u.carta; f.raggio = u.raggio; f.colpi = 0; f.mira = 0; f.suMira = 0; f.preparato = false;
     return f;
   }
 
   // Chi esce dal campo cade (se ha l'animazione) e poi si rimpicciolisce fino a sparire.
   function togliFigura(f, ora) {
-    scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra);
+    scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); if (f.piedistallo) scena.remove(f.piedistallo);
     lascia(f);
     const cade = haGesto(f, 'caduta');
     if (cade) gesto(f, 'caduta');
@@ -217,7 +255,13 @@ export function creaVista(tela) {
    ora l'orologio della pagina in secondi, dt il tempo dal fotogramma prima. mira: [x, y, valida] o null mentre si
    trascina una carta (scelta). */
   function aggiorna(s, pos, eventi, ora, dt, scelta, mira) {
-    for (const t of s.torri) if (!torri.has(t.id)) nuovaTorre(t);
+    for (const t of s.torri) {
+      if (!torri.has(t.id)) nuovaTorre(t);
+      const v = torri.get(t.id);
+      if (!v.viva) continue;
+      scuotiTorre(v, ora);
+      v.crepa.visible = t.vita < t.vitaMax * VISTA.torreColpita.crepe;
+    }
     const visti = new Set();
     for (const u of s.unita) {
       visti.add(u.id);
@@ -227,10 +271,11 @@ export function creaVista(tela) {
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
       f.x = x; f.y = y;
-      // Mentre entra in gioco cade dall'alto ed è un po' trasparente.
-      const entra = Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
-      const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + entra * entra * 4;
+      // Mentre entra in gioco cade dall'alto; la struttura no, sta già sul suo piedistallo.
+      const entra = f.piedistallo ? 0 : Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
+      const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
       f.radice.position.set(X(x), quota, Z(y));
+      if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
       // Quando tocca terra dopo la caduta d'entrata si schiaccia un attimo.
       if (f.cade && entra === 0) atterra(f);
       f.cade = entra > 0;
@@ -267,10 +312,13 @@ export function creaVista(tela) {
         }
         // Chi ha tirato può essere uscito dal campo nello stesso passo: senza figura e senza torre non c'è da dove
         // far partire il pallone.
-        // Chi è colpito si accende: subito se il colpo è da vicino, quando arriva il pallone se è da lontano.
+        /* Chi è colpito si accende: subito se il colpo è da vicino, quando arriva il pallone se è da lontano. Da
+           vicino ma con spazio tra i due corpi (VISTA.passaggio) il pallone si vede partire e arrivare. */
         let arriva = ora;
-        if ((e.lontano || t) && (f || t)) {
-          const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.gruppo.position.x, t.cima + 0.3, t.gruppo.position.z);
+        const chi = s.unita.find((w) => w.id === e.da), bersaglio = s.unita.find((w) => w.id === e.a) || s.torri.find((w) => w.id === e.a);
+        const spazio = f && bersaglio ? Math.hypot((chi ? chi.x : f.x) - e.x, (chi ? chi.y : f.y) - e.y) - f.raggio - bersaglio.raggio : 0;
+        if ((e.lontano || t || spazio > VISTA.passaggio * 1000) && (f || t)) {
+          const da = f ? new T.Vector3(f.radice.position.x, f.radice.position.y + 0.4, f.radice.position.z) : new T.Vector3(t.casa.x, t.cima + 0.3, t.casa.z);
           const contro = torri.get(e.a), colpita = figure.get(e.a), quota = contro ? contro.cima * 0.6 : colpita ? colpita.radice.position.y + 0.9 : 0.9;
           const b = new T.Vector3(X(e.x), quota, Z(e.y)), durata = Math.max(0.12, da.distanceTo(b) * VISTA.pallone);
           calcia(da, b, ora, durata, da.distanceTo(b) * VISTA.arco);
@@ -281,8 +329,8 @@ export function creaVista(tela) {
         const v = torri.get(e.id);
         if (v && v.viva) {
           v.viva = false; scena.remove(v.gruppo);
-          const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.gruppo.position); m.userData.macerie = true; scena.add(m);
-          anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.gruppo.position.x, v.gruppo.position.z, ora);
+          const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.casa); m.userData.macerie = true; scena.add(m);
+          anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.casa.x, v.casa.z, ora);
         }
       } else if (e.t === 'rovesciata') anello('#FFFFFF', AZIONI.rovesciata.area / 1000, 0.6, X(e.x), Z(e.y), ora);
       else if (e.t === 'fallo') anello('#FFD23F', AZIONI.fallo.area / 1000, 0.6, X(e.x), Z(e.y), ora);
@@ -293,7 +341,7 @@ export function creaVista(tela) {
       if (lampi[i].quando > ora) continue;
       const f = figure.get(lampi[i].id), t = torri.get(lampi[i].id);
       if (f) { colpito(f); schizza(f.radice.position.x, f.radice.position.y + VISTA.statura * 0.5, f.radice.position.z, ora); }
-      else if (t && t.viva) schizza(t.gruppo.position.x, t.cima * 0.6, t.gruppo.position.z + 0.6, ora);
+      else if (t && t.viva) { t.colpita = ora; schizza(t.casa.x, t.cima * 0.6, t.casa.z + 0.6, ora); }
       lampi.splice(i, 1);
     }
     if (festaDa === -1) { festaDa = ora; lanciaCoriandoli(ora); }
@@ -367,7 +415,7 @@ export function creaVista(tela) {
 
   // Ripulisce la scena per una partita nuova.
   function azzera() {
-    for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); }
+    for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); if (f.piedistallo) scena.remove(f.piedistallo); }
     figure.clear();
     for (const c of uscite) scena.remove(c.f.radice);
     uscite.length = 0;
@@ -392,5 +440,5 @@ export function creaVista(tela) {
     return c.toDataURL('image/jpeg', qualita);
   }
 
-  return { inquadra, aggiorna, proietta, suCampo, esulta, azzera, cimaTorre, foto };
+  return { inquadra, aggiorna, proietta, testa, suCampo, esulta, azzera, cimaTorre, foto };
 }

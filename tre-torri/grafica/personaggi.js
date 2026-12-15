@@ -1,14 +1,15 @@
 /* I personaggi 3D di Tre Torri. Ogni carta giocatore ha il suo modello (<id>.glb), tutti con lo stesso scheletro da
    24 ossa: le animazioni condivise (fermo, camminata, corsa, tiro, scivolata, tuffo, caduta, esultanza) si caricano
    una volta e valgono per tutti. Gli oggetti dei tratti (deltaplano, cappelli, arco) si attaccano a un osso.
-   Se il modello non c'è si usa una capsula col nome. Le carte che hanno la figurina disegnata la usano al posto del
-   modello (figurine.js): le funzioni qui sotto passano a lei. */
+   Le carte che hanno la figurina disegnata la usano sempre al posto del modello (figurine.js): le funzioni qui sotto
+   passano a lei. Se una carta senza figurina non ha il modello, la figura resta vuota (solo l'anello della squadra):
+   niente segnaposti (Alex, 15/12). */
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CARTE, VISTA, PERSONAGGI, OGGETTI } from '../sim/config.js';
-import { precaricaFigurine, haFigurina, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina, spintaFigurina, lasciaFigurina } from './figurine.js';
+import { precaricaFigurine, haTavola, creaFigurina, animaFigurina, colpoFigurina, anticipoFigurina, spintaFigurina, lasciaFigurina } from './figurine.js';
 
 // i personaggi nel bucket sono compressi con Meshopt (scripts/personaggi-leggeri.mjs)
 const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -200,61 +201,26 @@ export async function caricaModello(id, base = '') {
   return pronti.get(id);
 }
 
-// Carica prima della partita i modelli delle carte dei due mazzi, così le figure nascono subito.
+/* Carica prima della partita le tavole e i modelli delle carte dei due mazzi, così le figure nascono subito.
+   Chi ha la tavola non scarica il vecchio modello 3D: non lo userebbe mai. */
+export const modelloDa = (c) => (CARTE[c] && !haTavola(c) ? CARTE[c].modello : null);
 export async function precarica(carte, base = '') {
-  await Promise.all([...carte.map((c) => caricaModello(CARTE[c] && CARTE[c].modello, base)), precaricaFigurine(carte, base)]);
-}
-
-// Il cartellino col nome sopra la capsula: una scritta su una tela, sempre rivolta verso la telecamera.
-function cartellino(testo, colore) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(10,10,12,.75)'; g.beginPath(); g.roundRect(4, 8, 248, 48, 14); g.fill();
-  g.strokeStyle = colore; g.lineWidth = 4; g.stroke();
-  g.fillStyle = '#fff'; g.font = '800 30px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(testo.toUpperCase(), 128, 33);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
-  const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false }));
-  s.scale.set(1.6, 0.4, 1);
-  return s;
-}
-
-// La capsula segnaposto: corpo nel colore della squadra, testa chiara, nome sopra.
-function capsula(nome, colore, statura) {
-  const g = new T.Group();
-  const mat = new T.MeshStandardMaterial({ color: colore, roughness: 0.55 });
-  const corpo = new T.Mesh(new T.CapsuleGeometry(0.32, statura * 0.42, 4, 12), mat);
-  corpo.position.y = statura * 0.38; corpo.castShadow = true; g.add(corpo);
-  const testa = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), new T.MeshStandardMaterial({ color: '#F1D3B3', roughness: 0.7 }));
-  testa.position.y = statura * 0.82; testa.castShadow = true; g.add(testa);
-  const nomeS = cartellino(nome, colore); nomeS.position.y = statura * 1.12; g.add(nomeS);
-  return g;
-}
-
-// Tito, la mascotte che vola: per ora un draghetto fatto di forme semplici.
-function draghetto(colore) {
-  const g = new T.Group();
-  const verde = new T.MeshStandardMaterial({ color: '#3FBF6A', roughness: 0.5 });
-  const corpo = new T.Mesh(new T.SphereGeometry(0.55, 16, 12), verde); corpo.scale.set(1, 0.85, 1.3); corpo.castShadow = true; g.add(corpo);
-  const testa = new T.Mesh(new T.SphereGeometry(0.38, 16, 12), verde); testa.position.set(0, 0.35, 0.7); testa.castShadow = true; g.add(testa);
-  const ala = new T.Mesh(new T.ConeGeometry(0.5, 1.2, 3), new T.MeshStandardMaterial({ color: colore, roughness: 0.5, side: T.DoubleSide }));
-  for (const s of [-1, 1]) { const a = ala.clone(); a.rotation.z = s * Math.PI / 2; a.position.set(s * 0.8, 0.2, 0); a.scale.set(1, 1, 0.2); g.add(a); }
-  const nomeS = cartellino('Tito', colore); nomeS.position.y = 1.2; g.add(nomeS);
-  return g;
+  await Promise.all([...carte.map((c) => caricaModello(modelloDa(c), base)), precaricaFigurine(carte, base)]);
 }
 
 /* Una figura per una carta: { radice, mixer, azioni, tipo } da muovere con anima(). colore = quello della squadra.
-   inVolo: la figura sta in aria in partita e prende la posa di volo (nella vetrina della home resta in piedi). */
+   inVolo: la figura sta in aria in partita e prende la posa di volo (nella vetrina della home resta in piedi).
+   fisso: una struttura, che non si muove (il portiere). */
 // conOggetto: false nella vetrina della home, dove il deltaplano o il cappello coprirebbero gli altri.
-export function creaFigura(idCard, colore, inVolo = false, conOggetto = true) {
+export function creaFigura(idCard, colore, inVolo = false, conOggetto = true, fisso = false) {
   const c = CARTE[idCard];
-  // In partita chi ha la figurina disegnata usa quella, la vetrina della home, che non mette gli oggetti, resta col 3D.
-  if (conOggetto && haFigurina(idCard)) return creaFigurina(idCard, c.classe === 'mascotte' || c.tratto === 'vola');
+  /* Chi ha la figurina disegnata usa sempre quella, in partita e nella home, anche se la tavola non è ancora arrivata
+     (si mostra appena arriva): il vecchio modello 3D di quel giocatore non compare mai (Alex, 15/12). */
+  if (haTavola(idCard)) return creaFigurina(idCard, c.classe === 'mascotte' || c.tratto === 'vola', fisso);
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
   const m = c.modello ? pronti.get(c.modello) : null;
-  if (!m && c.classe === 'mascotte') { corpo.add(draghetto(colore)); return { radice, corpo, mixer: null, tipo: 'tito' }; }
-  if (!m) { corpo.add(capsula(c.nome, colore, VISTA.statura)); return { radice, corpo, mixer: null, tipo: 'capsula' }; }
+  if (!m) return { radice, corpo, mixer: null, tipo: 'vuota' };
   const obj = SkeletonUtils.clone(m.scena);
   obj.scale.multiplyScalar((VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1)) / m.altezza);
   // Ogni figura ha i suoi materiali: così può accendersi da sola quando prende un colpo.
@@ -312,13 +278,8 @@ function inAttacco(f, dt) {
 export function anima(f, v, dt) {
   if (f.tipo === 'figurina') { animaFigurina(f, v, dt); return; }
   if (f.festa != null) f.festa += dt;
-  if (!f.mixer) {
-    // Capsule e Tito: un piccolo saltello quando si muovono, più alto e più svelto in festa.
-    f.fase = (f.fase || 0) + dt * (v > 0.1 || f.festa != null ? 10 : 2);
-    const salta = f.festa != null ? 0.4 : v > 0.1 ? 0.12 : 0;
-    f.corpo.position.y = (f.tipo === 'tito' ? 0.15 * Math.sin(f.fase * 0.5) : 0) + Math.abs(Math.sin(f.fase)) * salta;
-    return;
-  }
+  // La figura vuota non ha niente da muovere.
+  if (!f.mixer) return;
   const A = f.azioni;
   // Il lampo di chi ha preso un colpo si spegne da solo.
   if (f.lampo > 0) {

@@ -9,7 +9,7 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
   - `bot.js` — il bot a tre livelli (facile, medio, difficile) e i suoi mazzi.
   - `casuale.js` — generatore col seed (usato solo per mescolare i mazzi).
 - `tre-torri/grafica/` — three.js. Legge lo stato e fa la media fra due passi; non cambia mai la partita.
-  - `personaggi.js` — carica i giocatori 3D e le animazioni condivise; capsula col nome se il modello manca.
+  - `personaggi.js` — carica i giocatori 3D e le animazioni condivise; chi ha la figurina usa sempre quella, senza modello la figura resta vuota.
   - `arena.js` — campo, al centro il fossato con i due ponti sulle corsie (i «varchi» delle regole), rocce del Titano
     e torrioni ai lati, Guaita, Cesta, Montale.
   - `vista.js` — figure, anelli viola e arancio, palloni, effetti, telecamera fissa.
@@ -48,7 +48,7 @@ Torri cambiate dopo il simulatore». Con 1000 partite tutte le carte stanno tra 
 - I giocatori veri (`<id>.glb`) **non** vanno nel repo: si caricano dal bucket Supabase «personaggi»
   (`personaggi/3d/<id>.glb`, `PERSONAGGI.cartelle` in `config.js`), in sviluppo e in produzione. La cartella
   `public/tre-torri/personaggi/` resta ignorata da git, così un file messo lì per sbaglio non finisce nel repo.
-  Senza file compare la capsula col nome.
+  Senza file la figura resta vuota (solo l'anello della squadra).
 
 ## Prove
 - `npm run replay` — 30 partite rigiocate dal replay danno lo stesso stato finale (e a metà partita).

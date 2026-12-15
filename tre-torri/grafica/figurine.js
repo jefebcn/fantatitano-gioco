@@ -32,8 +32,10 @@ function cartelle() {
   return ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(casa) ? F.cartelleProva : F.cartelle;
 }
 
-// Carica la tavola di una carta, provando le cartelle una dopo l'altra. Se non c'è resta il modello 3D.
-async function caricaFoglio(id, base) {
+/* Carica la tavola di una carta, provando le cartelle una dopo l'altra. Se non arriva (rete assente) si riprova la
+   volta dopo che serve: una carta con la tavola non usa mai il vecchio modello 3D. */
+let basePagina = '';
+async function caricaFoglio(id, base = basePagina) {
   if (fogli.has(id)) return fogli.get(id);
   const prova = (async () => {
     for (const c of cartelle()) {
@@ -47,30 +49,34 @@ async function caricaFoglio(id, base) {
   })();
   fogli.set(id, prova);
   const t = await prova;
-  fogli.set(id, t);
+  if (t) fogli.set(id, t); else fogli.delete(id);
   return t;
 }
 
 // Carica insieme, prima della partita, le tavole delle carte dei due mazzi che ne hanno una.
 export async function precaricaFigurine(carte, base = '') {
   if (!F.attive) return;
+  basePagina = base;
   await Promise.all([...new Set(carte)].filter((c) => F.alto[c]).map((c) => caricaFoglio(c, base)));
 }
 
-// true se la carta ha la sua tavola già pronta.
-export const haFigurina = (idCard) => F.attive && fogli.get(idCard) instanceof T.Texture;
+// true se la carta ha una tavola: allora la sua figura è sempre la figurina, anche prima che la tavola arrivi.
+export const haTavola = (idCard) => F.attive && !!F.alto[idCard];
 
 /* La figura: una radice da mettere in campo, con dentro l'immagine. A terra il punto d'appoggio sono i piedi, in volo
    il centro del corpo. Ogni figura ha la sua copia della tavola (stessa immagine, fotogramma suo) e il suo materiale,
    così può accendersi da sola quando prende un colpo. Chi sta a terra ha sotto i piedi il suo ovale d'ombra; chi è su
-   un mezzo è un po' più grande (peso). */
-export function creaFigurina(idCard, inVolo) {
+   un mezzo è un po' più grande (peso). fisso: una struttura (il portiere), che non cammina: sta di fronte e respira.
+   Se la tavola non è ancora arrivata la figura resta invisibile e si mostra appena arriva. */
+export function creaFigurina(idCard, inVolo, fisso = false) {
   const c = CARTE[idCard];
-  const mappa = fogli.get(idCard).clone();
+  const pronta = fogli.get(idCard) instanceof T.Texture;
+  const mappa = pronta ? fogli.get(idCard).clone() : new T.Texture();
   mappa.repeat.set(1 / F.colonne, 1 / F.righe);
   const materiale = new T.SpriteMaterial({ map: mappa, transparent: true, alphaTest: 0.1, depthWrite: true });
   materiale.color.setScalar(F.luce);
   const immagine = new T.Sprite(materiale);
+  immagine.visible = pronta;
   // L'immagine è larga quanto la cella: la cella sta al corpo come `lato` sta ad `alto`.
   const peso = F.peso[idCard] || 1;
   const statura = VISTA.statura * (c.classe === 'mascotte' ? VISTA.mascotte : 1) * peso;
@@ -91,11 +97,22 @@ export function creaFigurina(idCard, inVolo) {
     ombra.rotation.x = -Math.PI / 2; ombra.position.y = 0.03; ombra.renderOrder = -1;
     piano = new T.Group(); piano.add(ombra); radice.add(piano);
   }
-  return {
+  const f = {
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
-    mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
-    tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0,
+    fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
+    tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
   };
+  if (!pronta) {
+    caricaFoglio(idCard).then((t) => {
+      if (!t) return;
+      // la tavola arrivata prende il posto di quella vuota, con lo stesso fotogramma
+      const nuova = t.clone();
+      nuova.repeat.copy(f.mappa.repeat); nuova.offset.copy(f.mappa.offset);
+      f.mappa = nuova; materiale.map = nuova; materiale.needsUpdate = true;
+      immagine.visible = true;
+    });
+  }
+  return f;
 }
 
 /* Da dove guarda la radice alla riga della tavola. Il giro y della radice punta la figura verso (sin, cos) sul campo;
@@ -117,7 +134,7 @@ function fotogramma(f, r, n) {
     const k = Math.max(0, 1 - f.molla.t / F.molla.dura), d = F.molla.forza * k * k * f.molla.verso;
     largo = 1 + d; alto = 1 - d;
   }
-  f.immagine.scale.set((f.specchio ? -f.lato : f.lato) * largo, f.lato * alto, 1);
+  f.immagine.scale.set((f.specchio ? -f.lato : f.lato) * largo, f.lato * alto * f.respiro, 1);
 }
 
 /* Fa partire lo schiaccia e allunga: verso 1 si allarga e si abbassa (tocca terra), -1 si stringe e si allunga
@@ -211,6 +228,16 @@ export function animaFigurina(f, v, dt) {
       return;
     }
     f.colpo = null;
+  }
+  /* La struttura sta ferma di fronte (primo fotogramma della riga di fronte) e respira: si allunga e si accorcia
+     appena attorno ai piedi. */
+  if (f.fisso) {
+    f.riga = F.gesti.giu; f.specchio = false;
+    f.respiro = 1 + Math.sin(f.tempo * F.respiro.ritmo * Math.PI * 2) * F.respiro.ampio;
+    f.corpo.position.y = 0;
+    fotogramma(f, F.gesti.giu, 0);
+    f.respiro = 1;
+    return;
   }
   const [r, specchio] = verso(f, false);
   f.riga = r; f.specchio = specchio;
