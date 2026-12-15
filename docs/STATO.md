@@ -57,7 +57,8 @@
   entro 30 e 60 s, rimonte e durate. Le regole non cambiano: `npm run replay` uguale, nessun replay da rifare.
 - **Scheda della carta (passo 3.5):** nel Mazzo, toccando una carta: ruolo, classe e rarità (pillola grigia, azzurra,
   viola o oro), sei numeri (Fiato, Vita, Danno, Velocità, Gittata, Bersagli; per le azioni i loro), il tratto e cosa
-  fa. Rarità in `CARTE.<carta>.rarita`, solo per la collezione: è una proposta, Alex la deve confermare. Gittata «Da
+  fa. Rarità in `CARTE.<carta>.rarita`, solo per la collezione, decisa da Alex il 15/12 (comuni Nanni, Ulizio,
+  Bernardi; rare Pasolini, Babboni, Tordella; epiche Fusco, Azzurro; leggendaria Tito). Gittata «Da
   vicino» fino a `HOME_NUOVA.carta.vicino`. Provata dalle due prove della home; la partita non cambia.
 - **Sostituzione guidata (passo 3.6):** nel Mazzo, toccando una carta fuori escono «Usa» e «Info». Con «Usa» le carte
   del mazzo tremano, in cima la carta che entra chiede chi esce e una del mazzo è «Consigliata» (`N.daTogliere`: stesso
