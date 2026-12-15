@@ -99,6 +99,8 @@ export const HOME_NUOVA = {
   /* La scheda della carta (piano, passo 3.5). vicino: fino a quale gittata (in millesimi di casella) la scheda scrive
      «Da vicino» invece delle caselle: chi colpisce a contatto ha 1000 o 1200. */
   carta: { vicino: 1500 },
+  /* mazzo: dopo un cambio la riga «X entra al posto di Y · fiato medio prima → dopo» resta avviso millesimi (passo 3.6) */
+  mazzo: { avviso: 4000 },
   /* schede: i tasti in basso (Alex, 13/12: «laggano»). Toccandone uno la pagina scorre fin lì in corsa millesimi
      (più passo per ogni sezione in più da attraversare, al massimo tetto), senza accendere le schede in mezzo. */
   schede: { corsa: 200, passo: 40, tetto: 320 },

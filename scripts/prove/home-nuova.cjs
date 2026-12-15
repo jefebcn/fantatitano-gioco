@@ -153,7 +153,8 @@ srv.listen(0, async () => {
     // i nomi stanno interi nella fascia della carta (il più lungo è CONTROPIEDE), nel mazzo e nella scheda
     const tagliati = (sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent), sel);
     ok(!(await tagliati('#p-mazzo .carta .nome')).length, `${M}: nomi tagliati sulle carte del mazzo: ${(await tagliati('#p-mazzo .carta .nome')).join(', ')}`);
-    await pg.tap('#p-mazzo [data-carta="contropiede"]'); await pg.waitForSelector('#finestraN .scheda');
+    // Contropiede è fuori dal mazzo: il tocco apre «Usa» e «Info», la scheda si apre con «Info»
+    await pg.tap('#p-mazzo [data-carta="contropiede"]'); await pg.tap('#p-mazzo .bolla [data-info]'); await pg.waitForSelector('#finestraN .scheda');
     ok(!(await tagliati('#finestraN .carta .nome')).length, `${M}: nome tagliato nella scheda di Contropiede`);
     await pg.tap('#finestraN [data-chiudi]');
     if (out) await pg.screenshot({ path: `${out}/nuova-mazzo-${M}.png` });
@@ -166,11 +167,23 @@ srv.listen(0, async () => {
     if (out) await pg.screenshot({ path: `${out}/nuova-scheda-${M}.png` });
     await pg.tap('#finestraN [data-chiudi]');
     const fuori = await pg.evaluate(() => document.querySelector('#p-mazzo .carta:not([data-posto])').dataset.carta);
-    await pg.tap(`#p-mazzo [data-carta="${fuori}"]`); await pg.waitForSelector('#finestraN [data-fa="usa"]');
-    await pg.tap('#finestraN [data-fa="usa"]'); await pg.waitForSelector('.scegli');
-    await pg.tap('#p-mazzo [data-posto="0"]', { force: true });
+    /* la sostituzione guidata (passo 3.6): toccando una carta fuori escono «Usa» e «Info»; «Info» apre la scheda col
+       suo «Usa nel mazzo»; con «Usa» in cima c'è chi entra e una carta del mazzo è consigliata; toccandola la nuova
+       entra lì e una riga dice chi è uscito */
+    await pg.tap(`#p-mazzo [data-carta="${fuori}"]`); await pg.waitForSelector('#p-mazzo .bolla [data-info]');
+    await pg.tap('#p-mazzo .bolla [data-info]'); await pg.waitForSelector('#finestraN [data-fa="usa"]');
+    await pg.tap('#finestraN [data-chiudi]');
+    await pg.tap(`#p-mazzo [data-carta="${fuori}"]`); await pg.waitForSelector('#p-mazzo .bolla [data-usa]');
+    await pg.tap('#p-mazzo .bolla [data-usa]'); await pg.waitForSelector('.scegli');
+    const guida = await pg.evaluate(() => ({ consigli: document.querySelectorAll('#p-mazzo .consigliata').length, posto: document.querySelector('#p-mazzo .carta.consigliato')?.dataset.posto, scritta: document.querySelector('.scegli b').textContent }));
+    ok(guida.consigli === 1 && guida.posto !== undefined && guida.scritta.length > 0, `${M}: guida alla sostituzione ${JSON.stringify(guida)}`);
+    for (const g of await pg.evaluate(misura, '#p-mazzo')) guai.push(`${M} sostituzione: ${g}`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-sostituzione-${M}.png` });
+    const esce = await pg.evaluate((p) => window.__nuova.stato().mazzi[0][p], Number(guida.posto));
+    await pg.tap(`#p-mazzo [data-posto="${guida.posto}"]`, { force: true }); await pg.waitForSelector('#p-mazzo .cambiata');
     S = await pg.evaluate(() => window.__nuova.stato());
-    ok(S.mazzi[0][0] === fuori, `${M}: la carta non è entrata nel mazzo (${S.mazzi[0][0]})`);
+    ok(S.mazzi[0][Number(guida.posto)] === fuori && !S.mazzi[0].includes(esce), `${M}: la carta non è entrata al posto consigliato (${S.mazzi[0]})`);
+    ok(await pg.evaluate(() => !document.querySelector('.scegli') && !!document.querySelector('#p-mazzo .carta.entra')), `${M}: dopo il cambio la guida resta aperta`);
     await pg.tap('#p-mazzo [data-mazzo="1"]');
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(S.attivo === 1 && S.mazzi[1][0] !== fuori, `${M}: il secondo mazzo non si sceglie`);
@@ -185,7 +198,7 @@ srv.listen(0, async () => {
     // riaprendo la pagina lo stato c'è ancora
     await pg.reload({ waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');
     S = await pg.evaluate(() => window.__nuova.stato());
-    ok(S.coppe === 30 && S.mazzi[0][0] === fuori, `${M}: lo stato non è rimasto dopo la riapertura`);
+    ok(S.coppe === 30 && S.mazzi[0][Number(guida.posto)] === fuori, `${M}: lo stato non è rimasto dopo la riapertura`);
 
     // il plastico 3D dell'arena (una misura basta): lo script arriva, il plastico si monta senza errori e prende il
     // posto dell'immagine. I giocatori sopra ci sono solo se ci sono i modelli o le figurine, che in CI mancano

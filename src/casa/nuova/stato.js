@@ -3,7 +3,7 @@
    funzione: così le prove (scripts/prova-home-nuova.mjs) lo fanno girare sempre uguale, anche senza browser.
    Lo stato sta sul telefono (localStorage) e, dentro Fantatitano, anche sull'account (account.js, regola in scegli). */
 import { HOME_NUOVA as H } from '../../config.js';
-import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi } from './carte.js';
+import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi } from './carte.js';
 
 const ORA = 3600e3;
 // versione 2: Tre Torri, con coppe e carte della partita. I salvataggi della prova di prima tengono solo nome e saldi
@@ -155,6 +155,19 @@ export function cambia(S, posto, k) {
   if (gia >= 0) [m[gia], m[posto]] = [m[posto], m[gia]];
   else m[posto] = k;
   return true;
+}
+/** Il posto del mazzo che conviene liberare per far entrare k (la guida del passo 3.6): prima le carte dello stesso
+    ruolo (le azioni con le azioni), tra queste quella col fiato più vicino; a pari merito la prima da sinistra.
+    Torna anche il perché: «ruolo» se ha lo stesso ruolo, altrimenti «fiato». */
+export function daTogliere(m, k) {
+  const r = ruoloDi(k), f = fiatoDi(k);
+  const voto = (j) => [ruoloDi(j) === r ? 0 : 1, Math.abs(fiatoDi(j) - f)];
+  let meglio = 0;
+  m.forEach((j, i) => {
+    const a = voto(j), b = voto(m[meglio]);
+    if (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) meglio = i;
+  });
+  return { posto: meglio, perche: ruoloDi(m[meglio]) === r ? 'ruolo' : 'fiato' };
 }
 /** Il fiato medio di un mazzo, con un decimale. */
 export const fiatoMedio = (m) => Math.round(m.reduce((s, k) => s + fiatoDi(k), 0) / m.length * 10) / 10;
