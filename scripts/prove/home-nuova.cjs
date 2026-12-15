@@ -4,7 +4,7 @@
    - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
    - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei;
-   - la barra porta al Mazzo (tre mazzi, scheda col tratto); una carta fuori entra nel mazzo; scorrendo col dito si
+   - la barra porta al Mazzo (tre mazzi, scheda col tratto, la rarità e sei numeri); una carta fuori entra nel mazzo; scorrendo col dito si
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
    - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia subito la home (niente seconda
      schermata d'ingresso);
@@ -160,6 +160,9 @@ srv.listen(0, async () => {
     await pg.tap('#p-mazzo [data-carta="azzurro"]'); await pg.waitForSelector('#finestraN .tratto');
     for (const g of await pg.evaluate(misura, '#finestraN')) guai.push(`${M} scheda: ${g}`);
     ok((await pg.textContent('#finestraN .tratto')).includes('Deltaplano'), `${M}: la scheda di Azzurro non dice Deltaplano`);
+    // la scheda completa (passo 3.5): rarità e sei numeri, tra cui gittata e bersagli, niente tagliato
+    const scheda = await pg.evaluate(() => ({ rarita: document.querySelector('#finestraN .rarita')?.textContent, numeri: [...document.querySelectorAll('#finestraN .numeri small')].map((e) => e.textContent), tagli: [...document.querySelectorAll('#finestraN .numeri b, #finestraN .rarita')].filter((e) => e.scrollWidth > e.clientWidth + 1).length }));
+    ok(scheda.rarita === 'Epica' && scheda.numeri.length === 6 && scheda.numeri.includes('Gittata') && scheda.numeri.includes('Bersagli') && !scheda.tagli, `${M}: scheda di Azzurro ${JSON.stringify(scheda)}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-scheda-${M}.png` });
     await pg.tap('#finestraN [data-chiudi]');
     const fuori = await pg.evaluate(() => document.querySelector('#p-mazzo .carta:not([data-posto])').dataset.carta);

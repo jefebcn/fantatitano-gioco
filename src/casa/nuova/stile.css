@@ -192,6 +192,12 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .scheda{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;text-align:left}
 .scheda .grande .carta{width:100%}
 .scheda .dati{display:flex;flex-direction:column;gap:6px;min-width:0}
+.scheda .dati{align-items:flex-start}
+/* la rarità (passo 3.5): comune grigia, rara azzurra, epica viola, leggendaria oro */
+.rarita{display:inline-block;padding:3px 10px;border-radius:999px;font:800 12px var(--testi);text-transform:uppercase;letter-spacing:.06em;color:var(--notte);background:#C9CCD8;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.rarita.rara{background:#6EC8FF}
+.rarita.epica{background:#C79BFF}
+.rarita.leggendaria{background:linear-gradient(90deg,var(--oro-chiaro),var(--oro))}
 .numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .numeri>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:4px 2px;border-radius:10px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px var(--cornice);text-align:center}
 .numeri small{font:800 12px var(--testi);color:var(--testo3);text-transform:uppercase;letter-spacing:.04em}

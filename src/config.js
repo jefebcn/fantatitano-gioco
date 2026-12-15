@@ -96,6 +96,9 @@ export const HOME_NUOVA = {
     vita: { passo: 1.1, raggio: [0.8, 1.6], schiaccia: 0.6, pausa: [1.5, 4], colpo: 0.35, respiro: 2.2, gonfia: 0.015 },
   },
   partita: { indirizzo: 'tre-torri/', ritorno: 'nuova/' },
+  /* La scheda della carta (piano, passo 3.5). vicino: fino a quale gittata (in millesimi di casella) la scheda scrive
+     «Da vicino» invece delle caselle: chi colpisce a contatto ha 1000 o 1200. */
+  carta: { vicino: 1500 },
   /* schede: i tasti in basso (Alex, 13/12: «laggano»). Toccandone uno la pagina scorre fin lì in corsa millesimi
      (più passo per ogni sezione in più da attraversare, al massimo tetto), senza accendere le schede in mezzo. */
   schede: { corsa: 200, passo: 40, tetto: 320 },

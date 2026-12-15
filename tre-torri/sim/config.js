@@ -120,22 +120,25 @@ export const TRATTI = {
 /* Le carte della fase 1 (scelte di Alex, 12/12): 8 giocatori, Tito e 3 azioni. modello: nome del file 3D del
    personaggio (<id>.glb), usato solo dalle carte senza figurina (Pesciarelli). Pesciarelli sta solo nei mazzi
    del bot: attaccante, Bomber senza tratto (Alex, 12/12). piuCosto: correzione del costo per il tratto, +1 se il
-   tratto aggiunge e basta, 0 se ha anche un difetto (Alex, 12/12), poi tarata col simulatore. */
+   tratto aggiunge e basta, 0 se ha anche un difetto (Alex, 12/12), poi tarata col simulatore.
+   rarita (piano, passo 3.5): per la collezione e la scheda della carta, la partita non la usa. Proposta del 15/12, da
+   confermare con Alex: comune chi ha un compito semplice (difensore, mediano, ala, fallo), rara chi aiuta in un modo
+   suo (portiere, arco, cura, contropiede), epica chi ha un gioco unico (volo, incantesimo, rovesciata), leggendaria Tito. */
 export const CARTE = {
-  tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1', ritratto: 'giocatori/cailungo_1.webp' },
-  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9', ritratto: 'giocatori/domagnano_9.webp' },
-  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19', ritratto: 'giocatori/academy_19.webp' },
-  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', ritratto: 'giocatori/fiorentino_14.webp', oggetto: 'deltaplano', piuCosto: 1 },
-  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', ritratto: 'giocatori/domagnano_14.webp', oggetto: 'cappello_mago' },
-  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', ritratto: 'giocatori/faetano_21.webp', oggetto: 'cappello_chef', piuCosto: 1 },
+  tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1', ritratto: 'giocatori/cailungo_1.webp', rarita: 'rara' },
+  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9', ritratto: 'giocatori/domagnano_9.webp', rarita: 'comune' },
+  pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19', ritratto: 'giocatori/academy_19.webp', rarita: 'comune' },
+  azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', ritratto: 'giocatori/fiorentino_14.webp', oggetto: 'deltaplano', piuCosto: 1, rarita: 'epica' },
+  fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', ritratto: 'giocatori/domagnano_14.webp', oggetto: 'cappello_mago', rarita: 'epica' },
+  ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', ritratto: 'giocatori/faetano_21.webp', oggetto: 'cappello_chef', piuCosto: 1, rarita: 'rara' },
   // Bernardi: arco = tiro a distanza, quindi classe Regista (Alex, 12/12). +1 di costo lo portava al 44%: resta 0.
-  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'regista', tratto: 'tiroLungo', modello: 'trefiori_23', ritratto: 'giocatori/trefiori_23.webp', oggetto: 'arco', piuCosto: 0 },
-  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1 },
-  tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true },
-  rovesciata: { nome: 'Rovesciata', azione: 'rovesciata' },
-  fallo: { nome: 'Fallo tattico', azione: 'fallo' },
-  contropiede: { nome: 'Contropiede', azione: 'contropiede' },
-  pesciarelli: { nome: 'Pesciarelli', ruolo: 'A', classe: 'bomber', tratto: null, modello: 'fiorentino_22', ritratto: 'giocatori/fiorentino_22.webp', soloBot: true },
+  bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'regista', tratto: 'tiroLungo', modello: 'trefiori_23', ritratto: 'giocatori/trefiori_23.webp', oggetto: 'arco', piuCosto: 0, rarita: 'rara' },
+  babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1, rarita: 'comune' },
+  tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true, rarita: 'leggendaria' },
+  rovesciata: { nome: 'Rovesciata', azione: 'rovesciata', rarita: 'epica' },
+  fallo: { nome: 'Fallo tattico', azione: 'fallo', rarita: 'comune' },
+  contropiede: { nome: 'Contropiede', azione: 'contropiede', rarita: 'rara' },
+  pesciarelli: { nome: 'Pesciarelli', ruolo: 'A', classe: 'bomber', tratto: null, modello: 'fiorentino_22', ritratto: 'giocatori/fiorentino_22.webp', soloBot: true, rarita: 'comune' },
 };
 
 /* Le azioni (§3). ritardo in passi, area e raggio in millesimi; torri: percentuale del danno sulle torri. */

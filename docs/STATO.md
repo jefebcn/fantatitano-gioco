@@ -55,6 +55,10 @@
   torre entro 30 s nel 2% delle partite (prima medio 36%, difficile 21%, facile 7%) e vince 59%, 40%, 16%. Tra bot:
   facile contro medio 37%, medio contro difficile 36%. Il `primo` non cambia. `npm run sim` stampa anche torri cadute
   entro 30 e 60 s, rimonte e durate. Le regole non cambiano: `npm run replay` uguale, nessun replay da rifare.
+- **Scheda della carta (passo 3.5):** nel Mazzo, toccando una carta: ruolo, classe e rarità (pillola grigia, azzurra,
+  viola o oro), sei numeri (Fiato, Vita, Danno, Velocità, Gittata, Bersagli; per le azioni i loro), il tratto e cosa
+  fa. Rarità in `CARTE.<carta>.rarita`, solo per la collezione: è una proposta, Alex la deve confermare. Gittata «Da
+  vicino» fino a `HOME_NUOVA.carta.vicino`. Provata dalle due prove della home; la partita non cambia.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

@@ -98,8 +98,15 @@ export const T = {
   leggendaria: 'Leggendaria', azione: 'Azione',
   // la scritta nel tondino della carta: i ruoli con la lettera (come nel listone), le altre per intero
   tondino: { P: 'P', D: 'D', C: 'C', A: 'A', L: 'Leggenda', AZ: 'Azione' },
-  vita: 'Vita', danno: 'Danno', passoNome: 'Passo', area: 'Area', raggio: 'Raggio', dura: 'Dura',
-  passo: { lenta: 'Lento', media: 'Medio', veloce: 'Veloce', moltoVeloce: 'Velocissimo', fermo: 'Fermo' },
+  vita: 'Vita', danno: 'Danno', passoNome: 'Velocità', area: 'Area', raggio: 'Raggio', dura: 'Dura',
+  gittata: 'Gittata', bersagli: 'Bersagli', allaTorre: 'Alle torri', arriva: 'Arriva', colpi: 'Colpi', su: 'Su',
+  passo: { lenta: 'Lenta', media: 'Media', veloce: 'Veloce', moltoVeloce: 'Velocissima', fermo: 'Ferma' },
+  vicino: 'Da vicino', adesso: 'Subito', dopo: (n) => `Dopo ${dec(n)} s`, percento: (n) => `${n}%`, piuPercento: (n) => `+${n}%`, tueUnita: 'Le tue',
+  // chi può colpire: unità a terra e torri, anche chi vola, solo le torri; le azioni: anche chi vola o solo a terra
+  mira: { tutto: 'Terra', terraAria: 'Terra e aria', torri: 'Solo torri' },
+  // la rarità (passo 3.5): come la si legge sulla scheda
+  rarita: { comune: 'Comune', rara: 'Rara', epica: 'Epica', leggendaria: 'Leggendaria' },
+  mascotte: 'Mascotte',
   caselle: (n) => `${dec(n)} caselle`, secondi: (n) => `${dec(n)} secondi`,
   tratto: 'Tratto',
   // i temi dei personaggi (gli oggetti del pacchetto 3D di Alex) e cosa fa ogni tratto
