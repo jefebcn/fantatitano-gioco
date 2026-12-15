@@ -299,6 +299,8 @@ export function creaVista(tela) {
       const c = uscite[i], t = ora - c.da;
       c.f.radice.scale.setScalar(Math.max(0.01, 1 - Math.max(0, t) * 1.4));
       if (c.f.mixer) c.f.mixer.update(dt);
+      // la figurina che cade colpita (secondo foglio) continua la sua riga del KO
+      if (c.f.tipo === 'figurina') anima(c.f, 0, dt);
       if (t > 0.75) { scena.remove(c.f.radice); uscite.splice(i, 1); }
     }
     for (const e of eventi) {

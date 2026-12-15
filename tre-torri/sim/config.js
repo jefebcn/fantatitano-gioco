@@ -613,7 +613,16 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220 },
+  /* Il secondo foglio di una carta (<id>_extra, stesso formato 6 × 5), per ora solo Bernardi (Alex, 15/12). Le righe
+     (gestiExtra): 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di schiena pronto a mirare,
+     3 esultanza, 4 colpito e a terra (KO). Chi ce l'ha: tira verso l'alto con la riga 0 invece che di lato, da fermo
+     usa le righe 1 e 2 al ritmo fpsFermo invece del primo passo, fa festa con la riga 3 (in partita e a GIOCA nella
+     home) e quando esce dal campo gioca la riga 4 a fpsKo, poi resta sull'ultimo fotogramma. */
+  extra: ['bernardi'],
+  gestiExtra: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 },
+  fpsFermo: 6,
+  fpsKo: 10,
   statura: 1,
   colpo: 3,
   passo: 1.4,
