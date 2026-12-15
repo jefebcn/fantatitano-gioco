@@ -30,6 +30,10 @@ export const CAMPO = {
   avanzaDopoTorre: 4000,
   // Distanza minima dal bordo per schierare.
   bordo: 500,
+  /* Chi cammina e trova davanti qualcosa di fermo (torre, struttura, unità che combatte) lo aggira: del passo tiene
+     solo la parte di lato. aggira: se quella parte è meno di un aggira-esimo del passo (ostacolo preso in pieno), gira
+     tutto di lato. */
+  aggira: 10,
 };
 
 /* Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo, gittata il tiro.
