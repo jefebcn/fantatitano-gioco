@@ -153,7 +153,14 @@ export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bern
    dalle torri. errore: quanto sbaglia la posa, in millesimi (una campana, vedi bot.js). risposte: percentuale delle
    difese in cui sceglie la carta che vince il duello; le altre volte una a caso. attesa: fiato minimo prima di
    attaccare senza minacce; accumula: fiato a cui parte la spinta grossa. Il facile aspetta tanto fiato e attacca
-   poco. Misurati (15/12, 400 partite a mazzi scambiati): facile contro medio vince il 32%, medio contro difficile il 43%. */
+   poco. sostiene (solo il difficile): appena un suo giocatore passa il fiume con almeno metà vita gli manda un
+   rinforzo, senza aspettare il fiato di `accumula`: le sue spinte arrivano in due o tre, come quelle di chi gioca bene.
+   Piano, passo 3.3 (15/12): i tre livelli si distinguono per quanto aspettano e per come spingono, mai per il danno.
+   Prima il medio attaccava a 4 di fiato e il difficile appena poteva: per chi è nuovo erano uguali (vinceva il 31% e
+   il 28%) e la sua prima torre cadeva a 28 s. Misurati (1000 partite, `npm run sim`): chi è nuovo vince col facile il
+   60%, col medio il 41%, col difficile il 13%; la sua prima torre cade a 70 s, 44 s e 39 s. Tra bot, facile contro
+   medio vince il 38%, medio contro difficile il 26%. Il medio a 6 di fiato era più lento ancora (prima torre a 58 s)
+   ma gioca Tito il doppio e in medio contro medio Tito e Fallo tattico escono dal 45-55%. */
 export const BOT = {
   /* primo: il bot delle prime partite di chi comincia (piano, passo 3.1). Risponde subito ma solo a metà degli attacchi
      (difende: percentuale; gli altri livelli rispondono sempre), mette male le carte, sceglie la difesa a caso e
@@ -163,8 +170,8 @@ export const BOT = {
      partite perde almeno una torre (contro il facile vince il 60%). */
   primo: { reazione: [5, 10], errore: 2500, risposte: 0, attesa: 10, accumula: 10, difende: 50 },
   facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8 },
-  medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 4 },
-  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 0 },
+  medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 5 },
+  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 8, sostiene: true },
   // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
   spostamento: [2000, 3000],
   // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.

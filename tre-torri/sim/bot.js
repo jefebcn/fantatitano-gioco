@@ -120,12 +120,15 @@ function azioni(s, bot) {
   return null;
 }
 
-/* L'attacco: davanti chi regge i colpi, dietro chi fa danno, nella corsia della torre più debole. Il livello facile
-   gioca appena può; gli altri aspettano il fiato giusto. */
+/* L'attacco: davanti chi regge i colpi, dietro chi fa danno, nella corsia della torre più debole. Ogni livello aspetta
+   il suo fiato (attesa, accumula); il difficile rinforza subito chi ha già passato il fiume (sostiene). */
 function attacca(s, bot) {
   const P = bot.P, g = bot.g, f = fiato(s, bot.lato);
   const soglia = Math.max(P.attesa, P.accumula);
-  if (f < soglia && f < 10) return null;
+  /* sostiene: senza aspettare di aver accumulato, manda subito un rinforzo a un suo giocatore che passa il fiume con
+     almeno metà vita (la spinta del giocatore esperto). */
+  const sostiene = P.sostiene && s.unita.some((u) => u.lato === bot.lato && u.tipo !== 'struttura' && u.vita * 2 >= u.vitaMax && specchio(bot.lato, u.y) < CAMPO.crestaA);
+  if (f < soglia && f < 10 && !sostiene) return null;
   const mano = pagabili(s, bot).filter((c) => !CARTE[c].azione && statistiche(c).tipo !== 'struttura');
   if (!mano.length) return null;
   const t = torreDebole(s, bot);

@@ -44,6 +44,12 @@
   chiede con `tutorial: true` nella richiesta (`conTutorial` in `src/casa/nuova/stato.js`); dalla seconda partita
   non c'è più. Si prova a mano con `/tre-torri/?prova&tutorial`, in automatico con
   `scripts/prove/tutorial-tre-torri.cjs` (anche nella CI). La partita non cambia: `npm run replay` uguale.
+- **Livelli del bot (passo 3.3):** il medio aspetta 5 di fiato prima di attaccare (prima 4), il difficile 8 (prima
+  attaccava appena poteva) e rinforza subito chi ha passato il fiume con almeno metà vita (`sostiene`, in `bot.js`):
+  le sue spinte arrivano in due o tre. Mai più danno. Chi è nuovo vince: facile 60%, medio 41%, difficile 13% (prima
+  60, 31, 28) e la sua prima torre cade a 70, 44 e 39 s (prima 70, 28, 29). Tra bot: facile contro medio 38%, medio
+  contro difficile 26% (prima 43%). Il bot `primo` e il facile giocano le stesse partite di prima. Medio contro medio:
+  carte tra 45,0% (Fallo tattico, sul bordo) e 52,9%.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)
