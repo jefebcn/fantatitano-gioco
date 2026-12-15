@@ -10,8 +10,8 @@
    produzione i giocatori veri non sono nel repo) quel giocatore non si vede. */
 import * as T from 'three';
 import { caricaArena, montaArena, creaTorre, X, Z } from '../../../tre-torri/grafica/arena.js';
-import { caricaAnimazioni, caricaModello, creaFigura, anima, gesto, festeggia, lascia } from '../../../tre-torri/grafica/personaggi.js';
-import { precaricaFigurine, haFigurina } from '../../../tre-torri/grafica/figurine.js';
+import { caricaAnimazioni, caricaModello, modelloDa, creaFigura, anima, gesto, festeggia, lascia } from '../../../tre-torri/grafica/personaggi.js';
+import { precaricaFigurine } from '../../../tre-torri/grafica/figurine.js';
 import { CARTE, CAMPO, TORRI, VISTA } from '../../../tre-torri/sim/config.js';
 import { HOME_NUOVA } from '../../config.js';
 
@@ -207,12 +207,12 @@ async function giocatori(carte) {
   quali = chiave;
   if (!chiesti) chiesti = caricaAnimazioni(BASE);
   await chiesti;
-  await Promise.all([precaricaFigurine(carte, BASE), ...carte.map((k) => caricaModello(CARTE[k].modello, BASE))]);
+  await Promise.all([precaricaFigurine(carte, BASE), ...carte.map((k) => caricaModello(modelloDa(k), BASE))]);
   // nel frattempo il mazzo può essere cambiato di nuovo: vale solo l'ultima richiesta
   if (chiave !== quali) return;
   for (const f of figure) { gruppo.remove(f.radice); lascia(f); }
-  // con la figurina come in partita, che la mette quando c'è l'oggetto. Se no il modello 3D, se c'è
-  figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, haFigurina(k)) }))
+  // con la figurina come in partita, per ogni carta che ce l'ha; le altre col modello 3D, se c'è, senza oggetti
+  figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, false) }))
     .filter(({ f }) => f.tipo === 'modello' || f.tipo === 'figurina').map(({ k, f }) => { f.carta = k; return f; });
   figure.forEach((f, i) => {
     const [x, z] = V.posti[i];

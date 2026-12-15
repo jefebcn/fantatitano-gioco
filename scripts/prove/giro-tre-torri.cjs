@@ -25,7 +25,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/w
    (per esempio cercato nella cartella sbagliata prima che la pagina sapesse la sua). */
 // fuori: indirizzi chiesti fuori dalla cartella del gioco; mancanti: file chiesti che non ci sono, tranne i personaggi
 // sul computer. Sono le cartelle di PERSONAGGI.cartelleProva, personaggi/ e poi mascotte/, provate in ordine. La copia
-// locale può mancare, in CI manca sempre, e in mascotte/ c'è solo Tito: per gli altri arriva la capsula col nome.
+// locale può mancare, in CI manca sempre, e in mascotte/ c'è solo Tito: per gli altri la figura resta vuota.
 // Tito deve esserci.
 // Lo stesso per le figurine (FIGURINE.cartelleProva, personaggi/figurine/): senza la copia locale resta il modello.
 const atteso = (u) => u === '/favicon.ico' || /\/tre-torri\/(personaggi\/|mascotte\/(?!tito\.glb$))[\w-]+\.glb$/.test(u.split('?')[0])

@@ -391,7 +391,33 @@ export function creaTorre(nome, colore) {
   const porta = new T.Mesh(new T.BoxGeometry(0.5, 0.75, 0.05), new T.MeshStandardMaterial({ color: '#3A2A1C' }));
   porta.position.set(0, 0.8, nome === 'guaita' ? 1.07 : 1.0); g.add(porta);
   bandiera(g, cima, colore);
-  return { gruppo: g, cima };
+  // questa torre di riserva usa i materiali di tutte: non si accende da sola quando è colpita, trema soltanto
+  return { gruppo: g, cima, materiali: [] };
+}
+
+/* Le crepe sulla facciata di una torre messa male: righe scure spezzate che scendono dall'alto e si ramificano, con
+   un filo chiaro accanto che le fa sembrare incise. Una sola tela per tutte le torri, sempre uguale (seme). */
+let telaCrepe = null;
+export function crepe() {
+  if (telaCrepe) return telaCrepe;
+  const C = VISTA.torreColpita, c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), caso = semi(C.seme);
+  const riga = (x, y, lungo, giro, spessore) => {
+    const punti = [[x, y]];
+    for (let i = 0; i < 5 && lungo > 4; i++) {
+      giro += (caso() - 0.5) * 1.1; lungo *= 0.8;
+      x += Math.sin(giro) * lungo; y += Math.cos(giro) * lungo; punti.push([x, y]);
+      // a metà strada, a volte, un ramo più sottile
+      if (i === 1 && caso() < 0.6) riga(x, y, lungo * 0.7, giro + (caso() < 0.5 ? -0.9 : 0.9), spessore * 0.6);
+    }
+    for (const [colore, sposta, largo] of [['rgba(255,240,220,.35)', 1.2, spessore], ['rgba(38,26,18,.9)', 0, spessore]]) {
+      g.strokeStyle = colore; g.lineWidth = largo; g.lineJoin = g.lineCap = 'round';
+      g.beginPath(); punti.forEach(([px, py], i) => (i ? g.lineTo(px + sposta, py + sposta) : g.moveTo(px + sposta, py + sposta))); g.stroke();
+    }
+  };
+  for (let i = 0; i < C.righe; i++) riga(14 + caso() * 100, caso() * 30, 28 + caso() * 14, (caso() - 0.5) * 0.8, 5);
+  telaCrepe = new T.CanvasTexture(c); telaCrepe.colorSpace = T.SRGBColorSpace;
+  return telaCrepe;
 }
 
 /* Il materiale di una torre con gli stendardi bianchi nel colore della squadra (VISTA.stendardi): uno per materiale e
@@ -425,7 +451,19 @@ function torreVera(nome, colore) {
   const k = Math.min(VISTA.torri[nome] / (max.y - min.y), VISTA.torri.larghe[nome] / largo), alta = (max.y - min.y) * k;
   const cx = (m.box.min.x + m.box.max.x) / 2, cz = (m.box.min.z + m.box.max.z) / 2;
   const g = new T.Group(), c = m.scena.clone(true);
-  c.traverse((o) => { if (o.isMesh) o.material = tinti(o.material, colore); });
+  /* Ogni torre ha i suoi materiali (copie di quelli tinti, con lo stesso disegno): così quando è colpita si accende
+     solo lei. */
+  const propri = new Map();
+  c.traverse((o) => {
+    if (!o.isMesh) return;
+    const base = tinti(o.material, colore);
+    if (!propri.has(base)) {
+      const m2 = base.clone();
+      m2.onBeforeCompile = base.onBeforeCompile; m2.customProgramCacheKey = base.customProgramCacheKey;
+      propri.set(base, m2);
+    }
+    o.material = propri.get(base);
+  });
   c.scale.setScalar(k); c.position.set(-cx * k, -m.box.min.y * k, -cz * k);
   // il modello ha la porta verso chi lo guarda: girato, ogni torre guarda l'avversario e di quelle nemiche si vede la porta
   const girata = new T.Group(); girata.rotation.y = Math.PI; girata.add(c);
@@ -434,7 +472,7 @@ function torreVera(nome, colore) {
   // La bandierina appesa alla punta dell'asta, che sta più in alto di tutto.
   const telo = new T.Mesh(new T.PlaneGeometry(0.62, 0.4), new T.MeshStandardMaterial({ color: colore, side: T.DoubleSide, emissive: colore, emissiveIntensity: 0.3 }));
   telo.position.set((cx - m.punta.x) * k + 0.33, alta - 0.25 + VISTA.campo.basamenti.alto, (cz - m.punta.z) * k); telo.castShadow = true; g.add(telo);
-  return { gruppo: g, cima: alta * VISTA.torri.cima };
+  return { gruppo: g, cima: alta * VISTA.torri.cima, materiali: [...propri.values()].filter((x) => x.emissive) };
 }
 
 // Le macerie di una torre caduta: blocchi di pietra sparsi, sempre uguali per la stessa torre.

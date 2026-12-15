@@ -269,7 +269,7 @@ function ciclo(t) {
   eventi = [];
   vista.aggiorna(s, pos, daMostrare, ora, dt, scelta, mira);
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
-  disegna(g, L, s, vista, pos, ora, scelta, nomeBot, scritte, !!replay);
+  disegna(g, L, s, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
 }
 
 // ---------- dita ----------

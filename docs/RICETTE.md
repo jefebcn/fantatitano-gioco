@@ -38,7 +38,7 @@ prima che in partita, da tre quarti, quattro fotogrammi attorno al contatto.
 Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese, condivisi con fantatitano.site).
 - Sul computer (localhost, prove automatiche) il gioco non scarica mai i personaggi dal bucket (`PERSONAGGI.locali`
   in `tre-torri/sim/config.js`): prende `public/tre-torri/personaggi/<id>.glb`, che è in `.gitignore`, e se manca
-  Tito o la capsula col nome. `home-nuova.cjs` e `giro-tre-torri.cjs` falliscono se un modello arriva dal bucket.
+  Tito o la figura vuota (solo l'anello). `home-nuova.cjs` e `giro-tre-torri.cjs` falliscono se un modello arriva dal bucket.
 - Un modello nuovo o cambiato: `node scripts/personaggi-leggeri.mjs <cartella originali> <cartella leggeri>`
   (Meshopt e WebP a 512, circa 3,7 volte meno: 703 → 191 KB), poi, solo con l'ok di Alex («ok carica»),
   `SUPABASE_CHIAVE=… node scripts/carica-personaggi.mjs <cartella leggeri> _v3` e infine `versione: '_v3'` in
