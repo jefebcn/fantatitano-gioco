@@ -37,7 +37,10 @@ let S = N.nuovo();
 ok(S.mazzi.length === H.mazzi && S.mazzi.every(N.mazzoValido), 'tre mazzi validi all\'inizio');
 const fuori = N.fuori(S);
 ok(fuori.length === 4, 'quattro carte fuori dal mazzo');
-ok(N.cambia(S, 0, fuori[0]) && N.mazzo(S)[0] === fuori[0] && N.mazzoValido(N.mazzo(S)), 'una carta fuori prende il posto di una del mazzo');
+ok(JSON.stringify(S.chiuse) === JSON.stringify(N.CHIUSE) && N.CHIUSE.join() === 'fusco,tito', 'chi comincia ha chiuse Fusco e Tito');
+ok(!N.cambia(S, 0, 'fusco') && !N.mazzo(S).includes('fusco'), 'una carta chiusa non entra nel mazzo');
+const aperte = fuori.filter((k) => !N.chiusa(S, k));
+ok(N.cambia(S, 0, aperte[0]) && N.mazzo(S)[0] === aperte[0] && N.mazzoValido(N.mazzo(S)), 'una carta fuori prende il posto di una del mazzo');
 const m1 = N.mazzo(S).slice(); ok(N.cambia(S, 0, m1[3]) && N.mazzo(S)[3] === m1[0], 'una carta già nel mazzo si scambia di posto');
 S.attivo = 1; ok(JSON.stringify(N.mazzo(S)) !== JSON.stringify(m1), 'il secondo mazzo non cambia col primo');
 // la guida alla sostituzione (passo 3.6): per ogni carta fuori consiglia un posto del mazzo, dello stesso ruolo se c'è
@@ -47,6 +50,42 @@ for (const k of CARTE) {
   ok(g.posto >= 0 && g.posto < 8 && (stesso ? ruoloDi(m[g.posto]) === ruoloDi(k) && g.perche === 'ruolo' : g.perche === 'fiato'), `guida alla sostituzione per ${k}`);
   const vicino = Math.min(...m.filter((j) => !stesso || ruoloDi(j) === ruoloDi(k)).map((j) => Math.abs(costo(j) - costo(k))));
   ok(Math.abs(costo(m[g.posto]) - costo(k)) === vicino, `la guida per ${k} sceglie il fiato più vicino`);
+}
+// i premi del cammino: ognuno una volta sola, quando le coppe più alte mai fatte ci arrivano
+{
+  const PR = H.cammino.premi;
+  ok(PR.every((p, i) => !i || p.coppe > PR[i - 1].coppe) && PR.every((p) => p.monete || p.diamanti || p.busta || p.carta), 'premi del cammino in fila e tutti con qualcosa');
+  ok(PR.every((p) => !p.busta || H.buste[p.busta]) && PR.every((p) => !p.carta || CARTE.includes(p.carta)), 'buste e carte dei premi esistono');
+  ok(PR.every((p) => p.coppe <= H.arene[H.arene.length - 1].da + H.cammino.oltre), 'tutti i premi stanno sul cammino');
+  // le monete dei premi non scendono mai salendo il cammino
+  const soloMonete = PR.filter((p) => p.monete).map((p) => p.monete);
+  ok(soloMonete.every((m, i) => !i || m >= soloMonete[i - 1]), `monete dei premi sempre in salita (${soloMonete.join(', ')})`);
+  // chi comincia ha abbastanza carte aperte per un mazzo intero, e il mazzo iniziale non ha carte chiuse
+  ok(CARTE.length - N.CHIUSE.length >= MAZZO_INIZIALE.length && !MAZZO_INIZIALE.some((k) => N.CHIUSE.includes(k)), `carte aperte all'inizio: ${CARTE.length - N.CHIUSE.length} per un mazzo da ${MAZZO_INIZIALE.length}`);
+  const C = N.nuovo();
+  ok(N.premiPronti(C) === 0 && N.prendiPremio(C, 50) === null, 'a zero coppe nessun premio');
+  C.coppe = 60; N.registra(C, 'vittoria');
+  ok(C.record === 90 && N.premiPronti(C) === 1, 'con 90 coppe è pronto il premio delle 50');
+  const m0 = C.monete, d50 = N.prendiPremio(C, 50, seme(3));
+  ok(d50 && d50.monete === 100 && C.monete === m0 + 100 && N.statoPremio(C, PR[0]) === 'preso', 'il premio delle 50 dà 100 monete');
+  ok(N.prendiPremio(C, 50) === null, 'un premio si prende una volta sola');
+  N.registra(C, 'vittoria'); N.registra(C, 'sconfitta');
+  ok(C.coppe === 95 && C.record === 120 && N.statoPremio(C, PR[1]) === 'pronto', 'perdendo coppe il premio raggiunto resta pronto');
+  const mb = C.monete, db = C.diamanti, d100 = N.prendiPremio(C, 100, seme(4));
+  ok(d100.busta && d100.busta.tipo === 'blu' && C.monete === mb + d100.busta.monete && C.diamanti === db + d100.busta.diamanti, 'la busta del premio si apre subito nei saldi');
+  C.record = 450;
+  const d400 = N.prendiPremio(C, 400, seme(5));
+  ok(d400.carta === 'fusco' && !N.chiusa(C, 'fusco') && N.chiusa(C, 'tito') && N.cambia(C, 0, 'fusco'), 'a 400 coppe Fusco si apre ed entra nel mazzo');
+  ok(N.coppeDi('tito') === 800 && N.coppeDi('nanni') === undefined, 'Tito si apre a 800 coppe');
+  // un salvataggio di prima dei premi: tiene tutte le carte, e i premi fin dove è arrivato sono pronti
+  const vecchio = { ...N.nuovo(), coppe: 520, arenaMax: 1 }; delete vecchio.chiuse; delete vecchio.premi; delete vecchio.record;
+  vecchio.mazzi = vecchio.mazzi.map((m) => ['tito', ...m.slice(1)]);
+  const L = N.leggi(JSON.stringify(vecchio));
+  ok(L.chiuse.length === 0 && L.record === 520 && L.mazzi[0][0] === 'tito' && N.premiPronti(L) === PR.filter((p) => p.coppe <= 520).length, 'chi giocava prima tiene tutte le carte');
+  // un mazzo salvato con una carta ancora chiusa torna al mazzo iniziale
+  const furbo = { ...N.nuovo() }; furbo.mazzi = furbo.mazzi.map((m) => ['tito', ...m.slice(1)]);
+  ok(N.leggi(JSON.stringify(furbo)).mazzi[0].join() === MAZZO_INIZIALE.join(), 'un mazzo con una carta chiusa non vale');
+  ok(PR.every((p) => T.cosaPremio({ ...p, nomeCarta: p.carta && carta(p.carta).nome })), 'ogni premio ha la sua scritta');
 }
 ok(N.fiatoMedio(MAZZO_INIZIALE) === Math.round(MAZZO_INIZIALE.reduce((s, k) => s + costo(k), 0) / 8 * 10) / 10, 'fiato medio a un decimale');
 // il salvataggio: si rilegge uguale; uno rovinato o vecchio non rompe niente

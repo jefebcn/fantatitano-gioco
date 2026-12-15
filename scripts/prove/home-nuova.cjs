@@ -3,7 +3,8 @@
      di lato dallo schermo, Gioca che sta tutta nello schermo;
    - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
-   - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei;
+   - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei; i premi
+     pronti si contano sulla coppa e si prendono dal cammino (quello delle 400 apre Fusco, Tito resta chiuso);
    - la barra porta al Mazzo (tre mazzi, scheda col tratto, la rarità e sei numeri); una carta fuori entra nel mazzo; scorrendo col dito si
      cambia sezione; il plastico 3D dell'arena arriva senza errori;
    - il caricamento mostra un consiglio e la barra, se ne va da solo e lascia subito la home (niente seconda
@@ -142,6 +143,22 @@ srv.listen(0, async () => {
     for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} cammino: ${g}`);
     await pg.tap('#schermoN [data-chiudi]');
     ok(await pg.evaluate(() => document.querySelector('#schermoN').classList.contains('nas')), `${M}: OK non chiude il cammino`);
+    /* i premi del cammino: con un record di 450 coppe la coppa mostra quanti premi aspettano; quello delle 400 dà la
+       busta d'oro e apre Fusco, poi si torna al cammino col premio preso */
+    await pg.evaluate(() => { window.__nuova.stato().record = 450; window.__nuova.avanti(0); });
+    const pronti = await pg.evaluate(() => document.querySelector('[data-fa="modalita"] .segno')?.textContent);
+    ok(pronti === '6', `${M}: sulla coppa i premi pronti sono «${pronti}», non 6`);
+    await pg.tap('[data-fa="modalita"]'); await pg.waitForSelector('#tendinaN .da-prendere');
+    await pg.tap('#tendinaN [data-modo="cammino"]'); await pg.waitForSelector('#schermoN [data-premio="400"]');
+    for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} cammino coi premi: ${g}`);
+    if (out && w === 390) { await pg.evaluate(() => document.querySelector('[data-premio="400"]').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: `${out}/nuova-premi-cammino-${M}.png` }); }
+    await pg.tap('#schermoN [data-premio="400"]'); await pg.waitForSelector('#premio:not(.nas) #prOk');
+    if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-premio-fusco-${M}.png` });
+    await pg.tap('#prOk'); await pg.waitForSelector('#schermoN .cammino');
+    S = await pg.evaluate(() => window.__nuova.stato());
+    const presi = await pg.evaluate(() => ({ preso: !!document.querySelector('.cm-premio.preso img'), pronti: document.querySelectorAll('[data-premio]').length }));
+    ok(!S.chiuse.includes('fusco') && S.chiuse.includes('tito') && S.premi.includes(400) && presi.preso && presi.pronti === 5, `${M}: premio delle 400 ${JSON.stringify({ chiuse: S.chiuse, premi: S.premi, ...presi })}`);
+    await pg.tap('#schermoN [data-chiudi]');
     // le frecce della scheda attiva: da Gioca quella a sinistra porta a Mazzo
     await pg.tap('.tab.si .fr.sx'); await pg.waitForTimeout(700);
     ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'mazzo', `${M}: la freccia a sinistra di Gioca non porta a Mazzo`);
@@ -156,6 +173,10 @@ srv.listen(0, async () => {
     // Contropiede è fuori dal mazzo: il tocco apre «Usa» e «Info», la scheda si apre con «Info»
     await pg.tap('#p-mazzo [data-carta="contropiede"]'); await pg.tap('#p-mazzo .bolla [data-info]'); await pg.waitForSelector('#finestraN .scheda');
     ok(!(await tagliati('#finestraN .carta .nome')).length, `${M}: nome tagliato nella scheda di Contropiede`);
+    await pg.tap('#finestraN [data-chiudi]');
+    // Tito è ancora chiuso: grigio col lucchetto, il tocco apre la scheda che dice a quante coppe si apre, senza «Usa»
+    await pg.tap('#p-mazzo .tiene.chiusa [data-carta="tito"]'); await pg.waitForSelector('#finestraN .scheda');
+    ok(!(await pg.$('#finestraN [data-fa="usa"]')) && (await pg.textContent('#finestraN .tasti')).includes('800 coppe'), `${M}: la scheda di Tito chiuso non dice le 800 coppe`);
     await pg.tap('#finestraN [data-chiudi]');
     if (out) await pg.screenshot({ path: `${out}/nuova-mazzo-${M}.png` });
     await pg.tap('#p-mazzo [data-carta="azzurro"]'); await pg.waitForSelector('#finestraN .tratto');

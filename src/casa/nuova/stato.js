@@ -6,6 +6,8 @@ import { HOME_NUOVA as H } from '../../config.js';
 import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi } from './carte.js';
 
 const ORA = 3600e3;
+/** Le carte che danno i premi del cammino: chi comincia non le ha. */
+export const CHIUSE = H.cammino.premi.filter((p) => p.carta).map((p) => p.carta);
 // versione 2: Tre Torri, con coppe e carte della partita. I salvataggi della prova di prima tengono solo nome e saldi
 export const VERSIONE = 2;
 
@@ -17,6 +19,9 @@ export function nuovo() {
     buste: Array(H.posti).fill(null), giro: 0,
     mazzi: Array.from({ length: H.mazzi }, () => MAZZO_INIZIALE.slice()), attivo: 0,
     livelloBot: null, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, ultimoSeed: 0,
+    // record sono le coppe più alte mai fatte, che aprono i premi del cammino. premi sono le coppe dei premi già
+    // presi. chiuse sono le carte che si aprono solo col loro premio del cammino
+    record: H.inizio.coppe, premi: [], chiuse: CHIUSE.slice(),
     // rev: quante volte è stato salvato; conto: l'account con cui questa copia è stata allineata l'ultima volta
     rev: 0, conto: null,
   };
@@ -35,10 +40,14 @@ export function leggi(testo) {
     if (s.v !== VERSIONE) return { ...n, nome: s.nome || n.nome, monete: s.monete ?? n.monete, diamanti: s.diamanti ?? n.diamanti, esperienza: s.esperienza ?? 0 };
     const buste = Array.from({ length: H.posti }, (_, i) => (s.buste && s.buste[i] && H.buste[s.buste[i].tipo] ? s.buste[i] : null));
     // i mazzi rovinati (o con carte che non ci sono più) tornano al mazzo iniziale
-    const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) ? s.mazzi[i] : m));
+    // chi giocava prima dei premi del cammino tiene tutte le carte che aveva (nessuna chiusa)
+    const chiuse = Array.isArray(s.chiuse) ? CHIUSE.filter((k) => s.chiuse.includes(k)) : [];
+    const premi = Array.isArray(s.premi) ? s.premi.filter((c) => H.cammino.premi.some((p) => p.coppe === c)) : [];
+    const record = Math.max(Number(s.record) || 0, Number(s.coppe) || 0);
+    const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) && !s.mazzi[i].some((k) => chiuse.includes(k)) ? s.mazzi[i] : m));
     const attivo = s.attivo >= 0 && s.attivo < H.mazzi ? s.attivo : 0;
     const livelloBot = H.arene.some((a) => a.bot === s.livelloBot) ? s.livelloBot : null;
-    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot };
+    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, premi, record };
   } catch { return nuovo(); }
 }
 
@@ -95,6 +104,7 @@ export function registra(S, esito) {
   const monete = H.monete[esito] || 0, xp = H.esperienza[esito] || 0;
   S.coppe += coppe; S.monete += monete; S.esperienza += xp;
   S.arenaMax = Math.max(S.arenaMax, arenaDi(S.coppe));
+  S.record = Math.max(S.record, S.coppe);
   return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null };
 }
 
@@ -144,13 +154,36 @@ export function apri(S, i, ora, caso = Math.random) {
   return d;
 }
 
+// ---------- i premi del cammino ----------
+/** Un premio del cammino: 'preso', 'pronto' (le coppe più alte mai fatte ci arrivano) o 'lontano'. */
+export const statoPremio = (S, p) => (S.premi.includes(p.coppe) ? 'preso' : S.record >= p.coppe ? 'pronto' : 'lontano');
+/** Quanti premi del cammino aspettano di essere presi (il numero sul tondo delle modalità). */
+export const premiPronti = (S) => H.cammino.premi.filter((p) => statoPremio(S, p) === 'pronto').length;
+/** Prende il premio del cammino di queste coppe: monete e diamanti nei saldi, la busta aperta subito, la carta aperta.
+    Torna cosa ha dato (busta: il suo contenuto; carta: quella aperta, o null), o null se non si può prendere. */
+export function prendiPremio(S, coppe, caso = Math.random) {
+  const p = H.cammino.premi.find((x) => x.coppe === coppe);
+  if (!p || statoPremio(S, p) !== 'pronto') return null;
+  S.premi.push(coppe);
+  const busta = p.busta ? contenuto(p.busta, S.arenaMax, caso) : null;
+  const monete = p.monete || 0, diamanti = p.diamanti || 0;
+  S.monete += monete + (busta ? busta.monete : 0); S.diamanti += diamanti + (busta ? busta.diamanti : 0);
+  const carta = p.carta && S.chiuse.includes(p.carta) ? p.carta : null;
+  if (carta) S.chiuse = S.chiuse.filter((k) => k !== carta);
+  return { coppe, monete, diamanti, busta, carta };
+}
+/** La carta è ancora chiusa? */
+export const chiusa = (S, k) => S.chiuse.includes(k);
+/** A quante coppe si apre una carta chiusa (il suo premio del cammino). */
+export const coppeDi = (k) => (H.cammino.premi.find((p) => p.carta === k) || {}).coppe;
+
 // ---------- mazzi ----------
 /** Il mazzo in uso. */
 export const mazzo = (S) => S.mazzi[S.attivo];
 /** Mette una carta al posto di un'altra nel mazzo in uso. Se c'è già, le due si scambiano di posto. */
 export function cambia(S, posto, k) {
   const m = mazzo(S);
-  if (!CARTE.includes(k) || posto < 0 || posto >= m.length) return false;
+  if (!CARTE.includes(k) || chiusa(S, k) || posto < 0 || posto >= m.length) return false;
   const gia = m.indexOf(k);
   if (gia >= 0) [m[gia], m[posto]] = [m[posto], m[gia]];
   else m[posto] = k;

@@ -73,6 +73,12 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Premi del cammino e carte da aprire (15/12, decisi con Alex):** `HOME_NUOVA.cammino.premi` in `src/config.js`, un
+  premio ogni 50 coppe nella prima arena e ogni 100 dopo (monete, diamanti, buste che si aprono subito, carte). Si
+  prendono dal cammino con «Prendi» quando le coppe più alte mai fatte (`S.record`) ci arrivano; la coppa accanto a
+  GIOCA conta quelli pronti. Chi comincia ha chiuse Fusco (premio delle 400 coppe, con la busta d'oro) e Tito (800):
+  nel Mazzo sono grigie col lucchetto e la scheda dice a quante coppe si aprono. I personaggi nuovi entreranno così.
+  Chi giocava prima tiene tutte le carte (`leggi`, `chiuse` assente). Solo home: la partita non cambia.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)
