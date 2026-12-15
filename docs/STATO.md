@@ -79,6 +79,10 @@
   GIOCA conta quelli pronti. Chi comincia ha chiuse Fusco (premio delle 400 coppe, con la busta d'oro) e Tito (800):
   nel Mazzo sono grigie col lucchetto e la scheda dice a quante coppe si aprono. I personaggi nuovi entreranno così.
   Chi giocava prima tiene tutte le carte (`leggi`, `chiuse` assente). Solo home: la partita non cambia.
+- **Contatore dei fotogrammi (15/12, passo 2.8):** `?fps` in un indirizzo del gioco (`P.contaFps` in
+  `src/ponte-tre-torri.js`, ricordato in `tretorri.fps`) mostra in partita, in alto sotto il nome dell'avversario,
+  «fotogrammi al secondo · min della partita · fotogramma più lento in ms», ogni `VISTA.fps.ogni` secondi. `?fps=0`
+  lo spegne. Solo grafica: replay uguali.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

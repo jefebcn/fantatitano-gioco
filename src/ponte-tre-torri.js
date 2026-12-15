@@ -22,6 +22,18 @@ export const CHIAVE_ESITO = 'tretorri.esito';
 export const CHIAVE_FOTO = 'tretorri.foto';
 // il segno che la partita lascia tornando alla home dal replay: la home non rimostra la schermata d'ingresso
 export const CHIAVE_RITORNO = 'tretorri.ritorno';
+/* il contatore dei fotogrammi al secondo in partita (passo 2.8, per misurare sul telefono vero): «?fps» nell'indirizzo
+   di una pagina del gioco lo accende e il telefono se lo ricorda, «?fps=0» lo spegne */
+export const FPS = 'fps';
+export const CHIAVE_FPS = 'tretorri.fps';
+/** Legge «?fps» da cerca (location.search), lo ricorda in memoria (localStorage) e torna se il contatore è acceso. */
+export function contaFps(cerca, memoria) {
+  const p = new URLSearchParams(cerca), chiesto = p.has(FPS) && p.get(FPS) !== '0';
+  try {
+    if (p.has(FPS)) { if (chiesto) memoria.setItem(CHIAVE_FPS, '1'); else memoria.removeItem(CHIAVE_FPS); }
+    return memoria.getItem(CHIAVE_FPS) === '1';
+  } catch { return chiesto; }
+}
 // primo: il bot gentile delle prime partite di chi comincia (HOME_NUOVA.primo)
 export const LIVELLI_BOT = ['primo', 'facile', 'medio', 'difficile'];
 export const ESITI = ['vittoria', 'sconfitta', 'pareggio'];

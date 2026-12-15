@@ -21,6 +21,8 @@ const CHIAVE = 'ftg-nuova';
 const SEZIONI = ['premi', 'mazzo', 'gioca', 'squadra', 'eventi'];
 const IL = (n) => `img/illustrazioni/${n}@2x.webp`;
 const IC = (n) => `img/nuova/${n}.svg`;
+// «?fps» nell'indirizzo della home accende (e «?fps=0» spegne) il contatore dei fotogrammi nella partita (passo 2.8)
+P.contaFps(location.search, localStorage);
 const $ = (s, d = document) => d.querySelector(s);
 
 // L'ora del gioco: quella vera, più uno spostamento che usano solo le prove automatiche per far passare le ore

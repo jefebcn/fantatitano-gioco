@@ -43,6 +43,23 @@ let scelta = null, mira = null, trascina = false, finita = false;
 // Il tutorial della prima partita (tutorial.js): solo se la home lo chiede, o nelle prove con «?prova&tutorial».
 let tut = null;
 const vecchie = new Map();
+/* Il contatore dei fotogrammi al secondo (passo 2.8): con «?fps» (anche aperto prima nella home) in alto al centro, sotto il nome
+   compaiono i fotogrammi al secondo dell'ultimo tratto di VISTA.fps.ogni secondi, il più basso visto in questa partita
+   e il fotogramma più lento del tratto in millesimi. Solo grafica: la partita non lo vede. */
+const fps = P.contaFps(location.search, localStorage) ? { el: document.createElement('div'), n: 0, da: 0, min: Infinity, lento: 0 } : null;
+if (fps) {
+  fps.el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 58px);white-space:nowrap;z-index:99;padding:3px 7px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;font:700 12px/1.2 system-ui,sans-serif;pointer-events:none';
+  document.body.appendChild(fps.el);
+}
+function contaFotogramma(ora, dt) {
+  if (!fps.da) { fps.da = ora; return; }
+  fps.n++; fps.lento = Math.max(fps.lento, dt);
+  if (ora - fps.da < VISTA.fps.ogni) return;
+  const v = Math.round(fps.n / (ora - fps.da));
+  fps.min = Math.min(fps.min, v);
+  fps.el.textContent = `${v} fps · min ${fps.min} · lento ${Math.round(fps.lento * 1000)} ms`;
+  fps.n = 0; fps.da = ora; fps.lento = 0;
+}
 
 // Le misure si prendono dalla tela a ogni fotogramma (su iPhone, girando il telefono, «resize» arriva troppo presto).
 function misure() {
@@ -256,6 +273,7 @@ function ciclo(t) {
   requestAnimationFrame(ciclo);
   misure();
   const ora = t / 1000, dt = Math.min(0.25, ora - (prima || ora));
+  if (fps) contaFotogramma(ora, ora - (prima || ora));
   prima = ora;
   if (!s || !vista) return;
   if (tut) avanzaTutorial(tut, s, scelta);
