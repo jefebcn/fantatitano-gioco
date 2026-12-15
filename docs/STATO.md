@@ -63,6 +63,10 @@
   del mazzo tremano, in cima la carta che entra chiede chi esce e una del mazzo è «Consigliata» (`N.daTogliere`: stesso
   ruolo, poi fiato più vicino). Dopo il cambio la nuova entra con un salto e una riga dice chi è uscito e come cambia il
   fiato medio, per `HOME_NUOVA.mazzo.avviso` millesimi. «Usa nel mazzo» della scheda porta alla stessa guida.
+- **Bot senza Pesciarelli (15/12):** in campo il bot mostrava ancora la caricatura vecchia di Pesciarelli (modello 3D,
+  non ha il foglio di figurine). Tolto dai mazzi del bot (`BOT.mazzi`), al suo posto Azzurro, Bernardi o Tordella.
+  Misure su 1000 partite, giocatore di prova: contro il primo vince 91,5 → 92,7%, facile 59,1 → 62,3%, medio
+  39,6 → 40,2%, difficile 15,5 → 15,3%; nessuna anomalia, replay uguali. La carta resta (`soloBot`) per quando arriva il foglio.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

@@ -199,26 +199,29 @@ export const BOT = {
      davanti a lui; le altre volte la mette in una corsia a caso, tra fondo[0] e fondo[1] dal fiume verso casa, spostata
      di lato fino a `sparso`. */
   principiante: { ogni: 20, soglia: [5, 10], reagisce: 50, sparso: 1500, fondo: [1000, 7000] },
-  // Mazzi del bot: tre per livello, scelti a caso a ogni partita.
+  /* Mazzi del bot: tre per livello, scelti a caso a ogni partita. Dal 15/12 senza Pesciarelli (Alex: in campo era
+     ancora la caricatura vecchia, il modello 3D, perché non ha il foglio di figurine): al suo posto la carta col
+     disegno nuovo che mancava nel mazzo e ha il fiato più vicino, Azzurro (5) o Bernardi (attaccante, 4); nel primo
+     Azzurro e Tordella. Quando arriva il suo foglio può tornare. */
   mazzi: {
     primo: [
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni'],
-      ['tordella', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fusco', 'pesciarelli'],
-      ['nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni', 'pesciarelli'],
+      ['tordella', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fusco', 'azzurro'],
+      ['nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tordella'],
     ],
     facile: [
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni'],
-      ['pesciarelli', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fallo', 'contropiede'],
-      ['tordella', 'pesciarelli', 'azzurro', 'fusco', 'babboni', 'tito', 'rovesciata', 'fallo'],
+      ['azzurro', 'nanni', 'pasolini', 'ulizio', 'bernardi', 'babboni', 'fallo', 'contropiede'],
+      ['tordella', 'bernardi', 'azzurro', 'fusco', 'babboni', 'tito', 'rovesciata', 'fallo'],
     ],
     medio: [
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'],
-      ['pesciarelli', 'nanni', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'contropiede'],
-      ['tordella', 'pesciarelli', 'pasolini', 'azzurro', 'fusco', 'babboni', 'rovesciata', 'contropiede'],
+      ['azzurro', 'nanni', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'contropiede'],
+      ['tordella', 'bernardi', 'pasolini', 'azzurro', 'fusco', 'babboni', 'rovesciata', 'contropiede'],
     ],
     difficile: [
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'],
-      ['nanni', 'pesciarelli', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
+      ['nanni', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
       ['tordella', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'babboni', 'tito', 'fallo'],
     ],
   },
