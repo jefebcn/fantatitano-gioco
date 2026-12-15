@@ -139,6 +139,10 @@ function disegnaGioca() {
   // il pulsante del mazzo mostra il primo giocatore del mazzo in uso
   const primo = N.mazzo(S).find((k) => !carta(k).azione), fig = primo && figuraDi(primo);
   $('#p-gioca .faccia').innerHTML = `${fig ? `<img src="${fig}" alt="">` : `<img src="${IC('mazzo')}" alt="">`}<b>${S.attivo + 1}</b>`;
+  // sul tondo della coppa, quanti premi del cammino aspettano di essere presi
+  const pronti = N.premiPronti(S), modi = $('#p-gioca [data-fa="modalita"]');
+  modi.querySelector('.disco').innerHTML = `<img src="${IC('trofeo')}" alt="">${pronti ? `<b class="segno">${pronti}</b>` : ''}`;
+  modi.setAttribute('aria-label', pronti ? `${T.modalita}, ${T.daPrendere(pronti)}` : T.modalita);
 }
 // un posto della colonna delle buste: un tondo con la busta e sotto il tempo, o vuoto
 function posto(b, i) {
@@ -261,7 +265,7 @@ function apriModalita() {
   const chiuso = (titolo, nota) => `<div class="modo chiuso"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
   tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
     <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
-    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small></span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
+    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small>${N.premiPronti(S) ? `<small class="da-prendere">${T.daPrendere(N.premiPronti(S))}</small>` : ''}</span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
     <p class="td-sezione">${T.prossimeModalita}</p>
     ${chiuso(T.sfidaGiorno, T.inArrivo)}${chiuso(T.sfidaAmico, T.inArrivo)}</div>`;
   tendina.classList.remove('nas', 'esce');
@@ -275,23 +279,55 @@ tendina.addEventListener('click', (e) => {
   if (e.target.closest('[data-modo="cammino"]')) chiudiModalita(apriCammino);
 });
 
-/* Il cammino: una riga ogni H.cammino.passo coppe, dalla più alta in cima a zero in fondo, fino a H.cammino.oltre
-   coppe dopo l'ultima arena. La striscia è piena fin dove sei arrivato; dove comincia un'arena c'è il suo riquadro;
-   sulla riga delle tue coppe c'è il segno con quante ne hai. Si apre già scorso fin lì. */
+/* Il cammino: una riga ogni H.cammino.passo coppe, e una per ogni premio che sta in mezzo, dalla più alta in cima a
+   zero in fondo, fino a H.cammino.oltre coppe dopo l'ultima arena. La striscia è piena fin dove sei arrivato; dove
+   comincia un'arena c'è il suo riquadro; sulla riga delle tue coppe c'è il segno con quante ne hai. Accanto alle
+   righe coi premi c'è il premio: lontano, pronto con «Prendi» (le coppe più alte mai fatte ci arrivano), o preso.
+   Si apre già scorso fin dove sei. */
 function apriCammino() {
-  const C = H.cammino, cima = H.arene[H.arene.length - 1].da + C.oltre, qui = Math.floor(S.coppe / C.passo) * C.passo;
+  const C = H.cammino, cima = H.arene[H.arene.length - 1].da + C.oltre, valori = new Set();
+  for (let v = 0; v <= cima; v += C.passo) valori.add(v);
+  for (const p of C.premi) if (p.coppe <= cima) valori.add(p.coppe);
+  const fila = [...valori].sort((a, b) => b - a), qui = fila.find((v) => v <= S.coppe);
   let righe = '';
-  for (let v = cima; v >= 0; v -= C.passo) {
-    const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a];
+  for (const v of fila) {
+    const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a], p = C.premi.find((x) => x.coppe === v);
     const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b><small>${T.botArena(T.bot[A.bot])}</small></div></div>` : '';
-    righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span>${riquadro}</div>`;
+    righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span><div class="cm-destra">${p ? premioCammino(p) : ''}${riquadro}</div></div>`;
   }
   schermo.innerHTML = `<div class="cammino"><h2 class="titolo-gioco">${T.cammino}</h2><div class="cm-strada-tutta">${righe}</div>
     <div class="cm-giu"><button class="tasto" data-chiudi>${T.ok}</button></div></div>`;
   schermo.classList.remove('nas');
-  schermo.onclick = (e) => { if (e.target.closest('[data-chiudi]')) chiudiSchermo(); };
+  schermo.onclick = (e) => {
+    if (e.target.closest('[data-chiudi]')) return chiudiSchermo();
+    const p = e.target.closest('[data-premio]'); if (p) prendi(Number(p.dataset.premio));
+  };
   const tu = schermo.querySelector('.cm-tu'), lista = schermo.querySelector('.cm-strada-tutta');
   if (tu) lista.scrollTop += tu.getBoundingClientRect().top - lista.getBoundingClientRect().top - lista.clientHeight / 2;
+}
+// un premio del cammino: la figura (la carta, la busta, le monete o i diamanti), cosa dà e a che punto è
+function premioCammino(p) {
+  const st = N.statoPremio(S, p);
+  const fig = p.carta ? figuraDi(p.carta) : p.busta ? IL(H.buste[p.busta].figura) : IL(p.monete ? 'icona-monete' : 'icona-diamanti');
+  const cosa = T.cosaPremio({ ...p, nomeCarta: p.carta && carta(p.carta).nome });
+  if (st === 'pronto') return `<button class="cm-premio pronto" data-premio="${p.coppe}"><img src="${fig}" alt=""><span>${cosa}</span><b class="tasto">${T.prendi}</b></button>`;
+  return `<div class="cm-premio ${st}"><img src="${fig}" alt=""><span>${cosa}</span>${st === 'preso' ? `<small>${T.preso}</small>` : ''}</div>`;
+}
+/* Prende un premio del cammino e lo apre come una busta (quella del premio, o la blu se non ce n'è): monete,
+   diamanti e la carta nuova; chiuso il premio si torna al cammino, già aggiornato. */
+function prendi(coppe) {
+  const d = N.prendiPremio(S, coppe); if (!d) return;
+  salva();
+  const monete = d.monete + (d.busta ? d.busta.monete : 0), diamanti = d.diamanti + (d.busta ? d.busta.diamanti : 0);
+  const premi = [];
+  if (d.carta) premi.push({ src: figuraDi(d.carta), quanti: 1, nota: carta(d.carta).nome });
+  premi.push({ figura: 'icona-monete', quanti: monete, nota: T.premioMonete(monete) });
+  premi.push({ figura: 'icona-diamanti', quanti: diamanti, nota: T.premioDiamanti(diamanti) });
+  apriPremio({
+    titolo: T.premioCammino, sotto: d.carta ? T.cartaAperta(carta(d.carta).nome) : T.nCoppe(coppe),
+    busta: d.busta ? H.buste[d.busta.tipo].apertura : 'giorno', premi,
+    fatto: () => { disegnaTutto(); apriCammino(); },
+  });
 }
 
 // ---------- Ricerca dell'avversario (fase 1: dopo qualche secondo entra sempre il bot) ----------
@@ -405,6 +441,8 @@ function cartaHtml(k, posto = -1, segni = '') {
 }
 // una carta fuori dal mazzo: se è quella toccata, sopra ha i due tasti
 function cartaFuori(k) {
+  // una carta chiusa è grigia, col lucchetto e le coppe del premio che la apre: toccandola si vede solo la scheda
+  if (N.chiusa(S, k)) return `<div class="tiene chiusa">${cartaHtml(k)}<span class="lucchetto">${LUCCHETTO}<b>${T.apreA(N.coppeDi(k))}</b></span></div>`;
   return `<div class="tiene">${cartaHtml(k)}${k === aperta ? `<div class="bolla"><button class="tasto primo" data-usa="${k}">${T.usaBreve}</button><button class="tasto" data-info="${k}">${T.info}</button></div>` : ''}</div>`;
 }
 function disegnaMazzo() {
@@ -417,12 +455,13 @@ function disegnaMazzo() {
     ${cambio ? `<div class="cambiata" role="status"><b>${T.entra(carta(cambio.entra).nome, carta(cambio.esce).nome)}</b><small>${T.fiatoDaA(T.dec(cambio.prima), T.dec(cambio.dopo))}</small></div>` : ''}
     <div class="carte mazzo pannello">${m.map((k, i) => cartaHtml(k, i, segni(i))).join('')}</div>
     <div class="sotto"><span class="goccia"><img src="${IC('fiato')}" alt=""><span>${T.fiatoMedio}</span><b>${T.dec(N.fiatoMedio(m))}</b></span><span class="nota">${T.salvato}</span></div>
-    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${N.fuori(S).map(cartaFuori).join('')}</div></div>`;
+    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${[...N.fuori(S).filter((k) => !N.chiusa(S, k)), ...N.fuori(S).filter((k) => N.chiusa(S, k))].map(cartaFuori).join('')}</div></div>`;
   // il segno «Consigliata» sulla carta del mazzo da togliere
   if (guida) $(`#p-mazzo [data-posto="${guida.posto}"]`).insertAdjacentHTML('beforeend', `<span class="consigliata">${T.consigliata}</span>`);
 }
 // comincia la sostituzione: la carta k sta per entrare, si torna in cima al mazzo
 function scegli(k) {
+  if (N.chiusa(S, k)) return;
   scelta = k; aperta = null; cambio = null; disegnaMazzo();
   $('#p-mazzo').scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -447,6 +486,7 @@ $('#p-mazzo').addEventListener('click', (e) => {
     return;
   }
   // una carta fuori apre il suo menu, o lo chiude se era aperto, e annulla una sostituzione in corso
+  if (posto === undefined && N.chiusa(S, c.dataset.carta)) { aperta = scelta = null; disegnaMazzo(); return schedaCarta(c.dataset.carta); }
   if (posto === undefined) { const t = c.dataset.carta; aperta = aperta === t ? null : t; scelta = null; cambio = null; return disegnaMazzo(); }
   aperta = null;
   schedaCarta(c.dataset.carta);
@@ -461,7 +501,7 @@ function schedaCarta(k) {
     <div class="numeri">${sc.numeri.map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
     ${sc.tratto ? `<div class="tratto"><small>${T.tratto}</small><b>${sc.tratto.nome}</b><p>${sc.tratto.fa}</p></div>` : ''}
     <p>${sc.fa}</p>
-    <div class="tasti">${nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, (fa) => {
+    <div class="tasti">${N.chiusa(S, k) ? `<p class="nota">${T.chiusaFino(N.coppeDi(k))}</p>` : nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, (fa) => {
     if (fa === 'usa') { chiudiFinestra(); scegli(k); }
   });
 }

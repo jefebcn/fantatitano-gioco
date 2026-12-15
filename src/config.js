@@ -112,7 +112,31 @@ export const HOME_NUOVA = {
   caricamento: { passi: { app: 35, sfondo: 55, vetrina: 75 }, corsa: 3, chiude: 350, massimo: 9000, esce: 400 },
   // cammino: la strada delle coppe aperta dalla tendina delle modalità. passo: una riga ogni tante coppe; oltre: fin
   // dove arriva sopra l'ultima arena; tendina: millesimi della tendina che risale chiudendosi.
-  cammino: { passo: 100, oltre: 400, tendina: 220 },
+  //   premi: i regali lungo la strada, decisi con Alex il 15/12. Ognuno vale una volta sola e si prende dal cammino
+  //   quando le coppe più alte mai fatte arrivano a «coppe». Può dare monete, diamanti, una busta (si apre subito) e
+  //   una carta. Le carte dei premi sono chiuse per chi comincia: oggi Fusco e Tito, e così entreranno i personaggi
+  //   nuovi. Nella prima arena un premio ogni 50 coppe; dopo ogni 100, con circa un terzo in più per arena.
+  cammino: {
+    passo: 100, oltre: 400, tendina: 220,
+    premi: [
+      { coppe: 50, monete: 100 },
+      { coppe: 100, busta: 'blu' },
+      { coppe: 150, monete: 200 },
+      { coppe: 200, busta: 'argento' },
+      { coppe: 300, monete: 300, diamanti: 10 },
+      { coppe: 400, busta: 'oro', carta: 'fusco' },
+      { coppe: 500, monete: 270 },
+      { coppe: 600, busta: 'argento' },
+      { coppe: 700, monete: 400, diamanti: 15 },
+      { coppe: 800, carta: 'tito' },
+      { coppe: 900, monete: 500 },
+      { coppe: 1000, busta: 'oro', diamanti: 20 },
+      { coppe: 1100, monete: 550 },
+      { coppe: 1200, busta: 'argento' },
+      { coppe: 1300, monete: 700, diamanti: 25 },
+      { coppe: 1400, busta: 'oro' },
+    ],
+  },
   // account: la copia del progresso sull'account Fantatitano (src/casa/nuova/account.js, supabase/003-tretorri-progressi.sql).
   //   indirizzo e chiave: quelli pubblici del progetto Supabase dell'app, gli stessi di src/cloud.js.
   //   sessione: dove l'app tiene l'accesso nel browser; se non c'è, lo script dell'account non si scarica nemmeno.

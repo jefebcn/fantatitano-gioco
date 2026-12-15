@@ -32,6 +32,13 @@ export const T = {
   indietro: 'Sezione prima',
   modalita: 'Modalità', cammino: 'Cammino delle coppe', sfidaGiorno: 'Sfida del giorno', inArrivo: 'In arrivo',
   prossimeModalita: 'Prossime modalità', ok: 'OK',
+  // i premi lungo il cammino delle coppe
+  premioCammino: 'Premio del cammino', prendi: 'Prendi', preso: 'Preso',
+  daPrendere: (n) => (n === 1 ? '1 premio da prendere' : `${n} premi da prendere`),
+  cosaPremio: (p) => [p.carta && `Carta: ${p.nomeCarta}`, p.busta && BUSTE[p.busta], p.monete && `${num(p.monete)} monete`, p.diamanti && `${num(p.diamanti)} diamanti`].filter(Boolean).join(' + '),
+  cartaAperta: (nome) => `Ora puoi mettere ${nome} nel mazzo.`,
+  apreA: (n) => `A ${num(n)} coppe`,
+  chiusaFino: (n) => `Si apre a ${num(n)} coppe, col suo premio del cammino delle coppe.`,
   avanti: 'Sezione dopo',
   pronta: 'Apri', siApre: 'si apre', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
   tempo: (ms) => {
