@@ -117,7 +117,7 @@ function esegui(s, g) {
     // Più unità della stessa carta (la Curva) si dispongono a quadrato attorno al punto.
     const dx = st.quanti > 1 ? ((k % 2) * 2 - 1) * 400 : 0, dy = st.quanti > 1 ? ((k >> 1) * 2 - 1) * 400 : 0;
     const u = { id: s.prossimoId++, lato: g.giocatore, carta: g.idCard, ...st, x: g.x + dx, y: g.y + dy, vitaMax: st.vita,
-      entraA: s.passo + ENTRATA, scade: st.durata ? s.passo + ENTRATA + st.durata : 0, carica: 0, ingaggio: false, bersaglio: 0,
+      entraA: s.passo + ENTRATA, carica: 0, ingaggio: false, bersaglio: 0,
       colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0 };
     s.unita.push(u);
     s.eventi.push({ t: 'entra', id: u.id });
@@ -425,12 +425,22 @@ function dentroCresta(u) {
   u.y = u.y < (CAMPO.crestaDa + CAMPO.crestaA) / 2 ? CAMPO.crestaDa - r : CAMPO.crestaA + r;
 }
 
-// Chi è morto esce; le torri cadute danno le corone; i portieri scaduti spariscono.
-function togli(s) {
+/* Le strutture si consumano: a ogni passo da quando entrano perdono la loro parte di vita, così in «durata» passi
+   la vita piena arriva a zero. La parte si calcola dal totale perso finora, quindi con numeri interi non resta
+   niente per strada. */
+function consuma(s) {
   for (const u of s.unita) {
-    if (u.vita <= 0) s.eventi.push({ t: 'morto', id: u.id, x: u.x, y: u.y });
-    else if (u.scade && s.passo >= u.scade) { u.vita = 0; s.eventi.push({ t: 'scaduto', id: u.id, x: u.x, y: u.y }); }
+    if (!u.durata || !attivaU(s, u)) continue;
+    const vissuti = s.passo - u.entraA + 1;
+    const perso = (n) => Math.trunc(u.vitaMax * Math.min(n, u.durata) / u.durata);
+    u.vita -= perso(vissuti) - perso(vissuti - 1);
+    if (u.vita <= 0) u.esaurita = true;
   }
+}
+
+// Chi è morto esce, anche le strutture consumate, e le torri cadute danno le corone.
+function togli(s) {
+  for (const u of s.unita) if (u.vita <= 0) s.eventi.push({ t: u.esaurita ? 'scaduto' : 'morto', id: u.id, x: u.x, y: u.y });
   s.unita = s.unita.filter((u) => u.vita > 0);
   for (const t of s.torri) {
     if (!t.viva || t.vita > 0) continue;
@@ -480,6 +490,7 @@ export function passo(s) {
   tiraTorri(s);
   for (const u of s.unita) agisci(s, u);
   cura(s);
+  consuma(s);
   separa(s);
   togli(s);
   s.passo++;

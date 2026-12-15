@@ -80,7 +80,9 @@ export const CORPO = { piccola: 400, media: 500, grande: 700 };
 /* Le classi (§3): ogni giocatore vero ne eredita i numeri. bersagli: «tutto» = unità di terra e torri,
    «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi.
    Il danno è il doppio di quello del documento (13/12): con la vita delle torri del genere le partite restano col
-   ritmo di prima (npm run sim, 2000 partite), e i numeri si avvicinano a quelli del genere. */
+   ritmo di prima (npm run sim, 2000 partite), e i numeri si avvicinano a quelli del genere.
+   durata (strutture): in tanti passi la vita cala da piena a zero da sola, un poco a ogni passo, come nel genere; i
+   colpi ricevuti la fanno finire prima (prima del 15/12 la struttura spariva di colpo, a vita piena). */
 export const CLASSI = {
   portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 140, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
   difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 200, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
