@@ -1,5 +1,6 @@
 /* Il simulatore di bilanciamento (documento di Alex, §9): bot contro bot senza grafica.
-   Uso: npm run sim -- --partite 1000 [--livello medio] [--seme 1]
+   Uso: npm run sim -- --partite 1000 [--livello medio] [--contro difficile] [--seme 1]
+   Con --contro il bot in alto gioca a quel livello: così si misura quanto un livello è più forte di un altro.
    Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, e controlla che
    nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
 import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO } from '../sim/config.js';
@@ -8,7 +9,7 @@ import { nuovoBot, pensa } from '../sim/bot.js';
 import { generatore, mescola } from '../sim/casuale.js';
 
 const arg = (nome, base) => { const i = process.argv.indexOf('--' + nome); return i > 0 ? process.argv[i + 1] : base; };
-const N = Number(arg('partite', 200)), livello = arg('livello', 'medio'), seme0 = Number(arg('seme', 1));
+const N = Number(arg('partite', 200)), livello = arg('livello', 'medio'), contro = arg('contro', livello), seme0 = Number(arg('seme', 1));
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
 const conta = Object.fromEntries(giocabili.map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};
@@ -20,7 +21,7 @@ for (let k = 0; k < N; k++) {
   const g = generatore(seme ^ 0x1234);
   const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l * 31).slice(0, MAZZO.carte));
   const s = nuovaPartita(seme, mazzi);
-  const bot = [nuovoBot(0, livello, seme ^ 0xa1), nuovoBot(1, livello, seme ^ 0xb2)];
+  const bot = [nuovoBot(0, livello, seme ^ 0xa1), nuovoBot(1, contro, seme ^ 0xb2)];
   let fuSupp = false;
   while (s.fase !== 'fine') {
     pensa(s, bot[0]); pensa(s, bot[1]);
@@ -47,7 +48,7 @@ for (let k = 0; k < N; k++) {
 }
 
 const pc = (a, b) => (b ? (100 * a / b).toFixed(1) : '-') + '%';
-console.log(`${N} partite, bot ${livello} contro bot ${livello}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`${N} partite, bot ${livello} (in basso) contro bot ${contro} (in alto), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log(`vince in basso ${esiti[0]}, in alto ${esiti[1]}, pari ${esiti['-1']} · come: ${Object.entries(motivi).map(([m, n]) => `${m} ${n}`).join(', ')}`);
 console.log(`durata media ${(durata / N / PASSI_SECONDO).toFixed(1)} s · supplementari ${pc(supplementari, N)} · pareggi ${pc(esiti['-1'], N)} · massimo in campo ${massimo}`);
 console.log('vittorie quando la carta è nel mazzo (obiettivo tra 45% e 55%):');

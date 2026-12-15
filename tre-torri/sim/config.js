@@ -143,17 +143,25 @@ export const AZIONI = {
 // Il mazzo pronto per chi gioca la prima volta.
 export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'];
 
-/* Il bot (§7). Tempi in passi, errore in millesimi, risposte giuste in percentuale. attesa: fiato minimo prima di
-   giocare senza minacce; accumula: fiato a cui parte la spinta grossa. */
+/* Il bot (§7). reazione: dopo quanti passi risponde a un'unità entrata nella sua metà. Chi aspetta di più la lascia
+   arrivare sotto la propria torre, che lo aiuta: per questo il difficile aspetta e il facile risponde subito, lontano
+   dalle torri. errore: quanto sbaglia la posa, in millesimi (una campana, vedi bot.js). risposte: percentuale delle
+   difese in cui sceglie la carta che vince il duello; le altre volte una a caso. attesa: fiato minimo prima di
+   attaccare senza minacce; accumula: fiato a cui parte la spinta grossa. Il facile aspetta tanto fiato e attacca
+   poco. Misurati (15/12, 400 partite a mazzi scambiati): facile contro medio vince il 32%, medio contro difficile il 43%. */
 export const BOT = {
-  facile: { reazione: [40, 60], errore: 2000, risposte: 40, attesa: 0, accumula: 0 },
-  medio: { reazione: [24, 36], errore: 1000, risposte: 70, attesa: 6, accumula: 6 },
-  difficile: { reazione: [12, 20], errore: 300, risposte: 90, attesa: 6, accumula: 8 },
+  facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8 },
+  medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 4 },
+  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 0 },
   // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
   spostamento: [2000, 3000],
   // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.
   rovesciataUnita: 3,
   rovesciataVita: 600,
+  /* Fallo tattico: quando prende almeno 2 unità a terra nella propria metà, o finisce un'unità con vita piena di almeno
+     3 volte il suo danno. */
+  falloUnita: 2,
+  falloFerita: 3,
   // Mazzi del bot: tre per livello, scelti a caso a ogni partita.
   mazzi: {
     facile: [
@@ -171,16 +179,6 @@ export const BOT = {
       ['nanni', 'pesciarelli', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
       ['tordella', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'babboni', 'tito', 'fallo'],
     ],
-  },
-  // Risposte preferite per classe della minaccia (§7, adattata alle classi della fase 1).
-  risposte: {
-    curva: ['fallo', 'pasolini', 'ulizio', 'rovesciata', 'tito'],
-    bomber: ['tordella', 'nanni', 'fallo'],
-    ala: ['tordella', 'nanni', 'pasolini'],
-    difensore: ['pesciarelli', 'bernardi', 'fusco', 'azzurro'],
-    mascotte: ['azzurro', 'fusco', 'bernardi', 'tordella'],
-    regista: ['babboni', 'nanni', 'fallo', 'pasolini'],
-    mediano: ['bernardi', 'fusco', 'azzurro', 'nanni'],
   },
 };
 
