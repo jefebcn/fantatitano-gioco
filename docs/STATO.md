@@ -50,6 +50,11 @@
   60, 31, 28) e la sua prima torre cade a 70, 44 e 39 s (prima 70, 28, 29). Tra bot: facile contro medio 38%, medio
   contro difficile 26% (prima 43%). Il bot `primo` e il facile giocano le stesse partite di prima. Medio contro medio:
   carte tra 45,0% (Fallo tattico, sul bordo) e 52,9%.
+- **Ritmo della partita (passo 3.4):** il bot facile, medio e difficile nei primi 20 s non attacca, difende soltanto
+  (`apre` in `BOT`); il medio sbaglia un po' di più la posa (errore 1100) e aspetta 6 di fiato. Chi è nuovo perde una
+  torre entro 30 s nel 2% delle partite (prima medio 36%, difficile 21%, facile 7%) e vince 59%, 40%, 16%. Tra bot:
+  facile contro medio 37%, medio contro difficile 36%. Il `primo` non cambia. `npm run sim` stampa anche torri cadute
+  entro 30 e 60 s, rimonte e durate. Le regole non cambiano: `npm run replay` uguale, nessun replay da rifare.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

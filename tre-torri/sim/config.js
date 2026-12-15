@@ -160,7 +160,16 @@ export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bern
    il 28%) e la sua prima torre cadeva a 28 s. Misurati (1000 partite, `npm run sim`): chi è nuovo vince col facile il
    60%, col medio il 41%, col difficile il 13%; la sua prima torre cade a 70 s, 44 s e 39 s. Tra bot, facile contro
    medio vince il 38%, medio contro difficile il 26%. Il medio a 6 di fiato era più lento ancora (prima torre a 58 s)
-   ma gioca Tito il doppio e in medio contro medio Tito e Fallo tattico escono dal 45-55%. */
+   ma gioca Tito il doppio e in medio contro medio Tito e Fallo tattico escono dal 45-55%.
+   Piano, passo 3.4 (ritmo, 15/12). apre: nei primi tanti passi il bot non attacca, difende soltanto. Prima il medio
+   attaccava al primo secondo con i 5 di fiato iniziali e chi era nuovo perdeva una torre entro 30 s nel 36% delle
+   partite (difficile 21%, facile 7%). Ora apre a 20 s per tutti tranne `primo`, che già aspetta il fiato pieno; il
+   medio sbaglia un po' di più la posa (errore 1100, prima 800) e aspetta 6 di fiato (prima 5), se no l'attesa
+   iniziale lo rendeva troppo forte (chi è nuovo vinceva il 33%). Misurati (1000 partite, `npm run sim`): chi è nuovo
+   vince col facile il 59%, col medio il 40%, col difficile il 16%; torre persa entro 30 s 2,1%, 1,9% e 2,4%; prima
+   torre a 75 s, 58 s e 51 s (prima 70, 44, 39); chi perde la prima torre vince poi il 39%, 34% e 19%. Tra bot, facile
+   contro medio vince il 37%, medio contro difficile il 36%. Medio contro medio: carte tra 45% e 55% sui due semi
+   insieme (Tito 54,8%, Fallo tattico 45,5%; sul seme 1 Tito è a 55,2%, dentro l'errore della misura). */
 export const BOT = {
   /* primo: il bot delle prime partite di chi comincia (piano, passo 3.1). Risponde subito ma solo a metà degli attacchi
      (difende: percentuale; gli altri livelli rispondono sempre), mette male le carte, sceglie la difesa a caso e
@@ -169,9 +178,9 @@ export const BOT = {
      e il mazzo iniziale, `npm run sim -- --principiante --contro primo`): chi è nuovo vince il 91%, ma nel 61% delle
      partite perde almeno una torre (contro il facile vince il 60%). */
   primo: { reazione: [5, 10], errore: 2500, risposte: 0, attesa: 10, accumula: 10, difende: 50 },
-  facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8 },
-  medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 5 },
-  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 8, sostiene: true },
+  facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8, apre: 400 },
+  medio: { reazione: [25, 40], errore: 1100, risposte: 70, attesa: 4, accumula: 6, apre: 400 },
+  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 8, sostiene: true, apre: 400 },
   // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
   spostamento: [2000, 3000],
   // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.
