@@ -39,7 +39,7 @@ srv.listen(0, async () => {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage(), M = `${w}x${h}`;
     // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
-    pg.on('request', (r) => { if (/\/personaggi\/3d\//.test(r.url()) && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
+    pg.on('request', (r) => { if (r.url().includes('/personaggi/3d/') && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
     pg.on('pageerror', (e) => guai.push(`${M}: errore ${e.message}`));
     /* il caricamento (nelle prove si chiede con ?carica=1): Tito, un consiglio e la barra; se ne va da solo quando il
        plastico è pronto e lascia subito la home (la seconda schermata d'ingresso è tolta, Alex 13/12) */
@@ -109,7 +109,7 @@ srv.listen(0, async () => {
     ok(S.coppe === 30 && S.buste[0] && S.partite.vittorie === 1 && S.ultimoSeed === 0, `${M}: dopo la vittoria ${JSON.stringify({ coppe: S.coppe, busta: S.buste[0] })}`);
     ok(await pg.evaluate(() => !sessionStorage.getItem('tretorri.esito') && !sessionStorage.getItem('tretorri.richiesta')), `${M}: l'esito resta nella memoria`);
     await pg.tap('#schermoN [data-fa="casa"]');
-    // un esito di un'altra partita (seed diverso) non vale; Annulla ferma la ricerca
+    // l'esito di un'altra partita, con un altro seed, non vale. Annulla ferma la ricerca
     await pg.evaluate(() => sessionStorage.setItem('tretorri.esito', JSON.stringify({ versione: 1, seed: 999, esito: 'vittoria', motivo: 'tempo', corone: [3, 0], durata: 60, cardUsate: {} })));
     await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');
     await pg.evaluate(() => { window.__nuovaResta = true; });
@@ -185,7 +185,7 @@ srv.listen(0, async () => {
     ok(S.coppe === 30 && S.mazzi[0][0] === fuori, `${M}: lo stato non è rimasto dopo la riapertura`);
 
     // il plastico 3D dell'arena (una misura basta): lo script arriva, il plastico si monta senza errori e prende il
-    // posto dell'immagine; i giocatori sopra ci sono solo se ci sono i modelli (in CI no)
+    // posto dell'immagine. I giocatori sopra ci sono solo se ci sono i modelli o le figurine, che in CI mancano
     if (w === 390) {
       await pg.goto(indirizzo, { waitUntil: 'load' });
       await pg.waitForFunction(() => window.__vetrina && window.__vetrina.pronto(), null, { timeout: 20000 }).catch(() => guai.push('il plastico 3D non arriva'));

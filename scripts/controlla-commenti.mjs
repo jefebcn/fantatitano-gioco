@@ -1,6 +1,7 @@
-/* Cerca i commenti «//» che si sono mangiati del codice: in src/game.js le righe sono lunghe e un commento messo a metà riga
-   spegne tutto quello che segue (è successo due volte). Esce con errore se ne trova. Uso: npm run controlla */
-import { readFileSync } from 'node:fs';
+/* Cerca i commenti «//» che si sono mangiati del codice: nelle righe lunghe un commento messo a metà riga spegne tutto
+   quello che segue (è successo due volte). Guarda tutti i file di codice. Esce con errore se ne trova.
+   Uso: npm run controlla */
+import { readFileSync, readdirSync } from 'node:fs';
 const commento = (l) => {
   let q = null;
   for (let i = 0; i < l.length; i++) {
@@ -11,8 +12,12 @@ const commento = (l) => {
   }
   return null;
 };
+// Tutti i file di codice del gioco: la partita, la home, il server e gli script.
+const cartelle = ['src', 'tre-torri', 'server/src', 'scripts'];
+const tutti = (d) => readdirSync(new URL('../' + d, import.meta.url), { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? tutti(d + '/' + e.name) : /\.(m|c)?js$/.test(e.name) ? [d + '/' + e.name] : []));
 let trovati = 0;
-for (const f of ['src/game.js', 'src/casa/casa.js', 'src/casa/home.js', 'src/casa/vista-carriera.js', 'src/casa/vista-sfida.js', 'src/casa/vista-squadra.js', 'src/casa/scheda-giocatore.js', 'src/casa/campo.js', 'src/casa/rosa.js', 'src/dati/divisioni.js', 'src/casa/finestra.js', 'src/casa/giocatore.js', 'src/dati/squadre.js', 'src/casa/barra.js', 'src/casa/nav.js', 'src/casa/carte.js', 'src/casa/testi.js', 'src/casa/icone.js', 'src/dati/scala.js', 'src/config.js', 'src/carriera.js', 'src/fisica/pallone.js', 'src/fisica/corpo.js', 'src/fisica/contatti.js', 'src/grafica/campo.js', 'src/grafica/stadio.js', 'src/grafica/luce.js', 'src/grafica/spalti.js', 'src/grafica/bordocampo.js', 'scripts/tifoso.mjs', 'scripts/animazioni-tre-torri.mjs', 'scripts/pubblica.mjs', 'scripts/figurine.mjs', 'src/sw.js', 'src/prestazioni.js', 'src/regia.js', 'src/audio.js', 'src/arena/valori.js', 'src/arena/regole.js', 'src/arena/computer.js', 'src/arena/disegno.js', 'src/arena/arena.js', 'src/arena/figure.js', 'src/arena/vista3d.js', 'server/src/index.js', 'tre-torri/app/avvio.js', 'tre-torri/app/hud.js', 'tre-torri/grafica/arena.js', 'tre-torri/grafica/personaggi.js', 'tre-torri/grafica/figurine.js', 'tre-torri/grafica/vista.js', 'tre-torri/sim/bot.js', 'tre-torri/sim/casuale.js', 'tre-torri/sim/config.js', 'tre-torri/sim/partita.js', 'tre-torri/strumenti/replay.mjs', 'tre-torri/strumenti/sim.mjs']) {
+for (const f of cartelle.flatMap(tutti)) {
   readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n').forEach((l, n) => {
     const c = commento(l);
     if (c && /;\s*\S/.test(c) && /[=(]/.test(c)) { trovati++; console.log(`${f}:${n + 1}: nel commento sembra esserci del codice → ${c.trim().slice(0, 140)}`); }

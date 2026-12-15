@@ -20,7 +20,7 @@ const numero = (n) => n.toLocaleString('it-IT');
 // con `src` al posto di `figura` (per esempio il ritratto di una carta) si mostra quell'immagine
 const premio = (p, lato) => `<span class="pPremio"><span class="pFig" style="--img:url(${p.src || `${DOVE}${p.figura}@2x.webp`})">${p.src ? `<img src="${p.src}" alt="" draggable="false">` : figura(p.figura, lato)}<i class="pRifl"><b></b></i></span><b>+${numero(p.quanti)}</b><i>${p.nota}</i></span>`;
 
-// sta prima del tabellone della partita; nella home nuova (src/casa/nuova), che non ce l'ha, in fondo alla pagina
+// sta prima del tabellone della partita. Nella home nuova, src/casa/nuova, che non ce l'ha, in fondo alla pagina
 const PRIMA = document.getElementById('vs');
 (PRIMA || document.body).insertAdjacentHTML(PRIMA ? 'beforebegin' : 'beforeend', `<div id="premio" class="nas" role="dialog" aria-modal="true">
   <i class="pRaggi" aria-hidden="true"></i><i class="pAlone" aria-hidden="true"></i><span class="pBusta"></span><i class="pLampo" aria-hidden="true"></i><span class="pScintille" aria-hidden="true"></span><div class="pUno nas"></div>
@@ -35,7 +35,7 @@ radice.style.setProperty('--busta', M.busta); radice.style.setProperty('--fig', 
 // dalle: da quando si vede l'elenco dei premi
 let corsa = 0, vive = [], scie = [], giro = null, quando = null, avanti = null, elenco = [], dalle = 0;
 
-// un'animazione del browser che resta sull'ultimo fotogramma; torna quando è finita (o è stata fermata)
+// un'animazione del browser che resta sull'ultimo fotogramma. Torna quando è finita o è stata fermata
 function va(cosa, fotogrammi, durata, curva = 'ease-in-out', ritardo = 0, lista = vive) {
   const a = cosa.animate(fotogrammi, { duration: durata, delay: ritardo, easing: curva, fill: 'both' }); lista.push(a);
   return a.finished.catch(() => {});

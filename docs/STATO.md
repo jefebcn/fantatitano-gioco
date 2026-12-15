@@ -1,4 +1,16 @@
-# Stato — Fantatitano, La Partita (gioco)
+# Stato — Fantatitano Tre Torri
+
+## 15/12/2026
+- **Figurine:** tutte e nove le carte coi giocatori veri hanno la figurina (Tordella l'ultima, `tordella_v2` nel
+  bucket: la prima tavola era sbagliata ed è stata cancellata con l'ok di Alex).
+- **Bot:** i livelli erano al contrario (il facile batteva il difficile 2 volte su 3). Ora facile contro medio vince il
+  32%, medio contro difficile il 43% (`npm run sim -- --livello facile --contro medio`). Valori e misure in `BOT`.
+- **Home:** sul plastico le figurine respirano, fanno due passi e il loro colpo, a GIOCA saltellano
+  (`HOME_NUOVA.plastico.vita`).
+- **Pulizia:** tolto il vecchio calcio 3D, la home vecchia, il prototipo 2D, gli strumenti del calciatore e le loro
+  prove (elenco e dove ritrovarli: `docs/archivio-partita-3d.md`). «/» porta alla home `nuova/`; il nuovo `sw.js`
+  toglie la memoria del gioco vecchio dai telefoni. La CI ora prova solo Tre Torri e la home.
+- **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)
 - **Piano fino al rilascio (fine gennaio 2027): `docs/PIANO-LAVORI.md`**, roadmap di Alex del 12/12 in 5 fasi con date,

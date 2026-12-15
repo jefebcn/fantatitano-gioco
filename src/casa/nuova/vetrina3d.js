@@ -211,7 +211,7 @@ async function giocatori(carte) {
   // nel frattempo il mazzo può essere cambiato di nuovo: vale solo l'ultima richiesta
   if (chiave !== quali) return;
   for (const f of figure) gruppo.remove(f.radice);
-  // con la figurina come in partita (che la mette quando c'è l'oggetto); se no il modello 3D, se c'è
+  // con la figurina come in partita, che la mette quando c'è l'oggetto. Se no il modello 3D, se c'è
   figure = carte.map((k) => ({ k, f: creaFigura(k, VISTA.mio, false, haFigurina(k)) }))
     .filter(({ f }) => f.tipo === 'modello' || f.tipo === 'figurina').map(({ k, f }) => { f.carta = k; return f; });
   figure.forEach((f, i) => {
@@ -240,7 +240,7 @@ async function monta(el, carte) {
   await giocatori(carte.slice(0, V.posti.length));
 }
 
-// Tutti esultano; torna false se non c'è nessuno che possa farlo (così la home non aspetta per niente).
+// Tutti esultano. Torna false se non c'è nessuno che possa farlo: così la home non aspetta per niente.
 function esulta() {
   let fatto = false;
   for (const f of figure) {

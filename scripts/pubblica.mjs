@@ -1,24 +1,18 @@
 // Prepara public/ per la pubblicazione, dopo esbuild (npm run build).
-// - public/index.html da src/pagina.html, con la versione negli indirizzi degli script (app.js?v=…): un telefono che ha
-//   la pagina nuova non può prendere uno script vecchio dalla memoria.
-// - public/sw.js da src/sw.js, con la versione di tutti i file e la lista di quelli da precaricare.
+// - public/nuova/index.html da src/casa/nuova/pagina.html, con la versione negli indirizzi degli script (app.js?v=…): un
+//   telefono che ha la pagina nuova non può prendere uno script vecchio dalla memoria.
+// - public/index.html: l'indirizzo principale porta alla home (nuova/). L'indirizzo è relativo, così vale anche sotto
+//   /gioco/ dentro Fantatitano.
+// - public/sw.js da src/sw.js: sui telefoni che avevano il vecchio calcio 3D cancella la sua memoria e si toglie.
 // Uso: node scripts/pubblica.mjs
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
 const P = 'public';
-const tutti = (dir) => readdirSync(join(P, dir)).flatMap((f) => (statSync(join(P, dir, f)).isDirectory() ? tutti(join(dir, f)) : [join(dir, f)]));
 
-let html = readFileSync('src/pagina.html', 'utf8');
-const script = [];
-// in sviluppo app.js può non esserci ancora: versione 'dev'
-html = html.replace(/<script src="([\w.-]+\.js)"><\/script>/g, (_, f) => { const v = `${f}?v=${existsSync(join(P, f)) ? hash(readFileSync(join(P, f))) : 'dev'}`; script.push(v); return `<script src="${v}"></script>`; });
-writeFileSync(join(P, 'index.html'), html);
-
-// la home del gioco nuovo, in prova a /nuova/ (src/casa/nuova): la sua pagina, con la versione nell'indirizzo dello script.
-// Non passa dal service worker (src/sw.js), che tiene in memoria solo la pagina del gioco di oggi
+// la home di Tre Torri (src/casa/nuova): la sua pagina, con la versione negli indirizzi dei tre script
 const NUOVA = join(P, 'nuova', 'app.js');
 mkdirSync(join(P, 'nuova'), { recursive: true });
 // la vetrina 3D (src/casa/nuova/vetrina3d.js) è uno script a parte che la home carica dopo: l'indirizzo sta in un meta
@@ -31,11 +25,14 @@ writeFileSync(join(P, 'nuova', 'index.html'), readFileSync('src/casa/nuova/pagin
   .replace('content="nuova/vetrina.js"', `content="nuova/vetrina.js?v=${versioneDi(VETRINA)}"`)
   .replace('content="nuova/account.js"', `content="nuova/account.js?v=${versioneDi(ACCOUNT)}"`));
 
-// da precaricare: la pagina, gli script, i font, le texture e le immagini che servono già alla prima schermata e alla
-// prima partita (gli stemmi piccoli, maschera della divisa, pelle e occhi). Gli stemmi grandi si salvano al primo uso.
-const IMG = /^img\/(.*-mini\.webp|logo-fantatitano\.png|divisa-maschera\.png|occhi\.webp|pelle\.webp|saluta\.webp|braccia\.webp|indica\.webp)$/;
-const file = [...tutti('font'), ...tutti('textures').filter((f) => !f.endsWith('.md')), ...tutti('img').filter((f) => IMG.test(f)), 'manifest.webmanifest', 'icona-192.png', 'icona-512.png'];
-const precarica = ['./', ...script, ...file];
-const versione = hash([html, ...file.map((f) => hash(readFileSync(join(P, f))))].join('|'));
-writeFileSync(join(P, 'sw.js'), readFileSync('src/sw.js', 'utf8').replace("'__VERSIONE__'", `'${versione}'`).replace('= __PRECARICA__', `= ${JSON.stringify(precarica)}`));
-console.log(`pubblica: versione ${versione}, ${precarica.length} file da precaricare`);
+// l'indirizzo principale: passa subito alla home, portandosi dietro quello che c'è dopo «?» e «#»
+writeFileSync(join(P, 'index.html'), `<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Fantatitano Tre Torri</title>
+<meta http-equiv="refresh" content="0; url=nuova/">
+<script>location.replace('nuova/' + location.search + location.hash);</script>
+</head><body><a href="nuova/">Fantatitano Tre Torri</a></body></html>
+`);
+
+writeFileSync(join(P, 'sw.js'), readFileSync('src/sw.js', 'utf8'));
+console.log('pubblica: home in nuova/, indirizzo principale e sw.js pronti');

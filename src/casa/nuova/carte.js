@@ -27,7 +27,7 @@ export function figuraDi(k) {
   return c.modello ? `${ARCHIVIO}${c.modello}.webp` : '';
 }
 
-// il passo: la velocità della carta riportata a una parola (lenta, media, veloce, molto veloce; ferma per il portiere)
+// il passo: la velocità della carta riportata a una parola: lenta, media, veloce, molto veloce, ferma per il portiere
 function passoDi(v) {
   const nome = Object.keys(VELOCITA).find((n) => VELOCITA[n] === v);
   return T.passo[nome || 'fermo'];

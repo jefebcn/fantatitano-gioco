@@ -1,6 +1,4 @@
 node_modules/
-public/app.js
-public/arena/app.js
 .vercel/
 *.log
 public/index.html
