@@ -2,7 +2,7 @@
    vede le carte in mano all'avversario. Tre livelli: facile, medio, difficile. Ha un suo generatore con seed, così
    due partite con lo stesso seed e lo stesso avversario sono uguali.
    Ordine delle priorità: difesa, contrattacco, azioni, attacco. */
-import { CAMPO, BOT, CARTE, CLASSI, AZIONI } from './config.js';
+import { CAMPO, BOT, CARTE, AZIONI } from './config.js';
 import { generatore } from './casuale.js';
 import { giocata, fiato, costo, zonaValida, specchio, corsia, statistiche, radice } from './partita.js';
 
@@ -16,14 +16,30 @@ export function mazzoBot(livello, seme) {
   return m[generatore(seme ^ 0x3c1f).intero(m.length)].slice();
 }
 
-const classe = (idCard) => CARTE[idCard].classe;
 const dist = (ax, ay, bx, by) => radice((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+
+/* L'errore di posa: la somma di tre numeri tra -e ed e. Viene quasi sempre vicino allo zero e ogni tanto lontano,
+   come la mano di una persona (una campana larga e in media, non un errore uguale in tutto il quadrato). */
+const campana = (g, e) => g.tra(-e, e) + g.tra(-e, e) + g.tra(-e, e);
+
+/* La carta che regge meglio contro la minaccia m: tra quelle che la possono colpire (chi va solo alle torri no, chi
+   vola solo da chi prende l'aria), prima quelle che vincono il duello (la minaccia muore prima del difensore), la
+   meno cara; se nessuna lo vince, quella con più vita per danno. Conti in numeri interi. */
+function migliore(m, mano) {
+  const dannoM = m.bersagli === 'torri' ? 0 : m.danno;
+  const prova = mano.filter((c) => !CARTE[c].azione).map((c) => ({ c, st: statistiche(c) }))
+    .filter(({ st }) => st.bersagli !== 'torri' && (m.tipo !== 'aria' || st.bersagli === 'terraAria'));
+  const vince = ({ st }) => !dannoM || st.vita * st.quanti * m.colpoOgni * st.danno * st.quanti > m.vita * st.colpoOgni * dannoM;
+  const forza = ({ st }) => Math.trunc((st.vita * st.quanti * st.danno * st.quanti) / st.colpoOgni);
+  const buone = prova.filter(vince).sort((a, b) => a.st.costo - b.st.costo || forza(b) - forza(a));
+  if (buone.length) return buone[0].c;
+  return prova.sort((a, b) => forza(b) - forza(a))[0]?.c || null;
+}
 
 // Prova un punto e, se non va, qualche punto vicino verso la propria Guaita: restituisce la giocata fatta o null.
 function posa(s, bot, idCard, x, y) {
   const P = bot.P, g = bot.g;
-  const e = P.errore;
-  x += g.tra(-e, e); y += g.tra(-e, e);
+  x += campana(g, P.errore); y += campana(g, P.errore);
   const verso = bot.lato === 0 ? 1 : -1;
   for (let k = 0; k < 12; k++) {
     const xx = Math.max(CAMPO.bordo, Math.min(CAMPO.largo - CAMPO.bordo, x)), yy = Math.max(CAMPO.bordo, Math.min(CAMPO.lungo - CAMPO.bordo, y + verso * k * 700));
@@ -56,11 +72,10 @@ function torreDebole(s, bot) {
 function difendi(s, bot, m) {
   const P = bot.P, g = bot.g, mano = pagabili(s, bot);
   if (!mano.length) return null;
-  const cl = classe(m.carta) || 'difensore';
-  const giuste = (BOT.risposte[cl] || []).filter((c) => mano.includes(c));
+  // Contro tante unità piccole il fallo tattico, se c'è, se no la carta che vince il duello: la sceglie «migliore».
   let scelta = null;
-  if (giuste.length && g.intero(100) < P.risposte) scelta = giuste[0];
-  else {
+  if (g.intero(100) < P.risposte) scelta = m.quanti > 1 && mano.includes('fallo') ? 'fallo' : migliore(m, mano);
+  if (!scelta) {
     const unita = mano.filter((c) => !CARTE[c].azione);
     if (unita.length) scelta = unita[g.intero(unita.length)];
   }
@@ -75,7 +90,7 @@ function difendi(s, bot, m) {
   return posa(s, bot, scelta, x, y);
 }
 
-// Le azioni: Rovesciata su un gruppo o per finire una torre, Fallo tattico contro tante unità piccole.
+// Le azioni: Rovesciata su un gruppo o per finire una torre, Fallo tattico su un gruppo o su chi è quasi finito.
 function azioni(s, bot) {
   const mano = pagabili(s, bot), g = bot.g;
   const nemici = s.unita.filter((u) => u.lato !== bot.lato && u.vita > 0);
@@ -88,9 +103,15 @@ function azioni(s, bot) {
     const t = s.torri.find((t) => t.lato !== bot.lato && t.viva && t.vita <= Math.trunc(R.danno * R.torri / 100));
     if (t) return posa(s, bot, 'rovesciata', t.x, t.y);
   }
+  /* Fallo tattico, sulle unità a terra nella propria metà: per finire un'unità grossa già ferita o quando ne prende
+     almeno BOT.falloUnita insieme. */
   if (mano.includes('fallo')) {
-    const piccoli = nemici.filter((u) => u.vitaMax <= CLASSI.curva.vita * 2);
-    for (const u of piccoli) if (piccoli.filter((v) => dist(u.x, u.y, v.x, v.y) <= AZIONI.fallo.area).length >= 3) return posa(s, bot, 'fallo', u.x, u.y);
+    const F = AZIONI.fallo;
+    const vicini = nemici.filter((u) => u.tipo !== 'aria' && specchio(bot.lato, u.y) > CAMPO.crestaDa);
+    for (const u of vicini) {
+      const ferita = u.vita <= F.danno && u.vitaMax >= F.danno * BOT.falloFerita;
+      if (ferita || vicini.filter((v) => dist(u.x, u.y, v.x, v.y) <= F.area).length >= BOT.falloUnita) return posa(s, bot, 'fallo', u.x, u.y);
+    }
   }
   if (mano.includes('contropiede')) {
     const miei = s.unita.filter((u) => u.lato === bot.lato && u.vita > 0 && specchio(bot.lato, u.y) < CAMPO.crestaDa);

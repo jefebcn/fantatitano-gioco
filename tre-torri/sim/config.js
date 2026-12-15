@@ -143,17 +143,25 @@ export const AZIONI = {
 // Il mazzo pronto per chi gioca la prima volta.
 export const MAZZO_INIZIALE = ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'];
 
-/* Il bot (§7). Tempi in passi, errore in millesimi, risposte giuste in percentuale. attesa: fiato minimo prima di
-   giocare senza minacce; accumula: fiato a cui parte la spinta grossa. */
+/* Il bot (§7). reazione: dopo quanti passi risponde a un'unità entrata nella sua metà. Chi aspetta di più la lascia
+   arrivare sotto la propria torre, che lo aiuta: per questo il difficile aspetta e il facile risponde subito, lontano
+   dalle torri. errore: quanto sbaglia la posa, in millesimi (una campana, vedi bot.js). risposte: percentuale delle
+   difese in cui sceglie la carta che vince il duello; le altre volte una a caso. attesa: fiato minimo prima di
+   attaccare senza minacce; accumula: fiato a cui parte la spinta grossa. Il facile aspetta tanto fiato e attacca
+   poco. Misurati (15/12, 400 partite a mazzi scambiati): facile contro medio vince il 32%, medio contro difficile il 43%. */
 export const BOT = {
-  facile: { reazione: [40, 60], errore: 2000, risposte: 40, attesa: 0, accumula: 0 },
-  medio: { reazione: [24, 36], errore: 1000, risposte: 70, attesa: 6, accumula: 6 },
-  difficile: { reazione: [12, 20], errore: 300, risposte: 90, attesa: 6, accumula: 8 },
+  facile: { reazione: [10, 20], errore: 1500, risposte: 30, attesa: 8, accumula: 8 },
+  medio: { reazione: [25, 40], errore: 800, risposte: 70, attesa: 4, accumula: 4 },
+  difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 0 },
   // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
   spostamento: [2000, 3000],
   // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.
   rovesciataUnita: 3,
   rovesciataVita: 600,
+  /* Fallo tattico: quando prende almeno 2 unità a terra nella propria metà, o finisce un'unità con vita piena di almeno
+     3 volte il suo danno. */
+  falloUnita: 2,
+  falloFerita: 3,
   // Mazzi del bot: tre per livello, scelti a caso a ogni partita.
   mazzi: {
     facile: [
@@ -171,16 +179,6 @@ export const BOT = {
       ['nanni', 'pesciarelli', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
       ['tordella', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'babboni', 'tito', 'fallo'],
     ],
-  },
-  // Risposte preferite per classe della minaccia (§7, adattata alle classi della fase 1).
-  risposte: {
-    curva: ['fallo', 'pasolini', 'ulizio', 'rovesciata', 'tito'],
-    bomber: ['tordella', 'nanni', 'fallo'],
-    ala: ['tordella', 'nanni', 'pasolini'],
-    difensore: ['pesciarelli', 'bernardi', 'fusco', 'azzurro'],
-    mascotte: ['azzurro', 'fusco', 'bernardi', 'tordella'],
-    regista: ['babboni', 'nanni', 'fallo', 'pasolini'],
-    mediano: ['bernardi', 'fusco', 'azzurro', 'nanni'],
   },
 };
 
@@ -488,7 +486,8 @@ export const PERSONAGGI = {
    basso, 2 di lato verso destra (a sinistra si specchia), 3 colpo di lato (anche verso l'alto), 4 colpo verso il
    basso. Chi sta a terra ha il punto più basso del corpo alla riga `piedi`, chi vola il centro del corpo a `centro`.
    I giocatori veri stanno nel bucket (figurine/<id><versione>.webp) e mai nel repo; sul computer di prova si leggono
-   da public/tre-torri/personaggi/figurine/, che git ignora.
+   da public/tre-torri/personaggi/figurine/, che git ignora. versioni: le carte la cui tavola è stata rifatta, con la
+   loro versione al posto di `versione` (nel bucket un file non si sovrascrive).
    In partita (grafica/figurine.js) ogni unità è un'immagine piatta sempre rivolta alla telecamera, al posto del
    modello 3D. attive: false torna ai modelli 3D. alto: l'altezza del corpo in pixel di ogni tavola, la scrive
    scripts/figurine.mjs nel suo figurine.json; la figura si scala perché quel corpo sia alto `statura` volte la statura
@@ -506,7 +505,8 @@ export const PERSONAGGI = {
    `bucoPiccolo` pixel in su, tranne gli spicchi del pallone, riconosciuti perché nel riquadro attorno almeno
    `palla.nero` dei pixel sono neri e al massimo `palla.colore` sono colorati. Anche le briciole da `briciola` pixel
    in su sono fondo, se arrivano a `vicino` pixel dal fondo (occhi e denti stanno dentro la faccia). minimo: le
-   macchie più piccole di tanti pixel si buttano; angolo: la parte dell'ultima cella, in basso a destra, dove si
+   macchie più piccole di tanti pixel si buttano; maglia: le carte con la maglia bianca, dove il bianco chiuso dentro al
+   disegno è la maglia e resta tutto (Tordella, 15/12); angolo: la parte dell'ultima cella, in basso a destra, dove si
    toglie la firma del generatore; margine: pixel lasciati vuoti attorno al disegno. qualita: della compressione
    WebP (colore e trasparenza). */
 export const FIGURINE = {
@@ -518,10 +518,11 @@ export const FIGURINE = {
   gesti: { su: 0, giu: 1, lato: 2, colpoLato: 3, colpoGiu: 4 },
   fps: 10,
   versione: '_v1',
+  versioni: { tordella: '_v2' },
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230 },
   statura: 1,
   colpo: 3,
   passo: 1.4,
@@ -529,7 +530,7 @@ export const FIGURINE = {
   dondolo: 0.12,
   alzaVolo: 0.5,
   luce: 0.92,
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

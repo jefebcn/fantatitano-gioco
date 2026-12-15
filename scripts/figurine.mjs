@@ -26,7 +26,7 @@ const { colonne: C, righe: R, lato: L, piedi: PIEDI, centro: CENTRO } = FIGURINE
 const S = FIGURINE.sorgente;
 
 // Toglie lo sfondo di una cella (RGBA, larga w e alta h) e restituisce i pezzi del disegno rimasti.
-function pulisci(px, w, h, ultima, aste) {
+function pulisci(px, w, h, ultima, aste, maglia) {
   const n = w * h, fondo = new Uint8Array(n), coda = new Int32Array(n);
   const chiaro = (i) => px[i * 4 + 3] < 16 || Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) >= S.soglia;
   // Tra corde e cavi sottili il bianco del JPEG si sporca di grigio: lì un buco si riconosce con una soglia più bassa.
@@ -46,7 +46,8 @@ function pulisci(px, w, h, ultima, aste) {
     }
   }
   /* Il bianco chiuso dentro al disegno resta (palloni, occhi), tranne i buchi grandi: dentro l'arco teso o tra le aste
-     del deltaplano si vedeva un velo bianco. Anche quelli sono fondo. */
+     del deltaplano si vedeva un velo bianco. Anche quelli sono fondo, ma non nelle carte con la maglia bianca
+     (S.maglia): lì il bianco chiuso è la maglia. */
   let buchi = 0;
   const piccoli = [];
   const visto = new Uint8Array(n);
@@ -62,7 +63,7 @@ function pulisci(px, w, h, ultima, aste) {
         if (!visto[j] && !fondo[j] && chiaroBuco(j)) { visto[j] = 1; coda[fine++] = j; }
       }
     }
-    if (fine >= S.buco) { buchi++; for (let k = 0; k < fine; k++) fondo[coda[k]] = 1; }
+    if (fine >= S.buco && !maglia) { buchi++; for (let k = 0; k < fine; k++) fondo[coda[k]] = 1; }
     else if (aste && fine >= S.briciola) piccoli.push(coda.slice(0, fine));
   }
   /* Nei disegni con cavi e corde (S.aste) anche i buchi piccoli sono fondo, tranne gli spicchi bianchi del pallone: lì
@@ -173,7 +174,7 @@ for (const nomeFile of file) {
     const x0 = Math.round(c * W / C), x1 = Math.round((c + 1) * W / C), y0 = Math.round(r * H / R), y1 = Math.round((r + 1) * H / R);
     const w = x1 - x0, h = y1 - y0, px = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) data.copy(px, y * w * 4, ((y0 + y) * W + x0) * 4, ((y0 + y) * W + x1) * 4);
-    const p = pulisci(px, w, h, r === R - 1 && c === C - 1, S.aste.includes(id));
+    const p = pulisci(px, w, h, r === R - 1 && c === C - 1, S.aste.includes(id), S.maglia.includes(id));
     tolti += p.tolti; buchi += p.buchi; firma ||= p.firma;
     if (!p.tenuti.length) { celle.push({ r, c, w, h, px, vuota: true }); continue; }
     const corpo = p.tenuti.reduce((a, b) => (b.area > a.area ? b : a));
@@ -209,7 +210,7 @@ for (const nomeFile of file) {
       piccolo.copy(tavola, d, s, s + 4);
     }
   }
-  const nomeTavola = `${id}${FIGURINE.versione}.webp`;
+  const nomeTavola = `${id}${FIGURINE.versioni[id] || FIGURINE.versione}.webp`;
   const raw = { raw: { width: C * L, height: R * L, channels: 4 } };
   await sharp(tavola, raw).webp({ quality: FIGURINE.qualita.colore, alphaQuality: FIGURINE.qualita.trasparenza, effort: 6 }).toFile(path.join(uscita, nomeTavola));
   // Una copia su fondo a scacchi per controllare a occhio i bordi e l'allineamento (righe guida in rosso).
