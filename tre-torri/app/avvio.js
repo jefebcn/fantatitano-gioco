@@ -405,11 +405,24 @@ function avviaDiretta() {
   dir = { url: richiesta.diretta.server || DIRETTA.indirizzo, stanza: richiesta.diretta.stanza, ws: null, f: null, lato: 0, chiave: null,
     numero: 0, inviate: [], giocate: [], resa: null, fine: null, uguale: null, chiuso: false, fuoriDa: null, partita: false };
   mostra(`<div class="riquadro"><p class="piccolo">Partita</p><h2>Aspetto l'avversario…</h2><div class="rotella"></div></div>`);
+  dir.timer = setTimeout(senzaAvversario, DIRETTA.partenza);
   collega();
 }
 
+/* L'avversario trovato dalla sala non arriva nella stanza (ha chiuso l'app, rete persa) o il server non risponde:
+   invece di lasciare il giocatore ad aspettare si gioca col bot della richiesta, contro lo stesso nome. */
+function senzaAvversario() {
+  if (!dir || dir.f) return;
+  dir.chiuso = true;
+  clearTimeout(dir.timer);
+  if (dir.ws) try { dir.ws.close(1000, 'bot'); } catch { /* già chiusa */ }
+  dir = null;
+  avvia(richiesta.seed, null, richiesta.mazzo.slice());
+}
+
 function collega() {
-  if (dir.chiuso) return;
+  // dir sparisce se si è passati al bot
+  if (!dir || dir.chiuso) return;
   let ws;
   try { ws = new WebSocket(`${dir.url}/stanza/${dir.stanza}`); } catch { return cadutaRete(); }
   dir.ws = ws;
@@ -418,9 +431,9 @@ function collega() {
   ws.onmessage = (e) => {
     let m = null;
     try { m = JSON.parse(e.data); } catch { m = null; }
-    if (m && dir.ws === ws) dalServer(m);
+    if (m && dir && dir.ws === ws) dalServer(m);
   };
-  ws.onclose = () => { if (dir.ws === ws) { dir.ws = null; cadutaRete(); } };
+  ws.onclose = () => { if (dir && dir.ws === ws) { dir.ws = null; cadutaRete(); } };
 }
 
 // la rete è caduta (o il server non risponde): si riprova fra poco, finché non è passato troppo tempo
@@ -452,17 +465,15 @@ function dalServer(m) {
     scritte.push({ x: CAMPO.largo / 2, y: CAMPO.lungo / 2, testo: m.t === 'assente' ? `${nomeBot.toUpperCase()} È USCITO` : `${nomeBot.toUpperCase()} È TORNATO`,
       colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
   } else if (m.t === 'errore') {
-    dir.chiuso = true;
-    if (dir.f) return perdiDiretta();
-    const testo = m.perche === 'nessun avversario' ? 'Nessun avversario è arrivato.' : 'La partita non si può giocare adesso.';
-    mostra(`<div class="riquadro"><h2>Niente partita</h2><p>${testo}</p><button id="a-casa" class="grande">Home</button></div>`);
-    document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
+    if (dir.f) { dir.chiuso = true; return perdiDiretta(); }
+    senzaAvversario();
   }
 }
 
 // il via (anche per chi rientra: tutta la partita da capo fin qui, poi si continua da dove si è)
 async function viaDiretta(m) {
   const primo = !dir.f;
+  clearTimeout(dir.timer);
   dir.chiave = m.chiave; dir.fuoriDa = null; dir.lato = m.lato;
   dir.f = segui(m);
   dir.giocate = (m.giocate || []).slice(); dir.resa = m.resa || null; dir.inviate = [];
@@ -520,12 +531,8 @@ function provaDiretta(c) {
 
 // persa senza il server (rete assente da troppo, stanza ricominciata): la partita finisce qui come una resa
 function perdiDiretta() {
+  if (!dir.f) return senzaAvversario();
   dir.chiuso = true;
-  if (!dir.f) {
-    mostra(`<div class="riquadro"><h2>Niente rete</h2><p>Non riesco a raggiungere il server delle partite.</p><button id="a-casa" class="grande">Home</button></div>`);
-    document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
-    return;
-  }
   if (s.fase === 'fine') return;
   dir.resa = { lato, passo: s.passo };
   arrenditi(s, lato);
@@ -574,8 +581,8 @@ Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), documen
   if (gia && gia.seed === richiesta.seed) return location.replace(richiesta.ritorno);
   // Dalla home: niente menu, niente seconda scelta del livello, niente seconda ricerca. Si parte subito.
   livello = richiesta.livelloBot;
-  if (richiesta.diretta) return avviaDiretta();
   nomeBot = richiesta.avversario.nome.replace(/[&<>"']/g, '');
+  if (richiesta.diretta) return avviaDiretta();
   avvia(richiesta.seed, null, richiesta.mazzo.slice());
 });
 

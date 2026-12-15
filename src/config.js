@@ -45,8 +45,11 @@ export const PREMIO = {
 //   src/casa/premio.js (giorno per la blu, percorso per l'argento, stagione per l'oro con l'apertura lunga).
 // diamantiOra: ogni quanti minuti che mancano si spende un diamante per aprire subito una busta.
 // mazzi: quanti mazzi si possono tenere pronti.
-// ricerca: la ricerca dell'avversario (finta nella fase 1, entra sempre il bot): quanti millesimi dura, dal minimo al
-//   massimo, e quanti millesimi resta la schermata col nome dell'avversario prima della partita.
+// ricerca: la ricerca dell'avversario, dal 15/12 con la sala sul server (DIRETTA in tre-torri/sim/config.js) e se nessuno
+//   arriva col bot. attesa: quanti millesimi dura almeno prima del bot, dal minimo al massimo; vs: quanti millesimi
+//   resta la schermata col nome dell'avversario prima della partita; massimo: dopo quanti millesimi senza risposta
+//   dalla sala si va col bot lo stesso; scarto: di quante coppe al massimo quelle mostrate del bot si allontanano
+//   dalle proprie (il bot non si dichiara, Alex 15/12).
 // plastico: l'arena 3D al centro di Gioca, con sopra i giocatori del mazzo (vedi sotto).
 // primo: le prime partite di chi comincia si giocano contro il bot «primo», molto gentile (tre-torri/sim/config.js),
 //   finché non vince la prima volta e al massimo per `partite` partite; poi arriva il bot dell'arena.
@@ -73,7 +76,7 @@ export const HOME_NUOVA = {
   perArena: .15,
   diamantiOra: 10,
   mazzi: 3,
-  ricerca: { attesa: [3000, 5000], vs: 1800 },
+  ricerca: { attesa: [3000, 5000], vs: 1800, massimo: 8000, scarto: 40 },
   /* Il plastico 3D al centro di Gioca (src/casa/nuova/vetrina3d.js): l'arena della partita in piccolo, su uno
      zoccolo, vista dall'alto come nelle schermate che Alex ha mandato il 13/12.
      angolo: inclinazione della telecamera sull'orizzonte (gradi); apertura: apertura verticale (gradi); margine:

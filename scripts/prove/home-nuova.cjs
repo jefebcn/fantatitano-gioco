@@ -1,7 +1,8 @@
 /* Prova della home di Tre Torri (/nuova/, src/casa/nuova) alle tre misure di iPhone in verticale, in un browser vero:
    - scritte di almeno 12 punti (dentro le carte possono essere più piccole), tasti di almeno 44 punti, niente che esce
      di lato dallo schermo, Gioca che sta tutta nello schermo;
-   - GIOCA apre la ricerca; il bot arriva in 3-5 secondi e la richiesta per la partita è pronta; l'esito lasciato
+   - GIOCA apre la ricerca (sala del server irraggiungibile, come senza rete); il bot arriva in 3-5 secondi, senza mai
+     dire che è un bot (la parola non si legge nella ricerca né nella fine partita) e la richiesta per la partita è pronta; l'esito lasciato
      dalla partita dà la fine partita con coppe e busta, uno estraneo non vale; la busta si apre con monete;
    - la coppa apre la tendina delle modalità e da lì il cammino delle coppe, con le arene e il segno dove sei; i premi
      pronti si contano sulla coppa e si prendono dal cammino (quello delle 400 apre Fusco, Tito resta chiuso);
@@ -38,6 +39,8 @@ srv.listen(0, async () => {
   const ok = (cond, cosa) => { if (!cond) guai.push(cosa); };
   for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    // la sala del server non si raggiunge (porta chiusa): la ricerca va col bot, come senza rete
+    await ctx.addInitScript(() => { window.__nuovaServer = 'ws://127.0.0.1:9'; });
     const pg = await ctx.newPage(), M = `${w}x${h}`;
     // sul computer i personaggi 3D non si scaricano mai dal bucket: il traffico gratis di Supabase è poco (12/12)
     pg.on('request', (r) => { if (r.url().includes('/personaggi/3d/') && /supabase/.test(r.url())) guai.push(`${M} modello 3D scaricato dal bucket: ${r.url()}`); });
@@ -99,10 +102,12 @@ srv.listen(0, async () => {
     ok(r.versione === 1 && r.seed > 0 && r.seed === ric.S.ultimoSeed && r.mazzo.length === 8 && r.livelloBot === 'primo' && r.avversario.nome === ric.nome && r.ritorno === '/nuova/',
       `${M}: richiesta per la partita ${JSON.stringify(r)}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-trovato-${M}.png` });
+    ok(!/\bbot\b/i.test(await pg.evaluate(() => document.body.innerText)), `${M}: la parola «bot» si legge nella ricerca`);
 
     // tornando dalla partita con l'esito: fine partita, coppe e busta
     await pg.evaluate((seed) => sessionStorage.setItem('tretorri.esito', JSON.stringify({ versione: 1, seed, esito: 'vittoria', motivo: 'tempo', corone: [2, 1], durata: 181, cardUsate: { azzurro: 4, tordella: 1 } })), r.seed);
     await pg.goto(indirizzo + '?vetrina=0', { waitUntil: 'load' }); await pg.waitForSelector('#schermoN .fine');
+    ok(!/\bbot\b/i.test(await pg.evaluate(() => document.body.innerText)), `${M}: la parola «bot» si legge nella fine partita`);
     await pg.evaluate(() => { window.__nuovaResta = true; });
     for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} fine: ${g}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-fine-${M}.png` });

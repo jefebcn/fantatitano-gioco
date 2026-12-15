@@ -6,8 +6,9 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "durable_objects": {
-    "bindings": [{ "name": "STANZE", "class_name": "Stanza" }]
+    "bindings": [{ "name": "STANZE", "class_name": "Stanza" }, { "name": "SALE", "class_name": "Sala" }]
   },
   // Con il piano gratuito le stanze devono essere di tipo SQLite.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stanza"] }]
+  // v2 (15/12): la sala dove si cerca un avversario.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stanza"] }, { "tag": "v2", "new_sqlite_classes": ["Sala"] }]
 }

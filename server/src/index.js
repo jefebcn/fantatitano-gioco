@@ -4,6 +4,7 @@
    La stanza resta sveglia finché ci sono telefoni collegati (niente letargo: la partita sta in memoria). */
 import { DurableObject } from 'cloudflare:workers';
 import { nuovaStanza, entra, ricevi, avanza, esce } from './stanza.js';
+import * as S from './sala.js';
 import { DIRETTA, PASSO_MS } from '../../tre-torri/sim/config.js';
 
 export class Stanza extends DurableObject {
@@ -90,6 +91,54 @@ export class Stanza extends DurableObject {
   }
 }
 
+/* La sala (una sola per tutto il gioco): chi cerca un avversario si collega a /cerca e aspetta. Le regole stanno in
+   sala.js; qui ogni telefono ha un numero, e un orologio gira finché c'è qualcuno in coda. */
+export class Sala extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sala = S.nuovaSala();
+    // il WebSocket di ogni telefono in sala, per numero
+    this.prese = new Map();
+    this.prossimo = 1;
+    this.orologio = null;
+  }
+
+  async fetch() {
+    const [telefono, presa] = Object.values(new WebSocketPair());
+    presa.accept();
+    const id = this.prossimo++;
+    this.prese.set(id, presa);
+    presa.addEventListener('message', (e) => {
+      const testo = typeof e.data === 'string' ? e.data : '';
+      let msg = null;
+      try { msg = testo.length <= DIRETTA.messaggio ? JSON.parse(testo) : null; } catch { msg = null; }
+      if (!msg || msg.t !== 'cerca') return;
+      this.manda(S.cerca(this.sala, id, msg, Date.now()));
+      if (!this.orologio && this.sala.coda.length) this.orologio = setInterval(() => this.batti(), PASSO_MS * 4);
+    });
+    const via = () => { this.prese.delete(id); S.esce(this.sala, id); };
+    presa.addEventListener('close', via);
+    presa.addEventListener('error', via);
+    return new Response(null, { status: 101, webSocket: telefono });
+  }
+
+  // chi aspetta da troppo riceve «nessuno»; senza nessuno in coda l'orologio si ferma
+  batti() {
+    this.manda(S.avanza(this.sala, Date.now()));
+    if (!this.sala.coda.length) { clearInterval(this.orologio); this.orologio = null; }
+  }
+
+  // ogni risposta chiude il discorso con quel telefono: la sala non gli deve più niente
+  manda(out) {
+    for (const { id, m } of out) {
+      const p = this.prese.get(id);
+      if (!p) continue;
+      try { p.send(JSON.stringify(m)); p.close(1000, m.t); } catch { /* il telefono se n'è andato */ }
+      this.prese.delete(id);
+    }
+  }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -101,6 +150,11 @@ export default {
       if (m[2]) return stanza.fetch(req);
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('serve un WebSocket', { status: 426 });
       return stanza.fetch(req);
+    }
+    // La sala dove si cerca un avversario: /cerca, sempre con WebSocket, una sola per tutti, in Europa occidentale.
+    if (url.pathname === '/cerca') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('serve un WebSocket', { status: 426 });
+      return env.SALE.get(env.SALE.idFromName('sala'), { locationHint: 'weur' }).fetch(req);
     }
     if (url.pathname === '/') return new Response('server delle partite: acceso', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     return new Response('non trovato', { status: 404 });
