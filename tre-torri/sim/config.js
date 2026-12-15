@@ -477,6 +477,57 @@ export const PERSONAGGI = {
   ritratti: BUCKET,
 };
 
+/* Le figurine animate (Alex, 14/12): una tavola per carta, 6 colonne × 5 righe di fotogrammi da `lato` pixel, fatta
+   da scripts/figurine.mjs partendo dai disegni di Alex. Le righe: 0 cammina verso l'alto (di schiena), 1 verso il
+   basso, 2 di lato verso destra (a sinistra si specchia), 3 colpo di lato (anche verso l'alto), 4 colpo verso il
+   basso. Chi sta a terra ha il punto più basso del corpo alla riga `piedi`, chi vola il centro del corpo a `centro`.
+   I giocatori veri stanno nel bucket (figurine/<id><versione>.webp) e mai nel repo; sul computer di prova si leggono
+   da public/tre-torri/personaggi/figurine/, che git ignora.
+   In partita (grafica/figurine.js) ogni unità è un'immagine piatta sempre rivolta alla telecamera, al posto del
+   modello 3D. attive: false torna ai modelli 3D. alto: l'altezza del corpo in pixel di ogni tavola, la scrive
+   scripts/figurine.mjs nel suo figurine.json; la figura si scala perché quel corpo sia alto `statura` volte la statura
+   dei modelli. colpo: il fotogramma del colpo in cui il pallone parte. passo: a quante caselle al secondo la camminata
+   va a `fps`. salto: quanto saltella in festa, in parti della statura. dondolo: quanto sale e scende chi vola.
+   alzaVolo: chi vola ha il centro del corpo tanto sopra la quota della sua posa (in parti della statura), così come
+   nei modelli 3D sono i piedi a stare a quella quota.
+   luce: quanto si scurisce la figura per stare con la luce del campo (1 = colori del disegno).
+   sorgente: come si pulisce il disegno. soglia: un pixel è sfondo se il suo canale più scuro arriva a tanto ed è
+   collegato al bordo della cella; scuro: il canale più scuro sotto cui il bordo del disegno resta pieno (tra i due
+   si toglie l'alone bianco), per `alone` pixel dal fondo; buco: il bianco chiuso dentro al disegno resta (palloni,
+   occhi), ma da tanti pixel in su è fondo (dentro l'arco teso, tra le aste del deltaplano). aste: le carte disegnate
+   con cavi e corde, dove restavano anche buchi bianchi piccoli (Alex, 14/12: «parti bianche su Bernardi e Azzurro»).
+   Lì un buco si riconosce già da `sogliaAste` (vicino alle corde il bianco si sporca di grigio) ed è fondo da
+   `bucoPiccolo` pixel in su, tranne gli spicchi del pallone, riconosciuti perché nel riquadro attorno almeno
+   `palla.nero` dei pixel sono neri e al massimo `palla.colore` sono colorati. Anche le briciole da `briciola` pixel
+   in su sono fondo, se arrivano a `vicino` pixel dal fondo (occhi e denti stanno dentro la faccia). minimo: le
+   macchie più piccole di tanti pixel si buttano; angolo: la parte dell'ultima cella, in basso a destra, dove si
+   toglie la firma del generatore; margine: pixel lasciati vuoti attorno al disegno. qualita: della compressione
+   WebP (colore e trasparenza). */
+export const FIGURINE = {
+  colonne: 6,
+  righe: 5,
+  lato: 256,
+  piedi: 235,
+  centro: 128,
+  gesti: { su: 0, giu: 1, lato: 2, colpoLato: 3, colpoGiu: 4 },
+  fps: 10,
+  versione: '_v1',
+  attive: true,
+  cartelle: [BUCKET + 'figurine/'],
+  cartelleProva: ['personaggi/figurine/'],
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227 },
+  statura: 1,
+  colpo: 3,
+  passo: 1.4,
+  salto: 0.12,
+  dondolo: 0.12,
+  alzaVolo: 0.5,
+  luce: 0.92,
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+    minimo: 30, angolo: 0.15, margine: 2 },
+  qualita: { colore: 88, trasparenza: 90 },
+};
+
 /* Gli oggetti dei tratti, attaccati a un osso del giocatore (pacchetto 2, LEGGIMI_ASSET_3D). misura: il lato lungo
    in parti della statura. quota: dove sta il centro, in parti della statura dai piedi, nella posa ad A del modello.
    avanti e lato spostano un po' l'oggetto, sempre in parti della statura. Le cavalcature restano fuori per ora. */
