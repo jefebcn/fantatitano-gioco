@@ -24,7 +24,8 @@ for (const k of CARTE) {
   const f = figuraDi(k);
   ok(f && (f.startsWith('http') || existsSync('public/' + f)), `figura della carta ${k}`);
   const sc = schedaDi(k);
-  ok(sc.classe && sc.numeri.length >= 2 && sc.fa, `scheda della carta ${k}`);
+  // la scheda completa (passo 3.5): ruolo, rarità, sei numeri con un valore, cosa fa
+  ok(sc.ruolo && sc.rarita && sc.numeri.length === 6 && sc.numeri.every(([n, v]) => n && v !== undefined && v !== '') && sc.fa, `scheda della carta ${k}`);
   ok(T.tondino[ruoloDi(k)] && T.ruoli[ruoloDi(k)], `ruolo della carta ${k}`);
   if (TUTTE[k].tratto) ok(sc.tratto && sc.tratto.nome && sc.tratto.fa, `tratto della carta ${k}`);
 }

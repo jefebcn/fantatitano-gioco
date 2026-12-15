@@ -415,12 +415,14 @@ $('#p-mazzo').addEventListener('click', (e) => {
   if (scelta && c.dataset.posto !== undefined) { N.cambia(S, Number(c.dataset.posto), scelta); scelta = null; salva(); disegnaMazzo(); return vetrinaDiNuovo(); }
   schedaCarta(c.dataset.carta);
 });
-// la scheda di una carta: classe, vita, danno, passo e tratto; «Usa nel mazzo» per le carte fuori
+/* La scheda di una carta (passo 3.5): ruolo, classe e rarità accanto alla carta, sotto sei numeri (fiato, vita, danno,
+   velocità, gittata, bersagli), il tratto e cosa fa; «Usa nel mazzo» per le carte fuori. */
 function schedaCarta(k) {
-  const c = carta(k), sc = schedaDi(k), r = ruoloDi(k), nelMazzo = N.mazzo(S).includes(k);
+  const c = carta(k), sc = schedaDi(k), nelMazzo = N.mazzo(S).includes(k);
   apriFinestra(`<div class="scheda"><div class="grande">${cartaHtml(k)}</div><div class="dati">
-      <h2>${c.nome}</h2><p class="nota">${sc.classe} · ${T.fiato} ${fiatoDi(k)}</p>
-      <div class="numeri">${sc.numeri.map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div></div></div>
+      <h2>${c.nome}</h2><p class="nota">${sc.classe ? `${sc.ruolo} · ${sc.classe}` : sc.ruolo}</p>
+      <span class="rarita ${c.rarita}">${sc.rarita}</span></div></div>
+    <div class="numeri">${sc.numeri.map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
     ${sc.tratto ? `<div class="tratto"><small>${T.tratto}</small><b>${sc.tratto.nome}</b><p>${sc.tratto.fa}</p></div>` : ''}
     <p>${sc.fa}</p>
     <div class="tasti">${nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, (fa) => {
