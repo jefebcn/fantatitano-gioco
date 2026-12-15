@@ -1,31 +1,41 @@
 /* Il simulatore di bilanciamento (documento di Alex, §9): bot contro bot senza grafica.
-   Uso: npm run sim -- --partite 1000 [--livello medio] [--contro difficile] [--seme 1]
+   Uso: npm run sim -- --partite 1000 [--livello medio] [--contro difficile] [--seme 1] [--principiante]
    Con --contro il bot in alto gioca a quel livello: così si misura quanto un livello è più forte di un altro.
+   Con --principiante in basso gioca il giocatore di prova (chi è nuovo) al posto del bot: si misura quanto è
+   difficile ogni livello per chi comincia, con il mazzo iniziale.
    Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, e controlla che
    nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
-import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO } from '../sim/config.js';
+import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO, MAZZO_INIZIALE } from '../sim/config.js';
 import { nuovaPartita, passo, fiato } from '../sim/partita.js';
-import { nuovoBot, pensa } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
 import { generatore, mescola } from '../sim/casuale.js';
+import { nuovoPrincipiante, pensaPrincipiante } from './principiante.mjs';
 
 const arg = (nome, base) => { const i = process.argv.indexOf('--' + nome); return i > 0 ? process.argv[i + 1] : base; };
 const N = Number(arg('partite', 200)), livello = arg('livello', 'medio'), contro = arg('contro', livello), seme0 = Number(arg('seme', 1));
+const nuovo = process.argv.includes('--principiante');
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
-const conta = Object.fromEntries(giocabili.map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
+const conta = Object.fromEntries(Object.keys(CARTE).map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};
 let durata = 0, supplementari = 0, anomalie = [], massimo = 0;
+// Corone prese da chi sta in basso e in alto, e il passo in cui cade la prima torre di ognuno (per la mediana).
+const corone = [0, 0], primaCaduta = [[], []];
 const t0 = Date.now();
 
 for (let k = 0; k < N; k++) {
   const seme = (seme0 * 7919 + k * 104729) | 0;
   const g = generatore(seme ^ 0x1234);
   const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l * 31).slice(0, MAZZO.carte));
+  // Chi è nuovo gioca col mazzo iniziale, il bot col mazzo del suo livello come nel gioco.
+  if (nuovo) { mazzi[0] = MAZZO_INIZIALE.slice(); mazzi[1] = mazzoBot(contro, seme); }
   const s = nuovaPartita(seme, mazzi);
-  const bot = [nuovoBot(0, livello, seme ^ 0xa1), nuovoBot(1, contro, seme ^ 0xb2)];
+  const bot = [nuovo ? nuovoPrincipiante(0, seme ^ 0xa1) : nuovoBot(0, livello, seme ^ 0xa1), nuovoBot(1, contro, seme ^ 0xb2)];
   let fuSupp = false;
   while (s.fase !== 'fine') {
-    pensa(s, bot[0]); pensa(s, bot[1]);
+    if (nuovo) pensaPrincipiante(s, bot[0]); else pensa(s, bot[0]);
+    pensa(s, bot[1]);
     passo(s);
+    for (const e of s.eventi) if (e.t === 'torre' && primaCaduta[e.lato].length === k) primaCaduta[e.lato].push(s.passo);
     if (s.fase === 'supplementari') fuSupp = true;
     massimo = Math.max(massimo, s.unita.length);
     for (const u of s.unita) {
@@ -37,6 +47,7 @@ for (let k = 0; k < N; k++) {
     if (anomalie.length > 20) break;
   }
   esiti[s.esito.vince]++;
+  for (const l of [0, 1]) { corone[l] += s.esito.corone[l]; if (primaCaduta[l].length === k) primaCaduta[l].push(null); }
   motivi[s.esito.motivo] = (motivi[s.esito.motivo] || 0) + 1;
   durata += s.esito.durata;
   if (fuSupp) supplementari++;
@@ -48,11 +59,15 @@ for (let k = 0; k < N; k++) {
 }
 
 const pc = (a, b) => (b ? (100 * a / b).toFixed(1) : '-') + '%';
-console.log(`${N} partite, bot ${livello} (in basso) contro bot ${contro} (in alto), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`${N} partite, ${nuovo ? 'giocatore di prova (chi è nuovo)' : 'bot ' + livello} (in basso) contro bot ${contro} (in alto), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log(`vince in basso ${esiti[0]}, in alto ${esiti[1]}, pari ${esiti['-1']} · come: ${Object.entries(motivi).map(([m, n]) => `${m} ${n}`).join(', ')}`);
 console.log(`durata media ${(durata / N / PASSI_SECONDO).toFixed(1)} s · supplementari ${pc(supplementari, N)} · pareggi ${pc(esiti['-1'], N)} · massimo in campo ${massimo}`);
-console.log('vittorie quando la carta è nel mazzo (obiettivo tra 45% e 55%):');
-for (const [c, v] of Object.entries(conta).sort((a, b) => b[1].vinte / b[1].partite - a[1].vinte / a[1].partite)) {
+// La mediana dei secondi alla prima torre caduta, tra le partite in cui ne cade almeno una.
+const mediana = (v) => { const a = v.filter((x) => x != null).sort((p, q) => p - q); return a.length ? `${(a[a.length >> 1] / PASSI_SECONDO).toFixed(0)} s (in ${pc(a.length, N)} delle partite)` : 'mai'; };
+console.log(`corone medie: in basso ${(corone[0] / N).toFixed(2)}, in alto ${(corone[1] / N).toFixed(2)} · prima torre caduta in basso ${mediana(primaCaduta[0])}, in alto ${mediana(primaCaduta[1])}`);
+// Con il giocatore di prova i mazzi sono fissi: le vittorie per carta non dicono niente e non si stampano.
+if (!nuovo) console.log('vittorie quando la carta è nel mazzo (obiettivo tra 45% e 55%):');
+if (!nuovo) for (const [c, v] of Object.entries(conta).filter(([, v]) => v.partite).sort((a, b) => b[1].vinte / b[1].partite - a[1].vinte / a[1].partite)) {
   const p = v.partite ? 100 * v.vinte / v.partite : 0;
   console.log(`  ${CARTE[c].nome.padEnd(14)} ${pc(v.vinte, v.partite).padStart(6)}  (${v.partite} partite, giocata ${(v.giocate / Math.max(1, v.partite)).toFixed(1)} volte)${p > 55 || p < 45 ? '  ← fuori' : ''}`);
 }

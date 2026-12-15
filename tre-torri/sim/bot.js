@@ -156,7 +156,11 @@ export function pensa(s, bot) {
   if (bot.reagisciA >= 0 && s.passo >= bot.reagisciA) {
     bot.reagisciA = -1;
     const bersaglio = m.find((u) => !bot.risposte.has(u.id));
-    if (bersaglio) {
+    /* Il bot delle prime partite non vede tutti gli attacchi: ne lascia passare qualcuno (P.difende). Gli altri livelli
+       non hanno `difende` e non tirano il numero, così le loro partite restano quelle di prima. */
+    const distratto = bersaglio && P.difende != null && g.intero(100) >= P.difende;
+    if (distratto) for (const u of m) if (Math.abs(u.x - bersaglio.x) < 4000) bot.risposte.add(u.id);
+    if (bersaglio && !distratto) {
       // Risponde alla prima minaccia nuova e segna come già viste quelle vicine, così non manda due carte sullo stesso gruppo.
       const fatta = difendi(s, bot, bersaglio);
       for (const u of m) if (Math.abs(u.x - bersaglio.x) < 4000) bot.risposte.add(u.id);

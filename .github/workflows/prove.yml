@@ -33,6 +33,9 @@ jobs:
         run: npm run replay
       - name: Tre Torri - 1000 partite bot contro bot, nessuna anomalia
         run: npm run sim -- --partite 1000
+      # Chi comincia contro il bot gentile delle prime partite (passo 3.1): controlla che non ci siano anomalie.
+      - name: Tre Torri - 300 partite di chi comincia contro il bot gentile, nessuna anomalia
+        run: npm run sim -- --partite 300 --principiante --contro primo
       - name: Tre Torri - barre della vita che non si coprono (mille mischie a caso)
         run: node scripts/prove/barre.mjs
       - name: Browser per le prove nella pagina

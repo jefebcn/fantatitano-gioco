@@ -67,8 +67,11 @@ export const nomeMostrato = (n) => String(n || '').replace(/[<>&"'`]/g, '').trim
 export const arenaDi = (coppe) => H.arene.reduce((k, a, i) => (coppe >= a.da ? i : k), 0);
 /** Il livello del giocatore dai punti esperienza (da 1). */
 export const livelloGiocatore = (xp) => H.esperienza.livelli.reduce((k, soglia, i) => (xp >= soglia ? i + 1 : k), 1);
-/** Il livello del bot che si incontra: quello scelto, o se non c'è scelta quello dell'arena raggiunta. */
-export const botDi = (S) => S.livelloBot || H.arene[S.arenaMax].bot;
+/** Le prime partite di chi comincia, finché non vince la prima volta: contro il bot gentile (H.primo). */
+export const primePartite = (S) => S.partite.vittorie === 0 && S.partite.sconfitte + S.partite.pareggi < H.primo.partite;
+/** Il livello del bot che si incontra: quello scelto, o se non c'è scelta il bot gentile delle prime partite, poi
+    quello dell'arena raggiunta. */
+export const botDi = (S) => S.livelloBot || (primePartite(S) ? 'primo' : H.arene[S.arenaMax].bot);
 /** I livelli del bot in fila (facile, medio, difficile): il tasto della home passa al successivo. */
 export const LIVELLI = [...new Set(H.arene.map((a) => a.bot))];
 export function cambiaBot(S) { S.livelloBot = LIVELLI[(LIVELLI.indexOf(botDi(S)) + 1) % LIVELLI.length]; return S.livelloBot; }

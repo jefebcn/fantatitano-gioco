@@ -14,7 +14,7 @@ Regole, card e valori: `docs/tre-torri/progetto-fase1.md` (fonte di verità). Si
     e torrioni ai lati, Guaita, Cesta, Montale.
   - `vista.js` — figure, anelli viola e arancio, palloni, effetti, telecamera fissa.
 - `tre-torri/app/` — schermate (menu, mazzo, ricerca, partita, risultato) e barra in basso con fiato e carte.
-- `tre-torri/strumenti/` — `npm run sim` (bot contro bot) e `npm run replay` (stesso seed + stesse giocate = stesso stato).
+- `tre-torri/strumenti/` — `npm run sim` (bot contro bot; con `--principiante` in basso gioca il giocatore di prova, chi è nuovo, da `principiante.mjs`) e `npm run replay` (stesso seed + stesse giocate = stesso stato).
 
 ## Modelli 3D (pacchetto 2 di Alex, 12/12, con Tito)
 - Animazioni condivise in `public/tre-torri/animazioni/`: fermo, camminata, corsa (si mescolano con la velocità),

@@ -76,8 +76,18 @@ r = N.registra(S, 'sconfitta');
 ok(S.coppe === H.arene[1].da && r.coppe === -10, 'perdendo non si scende sotto l\'arena raggiunta');
 S.coppe = H.arene[2].da - 5; r = N.registra(S, 'vittoria');
 ok(r.arena === 2 && S.arenaMax === 2, 'si passa all\'arena dopo');
-ok(N.botDi(N.nuovo()) === H.arene[0].bot, 'il bot di partenza è quello dell\'arena');
-const S2 = N.nuovo(); N.cambiaBot(S2); ok(N.botDi(S2) !== H.arene[0].bot && P.LIVELLI_BOT.includes(N.botDi(S2)), 'il livello del bot si cambia');
+ok(N.botDi(N.nuovo()) === 'primo', 'chi comincia incontra il bot gentile');
+{
+  // il bot gentile resta fino alla prima vittoria, o al massimo per H.primo.partite partite
+  const vinto = N.nuovo(); vinto.partite.vittorie = 1;
+  ok(N.botDi(vinto) === H.arene[0].bot, 'dopo la prima vittoria arriva il bot dell\'arena');
+  const perso = N.nuovo(); perso.partite.sconfitte = H.primo.partite;
+  ok(N.botDi(perso) === H.arene[0].bot, `dopo ${H.primo.partite} partite senza vittorie arriva il bot dell'arena`);
+  const quasi = N.nuovo(); quasi.partite.sconfitte = H.primo.partite - 1;
+  ok(N.botDi(quasi) === 'primo', 'prima di allora resta il bot gentile');
+}
+const S2 = N.nuovo(); N.cambiaBot(S2); ok(N.botDi(S2) === N.LIVELLI[0] && P.LIVELLI_BOT.includes(N.botDi(S2)), 'il livello del bot si cambia (dal bot gentile al primo dell\'arena)');
+N.cambiaBot(S2); ok(N.botDi(S2) === N.LIVELLI[1], 'e poi al successivo');
 S = N.nuovo(); for (let i = 0; i < H.posti; i++) N.registra(S, 'vittoria');
 r = N.registra(S, 'vittoria');
 ok(r.pieni && r.busta === null && r.posto === -1 && S.buste.every(Boolean), 'con i posti pieni la vittoria non dà buste');
