@@ -171,6 +171,47 @@ function ritmo(s, u) {
   return r;
 }
 
+// true se un corpo di raggio r in (x, y) starebbe sul fossato fuori dai varchi.
+function sulFossato(x, y, r) {
+  if (y <= CAMPO.crestaDa - r || y >= CAMPO.crestaA + r) return false;
+  return !CAMPO.varchi.some((v) => Math.abs(x - v.x) <= CAMPO.varcoMezzo - r);
+}
+
+/* Il punto verso cui camminare per aggirare la prima cosa ferma che u ha davanti e che toccherebbe con questo passo
+   (torri vive per chi sta a terra, strutture e unità che combattono o non camminano, dello stesso strato; mai quella
+   che è la sua meta). Toglie dalla direzione la parte che va contro l'ostacolo e tiene quella di lato; se l'ostacolo
+   è preso in pieno gira di lato, dalla parte della meta o, se la meta è dritta dietro, da una parte fissa per unità. */
+function aggira(s, u, tx, ty, passo, b) {
+  let dx = tx - u.x, dy = ty - u.y;
+  const d = radice(dx * dx + dy * dy);
+  if (d === 0) return [tx, ty];
+  let ostacolo = null, vicino = Infinity;
+  const prova = (o, r) => {
+    const ox = o.x - u.x, oy = o.y - u.y, od = radice(ox * ox + oy * oy);
+    if (od >= u.raggio + r + passo || ox * dx + oy * dy <= 0 || od >= vicino) return;
+    vicino = od; ostacolo = { ox, oy, od };
+  };
+  if (u.tipo === 'terra') for (const t of s.torri) if (t.viva && t !== b) prova(t, t.raggio);
+  for (const w of s.unita) {
+    if (w === u || w === b || w.vita <= 0 || (w.tipo === 'aria') !== (u.tipo === 'aria')) continue;
+    if (w.tipo === 'struttura' || w.ingaggio || !w.velocita || s.passo < w.fermoFino) prova(w, w.raggio);
+  }
+  if (!ostacolo) return [tx, ty];
+  const { ox, oy } = ostacolo, od = ostacolo.od || 1;
+  // la parte della direzione che va contro l'ostacolo, in millesimi lungo la linea dei centri
+  const contro = Math.trunc((dx * ox + dy * oy) / od);
+  let lx = dx - Math.trunc(contro * ox / od), ly = dy - Math.trunc(contro * oy / od);
+  // in pieno: di lato, perpendicolare alla linea dei centri, lungo quanto il passo che restava
+  const diLato = (verso) => [Math.trunc(-oy * verso * d / od), Math.trunc(ox * verso * d / od)];
+  let verso = (ox * dy - oy * dx) !== 0 ? Math.sign(ox * dy - oy * dx) : (u.id % 2 ? 1 : -1);
+  if (radice(lx * lx + ly * ly) * CAMPO.aggira < d) [lx, ly] = diLato(verso);
+  // Chi sta a terra non gira verso il fossato fuori dai varchi: lì non può andare, prende l'altro lato.
+  if (u.tipo === 'terra' && sulFossato(u.x + Math.sign(lx) * passo, u.y + Math.sign(ly) * passo, u.raggio)) {
+    verso = -verso; [lx, ly] = diLato(verso);
+  }
+  return [u.x + lx, u.y + ly];
+}
+
 // Sposta u verso (tx, ty) di al massimo «passo» millesimi.
 function muovi(u, tx, ty, passo) {
   const dx = tx - u.x, dy = ty - u.y, d = radice(dx * dx + dy * dy);
@@ -269,7 +310,8 @@ function agisci(s, u) {
   let v = Math.trunc(u.velocita * r / 100);
   if (b && u.tratto === 'carica' && u.colpiti === 0) v = Math.trunc(v * TRATTI.carica.scatto / 100);
   const [tx, ty] = tappa(u, meta.x, meta.y);
-  muovi(u, tx, ty, v);
+  const [ax, ay] = aggira(s, u, tx, ty, v, meta);
+  muovi(u, ax, ay, v);
 }
 
 // Le torri attive tirano all'unità nemica più vicina in gittata, tenendo quella che hanno finché resta a tiro.
