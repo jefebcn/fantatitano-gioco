@@ -173,8 +173,10 @@ const tra = ([a, b]) => a + Math.random() * (b - a);
 function vive(f, dt) {
   const W = V.vita;
   if (f.festa != null) { anima(f, 0, dt); return; }
-  f.respiro = (f.respiro || Math.random() * 6) + dt;
-  f.corpo.scale.y = 1 + Math.sin(f.respiro * W.respiro) * W.gonfia;
+  /* Il conto del tempo del respiro ha un nome suo: f.respiro è dell'animazione della figurina, che ci moltiplica
+     l'altezza, e usarlo come orologio allungava le figure un po' di più a ogni secondo. */
+  f.orologio = (f.orologio || Math.random() * 6) + dt;
+  f.corpo.scale.y = 1 + Math.sin(f.orologio * W.respiro) * W.gonfia;
   if (f.pausa > 0) {
     f.pausa -= dt;
     f.radice.rotation.y = 0;
