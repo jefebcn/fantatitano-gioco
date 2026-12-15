@@ -236,6 +236,8 @@ export const VISTA = {
      attorno al campo che restano nell'inquadratura. profondita: fin dove si vede, in caselle oltre il centro del campo. */
   angolo: 56,
   apertura: 12,
+  /* il contatore dei fotogrammi al secondo (passo 2.8, si accende con «?fps»): ogni quanti secondi si aggiorna */
+  fps: { ogni: 1 },
   margine: 0.3,
   profondita: 120,
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.

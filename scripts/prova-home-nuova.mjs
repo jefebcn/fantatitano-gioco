@@ -183,5 +183,11 @@ for (let s = 1; s < 2000; s++) if (cognomi.some((c) => P.nomeBot(s).toLowerCase(
 ok(tuttiInventati, 'i nomi dei bot non contengono cognomi dei giocatori');
 ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi per ogni esito');
 
+// il contatore dei fotogrammi: «?fps» lo accende e il telefono se lo ricorda, «?fps=0» lo spegne
+{
+  const mem = new Map(), memoria = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  ok(!P.contaFps('', memoria) && P.contaFps('?fps', memoria) && P.contaFps('?altro=1', memoria) && !P.contaFps('?fps=0', memoria) && !P.contaFps('', memoria), 'il contatore dei fotogrammi si accende e si spegne');
+  ok(P.contaFps('?fps', { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } }), 'senza memoria il contatore vale solo per quella pagina');
+}
 if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }
 console.log('home nuova: tutto a posto');
