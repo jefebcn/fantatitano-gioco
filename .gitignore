@@ -17,3 +17,6 @@ public/tre-torri/app.js
 
 # I fogli originali dei personaggi (giocatori veri): mai nel repo, che è pubblico
 raw_sprites/
+
+# La cartella di lavoro di wrangler (server delle partite sul computer di prova)
+server/.wrangler/

@@ -4,8 +4,25 @@ Dal 12/12 il server del gioco nuovo sta su Cloudflare Workers, piano gratuito, c
 («stanza») per ogni partita. Codice in `server/`, separato dal sito su Vercel.
 
 - Indirizzo: https://partite.fantatitano-gioco.workers.dev (la pagina principale risponde «acceso»).
-- Stanza: `wss://partite.fantatitano-gioco.workers.dev/stanza/<nome>`; per ora fa solo da eco e conta i
-  messaggi nel suo SQLite. Prova del 12/12 dal server di Claude: risposta in circa 38 ms.
+- Stanza: `wss://partite.fantatitano-gioco.workers.dev/stanza/<codice>`, una per sfida. Dal 15/12 fa girare la
+  partita in diretta (prima faceva solo da eco).
+
+## La partita in diretta (dal 15/12)
+
+- Le regole della stanza stanno in `server/src/stanza.js`, senza rete: chi entra, il via, le giocate, il tempo, chi
+  esce e rientra, la fine. `server/src/index.js` ci attacca i WebSocket e l'orologio (un battito ogni 50 ms).
+- Il server fa girare la stessa partita del gioco (`tre-torri/sim`, importata da qui: wrangler la impacchetta). Ogni
+  giocata la controlla lui e le dà il passo in cui si esegue, `DIRETTA.ritardo` passi dopo (300 ms); ogni
+  `DIRETTA.turno` passi manda ai due telefoni le giocate nuove e fin dove si può andare avanti.
+- I telefoni rifanno la partita da soli con `tre-torri/sim/segui.js` e non vanno mai oltre il turno: la vedono
+  uguale perché è a numeri interi e col seed. A fine partita il server manda l'impronta dello stato per controllarlo.
+- Chi esce (rete persa, app chiusa) ha `DIRETTA.assenza` millesimi per rientrare con la sua chiave, poi ha perso.
+  Prima del via la stanza aspetta il secondo telefono (e chi ha creato la sfida, se è andato a mandare il link) per
+  `DIRETTA.attesa` millesimi, poi si chiude.
+- Messaggi: elencati in cima a `server/src/stanza.js`.
+- Prove: `npm run diretta` (stanza e due telefoni finti, orologio finto, rete con ritardi: entra nella CI) e
+  `node scripts/prove/diretta-rete.mjs <indirizzo> [secondi della resa]` (due telefoni finti in tempo reale su un
+  server vero, `npx wrangler dev` in `server/` oppure quello su Cloudflare).
 - Piano gratuito: solo stanze di tipo SQLite (`new_sqlite_classes`), 100.000 richieste al giorno,
   5 GB in tutto. Oltre il limite Cloudflare blocca, non addebita. Nessun metodo di pagamento salvato.
 
@@ -32,4 +49,4 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- Modulo delle regole condiviso tra server, gioco e computer avversario (oggi `tre-torri/sim/`, che non usa niente del browser).
+- La partita in diretta nella pagina (telefono del lato 1 con il campo girato) e la sfida dalla home col link.

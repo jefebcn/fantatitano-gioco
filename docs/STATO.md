@@ -83,6 +83,12 @@
   `src/ponte-tre-torri.js`, ricordato in `tretorri.fps`) mostra in partita, in alto sotto il nome dell'avversario,
   «fotogrammi al secondo · min della partita · fotogramma più lento in ms», ogni `VISTA.fps.ogni` secondi. `?fps=0`
   lo spegne. Solo grafica: replay uguali.
+- **Sfida in diretta, parte del server (15/12, Alex: «Sfida in diretta»):** la stanza fa girare la partita
+  (`server/src/stanza.js`, valori in `DIRETTA` di `tre-torri/sim/config.js`), i telefoni la rifanno con
+  `tre-torri/sim/segui.js`. Prove: `npm run diretta` (nella CI) e una partita intera in tempo reale con
+  `scripts/prove/diretta-rete.mjs` su `wrangler dev`, uguale su server e telefoni. **Non ancora caricata su
+  Cloudflare**: in questo ambiente manca il token (è salvato nell'altro). Manca anche la pagina: partita in
+  diretta nel gioco e sfida dalla home col link. Dettagli in `docs/nuovo-gioco/server.md`.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

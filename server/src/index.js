@@ -1,43 +1,99 @@
-/* Server delle partite, prima prova (12/12). Per ora la stanza fa solo da eco: riceve un messaggio,
-   lo conta nel suo SQLite e risponde. Serve a provare che la strada telefono → Cloudflare → stanza funziona.
-   Le regole della partita arriveranno nel modulo condiviso con il gioco e il computer avversario. */
+/* Server delle partite in diretta (fase 4, Alex 15/12). Una «stanza» (Durable Object) per ogni sfida, col suo codice:
+   i due telefoni ci si collegano con un WebSocket e la stanza fa girare la partita con le regole di stanza.js, che
+   usa la stessa simulazione del gioco (tre-torri/sim). Qui ci sono solo i collegamenti e l'orologio.
+   La stanza resta sveglia finché ci sono telefoni collegati (niente letargo: la partita sta in memoria). */
 import { DurableObject } from 'cloudflare:workers';
+import { nuovaStanza, entra, ricevi, avanza, esce } from './stanza.js';
+import { DIRETTA, PASSO_MS } from '../../tre-torri/sim/config.js';
 
 export class Stanza extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    // Una tabella sola: quanti messaggi ha ricevuto la stanza da quando esiste.
-    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS conta (id INTEGER PRIMARY KEY, n INTEGER)');
+    this.st = null;
+    // il WebSocket di ogni lato (0 e 1), e l'orologio della partita
+    this.prese = [null, null];
+    this.orologio = null;
   }
 
   async fetch(req) {
-    // /dove: in che centro dati di Cloudflare sta girando la stanza (sigla tipo FRA = Francoforte).
+    // /dove: in che centro dati di Cloudflare sta girando la stanza (sigla tipo FRA = Francoforte)
     if (new URL(req.url).pathname.endsWith('/dove')) {
       const t = await (await fetch('https://cloudflare.com/cdn-cgi/trace')).text();
       return new Response((t.match(/colo=(\w+)/) || [])[1] || '?');
     }
-    const [telefono, stanza] = Object.values(new WebSocketPair());
-    // acceptWebSocket lascia dormire la stanza tra un messaggio e l'altro, così non consuma tempo.
-    this.ctx.acceptWebSocket(stanza);
+    const [telefono, presa] = Object.values(new WebSocketPair());
+    presa.accept();
+    let lato = null;
+    presa.addEventListener('message', (e) => {
+      const testo = typeof e.data === 'string' ? e.data : '';
+      let msg = null;
+      try { msg = testo.length <= DIRETTA.messaggio ? JSON.parse(testo) : null; } catch { msg = null; }
+      if (!msg || typeof msg !== 'object') return;
+      const ora = Date.now();
+      if (lato === null) {
+        if (msg.t !== 'entra') return;
+        lato = this.entra(presa, msg, ora);
+        return;
+      }
+      // una presa vecchia, sostituita da un rientro, non gioca più
+      if (this.prese[lato] === presa) this.manda(ricevi(this.st, lato, msg, ora), presa);
+    });
+    const via = () => {
+      if (lato === null || this.prese[lato] !== presa) return;
+      this.prese[lato] = null;
+      this.manda(esce(this.st, lato, Date.now()), presa);
+    };
+    presa.addEventListener('close', via);
+    presa.addEventListener('error', via);
     return new Response(null, { status: 101, webSocket: telefono });
   }
 
-  async webSocketMessage(ws, msg) {
-    const sql = this.ctx.storage.sql;
-    sql.exec('INSERT INTO conta (id, n) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1');
-    const n = sql.exec('SELECT n FROM conta WHERE id = 1').one().n;
-    ws.send(JSON.stringify({ eco: String(msg).slice(0, 200), n, ora: Date.now() }));
+  // chi entra: torna il suo lato, o null se non è entrato (e la presa si chiude)
+  entra(presa, msg, ora) {
+    // una stanza finita o chiusa, senza nessuno collegato, ricomincia da capo
+    if (!this.st || ((this.st.finita || this.st.chiusa) && !this.prese.some(Boolean))) this.st = nuovaStanza(ora);
+    const st = this.st, prima = st.giocatori.length;
+    const gia = typeof msg.chiave === 'string' ? st.giocatori.findIndex((g) => g.chiave === msg.chiave) : -1;
+    const out = entra(st, msg, ora);
+    const lato = gia >= 0 ? gia : st.giocatori.length > prima ? prima : null;
+    if (lato === null) {
+      this.manda(out, presa);
+      presa.close(1008, 'non entrato');
+      return null;
+    }
+    // chi rientra da un'altra presa: la vecchia si chiude
+    const vecchia = this.prese[lato];
+    this.prese[lato] = presa;
+    if (vecchia && vecchia !== presa) try { vecchia.close(1000, 'rientrato altrove'); } catch { /* già chiusa */ }
+    this.manda(out, presa);
+    if (!this.orologio) this.orologio = setInterval(() => this.batti(), PASSO_MS);
+    return lato;
   }
 
-  async webSocketClose(ws, code) {
-    ws.close(code, 'ciao');
+  // l'orologio: la partita va avanti, e quando è finita (o la stanza chiusa) l'orologio si ferma
+  batti() {
+    const st = this.st;
+    this.manda(avanza(st, Date.now()), null);
+    if (st.chiusa || st.finita) {
+      clearInterval(this.orologio);
+      this.orologio = null;
+      if (st.chiusa) for (const p of this.prese) if (p) try { p.close(1000, 'stanza chiusa'); } catch { /* già chiusa */ }
+    }
+  }
+
+  // manda i messaggi: a un lato, o (lato null) a chi ha appena scritto
+  manda(out, presa) {
+    for (const { lato, m } of out) {
+      const p = lato === null ? presa : this.prese[lato];
+      if (p) try { p.send(JSON.stringify(m)); } catch { /* il telefono se n'è andato: lo dirà la chiusura */ }
+    }
   }
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    // Indirizzo di una stanza: /stanza/<nome>, sempre con WebSocket.
+    // Indirizzo di una stanza: /stanza/<codice>, sempre con WebSocket.
     const m = url.pathname.match(/^\/stanza\/([a-z0-9-]{1,40})(\/dove)?$/);
     if (m) {
       // Le stanze nascono in Europa occidentale, vicino ai giocatori, anche se la prima richiesta arriva da lontano.

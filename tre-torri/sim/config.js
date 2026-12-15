@@ -70,8 +70,18 @@ export const MAZZO = { carte: 8, mano: 4 };
 // Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
 export const ENTRATA = 20;
 
-// Ritardo tra la giocata e il passo in cui viene eseguita: 0 contro il bot, 6 (300 ms) online nella fase 2.
+// Ritardo tra la giocata e il passo in cui viene eseguita contro il bot: 0. In diretta vale DIRETTA.ritardo, qui sotto.
 export const RITARDO_GIOCATA = 0;
+
+/* La partita in diretta tra due persone (fase 4, Alex 15/12: «Sfida in diretta»). La stanza sul server
+   (server/src/stanza.js) fa girare la stessa partita e manda ai due telefoni le giocate di tutti, ognuna col passo in
+   cui va eseguita; i telefoni rifanno la partita da soli, uguale, perché è a numeri interi e col seed.
+   ritardo: i passi tra quando la giocata arriva al server e quando si esegue (6 = 300 ms), così fa in tempo ad
+   arrivare all'altro telefono. turno: ogni quanti passi il server manda il punto fin dove si può andare avanti.
+   attesa: millesimi in cui la stanza aspetta il secondo giocatore, poi si chiude. assenza: millesimi dopo i quali chi
+   è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
+   messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano. */
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 120000, assenza: 30000, nome: 18, messaggio: 600, versione: 1 };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
 export const VISIONE = 5500;
