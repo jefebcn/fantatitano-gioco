@@ -40,6 +40,14 @@ ok(fuori.length === 4, 'quattro carte fuori dal mazzo');
 ok(N.cambia(S, 0, fuori[0]) && N.mazzo(S)[0] === fuori[0] && N.mazzoValido(N.mazzo(S)), 'una carta fuori prende il posto di una del mazzo');
 const m1 = N.mazzo(S).slice(); ok(N.cambia(S, 0, m1[3]) && N.mazzo(S)[3] === m1[0], 'una carta già nel mazzo si scambia di posto');
 S.attivo = 1; ok(JSON.stringify(N.mazzo(S)) !== JSON.stringify(m1), 'il secondo mazzo non cambia col primo');
+// la guida alla sostituzione (passo 3.6): per ogni carta fuori consiglia un posto del mazzo, dello stesso ruolo se c'è
+for (const k of CARTE) {
+  const m = MAZZO_INIZIALE.filter((j) => j !== k).concat(CARTE.filter((j) => j !== k && !MAZZO_INIZIALE.includes(j))).slice(0, 8);
+  const g = N.daTogliere(m, k), stesso = m.some((j) => ruoloDi(j) === ruoloDi(k));
+  ok(g.posto >= 0 && g.posto < 8 && (stesso ? ruoloDi(m[g.posto]) === ruoloDi(k) && g.perche === 'ruolo' : g.perche === 'fiato'), `guida alla sostituzione per ${k}`);
+  const vicino = Math.min(...m.filter((j) => !stesso || ruoloDi(j) === ruoloDi(k)).map((j) => Math.abs(costo(j) - costo(k))));
+  ok(Math.abs(costo(m[g.posto]) - costo(k)) === vicino, `la guida per ${k} sceglie il fiato più vicino`);
+}
 ok(N.fiatoMedio(MAZZO_INIZIALE) === Math.round(MAZZO_INIZIALE.reduce((s, k) => s + costo(k), 0) / 8 * 10) / 10, 'fiato medio a un decimale');
 // il salvataggio: si rilegge uguale; uno rovinato o vecchio non rompe niente
 ok(JSON.stringify(N.leggi(JSON.stringify(S))) === JSON.stringify(S), 'lo stato si rilegge uguale');

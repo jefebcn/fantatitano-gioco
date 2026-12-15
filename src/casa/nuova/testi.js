@@ -90,8 +90,14 @@ export const T = {
   // Mazzo
   ilMazzo: 'Il tuo mazzo', mazzoN: (n) => `Mazzo ${n}`,
   fiatoMedio: 'Fiato medio', fiato: 'Fiato', altre: 'Le altre carte',
-  altreNota: 'Tocca una carta per vederla. Con «Usa nel mazzo» prende il posto di una carta del mazzo.',
-  scegliPosto: (nome) => `Tocca la carta del mazzo da sostituire con ${nome}`, salvato: 'Ogni cambio si salva da solo', nelMazzo: 'È nel mazzo', usa: 'Usa nel mazzo',
+  altreNota: 'Tocca una carta: con «Usa» entra nel mazzo al posto di un\'altra, con «Info» la vedi da vicino.',
+  // la sostituzione guidata (passo 3.6): il mazzo è sempre pieno, chi entra prende il posto di chi esce
+  usaBreve: 'Usa', info: 'Info', consigliata: 'Consigliata',
+  chiEsce: (nome) => `Chi esce per far posto a ${nome}?`,
+  consiglioUscita: (nome, perche) => `Consiglio: ${nome}, ${perche === 'ruolo' ? 'stesso ruolo' : 'fiato simile'}`,
+  entra: (dentro, fuori) => `${dentro} entra al posto di ${fuori}`,
+  fiatoDaA: (prima, dopo) => `fiato medio ${prima} → ${dopo}`,
+  salvato: 'Ogni cambio si salva da solo', nelMazzo: 'È nel mazzo', usa: 'Usa nel mazzo',
   ruoli: { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante', L: 'Leggendaria', AZ: 'Azione' },
   // la scheda della carta
   classi: { portiere: 'Portiere', difensore: 'Difensore', terzino: 'Terzino', mediano: 'Mediano', regista: 'Regista', ala: 'Ala', bomber: 'Bomber', curva: 'Curva' },

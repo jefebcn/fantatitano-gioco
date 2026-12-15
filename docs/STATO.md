@@ -59,6 +59,10 @@
   viola o oro), sei numeri (Fiato, Vita, Danno, Velocità, Gittata, Bersagli; per le azioni i loro), il tratto e cosa
   fa. Rarità in `CARTE.<carta>.rarita`, solo per la collezione: è una proposta, Alex la deve confermare. Gittata «Da
   vicino» fino a `HOME_NUOVA.carta.vicino`. Provata dalle due prove della home; la partita non cambia.
+- **Sostituzione guidata (passo 3.6):** nel Mazzo, toccando una carta fuori escono «Usa» e «Info». Con «Usa» le carte
+  del mazzo tremano, in cima la carta che entra chiede chi esce e una del mazzo è «Consigliata» (`N.daTogliere`: stesso
+  ruolo, poi fiato più vicino). Dopo il cambio la nuova entra con un salto e una riga dice chi è uscito e come cambia il
+  fiato medio, per `HOME_NUOVA.mazzo.avviso` millesimi. «Usa nel mazzo» della scheda porta alla stessa guida.
 - **Le note qui sotto** parlano a volte di file che non ci sono più (`src/game.js`, la home vecchia): valgono come storia.
 
 ## Gioco nuovo (dal 12/12/2026)

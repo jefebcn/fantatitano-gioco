@@ -388,31 +388,67 @@ function finePartita({ x, r, foto }) {
 
 // ---------- Mazzo ----------
 // In cima i tre mazzi, poi le 8 carte (fiato, ruolo, cognome), il fiato medio e sotto le altre carte.
-let scelta = null;
-function cartaHtml(k, posto = -1) {
+/* La sostituzione guidata (passo 3.6). Il mazzo è sempre pieno: toccando una carta fuori si apre sopra di lei
+   «Usa» e «Info». Con «Usa» le carte del mazzo tremano, in cima la carta scelta chiede chi deve uscire e una carta
+   è segnata come consigliata (stesso ruolo o fiato simile, N.daTogliere). Toccata quella da togliere, la nuova entra
+   con un piccolo salto e per qualche secondo una riga dice chi è entrato e come cambia il fiato medio.
+   aperta: la carta fuori col menu aperto; scelta: quella che sta entrando; cambio: l'ultimo cambio da mostrare. */
+let scelta = null, aperta = null, cambio = null, tempoCambio = 0;
+function cartaHtml(k, posto = -1, segni = '') {
   const c = carta(k), r = ruoloDi(k), fig = figuraDi(k);
   // la parola più lunga del nome decide il corpo della scritta: da 10 lettere più piccolo, da 11 ancora un po'
   const lettere = Math.max(...c.nome.split(' ').map((p) => p.length)), stretto = lettere >= 11 ? ' l11' : lettere >= 10 ? ' l10' : '';
-  return `<button class="carta R${r}${scelta && posto >= 0 ? ' trema' : ''}${k === scelta ? ' scelta' : ''}" data-carta="${k}"${posto >= 0 ? ` data-posto="${posto}"` : ''}>
+  return `<button class="carta R${r}${scelta && posto >= 0 ? ' trema' : ''}${k === scelta ? ' scelta' : ''}${segni}" data-carta="${k}"${posto >= 0 ? ` data-posto="${posto}"` : ''}>
     <span class="cornice"><span class="fig">${fig ? `<img${c.azione ? ' class="az"' : ''} src="${fig}" alt="" loading="lazy">` : ''}</span>
     <span class="ruolo${T.tondino[r].length > 1 ? ' lungo' : ''}" aria-label="${T.ruoli[r]}">${T.tondino[r]}</span><span class="nome${stretto}">${c.nome}</span></span>
     <span class="costo" aria-label="${T.fiato} ${fiatoDi(k)}">${fiatoDi(k)}</span></button>`;
 }
+// una carta fuori dal mazzo: se è quella toccata, sopra ha i due tasti
+function cartaFuori(k) {
+  return `<div class="tiene">${cartaHtml(k)}${k === aperta ? `<div class="bolla"><button class="tasto primo" data-usa="${k}">${T.usaBreve}</button><button class="tasto" data-info="${k}">${T.info}</button></div>` : ''}</div>`;
+}
 function disegnaMazzo() {
-  const m = N.mazzo(S);
+  const m = N.mazzo(S), guida = scelta && N.daTogliere(m, scelta);
+  const segni = (i) => (guida && i === guida.posto ? ' consigliato' : '') + (cambio && i === cambio.posto ? ' entra' : '');
+  const fig = scelta && figuraDi(scelta);
   $('#p-mazzo').innerHTML = `
     <div class="capo-mazzo"><h2 class="titolo-gioco">${T.ilMazzo}</h2><div class="fila" role="tablist">${S.mazzi.map((_, k) => `<button class="numero${k === S.attivo ? ' si' : ''}" data-mazzo="${k}" role="tab" aria-selected="${k === S.attivo}" aria-label="${T.mazzoN(k + 1)}">${k + 1}</button>`).join('')}</div></div>
-    ${scelta ? `<div class="scegli"><span>${T.scegliPosto(carta(scelta).nome)}</span><button class="tasto" data-annulla>${T.annulla}</button></div>` : ''}
-    <div class="carte mazzo pannello">${m.map((k, i) => cartaHtml(k, i)).join('')}</div>
+    ${scelta ? `<div class="scegli">${fig ? `<img src="${fig}" alt="">` : ''}<span><b>${T.chiEsce(carta(scelta).nome)}</b><small>${T.consiglioUscita(carta(m[guida.posto]).nome, guida.perche)}</small></span><button class="tasto" data-annulla>${T.annulla}</button></div>` : ''}
+    ${cambio ? `<div class="cambiata" role="status"><b>${T.entra(carta(cambio.entra).nome, carta(cambio.esce).nome)}</b><small>${T.fiatoDaA(T.dec(cambio.prima), T.dec(cambio.dopo))}</small></div>` : ''}
+    <div class="carte mazzo pannello">${m.map((k, i) => cartaHtml(k, i, segni(i))).join('')}</div>
     <div class="sotto"><span class="goccia"><img src="${IC('fiato')}" alt=""><span>${T.fiatoMedio}</span><b>${T.dec(N.fiatoMedio(m))}</b></span><span class="nota">${T.salvato}</span></div>
-    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${N.fuori(S).map((k) => cartaHtml(k)).join('')}</div></div>`;
+    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${N.fuori(S).map(cartaFuori).join('')}</div></div>`;
+  // il segno «Consigliata» sulla carta del mazzo da togliere
+  if (guida) $(`#p-mazzo [data-posto="${guida.posto}"]`).insertAdjacentHTML('beforeend', `<span class="consigliata">${T.consigliata}</span>`);
+}
+// comincia la sostituzione: la carta k sta per entrare, si torna in cima al mazzo
+function scegli(k) {
+  scelta = k; aperta = null; cambio = null; disegnaMazzo();
+  $('#p-mazzo').scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('#p-mazzo').addEventListener('click', (e) => {
-  const k = e.target.closest('[data-mazzo]'); if (k) { S.attivo = Number(k.dataset.mazzo); scelta = null; salva(); disegnaMazzo(); return vetrinaDiNuovo(); }
+  const k = e.target.closest('[data-mazzo]'); if (k) { S.attivo = Number(k.dataset.mazzo); scelta = aperta = cambio = null; salva(); disegnaMazzo(); return vetrinaDiNuovo(); }
   if (e.target.closest('[data-annulla]')) { scelta = null; return disegnaMazzo(); }
-  const c = e.target.closest('[data-carta]'); if (!c) return;
+  const usa = e.target.closest('[data-usa]'); if (usa) return scegli(usa.dataset.usa);
+  const info = e.target.closest('[data-info]'); if (info) { aperta = null; disegnaMazzo(); return schedaCarta(info.dataset.info); }
+  const c = e.target.closest('[data-carta]');
+  // un tocco fuori dalle carte chiude il menu aperto
+  if (!c) { if (aperta) { aperta = null; disegnaMazzo(); } return; }
+  const posto = c.dataset.posto;
   // scegliendo il posto: la carta toccata nel mazzo lascia il posto a quella scelta
-  if (scelta && c.dataset.posto !== undefined) { N.cambia(S, Number(c.dataset.posto), scelta); scelta = null; salva(); disegnaMazzo(); return vetrinaDiNuovo(); }
+  if (scelta && posto !== undefined) {
+    const m = N.mazzo(S), prima = N.fiatoMedio(m), esce = m[Number(posto)];
+    N.cambia(S, Number(posto), scelta);
+    cambio = { entra: scelta, esce, posto: Number(posto), prima, dopo: N.fiatoMedio(m) }; scelta = null;
+    salva(); disegnaMazzo(); vetrinaDiNuovo();
+    // la riga del cambio sparisce da sola, se nel frattempo non ne è arrivato un altro
+    clearTimeout(tempoCambio);
+    tempoCambio = setTimeout(() => { cambio = null; disegnaMazzo(); }, H.mazzo.avviso);
+    return;
+  }
+  // una carta fuori apre il suo menu, o lo chiude se era aperto, e annulla una sostituzione in corso
+  if (posto === undefined) { const t = c.dataset.carta; aperta = aperta === t ? null : t; scelta = null; cambio = null; return disegnaMazzo(); }
+  aperta = null;
   schedaCarta(c.dataset.carta);
 });
 /* La scheda di una carta (passo 3.5): ruolo, classe e rarità accanto alla carta, sotto sei numeri (fiato, vita, danno,
@@ -426,7 +462,7 @@ function schedaCarta(k) {
     ${sc.tratto ? `<div class="tratto"><small>${T.tratto}</small><b>${sc.tratto.nome}</b><p>${sc.tratto.fa}</p></div>` : ''}
     <p>${sc.fa}</p>
     <div class="tasti">${nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, (fa) => {
-    if (fa === 'usa') { scelta = k; chiudiFinestra(); disegnaMazzo(); $('#p-mazzo').scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (fa === 'usa') { chiudiFinestra(); scegli(k); }
   });
 }
 
