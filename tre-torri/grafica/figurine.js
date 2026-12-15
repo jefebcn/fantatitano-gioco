@@ -23,7 +23,7 @@ async function caricaFoglio(id, base) {
   const prova = (async () => {
     for (const c of cartelle()) {
       try {
-        const t = await caricatore.loadAsync(c.startsWith('http') ? c + id + F.versione + '.webp' : base + c + id + '.webp');
+        const t = await caricatore.loadAsync(c.startsWith('http') ? c + id + (F.versioni[id] || F.versione) + '.webp' : base + c + id + '.webp');
         t.colorSpace = T.SRGBColorSpace;
         return t;
       } catch { /* si prova la cartella dopo */ }
