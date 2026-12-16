@@ -39,15 +39,25 @@ export const CAMPO = {
      solo la parte di lato. aggira: se quella parte è meno di un aggira-esimo del passo (ostacolo preso in pieno), gira
      tutto di lato. */
   aggira: 10,
+  /* Quanto resta fuori dal basamento delle torri il bordo di chi sta a terra, e quanto in più dal lato del centro
+     (TORRI). Lo stacco copre anche i mezzi, disegnati più larghi del loro corpo (la lama della ruspa). */
+  staccoTorri: 300,
+  fronteTorri: 300,
 };
 
-/* Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo, gittata il tiro.
+/* Le torri del giocatore 0; quelle del giocatore 1 sono specchiate in verticale. raggio è il corpo (da lì si
+   misurano i tiri), gittata il tiro. base: metà del lato del basamento di pietra quadrato, quello che si vede (3 × 3
+   caselle le laterali, 4 × 4 la Guaita; la grafica lo disegna da qui). Chi sta a terra non ci entra mai: il bordo
+   del suo corpo resta fuori dal quadrato di CAMPO.staccoTorri, e dal lato che guarda il centro del campo, da dove
+   arriva chi attacca, di CAMPO.fronteTorri in più, perché con la telecamera di tre quarti chi sta davanti copre la
+   torre (Alex, 16/12: il toro di Nanni sopra il portone). Chi è appoggiato al basamento colpisce anche se dal
+   raggio sarebbe appena fuori gittata (negli angoli del quadrato).
    Vita come nel genere al livello dei tornei (Alex, 13/12: «il più simile»), 3052 le laterali e 4824 la principale; il
    danno delle torri resta il nostro (quello del genere toglie quasi tutte le vittorie per Guaita abbattuta). */
 export const TORRI = {
-  guaita: { x: 9000, y: 29500, raggio: 1500, vita: 4824, danno: 60, colpoOgni: 20, gittata: 7000, corone: 3, principale: true },
-  cesta: { x: 3500, y: 26000, raggio: 1100, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
-  montale: { x: 14500, y: 26000, raggio: 1100, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+  guaita: { x: 9000, y: 29500, raggio: 1500, base: 2000, vita: 4824, danno: 60, colpoOgni: 20, gittata: 7000, corone: 3, principale: true },
+  cesta: { x: 3500, y: 26000, raggio: 1100, base: 1500, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
+  montale: { x: 14500, y: 26000, raggio: 1100, base: 1500, vita: 3052, danno: 50, colpoOgni: 16, gittata: 7500, corone: 1 },
 };
 
 // Tempo regolamentare 3:00; negli ultimi 60 s il fiato va al doppio; supplementari 1:00 con golden gol.
@@ -401,7 +411,7 @@ export const VISTA = {
        sentiero: largo una casella come nella foto, fatto di lastre chiare una per casella, di due toni a turno, con
        luce e ombra sui bordi come le tessere. bordo: l'anello di pietra attorno al campo, a blocchi di una casella.
        basamenti: la lastra di pietra sotto ogni torre (nella foto la laterale ne occupa 3 per 3 e la principale 4
-       per 4), alta `alto`, con un filo nel colore della squadra largo `filo` che si vede quanto `filoVisto`.
+       per 4: il lato viene da TORRI.base, perché è anche l'ostacolo della partita), alta `alto`, con un filo nel colore della squadra largo `filo` che si vede quanto `filoVisto`.
      L'acqua: la tinta che la addolcisce (nella foto è verde acqua spento), il colore che la scurisce verso la parete
      lontana e quante ripetizioni scorre al secondo. La cornice: quanto sta fuori dal campo, larga e alta, la fascia
      colorata sopra (solo sui lati corti, dietro le torri: quelle lunghe ai lati dello schermo erano strisce
@@ -415,7 +425,7 @@ export const VISTA = {
     incise: [[6, 20], [12, 22], [5, 27], [13, 30]],
     sentiero: { largo: 1, toni: ['#FBE7D3', '#EEDDC2'], giunto: '#B7A491', spazio: 0.05 },
     bordo: { toni: ['#C7B89F', '#BBAC93'], giunto: '#8D7F6A' },
-    basamenti: { guaita: 4, cesta: 3, montale: 3, alto: 0.12, toni: ['#DCCAB1', '#D2BFA5'], lato: '#A8957C', filo: 0.07, filoVisto: 0.55 },
+    basamenti: { alto: 0.12, toni: ['#DCCAB1', '#D2BFA5'], lato: '#A8957C', filo: 0.07, filoVisto: 0.55 },
     acqua: { tinta: '#E2FBF4', fondo: '#9FCFD2', scorre: 0.012 },
     cornice: { fuori: 0.7, larga: 0.5, alta: 0.42, fascia: 0.26, fasciaAlta: 0.07, pilastro: 0.95, pilastroAlto: 1.15 },
     piazza: 80, piazzaTinta: '#C4A27C',

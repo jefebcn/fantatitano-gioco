@@ -113,6 +113,17 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Le torri come ostacolo vero (16/12):** chi sta a terra entrava nel basamento di pietra (il corpo della torre era
+  un cerchio di 1,1 caselle, la Guaita 1,5, ma la pietra è un quadrato di 3 × 3 e 4 × 4): nel 12,6% dei passi in
+  cui una carta da vicino attaccava una torre stava sulla pietra, fino a 68 cm dentro (schiacciata da chi spinge
+  dietro o arrivata di traverso). Ora l'ostacolo è il quadrato (`TORRI.base`, la grafica disegna il basamento da
+  lì) con 30 cm di stacco (`CAMPO.staccoTorri`) e 30 in più dal lato del centro (`CAMPO.fronteTorri`), applicato in
+  `separa` dopo la spinta tra unità; chi è appoggiato al basamento colpisce anche negli angoli (`controBase`).
+  Misura su 60 partite: sulla pietra 0%, passi vicino alla torre senza colpire 1227 → 352. Simulazione sugli stessi
+  semi (1000 partite): medio contro medio 497-482 → 491-488, medio contro difficile 36,1 → 35,6%, chi è nuovo
+  contro primo 92,7 → 92,4%, facile 62,3 → 64,7%, medio 40,2 → 40,9%, difficile 15,3 → 16,8%; Nanni 51,6 → 51,9%,
+  Babboni 48,0 → 47,9%, Pasolini 46,9 → 47,2%, Ulizio 47,9 → 46,5%; nessuna anomalia. Cambia le regole: i replay
+  salvati prima divergono e il server della diretta va pubblicato insieme alla pagina.
 - **Premi del cammino e carte da aprire (15/12, decisi con Alex):** `HOME_NUOVA.cammino.premi` in `src/config.js`, un
   premio ogni 50 coppe nella prima arena e ogni 100 dopo (monete, diamanti, buste che si aprono subito, carte). Si
   prendono dal cammino con «Prendi» quando le coppe più alte mai fatte (`S.record`) ci arrivano; la coppa accanto a
