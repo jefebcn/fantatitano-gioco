@@ -200,7 +200,8 @@ function fine() {
   if (dir) {
     // in diretta: tutte le giocate dal server, il lato per rivederla girata e chi si è arreso
     chiudiDiretta();
-    scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: dir.giocate, livello, nomeBot, lato,
+    // seed: quello della richiesta, così la home sa che questa è la partita appena finita (il seme lo sceglie il server)
+    scrivi(CHIAVE_REPLAY, { seme: s.seme, seed: richiesta.seed, mazzi: mazzoPartita, giocate: dir.giocate, livello, nomeBot, lato,
       ...(dir.resa ? { resa: dir.resa.passo, resaLato: dir.resa.lato } : {}) });
   } else if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
   barra.hidden = true;
@@ -214,7 +215,7 @@ function fine() {
   if (richiesta && !replay) {
     const r = richiesta;
     P.scrivi(P.CHIAVE_ESITO, { versione: P.VERSIONE, seed: r.seed, esito: e.vince === -1 ? 'pareggio' : e.vince === 0 ? 'vittoria' : 'sconfitta',
-      motivo: e.motivo, corone: [e.corone[0], e.corone[1]], durata, cardUsate: { ...G.carte } });
+      motivo: e.motivo, corone: [e.corone[0], e.corone[1]], durata, cardUsate: { ...G.carte }, ...(dir ? { avversario: nomeBot } : {}) });
     setTimeout(() => {
       // la foto dell'arena a fine festa: la home la mette sfocata dietro il risultato, come nel genere
       const f = vista ? vista.foto(VISTA.fotoFine.largo, VISTA.fotoFine.qualita) : null;
@@ -404,8 +405,12 @@ uscita.onclick = (e) => {
 function avviaDiretta() {
   dir = { url: richiesta.diretta.server || DIRETTA.indirizzo, stanza: richiesta.diretta.stanza, ws: null, f: null, lato: 0, chiave: null,
     numero: 0, inviate: [], giocate: [], resa: null, fine: null, uguale: null, chiuso: false, fuoriDa: null, partita: false };
-  mostra(`<div class="riquadro"><p class="piccolo">Partita</p><h2>Aspetto l'avversario…</h2><div class="rotella"></div></div>`);
-  dir.timer = setTimeout(senzaAvversario, DIRETTA.partenza);
+  // la sfida a un amico aspetta lui, fino a DIRETTA.attesa (lo decide la stanza), mai il bot
+  dir.amico = !!richiesta.diretta.amico;
+  mostra(`<div class="riquadro"><p class="piccolo">${dir.amico ? 'Sfida a un amico' : 'Partita'}</p><h2>${dir.amico ? 'Aspetto il tuo amico…' : 'Aspetto l\'avversario…'}</h2><div class="rotella"></div>
+    ${dir.amico ? '<button id="a-casa" class="secondo">Annulla</button>' : ''}</div>`);
+  if (dir.amico) document.getElementById('a-casa').onclick = () => { dir.chiuso = true; if (dir.ws) dir.ws.close(); location.replace(richiesta.ritorno); };
+  else dir.timer = setTimeout(senzaAvversario, DIRETTA.partenza);
   collega();
 }
 
@@ -413,6 +418,7 @@ function avviaDiretta() {
    invece di lasciare il giocatore ad aspettare si gioca col bot della richiesta, contro lo stesso nome. */
 function senzaAvversario() {
   if (!dir || dir.f) return;
+  if (dir.amico) return amicoNonArriva();
   dir.chiuso = true;
   clearTimeout(dir.timer);
   if (dir.ws) try { dir.ws.close(1000, 'bot'); } catch { /* già chiusa */ }
@@ -468,6 +474,14 @@ function dalServer(m) {
     if (dir.f) { dir.chiuso = true; return perdiDiretta(); }
     senzaAvversario();
   }
+}
+
+// nella sfida a un amico non c'è bot: se non arriva (o non si raggiunge il server) lo si dice, e si torna alla home
+function amicoNonArriva() {
+  dir.chiuso = true;
+  if (dir.ws) try { dir.ws.close(1000, 'nessuno'); } catch { /* già chiusa */ }
+  mostra(`<div class="riquadro"><h2>L'amico non è arrivato</h2><p>Mandagli di nuovo il link quando può giocare.</p><button id="a-casa" class="grande">Home</button></div>`);
+  document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
 }
 
 // il via (anche per chi rientra: tutta la partita da capo fin qui, poi si continua da dove si è)

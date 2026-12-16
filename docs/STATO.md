@@ -1,5 +1,13 @@
 # Stato — Fantatitano Tre Torri
 
+## 16/12/2026
+- **Sfida un amico (passo 4.1):** il tasto Amico in Gioca crea una stanza e manda il link (foglio di condivisione del
+  telefono, WhatsApp; dove non c'è il link si copia), poi si entra ad aspettare l'amico. Chi apre
+  `…/nuova/?sfida=<codice>&da=<nome>` vede «<nome> ti sfida!» e gioca in diretta. È un'amichevole: coppe, monete,
+  buste e statistiche non cambiano; a fine partita «Rivincita» porta tutti e due nella stanza dopo (`P.rivincita`). Se
+  l'amico non arriva, dopo `DIRETTA.attesa` la partita lo dice e si torna alla home (mai il bot). La fine partita delle
+  partite in diretta mostra il nome vero e si può rivedere. Prova `scripts/prove/sfida-amico.cjs`, nella CI.
+
 ## 15/12/2026
 - **Ricerca dell'avversario (Alex, 15/12):** GIOCA cerca un avversario nella sala del server (`/cerca`): due persone
   che cercano insieme giocano in diretta tra loro, chi resta solo dopo 4 s gioca col bot di sempre. Il bot non si

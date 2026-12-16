@@ -12,6 +12,16 @@ export const INGRESSO = '../nuova/';
 export const PROVA = 'prova';
 // la parola nell'indirizzo della partita che fa rivedere l'ultima partita giocata
 export const RIVEDI = 'rivedi';
+/* il link della sfida a un amico (passo 4.1): …/nuova/?sfida=<codice della stanza>&da=<nome di chi sfida>. Chi lo
+   apre gioca in diretta contro chi l'ha mandato, nella stanza con quel codice */
+export const SFIDA = 'sfida';
+export const DA = 'da';
+// la rivincita di una sfida tra amici: la stanza dopo (codice-2, codice-3…), uguale per tutti e due senza parlarsi
+export function rivincita(codice) {
+  const m = /^(.*)-(\d+)$/.exec(codice), base = m ? m[1] : codice, n = m ? Number(m[2]) + 1 : 2;
+  const c = `${base}-${n}`;
+  return CODICE_STANZA.test(c) ? c : null;
+}
 // l'ultima partita giocata, lasciata dalla partita nella memoria del telefono (localStorage) per rivederla
 export const CHIAVE_REPLAY = 'tretorri.replay';
 // le chiavi nella memoria della scheda (sessionStorage): si cancellano chiudendo la scheda
@@ -48,8 +58,9 @@ const testo = (t) => typeof t === 'string' && t.length > 0;
  * carte: le chiavi delle carte che il mazzo può contenere (CARTE della partita, senza quelle solo del bot).
  * Forma: { versione, seed, mazzo: [8 chiavi diverse], livelloBot, avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno,
  *   tutorial?: true alla prima partita, per i fumetti che spiegano come si gioca,
-   diretta?: { stanza, server? } per la partita in diretta contro una persona: il codice della stanza sul server delle
-   partite e, solo per le prove, un altro indirizzo del server (ws:// o wss://) }
+   diretta?: { stanza, server?, amico? } per la partita in diretta contro una persona: il codice della stanza sul
+   server delle partite, solo per le prove un altro indirizzo del server (ws:// o wss://), e amico: true per la sfida
+   a un amico col link (si aspetta lui, mai il bot, e la partita è amichevole) }
  */
 export function erroriRichiesta(r, carte) {
   const e = [];
@@ -64,13 +75,15 @@ export function erroriRichiesta(r, carte) {
   if (!testo(r.ritorno)) e.push('ritorno: l\'indirizzo della home');
   if (r.tutorial !== undefined && typeof r.tutorial !== 'boolean') e.push('tutorial: true o false');
   if (r.diretta !== undefined && (!r.diretta || typeof r.diretta !== 'object' || !CODICE_STANZA.test(r.diretta.stanza)
-    || (r.diretta.server !== undefined && !/^wss?:\/\/[\w.:-]+$/.test(r.diretta.server)))) e.push('diretta: { stanza, server? }');
+    || (r.diretta.server !== undefined && !/^wss?:\/\/[\w.:-]+$/.test(r.diretta.server))
+    || (r.diretta.amico !== undefined && typeof r.diretta.amico !== 'boolean'))) e.push('diretta: { stanza, server?, amico? }');
   return e;
 }
 
 /**
  * Controlla un esito della partita. Torna l'elenco degli errori (vuoto se va bene).
- * Forma: { versione, seed (quello della richiesta), esito, motivo, corone: [mie, sue], durata (secondi), cardUsate: { chiave: volte } }
+ * Forma: { versione, seed (quello della richiesta), esito, motivo, corone: [mie, sue], durata (secondi), cardUsate: { chiave: volte },
+ *   avversario?: il nome vero dell'avversario in diretta, come l'ha dato il server }
  */
 export function erroriEsito(x) {
   const e = [];

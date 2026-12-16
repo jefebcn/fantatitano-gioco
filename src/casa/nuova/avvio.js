@@ -162,7 +162,7 @@ $('#p-gioca').addEventListener('click', (e) => {
   const f = e.target.closest('[data-fa]'); if (!f || f.disabled) return;
   ({
     gioca: premiGioca,
-    amico: () => apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p>${chiudi}`),
+    amico: apriAmico,
     classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
     mazzo: () => vaiA('mazzo'),
     modalita: apriModalita,
@@ -416,6 +416,47 @@ function ricerca() {
   } catch { conBot(); }
 }
 
+// ---------- Sfida un amico (passo 4.1) ----------
+/* Alex, 16/12: «passa al prossimo passo». Chi sfida crea una stanza col suo codice e manda il link (WhatsApp, col
+   foglio di condivisione del telefono; dove non c'è, il link si copia); poi entra nella partita e aspetta l'amico,
+   che apre il link, vede chi lo sfida e gioca. Nessun bot: se l'amico non arriva, la partita lo dice. È
+   un'amichevole: coppe, monete, buste e statistiche non cambiano. Alla fine «Rivincita» porta tutti e due nella stanza
+   dopo (P.rivincita), senza bisogno di un altro link. */
+const nuovoCodice = () => { let c = 'a'; while (c.length < DIRETTA.cifre) c += Math.floor(Math.random() * 36).toString(36); return c; };
+// la partita con l'amico, nella stanza «codice»: la richiesta come per la ricerca, ma con diretta.amico
+function vaiInSfida(codice, nome) {
+  const seed = 1 + Math.floor(Math.random() * 0x7ffffffe), liv = N.livelloGiocatore(S.esperienza);
+  S.ultimoSeed = seed; salva();
+  P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: N.mazzo(S).slice(), livelloBot: N.botDi(S), avversario: { nome },
+    giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
+    diretta: { stanza: codice, amico: true, ...(window.__nuovaServer ? { server: window.__nuovaServer } : {}) } });
+  if (!window.__nuovaResta) location.assign(H.partita.indirizzo);
+}
+function apriAmico() {
+  apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.mandaLink}</button>${chiudi}</div>`, async (fa) => {
+    if (fa !== 'manda') return;
+    const codice = nuovoCodice(), link = new URL(`${H.partita.ritorno}?${P.SFIDA}=${codice}&${P.DA}=${encodeURIComponent(S.nome)}`, document.baseURI).href;
+    if (navigator.share) {
+      // mandato, o il telefono non sa dire se è andato: si entra e si aspetta. Annullato: si resta qui
+      try { await navigator.share({ title: T.amicoTitolo, text: T.invito(S.nome), url: link }); } catch (e) { if (e && e.name === 'AbortError') return; }
+      return vaiInSfida(codice, T.unAmico);
+    }
+    try { await navigator.clipboard.writeText(link); } catch { /* si vede il link qui sotto, da copiare a mano */ }
+    apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.copiato}</p><p class="link-sfida">${link.replace(/&/g, '&amp;').replace(/[<>"']/g, '')}</p>
+      <div class="tasti"><button class="tasto primo" data-fa="entra">${T.entraSfida}</button>${chiudi}</div>`, (f) => { if (f === 'entra') vaiInSfida(codice, T.unAmico); });
+  });
+}
+// il link aperto da chi è sfidato: chi sfida e il codice della stanza, poi via dall'indirizzo (ricaricando non torna)
+function sfidaDalLink() {
+  const p = new URLSearchParams(location.search), codice = p.get(P.SFIDA);
+  if (!codice) return;
+  p.delete(P.SFIDA); const nome = (p.get(P.DA) || T.unAmico).replace(/[&<>"']/g, '').slice(0, DIRETTA.nome) || T.unAmico; p.delete(P.DA);
+  try { history.replaceState(null, '', location.pathname + (p.toString() ? `?${p}` : '')); } catch { /* resta nell'indirizzo */ }
+  if (!P.CODICE_STANZA.test(codice)) return;
+  apriFinestra(`<h2>${T.tiSfida(nome)}</h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
+    <button class="tasto" data-chiudi>${T.noGrazie}</button></div>`, (fa) => { if (fa === 'accetta') vaiInSfida(codice, nome); });
+}
+
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
 function leggiEsito() {
   const x = P.leggi(P.CHIAVE_ESITO), r = P.leggi(P.CHIAVE_RICHIESTA);
@@ -433,9 +474,14 @@ function rivedi() { location.assign(`${H.partita.indirizzo}?${P.RIVEDI}`); }
 /* La fine partita come nel genere (Alex, 13/12): dietro, sfocata, la foto dell'arena lasciata dalla partita; in
    alto l'esito, poi l'avversario e tu, ognuno con le sue tre corone, e sotto i premi in riquadri. */
 function finePartita({ x, r, foto }) {
-  const dato = N.registra(S, x.esito); salva();
+  // l'amichevole con un amico non cambia niente: né coppe né premi né statistiche
+  const amico = !!(r && r.diretta && r.diretta.amico);
+  const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null } : N.registra(S, x.esito);
+  salva();
   // la partita appena finita si può rivedere, se la partita l'ha lasciata nella memoria del telefono
-  const salvata = P.leggiReplay(), siRivede = !!salvata && salvata.seme === x.seed;
+  const salvata = P.leggiReplay(), siRivede = !!salvata && (salvata.seme === x.seed || salvata.seed === x.seed);
+  const contro = typeof x.avversario === 'string' && x.avversario ? x.avversario.replace(/[&<>"']/g, '') : r && r.avversario ? r.avversario.nome : T.sue;
+  const dopo = amico ? P.rivincita(r.diretta.stanza) : null;
   const piu = Object.entries(x.cardUsate).filter(([k, n]) => carta(k) && n > 0).sort((a, b) => b[1] - a[1])[0];
   const corone = (n) => `<span class="tre" aria-label="${T.corone}: ${n}">${[0, 1, 2].map((i) => `<img class="${i < n ? 'si' : 'no'}" src="${IC('corona')}" alt="">`).join('')}</span>`;
   const premio = (img, valore, nome) => `<div class="premio pannello"><img src="${img}" alt=""><b>${valore}</b><small>${nome}</small></div>`;
@@ -448,15 +494,16 @@ function finePartita({ x, r, foto }) {
   schermo.innerHTML = `<div class="fine ${x.esito}">${foto ? '<div class="fondo-foto"></div>' : ''}
     <p class="esito titolo-gioco">${T.esiti[x.esito]}</p>
     <div class="sfida">
-      <div class="lato suo pannello"><div><b>${r && r.avversario ? r.avversario.nome : T.sue}</b></div>${corone(x.corone[1])}</div>
+      <div class="lato suo pannello"><div><b>${contro}</b></div>${corone(x.corone[1])}</div>
       <p class="vs titolo-gioco">${T.vs}</p>
-      <div class="lato mio pannello"><div><b>${S.nome || T.tue}</b><small class="coppe"><img src="${IC('trofeo')}" alt="">${T.rCoppe(dato.coppe)}</small></div>${corone(x.corone[0])}</div>
+      <div class="lato mio pannello"><div><b>${S.nome || T.tue}</b>${amico ? '' : `<small class="coppe"><img src="${IC('trofeo')}" alt="">${T.rCoppe(dato.coppe)}</small>`}</div>${corone(x.corone[0])}</div>
     </div>
     <p class="nota">${[T.motivi[x.motivo], T.durataPartita(x.durata)].filter(Boolean).join(' · ')}</p>
     ${piu ? `<p class="nota">${T.piuUsata(carta(piu[0]).nome, piu[1])}</p>` : ''}
+    ${amico ? `<p class="nota">${T.amichevole}</p>` : ''}
     ${premi ? `<div class="premi">${premi}</div>` : ''}
     ${righe ? `<div class="righe">${righe}</div>` : ''}
-    <div class="tasti"><button class="gioca" data-fa="ancora">${T.rigioca}</button>
+    <div class="tasti"><button class="gioca" data-fa="${dopo ? 'rivincita' : 'ancora'}">${dopo ? T.rivincita : T.rigioca}</button>
       <div class="${siRivede ? 'due' : ''}">${siRivede ? `<button class="tasto" data-fa="rivedi">${T.rivedi}</button>` : ''}<button class="tasto" data-fa="casa">${T.tornaHome}</button></div></div></div>`;
   // la foto si mette dallo script e non nel testo, così non passa mai dentro l'HTML
   if (foto) $('.fondo-foto', schermo).style.backgroundImage = `url("${foto}")`;
@@ -465,6 +512,7 @@ function finePartita({ x, r, foto }) {
     const f = e.target.closest('[data-fa]'); if (!f) return;
     chiudiSchermo(); disegnaTutto();
     if (f.dataset.fa === 'ancora') ricerca();
+    if (f.dataset.fa === 'rivincita') vaiInSfida(dopo, contro);
     if (f.dataset.fa === 'rivedi') rivedi();
   };
 }
@@ -577,6 +625,7 @@ vaiA('gioca', false);
 const dalReplay = P.leggi(P.CHIAVE_RITORNO);
 P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
+else sfidaDalLink();
 /* Prima il caricamento con Tito, poi subito la home (Alex, 13/12: la seconda schermata d'ingresso, col fulmine e
    «Tocca per entrare», è tolta); non quando si torna da una partita o dal replay. Il consiglio è su una carta del
    mazzo o uno di quelli che valgono sempre. */
