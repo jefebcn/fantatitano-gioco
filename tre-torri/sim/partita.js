@@ -47,7 +47,7 @@ export function nuovaPartita(seme, mazzi) {
     const ordine = mescola(mazzi[lato], (seme ^ (lato ? 0x51ed27 : 0x2a4f1d)) | 0);
     s.giocatori.push({ gocce: FIATO.inizio * FIATO.goccePerPunto, mano: ordine.slice(0, MAZZO.mano), coda: ordine.slice(MAZZO.mano), corone: 0, giocate: 0, carte: {} });
     for (const [nome, t] of Object.entries(TORRI)) {
-      s.torri.push({ id: s.prossimoId++, lato, nome, x: t.x, y: specchio(lato, t.y), raggio: t.raggio, vita: t.vita, vitaMax: t.vita,
+      s.torri.push({ id: s.prossimoId++, lato, nome, x: t.x, y: specchio(lato, t.y), raggio: t.raggio, base: t.base, vita: t.vita, vitaMax: t.vita,
         danno: t.danno, colpoOgni: t.colpoOgni, gittata: t.gittata, corone: t.corone, principale: !!t.principale,
         attiva: !t.principale, carica: t.colpoOgni, bersaglio: 0, viva: true });
     }
@@ -147,6 +147,35 @@ function valido(chi, b) {
 // Distanza tra i bordi di due corpi.
 const bordo = (a, b) => distanza(a.x, a.y, b.x, b.y) - a.raggio - b.raggio;
 
+/* Dove sta (x, y) rispetto al basamento quadrato della torre t (TORRI.base), allargato di CAMPO.fronteTorri dal lato
+   del centro del campo: qx e qy quanto è fuori dal quadrato di lato e in avanti o indietro (negativi se dentro), sx e
+   sy da che parte, fuori la distanza dal quadrato (negativa se è dentro). */
+function suBase(t, x, y) {
+  const centro = t.y > CAMPO.lungo / 2 ? -1 : 1, dy = (y - t.y) * centro, avanti = dy > 0;
+  const sx = x > t.x ? 1 : x < t.x ? -1 : 1, qx = Math.abs(x - t.x) - t.base;
+  const qy = avanti ? dy - t.base - CAMPO.fronteTorri : -dy - t.base;
+  const fuori = qx > 0 && qy > 0 ? radice(qx * qx + qy * qy) : Math.max(qx, qy);
+  return { qx, qy, sx, sy: avanti ? centro : -centro, avanti, fuori };
+}
+
+// true se u, a terra, è appoggiato al basamento della torre t: lì la tocca, quindi la può colpire da vicino.
+const controBase = (u, t) => u.tipo === 'terra' && t.base !== undefined && suBase(t, u.x, u.y).fuori <= u.raggio + CAMPO.staccoTorri;
+
+/* Spinge u, a terra, fuori dal basamento della torre t: il bordo del suo corpo a CAMPO.staccoTorri dal quadrato. Va
+   al punto del bordo più vicino, così chi trova il davanti occupato scivola lungo il lato; negli angoli va lungo la
+   diagonale dall'angolo. */
+function fuoriBase(u, t) {
+  const b = suBase(t, u.x, u.y), R = u.raggio + CAMPO.staccoTorri;
+  if (b.fuori >= R) return;
+  const avanti = b.avanti ? CAMPO.fronteTorri : 0;
+  let qx = b.qx, qy = b.qy;
+  if (qx > 0 && qy > 0) { qx = Math.trunc(qx * R / b.fuori) + 1; qy = Math.trunc(qy * R / b.fuori) + 1; }
+  else if (qx >= qy) qx = R;
+  else qy = R;
+  if (qx >= b.qx) u.x = t.x + b.sx * (t.base + qx);
+  if (qy >= b.qy) u.y = t.y + b.sy * (t.base + avanti + qy);
+}
+
 /* Dove va adesso un'unità di terra che vuole arrivare in (tx, ty): se c'è la cresta in mezzo, prima al varco
    (quello che allunga meno la strada), poi dritta. Sul ponte si tiene vicino alla linea di mezzo (CAMPO.varcoTieni).
    Le unità in volo vanno sempre dritte. */
@@ -197,7 +226,8 @@ function aggira(s, u, tx, ty, passo, b) {
     if (od >= u.raggio + r + passo || ox * dx + oy * dy <= 0 || od >= vicino) return;
     vicino = od; ostacolo = { ox, oy, od, id: o.id };
   };
-  if (u.tipo === 'terra') for (const t of s.torri) if (t.viva && t !== b) prova(t, t.raggio);
+  // la torre come ostacolo è il cerchio attorno al suo basamento, col davanti più largo
+  if (u.tipo === 'terra') for (const t of s.torri) if (t.viva && t !== b) prova(t, Math.trunc(t.base * 1415 / 1000) + CAMPO.fronteTorri);
   for (const w of s.unita) {
     if (w === u || w === b || w.vita <= 0 || (w.tipo === 'aria') !== (u.tipo === 'aria')) continue;
     if (w.tipo === 'struttura' || w.ingaggio || !w.velocita || s.passo < w.fermoFino) prova(w, w.raggio);
@@ -312,7 +342,7 @@ function agisci(s, u) {
     if (!b) b = cerca(s, u);
   }
   if (!b || b.id !== u.bersaglio) { u.bersaglio = b ? b.id : 0; u.ingaggio = false; u.carica = 0; }
-  if (b && bordo(u, b) <= u.gittata) {
+  if (b && (bordo(u, b) <= u.gittata || controBase(u, b))) {
     // In tiro: il primo colpo arriva dopo metà del tempo di colpo, poi a intervalli regolari.
     const pieno = u.colpoOgni * 100;
     if (!u.ingaggio) { u.ingaggio = true; u.carica = pieno / 2; }
@@ -415,13 +445,7 @@ function separa(s) {
   for (const u of lista) {
     if (u.tipo === 'struttura') continue;
     if (u.tipo === 'terra') {
-      for (const t of s.torri) {
-        if (!t.viva) continue;
-        const dx = u.x - t.x, dy = u.y - t.y, d = radice(dx * dx + dy * dy), min = u.raggio + t.raggio;
-        if (d >= min) continue;
-        const ux = d ? dx : 0, uy = d ? dy : (u.y < t.y ? -1 : 1), ud = d || 1;
-        u.x = t.x + Math.trunc(ux * min / ud); u.y = t.y + Math.trunc(uy * min / ud);
-      }
+      for (const t of s.torri) if (t.viva) fuoriBase(u, t);
       dentroCresta(u);
     }
     u.x = Math.max(u.raggio, Math.min(CAMPO.largo - u.raggio, u.x));

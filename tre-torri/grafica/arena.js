@@ -222,7 +222,7 @@ function prato() {
 function basamenti(scena, colori) {
   const B = VISTA.campo.basamenti, lato = new T.MeshStandardMaterial({ color: B.lato, roughness: 0.9 });
   for (const chi of [0, 1]) for (const [nome, t] of Object.entries(TORRI)) {
-    const n = B[nome], sopra = new T.MeshStandardMaterial({ map: telaLastre(n, n, B.toni, VISTA.campo.sentiero.giunto, colori[chi]), roughness: 0.9 });
+    const n = (t.base * 2) / 1000, sopra = new T.MeshStandardMaterial({ map: telaLastre(n, n, B.toni, VISTA.campo.sentiero.giunto, colori[chi]), roughness: 0.9 });
     const m = new T.Mesh(new T.BoxGeometry(n, B.alto, n), [lato, lato, sopra, lato, lato, lato]);
     m.position.set(X(t.x), B.alto / 2, Z(chi ? CAMPO.lungo - t.y : t.y)); m.receiveShadow = true;
     scena.add(m);
