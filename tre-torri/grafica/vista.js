@@ -5,7 +5,7 @@ import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, crepe, X, Z } from './arena.js';
 import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
-import { tondoSfumato } from './figurine.js';
+import { tondoSfumato, svanisciFigurina } from './figurine.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -294,10 +294,11 @@ export function creaVista(tela) {
       anima(f, s.passo < u.fermoFino ? 0 : v, dt);
     }
     for (const [id, f] of figure) if (!visti.has(id)) { figure.delete(id); togliFigura(f, ora); }
-    // Chi esce: si rimpicciolisce e sparisce.
+    // Chi esce si rimpicciolisce e sparisce, la figurina caduta colpita invece svanisce dov'è.
     for (let i = uscite.length - 1; i >= 0; i--) {
-      const c = uscite[i], t = ora - c.da;
-      c.f.radice.scale.setScalar(Math.max(0.01, 1 - Math.max(0, t) * 1.4));
+      const c = uscite[i], t = ora - c.da, k = 1 - Math.max(0, t) * 1.4;
+      if (c.f.tipo === 'figurina' && c.f.ko != null) svanisciFigurina(c.f, k);
+      else c.f.radice.scale.setScalar(Math.max(0.01, k));
       if (c.f.mixer) c.f.mixer.update(dt);
       // la figurina che cade colpita (secondo foglio) continua la sua riga del KO
       if (c.f.tipo === 'figurina') anima(c.f, 0, dt);
