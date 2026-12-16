@@ -34,7 +34,9 @@ export async function caricaArena(base = '', conPaesaggio = false) {
     } catch (e) { console.warn('arena: immagine non caricata', nome, e); }
   });
   // i pezzi del paesaggio (albero, cespuglio, massi, porta) servono solo nella partita: se mancano restano le forme semplici
-  await Promise.all([...immagini, ...['guaita', 'cesta', 'cresta', ...(conPaesaggio ? VISTA.paesaggio.modelli : [])].map(async (nome) => {
+  // la cresta serve solo per le rocce ai lati del fossato, che nella partita possono mancare (VISTA.fossato.rocce.partita)
+  const cresta = conPaesaggio && !VISTA.fossato.rocce.partita ? [] : ['cresta'];
+  await Promise.all([...immagini, ...['guaita', 'cesta', ...cresta, ...(conPaesaggio ? VISTA.paesaggio.modelli : [])].map(async (nome) => {
     try {
       const g = await caricatore.loadAsync(base + PERSONAGGI.arena + nome + '.glb');
       g.scene.updateMatrixWorld(true);
@@ -231,7 +233,7 @@ const pietra = new T.MeshStandardMaterial({ color: '#D8D0BE', roughness: 0.92 })
 const pietraScura = new T.MeshStandardMaterial({ color: '#B0A690', roughness: 0.95 });
 
 /* Il centro del campo: le sponde di pietra lungo il fossato, i due ponti sulle corsie e le rocce ai lati. */
-function fossato(scena) {
+function fossato(scena, partita = false) {
   const F = VISTA.fossato, da = Z(CAMPO.crestaDa), a = Z(CAMPO.crestaA), mezzo = (da + a) / 2, largoPonte = (CAMPO.varcoMezzo / 1000) * 2;
   /* L'acqua: un piano tra la parete lontana e la sponda vicina, più scuro verso la parete, con l'immagine dipinta
      che scorre piano di lato (la muove «anima»). */
@@ -251,7 +253,7 @@ function fossato(scena) {
   }
   for (const v of CAMPO.varchi) scena.add(ponte(X(v.x), mezzo, largoPonte, a - da));
   ninfee(scena, da + F.parete + 0.1, a - F.bordo - 0.1, largoPonte);
-  rocceAiLati(scena);
+  rocceAiLati(scena, partita);
   return (ora) => { if (mAcqua.map) mAcqua.map.offset.x = ora * VISTA.campo.acqua.scorre; };
 }
 
@@ -311,9 +313,11 @@ function ponte(x, z, largo, fascia) {
 
 /* Le rocce del Titano ai due lati del fossato, fuori dal campo: sono i due capi del modello della cresta (in mezzo
    non c'è più niente da attraversare). Il modello si allarga come prima, finché i suoi due archi cadrebbero sui due
-   ponti, e se ne tiene solo quello che sta oltre il bordo del campo; un torrione di pietra copre il taglio. */
-function rocceAiLati(scena) {
-  const F = VISTA.fossato, m = arena.get('cresta'), a = m && archi(m);
+   ponti, e se ne tiene solo quello che sta oltre il bordo del campo; un torrione di pietra copre il taglio.
+   Nella partita (VISTA.fossato.rocce.partita) le rocce non ci sono: così allungate, sul bordo dello schermo del
+   telefono si vedevano come una macchia sfocata (Alex, 16/12). Il plastico della home le tiene. */
+function rocceAiLati(scena, partita) {
+  const F = VISTA.fossato, m = (!partita || F.rocce.partita) && arena.get('cresta'), a = m && archi(m);
   const da = Z(CAMPO.crestaDa), fino = Z(CAMPO.crestaA), mezzo = (da + fino) / 2;
   if (a) {
     const [c1, c2] = a.centri, g1 = X(CAMPO.varchi[0].x), g2 = X(CAMPO.varchi[1].x);
@@ -768,7 +772,7 @@ export function montaArena(scena, colori, { conPaesaggio = false } = {}) {
   terreno.rotation.x = -Math.PI / 2; terreno.position.y = -0.02; terreno.receiveShadow = true; scena.add(terreno);
   const campo = new T.Mesh(new T.PlaneGeometry(L + 2, H + 2), new T.MeshStandardMaterial({ map: prato(), roughness: 0.95 }));
   campo.rotation.x = -Math.PI / 2; campo.receiveShadow = true; scena.add(campo);
-  const scorre = fossato(scena);
+  const scorre = fossato(scena, conPaesaggio);
   basamenti(scena, colori);
   cornice(scena, colori);
   if (conPaesaggio && VISTA.paesaggio) paesaggio(scena);

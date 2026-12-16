@@ -124,6 +124,16 @@
   contro primo 92,7 → 92,4%, facile 62,3 → 64,7%, medio 40,2 → 40,9%, difficile 15,3 → 16,8%; Nanni 51,6 → 51,9%,
   Babboni 48,0 → 47,9%, Pasolini 46,9 → 47,2%, Ulizio 47,9 → 46,5%; nessuna anomalia. Cambia le regole: i replay
   salvati prima divergono e il server della diretta va pubblicato insieme alla pagina.
+- **Passi 2.6 e 2.8 chiusi (16/12)** coi video di Alex sul telefono: carte riconoscibili in mischia, mio e suo si
+  distinguono, 60 fps quasi sempre.
+- **Secondo foglio di Tordella (16/12):** `tordella_extra` (5 × 3, nel bucket `figurine/tordella_extra_v1.webp`, mai
+  nel repo): fermo di schiena, lancio verso l'alto di schiena, KO. Il secondo foglio di una carta ha ora la sua
+  griglia (`FIGURINE.extra.<carta>`: colonne, righe, gesti). Tordella messo da chi guarda gli dà le spalle; quello
+  del bot resta di fronte. Il KO si gioca una volta e poi la figurina svanisce, non si rimpicciolisce (vale anche
+  per Bernardi). Solo grafica.
+- **Rocce ai lati del fossato tolte dalla partita (16/12):** il modello della cresta, allungato, sul bordo dello
+  schermo del telefono si vedeva come una macchia sfocata viola e gialla. Nella partita resta il torrione di pietra
+  (`VISTA.fossato.rocce.partita: false`) e la cresta non si scarica più; il plastico della home non cambia.
 - **Premi del cammino e carte da aprire (15/12, decisi con Alex):** `HOME_NUOVA.cammino.premi` in `src/config.js`, un
   premio ogni 50 coppe nella prima arena e ogni 100 dopo (monete, diamanti, buste che si aprono subito, carte). Si
   prendono dal cammino con «Prendi» quando le coppe più alte mai fatte (`S.record`) ci arrivano; la coppa accanto a
