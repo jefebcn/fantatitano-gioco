@@ -11,7 +11,7 @@
 - I valori di gioco stanno solo in `tre-torri/sim/config.js` (partita) e `src/config.js` (home): niente numeri nuovi sparsi nel codice. Piccoli passi, ognuno spiegato ad Alex con come provarlo.
 - Ogni modifica alla partita o al bot si misura con `npm run sim` sugli stessi semi, prima e dopo (per i livelli del bot anche `--livello` e `--contro`); `npm run replay` deve restare uguale. Un'anomalia blocca la PR. Le modifiche solo grafiche non toccano la simulazione.
 - Commenti in italiano sopra il codice, non in coda alla riga: `npm run controlla` li verifica (frasi con «(...);» vengono scambiate per codice).
-- Il gioco non è pubblico finché Alex non lo dice (noindex in `vercel.json` e `robots.txt`); nessun pulsante dell'app Fantatitano porta qui prima dell'annuncio.
+- Il gioco non è pubblico finché Alex non lo dice (noindex in `vercel.json` e `robots.txt`). Nell'app l'unico pulsante che porta qui è «THE GAME», solo per il proprietario (Alex, 16/12), e sotto `fantatitano.site/gioco/` il gioco si apre solo a lui (`HOME_NUOVA.riservato`).
 
 ## Trappole già incontrate
 - La partita (`tre-torri/sim/`) è a numeri interi e con seed: la stessa partita rigiocata deve finire uguale. Niente `Math.random`, tempo del browser o grafica dentro la simulazione; la grafica legge lo stato e non lo cambia.
