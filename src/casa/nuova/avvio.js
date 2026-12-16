@@ -43,6 +43,8 @@ document.title = T.titolo;
 seguiAltezza();
 // cinque tocchi svelti sul numero del livello mostrano le misure dello schermo (altezza.js)
 toccaPerMisure('.liv');
+// gli errori della pagina finiscono nelle misure della beta (solo se chi gioca è un tester)
+P.segnaErrori('home');
 document.head.insertAdjacentHTML('beforeend', `<style>${CSS_PREMIO}${CSS}</style>`);
 document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>
@@ -56,7 +58,25 @@ function disegnaSu() {
   const liv = N.livelloGiocatore(S.esperienza);
   $('.su').innerHTML = `<div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small><img src="${IC('trofeo')}" alt="">${T.nCoppe(S.coppe)}</small></div></div>
     <span class="saldo" aria-label="${T.monete}"><img src="${IL('icona-monete')}" alt="">${T.num(S.monete)}</span>
-    <span class="saldo" aria-label="${T.diamanti}"><img src="${IL('icona-diamanti')}" alt="">${T.num(S.diamanti)}</span>`;
+    <span class="saldo" aria-label="${T.diamanti}"><img src="${IL('icona-diamanti')}" alt="">${T.num(S.diamanti)}</span>
+    ${ammessoSi ? `<button class="segnala" data-segnala aria-label="${T.segnala}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l1 2h5v9h-7l-1-2H7v8z"/></svg></button>` : ''}`;
+}
+$('.su').addEventListener('click', (e) => { if (e.target.closest('[data-segnala]')) apriSegnala(); });
+/* Il tasto «Segnala» dei tester (fase 5): una riga di testo; telefono, schermo, versione e sezione li aggiunge lui.
+   Per i commenti lunghi e i video c'è il gruppo WhatsApp dei tester. */
+function apriSegnala() {
+  const ua = navigator.userAgent || '', telefono = (/Android [\d.]+; ([^;)]+)/.exec(ua) || [])[1] || (/iPhone|iPad/.exec(ua) || ['altro'])[0];
+  const tecnici = { telefono: telefono.slice(0, 40), sistema: ((/(?:iPhone OS|Android) ([\d_.]+)/.exec(ua) || [])[1] || '').replace(/_/g, '.'),
+    schermo: `${innerWidth}x${innerHeight}@${Math.round(devicePixelRatio * 10) / 10}`, versione: H.versione, sezione: attuale, piattaforma: P.piattaforma() };
+  apriFinestra(`<h2>${T.segnala}</h2><p>${T.segnalaTesto}</p><textarea class="segnala-testo" maxlength="500" rows="4" placeholder="${T.segnalaEsempio}"></textarea>
+    <p class="nota">${T.segnalaTecnici}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.segnalaManda}</button>${chiudi}</div>`, async (fa, b) => {
+    if (fa !== 'manda') return;
+    const testo = fin.querySelector('.segnala-testo').value.trim();
+    if (testo.length < 3) return fin.querySelector('.segnala-testo').focus();
+    b.disabled = true;
+    const ok = window.__account && window.__account.segnala ? await window.__account.segnala(testo, tecnici) : false;
+    apriFinestra(`<h2>${T.segnala}</h2><p>${ok ? T.segnalaGrazie : T.segnalaNo}</p>${chiudi}`);
+  });
 }
 
 // ---------- le sezioni: si va con la barra o col dito ----------
@@ -186,6 +206,7 @@ function tocca(i) {
 }
 function apriBusta(i) {
   const d = N.apri(S, i, ora()); if (!d) return;
+  P.evento('busta_aperta', { tipo: d.tipo });
   salva();
   const premi = [{ figura: 'icona-monete', quanti: d.monete, nota: T.premioMonete(d.monete) }];
   if (d.diamanti) premi.push({ figura: 'icona-diamanti', quanti: d.diamanti, nota: T.premioDiamanti(d.diamanti) });
@@ -224,6 +245,8 @@ function premiGioca() {
 let conto = null, chi = null, inCoda = 0, conflitti = 0;
 // come sta l'accesso dell'app: 'no' (non c'è), 'carica' (lo si sta ritrovando) o 'si'
 let statoConto = 'no';
+// chi ha fatto l'accesso può giocare (proprietario o tester della beta) ed è il proprietario: li dice il database
+let ammessoSi = false, proprietarioSi = false;
 /* Le righe del fantasy di chi è dentro (passo 4.2): si leggono dopo l'accesso, una volta, e la striscia in Gioca si
    ridisegna ogni minuto per il conto alla rovescia. Senza accesso la striscia non c'è. */
 let fanta = null;
@@ -261,15 +284,34 @@ function caricaConto() {
     if (!a) { contoFatto('no'); if (riservato) mostraVelo('rete'); return; }
     a.avvia(H.account).then(async (u) => {
       if (!u) { contoFatto('no'); if (riservato) mostraVelo('chiuso'); return; }
-      if (riservato) { if (await a.proprietario()) apriRiservato(); else return mostraVelo('chiuso'); }
+      // nella beta della fase 5 il cancello guarda chi è ammesso, e con lo script vecchio dell'account solo il proprietario
+      const chiedi = (f) => (typeof f === 'function' ? f().catch(() => false) : Promise.resolve(false));
+      [ammessoSi, proprietarioSi] = await Promise.all([a.ammesso ? chiedi(a.ammesso) : chiedi(a.proprietario), chiedi(a.proprietario)]);
+      if (riservato) { if (ammessoSi) apriRiservato(); else return mostraVelo('chiuso'); }
       chi = u;
       contoFatto('si');
+      if (ammessoSi) { P.evento('home'); inviaCoda(a); disegnaSu(); disegnaPremi(); }
       // il fantasy si legge a parte: se non risponde, la home resta com'è
       if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
       return allinea(a);
     }).catch(() => { conto = null; if (statoConto === 'carica') contoFatto('no'); if (riservato) mostraVelo('rete'); });
   };
   document.body.appendChild(s);
+}
+/* Le misure della beta: la coda dei momenti segnati (src/ponte-tre-torri.js) va al database una volta per avvio, e
+   poi a ogni ritorno nella home. Resta in coda solo quello che non è arrivato per la rete. */
+let codaInVolo = false;
+async function inviaCoda(a = window.__account) {
+  if (!a || !a.segna || !ammessoSi || codaInVolo) return;
+  let coda = [];
+  try { coda = JSON.parse(localStorage.getItem(P.CHIAVE_CODA) || '[]'); } catch { return; }
+  if (!coda.length) return;
+  codaInVolo = true;
+  try { localStorage.setItem(P.CHIAVE_CODA, '[]'); } catch { /* si riprova la volta dopo */ }
+  const resta = [], dove = P.piattaforma();
+  for (const x of coda) if (x && typeof x.e === 'string' && (await a.segna(x.e, x.d || {}, dove)) === null) resta.push(x);
+  if (resta.length) { try { localStorage.setItem(P.CHIAVE_CODA, JSON.stringify([...resta, ...JSON.parse(localStorage.getItem(P.CHIAVE_CODA) || '[]')].slice(-P.CODA_MAX))); } catch { /* perse */ } }
+  codaInVolo = false;
 }
 // l'accesso ha finito di cercarsi: se intanto si era aperta la classifica, si ridisegna con quello che c'è
 function contoFatto(come) {
@@ -534,6 +576,7 @@ function ricerca() {
     P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: m, livelloBot, avversario: { nome: avv.nome },
       giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
       ...(diretta ? { diretta } : N.conTutorial(S, livelloBot) ? { tutorial: true } : {}) });
+    P.evento('partita_inizio', { tipo: diretta ? 'diretta' : 'bot', livello: livelloBot, tutorial: !diretta && N.conTutorial(S, livelloBot) ? 1 : 0 });
     attesa = setTimeout(() => { attesa = null; if (!window.__nuovaResta) location.assign(H.partita.indirizzo); }, H.ricerca.vs);
   };
   // il bot, mai prima di H.ricerca.attesa dall'inizio: livello e coppe vicini ai propri, come una persona
@@ -580,6 +623,7 @@ function vaiInSfida(codice, nome, ospite = false) {
   P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: N.mazzo(S).slice(), livelloBot: N.botDi(S), avversario: { nome },
     giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
     diretta: { stanza: codice, amico: true, ...(ospite ? { ospite: true } : {}), ...(window.__nuovaServer ? { server: window.__nuovaServer } : {}) } });
+  P.evento('partita_inizio', { tipo: 'amico', ospite: ospite ? 1 : 0 });
   if (!window.__nuovaResta) location.assign(H.partita.indirizzo);
 }
 function apriAmico() {
@@ -589,9 +633,11 @@ function apriAmico() {
     if (navigator.share) {
       // mandato, o il telefono non sa dire se è andato: si entra e si aspetta. Annullato: si resta qui
       try { await navigator.share({ title: T.amicoTitolo, text: T.invito(S.nome), url: link }); } catch (e) { if (e && e.name === 'AbortError') return; }
+      P.evento('sfida_mandata', { come: 'condividi' });
       return vaiInSfida(codice, T.unAmico);
     }
     try { await navigator.clipboard.writeText(link); } catch { /* si vede il link qui sotto, da copiare a mano */ }
+    P.evento('sfida_mandata', { come: 'copia' });
     apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.copiato}</p><p class="link-sfida">${link.replace(/&/g, '&amp;').replace(/[<>"']/g, '')}</p>
       <div class="tasti"><button class="tasto primo" data-fa="entra">${T.entraSfida}</button>${chiudi}</div>`, (f) => { if (f === 'entra') vaiInSfida(codice, T.unAmico); });
   });
@@ -605,7 +651,7 @@ function sfidaDalLink() {
   try { history.replaceState(null, '', location.pathname + (p.toString() ? `?${p}` : '')); } catch { /* resta nell'indirizzo */ }
   if (!P.CODICE_STANZA.test(codice)) return;
   apriFinestra(`<h2></h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
-    <button class="tasto" data-chiudi>${T.noGrazie}</button></div>`, (fa) => { if (fa === 'accetta') vaiInSfida(codice, nome, true); });
+    <button class="tasto" data-chiudi>${T.noGrazie}</button></div>`, (fa) => { if (fa === 'accetta') { P.evento('sfida_aperta'); vaiInSfida(codice, nome, true); } });
   // il titolo come testo puro, mai come HTML
   $('#finestraN h2').textContent = T.tiSfida(nome);
 }
@@ -630,6 +676,8 @@ function finePartita({ x, r, foto }) {
   // l'amichevole con un amico non cambia niente: né coppe né premi né statistiche
   const amico = !!(r && r.diretta && r.diretta.amico);
   const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null } : N.registra(S, x.esito);
+  P.evento('partita_fine', { esito: { vittoria: 'vinta', sconfitta: 'persa', pareggio: 'pari' }[x.esito], durata: x.durata, motivo: x.motivo,
+    tipo: amico ? 'amico' : r && r.diretta ? 'diretta' : 'bot', livello: r && r.livelloBot ? r.livelloBot : '?' });
   salva();
   // la partita appena finita si può rivedere, se la partita l'ha lasciata nella memoria del telefono
   const salvata = P.leggiReplay(), siRivede = !!salvata && (salvata.seme === x.seed || salvata.seed === x.seed);
@@ -760,9 +808,35 @@ function disegnaPremi() {
   $('#p-premi').innerHTML = `<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
     <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}" style="--fig:url(${IL(a.banner)})"><div class="tappa-testo"><small>${T.arenaCorta(i + 1)}</small><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
+    ${proprietarioSi ? `<button class="tasto" data-fa="misure">${T.misureTitolo}</button>` : ''}
     ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
-$('#p-premi').addEventListener('click', (e) => { if (e.target.closest('[data-fa="rivedi"]')) rivedi(); });
+$('#p-premi').addEventListener('click', (e) => { if (e.target.closest('[data-fa="rivedi"]')) rivedi(); if (e.target.closest('[data-fa="misure"]')) apriMisure(); });
+/* Il riassunto della beta, solo per il proprietario (tretorri_misure()): le misure del piano e le ultime
+   segnalazioni. Testi e nomi arrivano dai tester: solo come testo. */
+async function apriMisure() {
+  apriFinestra(`<h2>${T.misureTitolo}</h2><p>${T.classificaCarico}</p>${chiudi}`);
+  const m = window.__account && window.__account.misure ? await window.__account.misure() : null;
+  if (!m) return apriFinestra(`<h2>${T.misureTitolo}</h2><p>${T.classificaRete}</p>${chiudi}`);
+  const pc = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '—'), num = (o) => Object.entries(o || {}).map(([k, v]) => `${k} ${typeof v === 'object' ? `${v.vinte}/${v.partite}` : v}`).join(' · ') || '—';
+  const righe = [
+    [T.misure.tester, `${m.tester} · ${m.aperta ? T.misure.aperta : T.misure.chiusa}`], [T.misure.attivi, `${m.attivi} (${m.attivi7} ${T.misure.in7})`],
+    [T.misure.iniziano, `${m.iniziano} · ${T.misure.finiscono} ${m.finiscono} (${pc(m.finiscono, m.iniziano)})`], [T.misure.rigiocano, `${m.rigiocano} (${pc(m.rigiocano, m.finiscono)})`],
+    [T.misure.tornano, `${m.tornano}`], [T.misure.invitano, `${m.invitano}`], [T.misure.partite, `${m.partite} · ${T.misure.durata} ${m.durata_media ?? '—'} s`],
+    [T.misure.livelli, num(m.per_livello)], [T.misure.tipi, num(m.per_tipo)], [T.misure.piattaforme, num(m.piattaforme)],
+    [T.misure.errori, num(m.errori)], [T.misure.disconnessioni, num(m.disconnessioni)], [T.misure.lasciano, num(m.lasciano)],
+  ];
+  apriFinestra(`<h2>${T.misureTitolo}</h2><dl class="misure"></dl><h3 class="misure-sotto">${T.misure.segnalazioni}</h3><ol class="segnalazioni"></ol>${chiudi}`);
+  const dl = fin.querySelector('.misure'), ol = fin.querySelector('.segnalazioni');
+  for (const [k, v] of righe) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+  for (const x of m.segnalazioni || []) {
+    const li = document.createElement('li'), t = x.tecnici || {};
+    li.append(Object.assign(document.createElement('b'), { textContent: x.testo }),
+      Object.assign(document.createElement('small'), { textContent: [x.squadra, t.telefono, t.sistema, t.schermo, t.sezione, t.versione, new Date(x.quando).toLocaleString('it-IT')].filter(Boolean).join(' · ') }));
+    ol.append(li);
+  }
+  if (!ol.children.length) ol.append(Object.assign(document.createElement('li'), { textContent: T.misure.nessuna }));
+}
 
 // ---------- le sezioni ancora da fare ----------
 for (const k of ['squadra', 'eventi']) {
@@ -794,6 +868,7 @@ const CHIAVE_VISTO = 'tretorri.visto';
 let breve = null, fineAvviso = 0;
 const segnaVisto = () => { try { localStorage.setItem(CHIAVE_VISTO, String(ora())); } catch { /* senza memoria niente avvisi al ritorno */ } };
 function controllaRientro() {
+  inviaCoda();
   let da = NaN;
   try { da = Number(localStorage.getItem(CHIAVE_VISTO)); } catch { /* come la prima volta */ }
   segnaVisto();

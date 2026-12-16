@@ -56,6 +56,8 @@ jobs:
         run: node scripts/prove/sfida-amico.cjs
       - name: Gioco dentro Fantatitano riservato al proprietario (sotto /gioco/)
         run: node scripts/prove/riservato.cjs
+      - name: Beta (tasto Segnala e misure in coda per i tester, niente per chi non è ammesso, misure del proprietario)
+        run: node scripts/prove/beta.cjs
       - name: Avvisi dentro il gioco (pallino sulla barra, un avviso solo al ritorno, X, tocchi che passano)
         run: node scripts/prove/avvisi.cjs
       - name: Classifica della lega nella home (senza accesso, senza leghe, senza rete, da solo, lega grande, più leghe)

@@ -147,3 +147,33 @@ export function leggi(chiave) { try { return JSON.parse(sessionStorage.getItem(c
 export function togli(chiave) { try { sessionStorage.removeItem(chiave); } catch { /* niente da togliere */ } }
 // La foto va bene solo se è un'immagine JPEG scritta per intero nell'indirizzo, e non troppo grande.
 export const fotoValida = (f) => typeof f === 'string' && f.length < 400000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+
+/* Le misure della beta (fase 5): i momenti da segnare si mettono in coda nella memoria del telefono, da qui e dalla
+   partita; la home li manda al database quando chi gioca è un tester (tretorri_segna(), che dice lui se valgono).
+   Una coda corta: oltre CODA_MAX si buttano i più vecchi. Senza memoria non si segna niente. */
+export const CHIAVE_CODA = 'tretorri.coda';
+export const CODA_MAX = 100;
+export function evento(nome, dati = {}) {
+  try {
+    const coda = JSON.parse(localStorage.getItem(CHIAVE_CODA) || '[]');
+    coda.push({ e: nome, d: dati });
+    localStorage.setItem(CHIAVE_CODA, JSON.stringify(coda.slice(-CODA_MAX)));
+  } catch { /* senza memoria niente misure */ }
+}
+// gli errori della pagina, al massimo pochi per pagina, col messaggio corto (sono messaggi del codice, non di chi gioca)
+export function segnaErrori(dove, massimo = 5) {
+  let fatti = 0;
+  const segna = (m) => { if (fatti++ < massimo) evento('errore', { dove, msg: String(m || '').slice(0, 100) }); };
+  window.addEventListener('error', (e) => segna(e.message));
+  window.addEventListener('unhandledrejection', (e) => segna(e.reason && e.reason.message ? e.reason.message : e.reason));
+}
+/** La piattaforma, senza niente di personale: l'app iPhone (il guscio dell'App Store), Safari su iPhone, Android. */
+export function piattaforma() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios && ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || !/Safari\//.test(ua))) return 'app_ios';
+  if (ios) return 'web_ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'altro';
+}
+
