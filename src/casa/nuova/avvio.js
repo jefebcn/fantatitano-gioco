@@ -8,7 +8,8 @@
    così la home si apre subito). */
 import CSS from './stile.css';
 import CSS_PREMIO from '../premio.css';
-import { HOME_NUOVA as H } from '../../config.js';
+import { HOME_NUOVA as H, IMPOSTAZIONI } from '../../config.js';
+import * as A from '../../suoni.js';
 import { DIRETTA } from '../../../tre-torri/sim/config.js';
 import { T } from './testi.js';
 import { CARTE, carta, figuraDi, ruoloDi, schedaDi, fiatoDi } from './carte.js';
@@ -45,6 +46,9 @@ seguiAltezza();
 toccaPerMisure('.liv');
 // gli errori della pagina finiscono nelle misure della beta (solo se chi gioca è un tester)
 P.segnaErrori('home');
+// i suoni della home, in src/suoni.js: si sbloccano al primo tocco e ogni pulsante fa un piccolo «tic»
+A.prepara();
+document.addEventListener('click', (e) => { if (e.target.closest('button, a.tasto')) A.suona('tocco'); }, true);
 document.head.insertAdjacentHTML('beforeend', `<style>${CSS_PREMIO}${CSS}</style>`);
 document.body.insertAdjacentHTML('afterbegin', `<div id="app">
   <header class="su"></header>
@@ -59,9 +63,64 @@ function disegnaSu() {
   $('.su').innerHTML = `<div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small><img src="${IC('trofeo')}" alt="">${T.nCoppe(S.coppe)}</small></div></div>
     <span class="saldo" aria-label="${T.monete}"><img src="${IL('icona-monete')}" alt="">${T.num(S.monete)}</span>
     <span class="saldo" aria-label="${T.diamanti}"><img src="${IL('icona-diamanti')}" alt="">${T.num(S.diamanti)}</span>
-    ${ammessoSi ? `<button class="segnala" data-segnala aria-label="${T.segnala}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l1 2h5v9h-7l-1-2H7v8z"/></svg></button>` : ''}`;
+    ${ammessoSi ? `<button class="segnala" data-segnala aria-label="${T.segnala}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l1 2h5v9h-7l-1-2H7v8z"/></svg></button>` : ''}
+    <button class="segnala" data-impostazioni aria-label="${T.impostazioni}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>`;
 }
-$('.su').addEventListener('click', (e) => { if (e.target.closest('[data-segnala]')) apriSegnala(); });
+$('.su').addEventListener('click', (e) => {
+  if (e.target.closest('[data-segnala]')) apriSegnala();
+  if (e.target.closest('[data-impostazioni]')) apriImpostazioni();
+});
+/* Impostazioni (fase 5): l'audio acceso o spento (una scelta per telefono), la versione e le pagine di privacy e
+   termini. Privacy e termini si leggono e si mostrano qui dentro: niente cambio di pagina, la sessione resta. */
+function apriImpostazioni() {
+  const si = A.acceso();
+  apriFinestra(`<h2>${T.impostazioni}</h2>
+    <div class="impost"><span><b>${T.audio}</b><small>${T.audioNota}</small></span>
+      <button class="interruttore${si ? ' si' : ''}" role="switch" aria-checked="${si}" data-fa="audio" aria-label="${T.audio}"><i></i></button></div>
+    <div class="tasti"><button class="tasto" data-fa="privacy">${T.privacy}</button><button class="tasto" data-fa="termini">${T.termini}</button>${chiudi}</div>
+    <p class="nota">${T.versione(H.versione)}</p>`, (fa, b) => {
+    if (fa === 'audio') {
+      const ora = !A.acceso();
+      A.imposta(ora);
+      b.classList.toggle('si', ora); b.setAttribute('aria-checked', String(ora));
+      if (ora) A.suona('tocco');
+    }
+    if (fa === 'privacy' || fa === 'termini') apriLegale(fa);
+  });
+}
+// Le pagine di Fantatitano non si lasciano mettere in una cornice: si leggono e se ne tiene solo il testo (titoli,
+// paragrafi, elenchi, grassetti), senza attributi né script. Se non si riesce, resta il collegamento.
+const TENGO = { H1: 'h3', H2: 'h3', H3: 'h3', H4: 'h4', P: 'p', B: 'b', STRONG: 'b', EM: 'i', I: 'i', UL: 'ul', OL: 'ol', LI: 'li', BR: 'br' };
+const BUTTO = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'BUTTON', 'SVG', 'IMG', 'VIDEO', 'AUDIO', 'TEMPLATE', 'NOSCRIPT', 'HEADER', 'NAV', 'FOOTER']);
+function soloTesto(da, a) {
+  for (const n of da.childNodes) {
+    if (n.nodeType === 3) a.append(n.textContent);
+    else if (n.nodeType === 1 && !BUTTO.has(n.nodeName.toUpperCase())) {
+      const tag = TENGO[n.nodeName.toUpperCase()];
+      if (tag) { const x = document.createElement(tag); soloTesto(n, x); a.append(x); } else soloTesto(n, a);
+    }
+  }
+}
+async function apriLegale(quale) {
+  const indirizzo = IMPOSTAZIONI[quale], titolo = T[quale];
+  const indietro = `<div class="tasti"><button class="tasto" data-fa="indietro">${T.torna}</button>${chiudi}</div>`;
+  const quando = (fa) => { if (fa === 'indietro') apriImpostazioni(); };
+  apriFinestra(`<h2>${titolo}</h2><div class="legale"><p>${T.caricando}</p></div>${indietro}`, quando);
+  const riquadro = fin.querySelector('.legale');
+  try {
+    const r = await fetch(indirizzo, { credentials: 'omit' });
+    if (!r.ok) throw new Error(r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const corpo = doc.querySelector('main') || doc.body;
+    if (!fin.contains(riquadro)) return;
+    riquadro.textContent = '';
+    soloTesto(corpo, riquadro);
+    if (!riquadro.textContent.trim()) throw new Error('vuota');
+  } catch {
+    if (!fin.contains(riquadro)) return;
+    riquadro.innerHTML = `<p>${T.legaleNo}</p><p><a class="tasto" href="${indirizzo}" target="_blank" rel="noopener">${T.apriPagina}</a></p>`;
+  }
+}
 /* Il tasto «Segnala» dei tester (fase 5): una riga di testo; telefono, schermo, versione e sezione li aggiunge lui.
    Per i commenti lunghi e i video c'è il gruppo WhatsApp dei tester. */
 function apriSegnala() {
@@ -207,6 +266,7 @@ function tocca(i) {
 function apriBusta(i) {
   const d = N.apri(S, i, ora()); if (!d) return;
   P.evento('busta_aperta', { tipo: d.tipo });
+  A.suona('busta');
   salva();
   const premi = [{ figura: 'icona-monete', quanti: d.monete, nota: T.premioMonete(d.monete) }];
   if (d.diamanti) premi.push({ figura: 'icona-diamanti', quanti: d.diamanti, nota: T.premioDiamanti(d.diamanti) });

@@ -2,7 +2,7 @@
    replay. La simulazione va a passi fissi da 50 ms; la grafica disegna a ogni fotogramma a metà tra due passi.
    Contro il bot il giocatore è il lato 0, in basso. Nella partita in diretta contro una persona (richiesta.diretta)
    può essere il lato 1: la vista, la HUD e i tocchi vedono allora il campo girato (girato.js), con lui in basso. */
-import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DIRETTA } from '../sim/config.js';
+import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DIRETTA, AZIONI } from '../sim/config.js';
 import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, fiato, improntaStato } from '../sim/partita.js';
 import { segui, turno, avanzaFino, ritardo } from '../sim/segui.js';
 import { girato, giraEvento, giraPosizioni, giraY } from './girato.js';
@@ -14,10 +14,13 @@ import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura, ruolo } from './hud.js';
 import { nuovoTutorial, avanzaTutorial, disegnaTutorial, ferma, tocco, quale, finito as finitoTutorial } from './tutorial.js';
 import * as P from '../../src/ponte-tre-torri.js';
-import { HOME_NUOVA } from '../../src/config.js';
+import { HOME_NUOVA, SUONI } from '../../src/config.js';
+import * as A from '../../src/suoni.js';
 
 // gli errori della partita finiscono nelle misure della beta, che la home manda se chi gioca è un tester
 P.segnaErrori('partita');
+// i suoni (src/suoni.js): si sbloccano al primo tocco e tacciono quando la pagina non si vede
+A.prepara('../');
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
@@ -200,6 +203,8 @@ function fine() {
   const v = visto(), e = v.esito;
   // Si fa festa solo a partita vinta sul campo: Guaita abbattuta o tempo scaduto, non dopo una resa.
   if (vista && e.vince >= 0 && VISTA.festa.motivi.includes(e.motivo)) vista.esulta(v, e.vince);
+  // la musichetta di fine: vittoria o sconfitta (nel pareggio niente)
+  if (e.vince >= 0) A.suona(e.vince === 0 ? 'vittoria' : 'sconfitta');
   // La resa non è una giocata: si segna a che passo è arrivata, così il replay finisce dove è finita la partita.
   if (dir) {
     // in diretta: tutte le giocate dal server, il lato per rivederla girata e chi si è arreso
@@ -322,10 +327,26 @@ function ciclo(t) {
   // Gli eventi si svuotano prima di mostrarli: se uno fa inciampare la vista, non si ripete a ogni fotogramma.
   const daMostrare = eventi;
   eventi = [];
+  suoniDi(daMostrare);
   vista.aggiorna(v, pos, daMostrare, ora, dt, scelta, mira);
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
   disegna(g, L, v, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
   if (tut) disegnaTutorial(g, L, v, vista, tut, ora);
+}
+
+/* I suoni di quello che si vede (src/suoni.js): chi entra in campo, i colpi (da vicino, da lontano, sulle torri), le
+   cure, le azioni e le torri che cadono. Quello che fa l'avversario si sente più piano. Solo grafica: la partita non
+   ne sa niente. Dopo il tempo passato fuori dall'app restano solo le torri cadute, come per la grafica. */
+function suoniDi(lista) {
+  const mio = (id) => { const u = s.unita.find((w) => w.id === id) || s.torri.find((w) => w.id === id); return !u || u.lato === lato; };
+  const piano = (id) => (mio(id) ? 1 : SUONI.avversario);
+  for (const e of lista) {
+    if (e.t === 'entra') A.suona('schiera', piano(e.id));
+    else if (e.t === 'colpo') A.suona(s.torri.some((t) => t.id === e.a) ? 'torre' : e.lontano ? 'freccia' : 'colpo', piano(e.da));
+    else if (e.t === 'torre') A.suona('crollo');
+    else if (e.t === 'cura') A.suona('cura', piano(e.id));
+    else if (AZIONI[e.t]) A.suona('torre');
+  }
 }
 
 // ---------- dita ----------
@@ -361,7 +382,7 @@ tela.addEventListener('pointerdown', (e) => {
   const c = cartaSotto(L, visto(), x, y);
   // in diretta una carta appena mandata al server resta in mano finché non si esegue: non si rigioca
   if (c && dir && dir.inviate.some((i) => i.carta === c)) return;
-  if (c) { scelta = scelta === c ? null : c; trascina = !!scelta; tela.setPointerCapture(e.pointerId); return; }
+  if (c) { scelta = scelta === c ? null : c; trascina = !!scelta; A.suona('tocco'); tela.setPointerCapture(e.pointerId); return; }
   if (scelta) prova(casella(x, y));
 });
 tela.addEventListener('pointermove', (e) => {

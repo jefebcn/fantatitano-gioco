@@ -1,6 +1,19 @@
 # Stato — Fantatitano Tre Torri
 
 ## 16/12/2026
+- **Suoni base e Impostazioni (fase 5, schema confermato da Alex il 16/12):** dieci effetti in `public/suoni`, niente
+  musica: schieramento, colpo da vicino, da lontano, sulla torre, torre che crolla, cura, busta, vittoria, sconfitta e
+  il «tic» dei pulsanti. Le melodie le compone `scripts/suoni.mjs`; gli urti sono generati con Higgsfield e ripuliti
+  dallo stesso script. `src/suoni.js` li suona per home e partita: si sblocca al primo tocco, su iPhone segue il tasto
+  silenzioso (`audioSession` «ambient»), tace subito quando la pagina non si vede, lo stesso effetto non riparte prima
+  di `SUONI.attesa` (100 ms) e insieme ne suonano al massimo `SUONI.insieme`; le giocate dell'avversario suonano più
+  piano. La partita non ne sa niente: suona la pagina da quello che mostra. In alto nella home l'ingranaggio apre
+  Impostazioni: «Effetti sonori» acceso o spento (una scelta per telefono), Privacy e Termini letti e mostrati dentro
+  il pannello come solo testo (le pagine di Fantatitano non si lasciano incorniciare; se non si leggono resta il
+  collegamento) e la versione. Prova `scripts/prove/suoni.cjs`, nella CI.
+- **Beta online (16/12):** PR #301 qui, #426 e #427 nell'app; la funzione di cancellazione dell'account (migrazione
+  109 dell'app) è applicata sul database e toglie anche progressi, posto nella beta, momenti e segnalazioni del gioco.
+  `tretorri_beta` è vuota: i tester li manda Alex.
 - **Gioco riservato dentro Fantatitano (Alex, 16/12):** sotto `fantatitano.site/gioco/` (`HOME_NUOVA.riservato`) la
   home mette un velo «Accesso riservato» che si toglie solo se chi ha fatto l'accesso all'app è il proprietario
   (`public.is_owner()` del database dell'app, già esistente); la partita sotto `/gioco/` si apre solo dopo quel
