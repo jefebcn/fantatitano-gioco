@@ -83,4 +83,41 @@ async function proprietario() {
   } catch { return false; }
 }
 
-window.__account = { avvia, carica, salva, fantasy, classifica, proprietario };
+/** Può giocare? (tretorri_ammesso(), supabase/006-tretorri-beta.sql: il proprietario, o un tester con la beta aperta). */
+async function ammesso() {
+  if (!sb || !chi) return false;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_ammesso'));
+    return !error && data === true;
+  } catch { return false; }
+}
+
+/** Segna un momento della beta: true se il database l'ha preso, false se non vale (non è un tester, evento fuori
+    lista), null senza rete (allora resta in coda). */
+async function segna(evento, dati, piattaforma) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_segna', { p_evento: evento, p_dati: dati, p_piattaforma: piattaforma }));
+    return error ? null : data === true;
+  } catch { return null; }
+}
+
+/** Il tasto «Segnala»: una riga di testo e i dati tecnici. true se è arrivata. */
+async function segnala(testo, tecnici) {
+  if (!sb || !chi) return false;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_segnala', { p_testo: testo, p_tecnici: tecnici }));
+    return !error && data === true;
+  } catch { return false; }
+}
+
+/** Il riassunto della beta, solo per il proprietario (per gli altri null). */
+async function misure() {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_misure'));
+    return error ? null : data;
+  } catch { return null; }
+}
+
+window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure };

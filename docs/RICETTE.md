@@ -62,3 +62,11 @@ vibrant, glossy, painterly, no text, no logos», mai il nome del genere né gioc
 chiaro e poi «remove_background». Si scaricano, si guardano, e si salvano in `public/img/illustrazioni/<nome>@1x/@2x/@3x.webp`
 (banner 640/1280/1920 di larghezza, icone 160/320/480, qualità 82-86): la home usa la @2x (`IL()` in `avvio.js`).
 Prima di una PR: foto della schermata vera e `home-nuova.cjs` (scritte almeno 12px).
+
+## Beta: aggiungere un tester, chiudere la beta
+Tabelle e funzioni in `supabase/006-tretorri-beta.sql` (prova: `supabase/prove/006-beta-prova.sql` su un Postgres
+locale). Un tester: dal pannello SQL di Supabase `insert into tretorri_beta (user_id, nota) values ('<id dell'account>',
+'<chi è>')` (l'id è quello di `profiles`/`league_members.user_id`), solo con l'ok di Alex. Chiudere la beta a tutti i
+tester all'istante, senza pubblicare niente: `update tretorri_interruttore set aperta = false` (il proprietario entra
+sempre); riaprirla con `true`. Le misure e le segnalazioni: in Premi, tasto «Misure della beta», solo per il proprietario.
+

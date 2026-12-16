@@ -113,6 +113,15 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Beta, prima parte (16/12, fase 5, schema deciso con Alex):** `supabase/006-tretorri-beta.sql`, applicata.
+  `tretorri_beta` (i tester, li mette Alex), `tretorri_interruttore` (chiude la beta ai tester all'istante),
+  `tretorri_ammesso()` (proprietario o tester con la beta aperta: lo usa il cancello sotto `/gioco/`), le misure
+  (`tretorri_eventi` e `tretorri_segna()`, solo dai tester, eventi di una lista fissa, niente dati personali, 90
+  giorni, con la piattaforma `app_ios`/`web_ios`/`android`, errori e disconnessioni), il tasto «Segnala» in alto per
+  tester e proprietario (`tretorri_segnala()`, con telefono, schermo, versione e sezione) e il riassunto in Premi
+  solo per il proprietario (`tretorri_misure()`). I momenti si mettono in coda sul telefono (`P.evento`, anche dalla
+  partita) e la home li manda. Prova: `scripts/prove/beta.cjs`, in CI. Restano: il pulsante THE GAME dell'app con
+  `tretorri_ammesso()` (PR a parte nell'app), la riga della privacy nell'app, suoni e impostazioni.
 - **Avvisi dentro il gioco (16/12, passo 4.5 parte A):** `disegnaSegni`, `controllaRientro` e l'avviso breve
   `#avvisoN` in `avvio.js`, `bustePronte` e `prontePoi` in `stato.js`, l'ora in cui si guardava la home in
   `localStorage` (`tretorri.visto`). Prova: `scripts/prove/avvisi.cjs`, in CI. Il 4.4 è saltato.

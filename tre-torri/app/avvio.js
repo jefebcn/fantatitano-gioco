@@ -12,10 +12,12 @@ import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura, ruolo } from './hud.js';
-import { nuovoTutorial, avanzaTutorial, disegnaTutorial, ferma, tocco, quale } from './tutorial.js';
+import { nuovoTutorial, avanzaTutorial, disegnaTutorial, ferma, tocco, quale, finito as finitoTutorial } from './tutorial.js';
 import * as P from '../../src/ponte-tre-torri.js';
 import { HOME_NUOVA } from '../../src/config.js';
 
+// gli errori della partita finiscono nelle misure della beta, che la home manda se chi gioca è un tester
+P.segnaErrori('partita');
 const tela3d = document.getElementById('tela3d');
 const tela = document.getElementById('tela');
 const g = tela.getContext('2d');
@@ -192,6 +194,8 @@ barra.onclick = (e) => {
 
 function fine() {
   finita = true;
+  // le misure della beta: fin dove è arrivato il tutorial della prima partita
+  if (tut && !replay) P.evento('tutorial', { passo: tut.passo, finito: finitoTutorial(tut) ? 1 : 0 });
   // esito e giocatori come li vede il giocatore: lui è il lato 0 anche se in diretta giocava dal lato 1
   const v = visto(), e = v.esito;
   // Si fa festa solo a partita vinta sul campo: Guaita abbattuta o tempo scaduto, non dopo una resa.
@@ -445,7 +449,7 @@ function collega() {
     try { m = JSON.parse(e.data); } catch { m = null; }
     if (m && dir && dir.ws === ws) dalServer(m);
   };
-  ws.onclose = () => { if (dir && dir.ws === ws) { dir.ws = null; cadutaRete(); } };
+  ws.onclose = () => { if (dir && dir.ws === ws) { dir.ws = null; if (!finita) P.evento('disconnesso', { passo: s ? s.passo : 0 }); cadutaRete(); } };
 }
 
 // la rete è caduta (o il server non risponde): si riprova fra poco, finché non è passato troppo tempo

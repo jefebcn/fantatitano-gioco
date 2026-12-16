@@ -129,7 +129,12 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
 
 ## FASE 5 — Beta, misure e rilascio · 25 – 31 gennaio 2027
 - **Dal 24 gennaio nessuna funzione nuova**: solo blocchi, errori, cose che non si capiscono, squilibri evidenti.
-- Beta chiusa con utenti veri di Fantatitano su iPhone e Android.
+- Beta chiusa con utenti veri di Fantatitano su iPhone e Android. **Schema deciso con Alex il 16/12**: 10-20 tester scelti da Alex dalle leghe attive (misti iPhone e
+  Android, tengono i progressi al lancio), lista in `tretorri_beta` e cancello `tretorri_ammesso()` con un interruttore
+  generale nel database; misure anonime (`tretorri_eventi`, 90 giorni) con piattaforma, errori e disconnessioni; tasto
+  «Segnala» con i dati tecnici (WhatsApp per i commenti lunghi); suoni base e una pagina Impostazioni con l'audio;
+  riga della privacy dell'app; beta da subito a metà gennaio. **Fatti il 16/12**: tabelle, misure, «Segnala» e
+  riassunto per il proprietario.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
 - **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il
