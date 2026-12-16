@@ -77,5 +77,6 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- La sfida dalla home col link.
+- Sfida col link (fatta il 16/12): se l'amico apre il link dopo più di `DIRETTA.attesa` dalla creazione, la stanza si
+  è già chiusa e lui aspetta da solo; si potrà far durare di più le stanze delle sfide.
 - Accoppiare per coppe vicine quando i giocatori saranno tanti (`scegli` in `server/src/sala.js`).

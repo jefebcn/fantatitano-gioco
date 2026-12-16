@@ -45,7 +45,9 @@ niente regole). Le due pagine si parlano con la memoria della scheda (sessionSto
   avversario: { nome }, giocatore: { nome, livello, coppe }, ritorno: '/nuova/', tutorial?: true, diretta?: { stanza, server? } }`
   (`tutorial` solo alla primissima partita contro il bot `primo`: la partita mostra i fumetti di `tutorial.js`;
   `diretta` per la partita contro una persona: il codice della stanza sul server delle partite, e `server` solo nelle
-  prove per un server locale. Con `diretta` il bot non c'è e l'esito è sempre visto dal giocatore, anche dal lato 1);
+  prove per un server locale, e `amico: true` per la sfida col link: si aspetta l'amico, niente bot, amichevole. Con
+  `diretta` il bot non c'è e l'esito è sempre visto dal giocatore, anche dal lato 1, con in più `avversario`, il nome
+  vero dato dal server);
 - la partita, finita, scrive `tretorri.esito` e va a `ritorno`:
   `{ versione: 1, seed, esito: 'vittoria' | 'sconfitta' | 'pareggio', motivo, corone: [mie, sue], durata, cardUsate }`.
   `motivo` è quello di `s.esito.motivo` (`guaita`, `golden`, `tempo`, `torri`, `pari`, `resa`); `durata` in **secondi
