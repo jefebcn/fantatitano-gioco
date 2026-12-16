@@ -5,7 +5,7 @@
   che cercano insieme giocano in diretta tra loro, chi resta solo dopo 4 s gioca col bot di sempre. Il bot non si
   dichiara: nome inventato, livello e coppe vicini ai propri; tolte le scritte «bot» dalla home (ricerca, tasto
   dell'avversario in Gioca, cammino delle coppe, fine partita, testi di Amico e Classifica). Le prime partite di chi
-  comincia restano col bot gentile e il tutorial. Dettagli in `docs/nuovo-gioco/server.md`. Prove
+  comincia restano col bot gentile e il tutorial. Alex, 16/12: i bot restano nascosti del tutto, niente riga nelle regole. Dettagli in `docs/nuovo-gioco/server.md`. Prove
   `scripts/prove/ricerca-diretta.cjs` e `npm run diretta`, nella CI. La partita non cambia: `npm run replay` uguale.
 - **Partita in diretta nella pagina (fase 4, primo pezzo):** con `diretta: { stanza }` nella richiesta della home la
   partita gioca contro una persona sul server delle partite invece che contro il bot: giocate mandate al server,
