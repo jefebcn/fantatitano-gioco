@@ -84,7 +84,7 @@ function vaiA(k, liscio = true) {
 }
 // il plastico si disegna solo con Gioca aperta
 function fermaVetrina() { if (vetrina && vetrina.ferma) vetrina.ferma(attuale !== 'gioca'); }
-function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); }
+function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); disegnaSegni(); }
 /* Le frecce ai lati della scheda attiva portano alla sezione vicina, come scorrere col dito; toccando un'altra
    scheda si va lì. */
 $('.giu').addEventListener('click', (e) => {
@@ -769,7 +769,68 @@ for (const k of ['squadra', 'eventi']) {
   $(`#p-${k}`).innerHTML = `<div class="cantiere pannello"><img src="${IC(k)}" alt=""><h2 class="titolo-gioco">${T.sezioni[k]}</h2><span class="etichetta">${T.costruzione}</span><ul>${T[k].map((r) => `<li>${r}</li>`).join('')}</ul></div>`;
 }
 
-function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPremi(); }
+function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPremi(); disegnaSegni(); }
+
+/* ---------- gli avvisi dentro il gioco (passo 4.5, parte A) ----------
+   Sulla barra in basso, il pallino rosso col numero come quello della coppa delle modalità: su Gioca le buste
+   pronte, su Premi i premi del cammino da prendere, ma non sulla sezione che si sta guardando. Al ritorno nella home
+   (pagina aperta di nuovo o telefono riacceso) un avviso breve in alto per le buste diventate pronte mentre si era
+   via, uno solo anche se sono più di una. Sta sotto la barra in alto (fuori dalla zona del notch e lontano dalla
+   striscia del fantasy, che è giù accanto al cammino), si chiude da solo, con la X o toccandolo, e fuori dal suo
+   riquadro non ferma i tocchi. */
+function disegnaSegni() {
+  const conta = { gioca: N.bustePronte(S, ora()).length, premi: N.premiPronti(S) };
+  for (const [k, n] of Object.entries(conta)) {
+    const ico = document.querySelector(`.tab[data-va="${k}"] .ico`);
+    if (!ico) continue;
+    let b = ico.querySelector('.segno');
+    const mostra = n > 0 && attuale !== k;
+    if (!mostra) { if (b) b.remove(); continue; }
+    if (!b) { b = document.createElement('b'); b.className = 'segno'; ico.append(b); }
+    b.textContent = String(n);
+  }
+}
+const CHIAVE_VISTO = 'tretorri.visto';
+let breve = null, fineAvviso = 0;
+const segnaVisto = () => { try { localStorage.setItem(CHIAVE_VISTO, String(ora())); } catch { /* senza memoria niente avvisi al ritorno */ } };
+function controllaRientro() {
+  let da = NaN;
+  try { da = Number(localStorage.getItem(CHIAVE_VISTO)); } catch { /* come la prima volta */ }
+  segnaVisto();
+  disegnaSegni();
+  // la prima volta non si sa da quando si era via: niente avviso
+  if (!da) return;
+  const nuove = N.prontePoi(S, da, ora());
+  if (nuove.length) mostraAvviso(nuove);
+}
+function mostraAvviso(nuove) {
+  chiudiAvviso();
+  const n = nuove.length, B = H.buste[nuove[0].tipo];
+  breve = document.createElement('div');
+  breve.id = 'avvisoN'; breve.setAttribute('role', 'status'); breve.setAttribute('aria-live', 'polite');
+  breve.innerHTML = `<div class="avviso"><button class="avviso-vai" data-fa="vai"><img src="${IL(B.figura)}" alt=""><span><b>${n === 1 ? T.avvisoBusta(T.buste[nuove[0].tipo]) : T.avvisoBuste(n)}</b><small>${T.avvisoApri(n)}</small></span></button><button class="avviso-x" data-fa="chiudi" aria-label="${T.chiudi}">×</button></div>`;
+  // sotto la barra in alto, che tiene già conto del notch
+  const su = $('.su');
+  breve.style.top = `${Math.round((su ? su.getBoundingClientRect().bottom : 0) + 6)}px`;
+  breve.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fa]');
+    if (!b) return;
+    chiudiAvviso();
+    if (b.dataset.fa === 'vai') vaiA('gioca');
+  });
+  document.body.append(breve);
+  clearTimeout(fineAvviso); fineAvviso = setTimeout(chiudiAvviso, H.avvisi.dura);
+}
+function chiudiAvviso() {
+  clearTimeout(fineAvviso);
+  if (!breve) return;
+  const via = breve; breve = null;
+  via.classList.add('esce');
+  setTimeout(() => via.remove(), 220);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) segnaVisto(); else controllaRientro(); });
+window.addEventListener('pagehide', segnaVisto);
+setInterval(() => { if (!document.hidden) segnaVisto(); }, H.avvisi.ogni);
 // tornando dalla partita: prima si registra l'esito, poi si disegna
 const tornato = leggiEsito();
 disegnaTutto();
@@ -790,16 +851,18 @@ sfondo.src = 'img/nuova/sfondo-home.webp';
 sfondo.decode().then(() => avanza('sfondo'), () => avanza('sfondo'));
 caricaVetrina();
 caricaConto();
+// al primo avvio della pagina: le buste diventate pronte dall'ultima volta che la si guardava
+controllaRientro();
 
 // il conto alla rovescia delle buste: ogni secondo; quando una è pronta si ridisegna
 setInterval(() => {
   for (const el of document.querySelectorAll('[data-resta]')) {
     const c = N.comeSta(S.buste[Number(el.dataset.resta)], ora());
-    if (c.stato === 'apre') el.textContent = T.tempo(c.resta); else return disegnaGioca();
+    if (c.stato === 'apre') el.textContent = T.tempo(c.resta); else { disegnaSegni(); return disegnaGioca(); }
   }
 }, 1000);
 
 // per le prove automatiche (scripts/prove/home-nuova.cjs): lo stato, far passare il tempo, ricominciare
 // livelloBot: solo per le prove, sceglie il bot della prossima partita (nella home non c'è più il tasto)
-// fantasy: solo per le prove, le righe che darebbe tretorri_mio_fantasy()
-window.__nuova = { fantasy: (r) => { fanta = r; disegnaFantasy(); }, livelloBot: (l) => { S.livelloBot = l; }, stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };
+// fantasy: solo per le prove, le righe che darebbe tretorri_mio_fantasy(), e rientro fa come chi torna nella home
+window.__nuova = { rientro: controllaRientro, fantasy: (r) => { fanta = r; disegnaFantasy(); }, livelloBot: (l) => { S.livelloBot = l; }, stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };

@@ -162,6 +162,10 @@ export function comeSta(b, ora) {
   if (b.apre === null) return { stato: 'chiusa' };
   return b.apre > ora ? { stato: 'apre', resta: b.apre - ora } : { stato: 'pronta' };
 }
+/** Le buste pronte adesso (aperte e ancora da prendere). */
+export const bustePronte = (S, ora) => S.buste.filter((b) => comeSta(b, ora).stato === 'pronta');
+/** Le buste che sono diventate pronte dopo «da» (per esempio mentre si era via): quelle con l'apertura tra da e ora. */
+export const prontePoi = (S, da, ora) => bustePronte(S, ora).filter((b) => b.apre > da);
 /** C'è già una busta che si sta aprendo? (se ne apre una alla volta) */
 export const unaInCorso = (S, ora) => S.buste.some((b) => comeSta(b, ora).stato === 'apre');
 /** Fa partire il tempo di una busta chiusa. Torna false se un'altra si sta già aprendo. */

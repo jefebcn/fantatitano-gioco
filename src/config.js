@@ -157,6 +157,10 @@ export const HOME_NUOVA = {
      aperto per le prove. */
   riservato: { percorso: '/gioco/', accesso: 'https://fantatitano.site/' },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
+  /* avvisi: gli avvisi dentro il gioco (passo 4.5, parte A). dura: quanti millesimi resta l'avviso breve in alto
+     («La busta blu è pronta», uno solo anche se le buste sono più di una); ogni: ogni quanti millesimi il telefono
+     segna l'ora in cui lo si guardava, per sapere al ritorno cosa è successo mentre si era via. */
+  avvisi: { dura: 5000, ogni: 30000 },
   /* classifica: la classifica della lega nel tasto Classifica (passo 4.3, supabase/005-tretorri-classifica.sql), solo
      con l'accesso dell'app. righe: quanti se ne mostrano per lega (Alex, 16/12: i primi 50, poi la mia riga sotto un
      separatore se sono più giù); nome e testo: lettere massime del nome della lega e di squadra e allenatore;

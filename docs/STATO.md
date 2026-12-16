@@ -113,6 +113,9 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Avvisi dentro il gioco (16/12, passo 4.5 parte A):** `disegnaSegni`, `controllaRientro` e l'avviso breve
+  `#avvisoN` in `avvio.js`, `bustePronte` e `prontePoi` in `stato.js`, l'ora in cui si guardava la home in
+  `localStorage` (`tretorri.visto`). Prova: `scripts/prove/avvisi.cjs`, in CI. Il 4.4 è saltato.
 - **Giro estetico (16/12, chiesto da Alex):** Modalità con «Sfida un amico» aperta (era ancora «In arrivo»), pausa
   della partita viola come i pannelli. Immagini nuove fatte con Higgsfield (`public/img/illustrazioni/`, @1x @2x @3x
   in WebP): le tre arene (`arena-campetto`, `arena-borgo`, `arena-titano`, `HOME_NUOVA.arene[].banner`) per Premi,
