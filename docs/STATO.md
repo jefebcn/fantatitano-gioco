@@ -1,6 +1,16 @@
 # Stato — Fantatitano Tre Torri
 
 ## 16/12/2026
+- **Fantasy nella home (passo 4.2, schema confermato da Alex):** `supabase/004-tretorri-fantasy.sql` (applicata sul
+  progetto dell'app) aggiunge `tretorri_mio_fantasy()`, di sola lettura, senza parametri: l'utente viene dal token
+  (`current_user_id()`, il «sub» del JWT, come in tutta l'app). Per ogni lega di chi gioca: nome, se è partita, la
+  prossima scadenza (`matchday_locks`) e se la formazione è consegnata (`lineups`; le bozze no). Il gioco non scrive
+  mai nel fantasy. In Gioca, solo con un accesso valido, la striscia accanto al cammino delle coppe (dove c'era il tasto
+  del bot): «Formazione da fare / scade tra 5 h» in rosso se manca e scade entro 72 ore (la lega con la scadenza più
+  vicina), se no «Lega X / Formazione OK»; il tocco apre `HOME_NUOVA.fantasy.formazione` o `.lega` in una scheda
+  nuova. Prove: `npm run prova` (`statoFantasy`), `scripts/prove/home-nuova.cjs` (striscia nascosta senza accesso, i
+  due stati, il nome della lega solo come testo) e `supabase/prove/004-fantasy-prova.sql` (Postgres locale: ognuno vede
+  solo le sue leghe, nessuna scrittura). Sul sito di prova su Vercel l'accesso dell'app non c'è (altro indirizzo).
 - **Sfida un amico (passo 4.1):** il tasto Amico in Gioca crea una stanza e manda il link (foglio di condivisione del
   telefono, WhatsApp; dove non c'è il link si copia), poi si entra ad aspettare l'amico. Chi apre
   `…/nuova/?sfida=<codice>&da=<nome>` vede «<nome> ti sfida!» e gioca in diretta. È un'amichevole: coppe, monete,

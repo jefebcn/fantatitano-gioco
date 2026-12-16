@@ -189,5 +189,25 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(!P.contaFps('', memoria) && P.contaFps('?fps', memoria) && P.contaFps('?altro=1', memoria) && !P.contaFps('?fps=0', memoria) && !P.contaFps('', memoria), 'il contatore dei fotogrammi si accende e si spegne');
   ok(P.contaFps('?fps', { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } }), 'senza memoria il contatore vale solo per quella pagina');
 }
+// ---------- la striscia del fantasy (passo 4.2) ----------
+{
+  const ora = Date.parse('2026-12-16T12:00:00Z'), F = H.fantasy, tra = (h) => new Date(ora + h * 3600000).toISOString();
+  ok(N.statoFantasy(null, ora, F) === null && N.statoFantasy([], ora, F) === null, 'fantasy: senza leghe compare la striscia');
+  const due = [
+    { lega: 'Titano', attiva: true, giornata: 14, scade_at: tra(5), fatta: true },
+    { lega: 'Borgo', attiva: true, giornata: 14, scade_at: tra(5), fatta: false },
+  ];
+  const f = N.statoFantasy(due, ora, F);
+  ok(f && f.tipo === 'fare' && f.lega === 'Borgo' && f.resta === 5 * 3600000, `fantasy: la formazione da fare non si vede (${JSON.stringify(f)})`);
+  ok(N.statoFantasy(due.map((r) => ({ ...r, fatta: true })), ora, F).tipo === 'ok', 'fantasy: tutto fatto ma «da fare»');
+  ok(N.statoFantasy(due.map((r) => ({ ...r, scade_at: tra(24 * 10) })), ora, F).tipo === 'ok', 'fantasy: scadenza lontana mostrata in evidenza');
+  ok(N.statoFantasy(due.map((r) => ({ ...r, scade_at: null, giornata: null })), ora, F).lega === 'Titano', 'fantasy: senza giornate non c\'è la prima lega');
+  ok(N.statoFantasy([{ lega: 'X', attiva: false, scade_at: tra(1), fatta: false }], ora, F).tipo === 'ok', 'fantasy: lega non partita con formazione da fare');
+  ok(N.statoFantasy([{ lega: 'Un nome davvero lunghissimo di lega', attiva: true, scade_at: tra(1), fatta: true }], ora, F).lega.length <= F.nome, 'fantasy: nome della lega troppo lungo');
+  ok(T.scadeTra(5 * 3600000 + 1) === 'scade tra 5 h' && T.scadeTra(25 * 60000) === 'scade tra 25 min' && T.scadeTra(10) === 'scade tra 1 min', 'fantasy: conto alla rovescia');
+  ok(T.lega('Titano') === 'Lega Titano' && T.lega('Lega del Borgo') === 'Lega del Borgo', 'fantasy: «Lega» davanti al nome');
+  ok(/^https:\/\/fantatitano\.site\//.test(F.formazione) && /^https:\/\/fantatitano\.site\//.test(F.lega), 'fantasy: i link non vanno a fantatitano.site');
+}
+
 if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }
 console.log('home nuova: tutto a posto');

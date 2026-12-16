@@ -89,6 +89,19 @@ srv.listen(0, async () => {
     ok(gioca.voci === 'premi,mazzo,gioca,squadra,eventi', `${M}: barra in basso ${gioca.voci}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-gioca-${M}.png` });
 
+    // la striscia del fantasy: senza accesso non c'è; con le righe del database sta sotto l'arena, in due righe, e porta a fantatitano.site
+    ok(await pg.evaluate(() => document.querySelector('#p-gioca .fantasy').hidden), `${M}: la striscia del fantasy c'è senza accesso`);
+    await pg.evaluate(() => window.__nuova.fantasy([{ lega: '<b>Titano</b>', attiva: true, giornata: 14, scade_at: new Date(Date.now() + 5 * 3600000 + 60000).toISOString(), fatta: false }]));
+    const fs1 = await pg.evaluate(() => { const e = document.querySelector('#p-gioca .fantasy'), a = document.querySelector('#p-gioca .arena').getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { testo: e.innerText.replace(/\s+/g, ' '), href: e.href, fuori: e.target, dentro: b.bottom <= a.bottom + 1 && b.top >= a.top, bold: !!e.querySelector('b b') }; });
+    ok(fs1.testo === 'Formazione da fare scade tra 5 h' && /fantatitano\.site\/#\/rosa\/formazione$/.test(fs1.href) && fs1.fuori === '_blank' && fs1.dentro, `${M}: striscia da fare ${JSON.stringify(fs1)}`);
+    if (out) await pg.screenshot({ path: `${out}/nuova-fantasy-${M}.png` });
+    await pg.evaluate(() => window.__nuova.fantasy([{ lega: '<b>Titano</b>', attiva: true, giornata: 14, scade_at: new Date(Date.now() + 5 * 3600000).toISOString(), fatta: true }]));
+    const fs2 = await pg.evaluate(() => { const e = document.querySelector('#p-gioca .fantasy'); return { testo: e.innerText.replace(/\s+/g, ' '), href: e.href, html: !!e.querySelector('b b') }; });
+    ok(fs2.testo === 'Lega <b>Titano</b> Formazione OK' && !fs2.html && /#\/lega$/.test(fs2.href), `${M}: striscia formazione OK ${JSON.stringify(fs2)}`);
+    for (const g of await pg.evaluate(misura, '#p-gioca')) guai.push(`${M} gioca col fantasy: ${g}`);
+    await pg.evaluate(() => window.__nuova.fantasy(null));
+
     // GIOCA: la ricerca dell'avversario; dopo 3-5 secondi entra il bot e la richiesta per la partita è pronta
     await pg.tap('#p-gioca .gioca'); await pg.waitForSelector('#schermoN .ricerca');
     for (const g of await pg.evaluate(misura, '#schermoN')) guai.push(`${M} ricerca: ${g}`);

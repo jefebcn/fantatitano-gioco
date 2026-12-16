@@ -54,4 +54,14 @@ async function salva(dati) {
   } catch { return { ok: false }; }
 }
 
-window.__account = { avvia, carica, salva };
+/** Il fantasy di chi è dentro (supabase/004-tretorri-fantasy.sql): le sue leghe, la prossima scadenza e se la
+    formazione è fatta. Solo lettura. Torna [] se non c'è niente o non si riesce a leggerlo. */
+async function fantasy() {
+  if (!sb || !chi) return [];
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_mio_fantasy'));
+    return error || !Array.isArray(data) ? [] : data;
+  } catch { return []; }
+}
+
+window.__account = { avvia, carica, salva, fantasy };

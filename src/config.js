@@ -146,6 +146,11 @@ export const HOME_NUOVA = {
   //   ritardo: millesimi dopo l'ultimo cambio prima di salvare sull'account (più cambi di fila, un salvataggio solo).
   //   attesa: millesimi oltre i quali si lascia perdere l'account e si gioca con la copia del telefono.
   //   nome: quante lettere del nome dell'account si mostrano al massimo.
+  /* fantasy: la striscia del fantasy in Gioca (passo 4.2, supabase/004-tretorri-fantasy.sql), solo con l'accesso
+     dell'app. formazione e lega: dove porta il tocco su fantatitano.site (si apre fuori dal gioco, che resta com'è);
+     imminente: millesimi prima della scadenza da cui la formazione da fare si mostra in evidenza (prima resta la
+     versione discreta col nome della lega); nome: lettere massime del nome della lega. */
+  fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   account: {
     indirizzo: 'https://nskgzpbcssnpfuxmbepa.supabase.co', chiave: 'sb_publishable_3ji0uoP5OW9LBzGhQ9QDSg_JoSJigHa',
     sessione: 'sb-nskgzpbcssnpfuxmbepa-auth-token', ritardo: 1500, attesa: 8000, nome: 18,
