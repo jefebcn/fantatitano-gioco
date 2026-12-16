@@ -127,7 +127,7 @@ export function statoFantasy(righe, ora, F) {
 
 /**
  * La classifica delle leghe (passo 4.3) dalle righe di tretorri_classifica_lega(): per ogni lega, nell'ordine in cui
- * arrivano, { id, nome, righe, mia, altri }. righe: i primi C.righe per coppe (poi record, poi squadra), con posto
+ * arrivano, { id, nome, righe, mia, giocano, iscritti, altri }. righe: i primi C.righe per coppe (poi record, poi squadra), con posto
  * (a pari coppe e record lo stesso), io, squadra, allenatore, colore, iniziali, stemma, coppe; mia: la mia riga se
  * sono oltre i primi C.righe, se no null; altri: i compagni che non giocano ancora. Le mie coppe sono quelle del
  * telefono (S), che sono le più nuove. Colori e stemmi strani si buttano: arrivano da chi ha scritto la sua squadra.
@@ -151,7 +151,7 @@ export function classificaLega(righe, S, C) {
     const tutte = l.tutte.sort((a, b) => b.coppe - a.coppe || b.record - a.record || a.squadra.localeCompare(b.squadra));
     tutte.forEach((r, i) => { r.posto = i && tutte[i - 1].coppe === r.coppe && tutte[i - 1].record === r.record ? tutte[i - 1].posto : i + 1; });
     const righe = tutte.slice(0, C.righe), mia = tutte.slice(C.righe).find((r) => r.io) || null;
-    return { id: l.id, nome: l.nome, righe, mia, altri: Math.max(0, l.iscritti - tutte.length) };
+    return { id: l.id, nome: l.nome, righe, mia, giocano: tutte.length, iscritti: Math.max(l.iscritti, tutte.length), altri: Math.max(0, l.iscritti - tutte.length) };
   });
 }
 

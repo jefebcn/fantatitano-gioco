@@ -44,7 +44,7 @@ srv.listen(0, async () => {
     await pg.waitForTimeout(800);
     return pg;
   };
-  const apri = async (pg) => { await pg.tap('#p-gioca [data-fa="classifica"]'); await pg.waitForTimeout(400); };
+  const apri = async (pg) => { await pg.tap('#p-gioca [data-fa="classifica"]'); await pg.waitForTimeout(800); };
   const testo = (pg) => pg.evaluate(() => document.querySelector('.fin').innerText.replace(/\s+/g, ' '));
   try {
     // 1. senza accesso
@@ -52,6 +52,7 @@ srv.listen(0, async () => {
     await apri(a);
     ok(/Entra con Fantatitano/i.test(await testo(a)), `senza accesso: ${await testo(a)}`);
     ok(await a.evaluate(() => window.__chieste) === 0, 'senza accesso si chiede la classifica');
+    if (foto) await a.screenshot({ path: path.join(foto, 'classifica-accedi.png') });
     // 2. accesso senza leghe
     const b = await pagina([[]]);
     await apri(b);
@@ -60,6 +61,7 @@ srv.listen(0, async () => {
     const c = await pagina([null, SOLO]);
     await apri(c);
     ok(/non disponibile/i.test(await testo(c)), `senza rete: ${await testo(c)}`);
+    if (foto) await c.screenshot({ path: path.join(foto, 'classifica-rete.png') });
     await c.tap('.fin [data-fa="riprova"]'); await c.waitForTimeout(400);
     const tc = await testo(c);
     ok(/Lupi del Borgo/.test(tc) && /Per ora la classifica sei tu/.test(tc) && /Altri 11 compagni/.test(tc), `da solo: ${tc}`);
