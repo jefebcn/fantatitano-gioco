@@ -113,6 +113,12 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Classifica della lega (16/12, passo 4.3):** `supabase/005-tretorri-classifica.sql` (prova in
+  `supabase/prove/005-classifica-prova.sql`), applicata sul database; `account.js` → `classifica()`,
+  `stato.js` → `classificaLega()` (ordine, posti a pari merito, taglio ai primi `HOME_NUOVA.classifica.righe`, la mia
+  riga con le coppe del telefono, colori e stemmi strani buttati), la finestra in `avvio.js` (nomi solo come testo).
+  Prova nel browser: `scripts/prove/classifica.cjs`, in CI. Oggi su Tre Torri gioca solo Alex: nella sua lega vede
+  «Per ora la classifica sei tu». Le coppe non sono controllate dal server (nel piano, prima della globale).
 - **Le torri come ostacolo vero (16/12):** chi sta a terra entrava nel basamento di pietra (il corpo della torre era
   un cerchio di 1,1 caselle, la Guaita 1,5, ma la pietra è un quadrato di 3 × 3 e 4 × 4): nel 12,6% dei passi in
   cui una carta da vicino attaccava una torre stava sulla pietra, fino a 68 cm dentro (schiacciata da chi spinge

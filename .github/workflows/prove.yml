@@ -56,5 +56,7 @@ jobs:
         run: node scripts/prove/sfida-amico.cjs
       - name: Gioco dentro Fantatitano riservato al proprietario (sotto /gioco/)
         run: node scripts/prove/riservato.cjs
+      - name: Classifica della lega nella home (senza accesso, senza leghe, senza rete, da solo, lega grande, più leghe)
+        run: node scripts/prove/classifica.cjs
       - name: Tre Torri - tutorial della prima partita (fumetti, partita ferma finché non si fa quello che chiedono, solo la prima volta)
         run: node scripts/prove/tutorial-tre-torri.cjs

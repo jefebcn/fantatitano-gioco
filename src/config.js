@@ -156,6 +156,11 @@ export const HOME_NUOVA = {
      aperto per le prove. */
   riservato: { percorso: '/gioco/', accesso: 'https://fantatitano.site/' },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
+  /* classifica: la classifica della lega nel tasto Classifica (passo 4.3, supabase/005-tretorri-classifica.sql), solo
+     con l'accesso dell'app. righe: quanti se ne mostrano per lega (Alex, 16/12: i primi 50, poi la mia riga sotto un
+     separatore se sono più giù); nome e testo: lettere massime del nome della lega e di squadra e allenatore;
+     accedi: dove si fa l'accesso, che il gioco non chiede mai lui; leghe: dove si entra in una lega. */
+  classifica: { righe: 50, nome: 16, testo: 24, accedi: 'https://fantatitano.site/', leghe: 'https://fantatitano.site/#/lega' },
   account: {
     indirizzo: 'https://nskgzpbcssnpfuxmbepa.supabase.co', chiave: 'sb_publishable_3ji0uoP5OW9LBzGhQ9QDSg_JoSJigHa',
     sessione: 'sb-nskgzpbcssnpfuxmbepa-auth-token', ritardo: 1500, attesa: 8000, nome: 18,

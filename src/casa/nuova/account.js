@@ -64,6 +64,16 @@ async function fantasy() {
   } catch { return []; }
 }
 
+/** La classifica delle leghe di chi è dentro (supabase/005-tretorri-classifica.sql): solo lettura. Torna le righe,
+    o null se non si riesce a leggerle (senza rete), così la home lo distingue da «nessuna lega». */
+async function classifica() {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_classifica_lega'));
+    return error || !Array.isArray(data) ? null : data;
+  } catch { return null; }
+}
+
 /** È il proprietario dell'app? (public.is_owner() del database dell'app: guarda solo chi ha fatto l'accesso). */
 async function proprietario() {
   if (!sb || !chi) return false;
@@ -73,4 +83,4 @@ async function proprietario() {
   } catch { return false; }
 }
 
-window.__account = { avvia, carica, salva, fantasy, proprietario };
+window.__account = { avvia, carica, salva, fantasy, classifica, proprietario };
