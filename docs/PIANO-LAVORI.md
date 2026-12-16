@@ -117,7 +117,7 @@ prova con 5 persone scelte da Alex, guardando dove si fermano.
 | 4.0 | Partita in diretta tra due persone e ricerca dell'avversario (sala sul server, bot nascosto quando nessuno cerca). **Fatto il 15-16/12** (PR #288, #289; bot nascosti del tutto, deciso da Alex il 16/12) |
 | 4.1 | Sfida un amico con un link da mandare (WhatsApp): chi lo riceve entra, gioca, può chiedere la rivincita. **Fatto il 16/12, in diretta**: Amico → «Manda il link» (foglio di condivisione del telefono, se no il link si copia) e si aspetta l'amico; chi apre `…/nuova/?sfida=<codice>&da=<nome>` vede chi lo sfida e gioca. Amichevole: coppe, monete, buste e statistiche non cambiano. «Rivincita» porta tutti e due nella stanza dopo. Se l'amico non arriva entro 5 minuti la partita lo dice (niente bot); un link scaduto o annullato dice subito «Sfida scaduta» (Alex, 16/12). Prova `scripts/prove/sfida-amico.cjs` |
 | 4.2 | Dal gioco alla formazione e alla lega; dal fantasy al gioco quando non c'è una scadenza vicina. **Prima metà fatta il 16/12 (schema deciso con Alex)**: i due repository si parlano solo dal database, il gioco legge e basta con `tretorri_mio_fantasy()` (`supabase/004-tretorri-fantasy.sql`, applicata; l'utente viene solo dal token). In Gioca, solo con l'accesso dell'app, una striscia piccola accanto al cammino: «Formazione da fare · scade tra X h» (in evidenza, entro `HOME_NUOVA.fantasy.imminente`) o «Lega X · Formazione OK»; il tocco apre fantatitano.site (formazione o lega) fuori dal gioco. Resta: dal fantasy al gioco (dipende dalla PR #114 dell'app) |
-| 4.3 | Classifica tra amici o della lega (prima di quella globale) |
+| 4.3 | Classifica tra amici o della lega (prima di quella globale). **Fatto il 16/12 (schema deciso con Alex)**: il tasto Classifica della home legge `tretorri_classifica_lega()` (`supabase/005-tretorri-classifica.sql`, solo lettura, l'utente solo dal token, solo le proprie leghe; del salvataggio solo coppe e record). Una scheda per lega se sono più di una (scorrono di lato), i primi 50 (`HOME_NUOVA.classifica.righe`), la mia riga sotto un separatore se sono più giù, squadra con l'allenatore sotto, stemma o iniziali sul colore; chi non gioca ancora è una riga sola in fondo col conteggio. Senza accesso «Entra con Fantatitano». Niente scheda Globale e niente «Sfida» per ora (la sfida diretta col 4.5) |
 | 4.4 | Un evento semplice che si ripete: la sfida del giorno |
 | 4.5 | Avvisi solo utili: sfida ricevuta, rivincita, busta pronta, evento in scadenza |
 
@@ -132,6 +132,9 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
 - Beta chiusa con utenti veri di Fantatitano su iPhone e Android.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
+- **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il
+  database non le controlla; chi smanetta può gonfiarle. Le coppe vanno controllate o scritte dal server (per
+  esempio dal server della diretta, a fine partita) prima di una classifica tra sconosciuti.
 - Lista del rilascio: account e progresso, mazzo salvato, ricompense, link della sfida, tutorial, prestazioni sul
   telefono, audio acceso/spento, impostazioni, privacy e termini se servono, come si torna indietro se va male.
 - Annuncio Instagram/Stories con sondaggio: la modalità Tre Torri dentro Fantatitano, la prima sfida, la carta Tito.

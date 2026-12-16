@@ -111,7 +111,7 @@ function apriFinestra(html, quando) {
     const b = e.target.closest('[data-fa]'); if (b && !b.disabled && quando) quando(b.dataset.fa, b);
   };
 }
-function chiudiFinestra() { fin.classList.add('nas'); fin.innerHTML = ''; fin.onclick = null; }
+function chiudiFinestra() { fin.classList.add('nas'); fin.innerHTML = ''; fin.onclick = null; classificaAperta = false; }
 const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
 
 // ---------- Gioca: il plastico dell'arena, le buste, GIOCA ----------
@@ -164,7 +164,7 @@ $('#p-gioca').addEventListener('click', (e) => {
   ({
     gioca: premiGioca,
     amico: apriAmico,
-    classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
+    classifica: apriClassifica,
     mazzo: () => vaiA('mazzo'),
     modalita: apriModalita,
   })[f.dataset.fa]();
@@ -222,6 +222,8 @@ function premiGioca() {
    salvata lì e tiene quella giusta (N.scegli, senza domande); poi ogni cambio va anche sull'account. Senza accesso,
    o se la copia dell'account non si riesce a leggere, si gioca con quella del telefono come sempre. */
 let conto = null, chi = null, inCoda = 0, conflitti = 0;
+// come sta l'accesso dell'app: 'no' (non c'è), 'carica' (lo si sta ritrovando) o 'si'
+let statoConto = 'no';
 /* Le righe del fantasy di chi è dentro (passo 4.2): si leggono dopo l'accesso, una volta, e la striscia in Gioca si
    ridisegna ogni minuto per il conto alla rovescia. Senza accesso la striscia non c'è. */
 let fanta = null;
@@ -251,22 +253,118 @@ function caricaConto() {
   let accesso = null;
   try { accesso = localStorage.getItem(H.account.sessione); } catch { /* senza memoria niente account */ }
   if (!m || !accesso || /[?&]account=0/.test(location.search)) { if (riservato) mostraVelo('chiuso'); return; }
+  statoConto = 'carica';
   const s = document.createElement('script'); s.src = m.content; s.async = true;
-  s.onerror = () => { if (riservato) mostraVelo('rete'); };
+  s.onerror = () => { contoFatto('no'); if (riservato) mostraVelo('rete'); };
   s.onload = () => {
     const a = window.__account;
-    if (!a) { if (riservato) mostraVelo('rete'); return; }
+    if (!a) { contoFatto('no'); if (riservato) mostraVelo('rete'); return; }
     a.avvia(H.account).then(async (u) => {
-      if (!u) { if (riservato) mostraVelo('chiuso'); return; }
+      if (!u) { contoFatto('no'); if (riservato) mostraVelo('chiuso'); return; }
       if (riservato) { if (await a.proprietario()) apriRiservato(); else return mostraVelo('chiuso'); }
       chi = u;
+      contoFatto('si');
       // il fantasy si legge a parte: se non risponde, la home resta com'è
       if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
       return allinea(a);
-    }).catch(() => { conto = null; if (riservato) mostraVelo('rete'); });
+    }).catch(() => { conto = null; if (statoConto === 'carica') contoFatto('no'); if (riservato) mostraVelo('rete'); });
   };
   document.body.appendChild(s);
 }
+// l'accesso ha finito di cercarsi: se intanto si era aperta la classifica, si ridisegna con quello che c'è
+function contoFatto(come) {
+  statoConto = come;
+  if (classificaAperta) apriClassifica();
+}
+
+/* ---------- la classifica della lega (passo 4.3) ----------
+   Solo con l'accesso dell'app: legge tretorri_classifica_lega() (supabase/005-tretorri-classifica.sql), che dà solo
+   le leghe di chi è dentro. Una scheda per lega se sono più di una (scorrono di lato, il telefono ricorda l'ultima),
+   i primi HOME_NUOVA.classifica.righe, la mia riga sotto un separatore se sono più giù, in fondo quanti compagni non
+   giocano ancora. Nomi, squadre e stemmi vengono dai compagni: si mettono solo come testo e come immagine https. */
+let classificaAperta = false, leghe = null, legaScelta = null, giriClassifica = 0;
+const CHIAVE_LEGA = 'tretorri.classifica.lega';
+/* La cornice di tutti i pannelli della classifica: in alto la coppa, il titolo, sotto il nome della lega e quanti
+   giocano, a destra la X per chiudere (così in basso resta posto per le righe). */
+function cornice(corpo, sotto = '') {
+  apriFinestra(`<header class="cl-su"><img class="cl-coppa" src="${IL('trofeo-castelli')}" alt=""><div class="cl-titolo"><h2 class="titolo-gioco">${T.classificaTitolo}</h2><small class="cl-sotto">${sotto}</small></div><button class="cl-x" data-chiudi aria-label="${T.chiudi}">×</button></header>${corpo}`,
+    (fa, b) => quandoClassifica(fa, b));
+  fin.querySelector('.fin').classList.add('fin-cl');
+}
+// un pannello senza classifica (senza accesso, senza leghe, senza rete): icona, titolo, due righe, un tasto
+const avviso = (icona, titolo, testo, tasto) => `<div class="cl-vuoto"><span class="disco"><img src="${IC(icona)}" alt=""></span><b>${titolo}</b><p>${testo}</p></div><div class="tasti">${tasto}</div>`;
+function quandoClassifica(fa, b) {
+  if (fa === 'riprova') return apriClassifica();
+  if (fa !== 'lega') return;
+  legaScelta = b.dataset.lega;
+  try { localStorage.setItem(CHIAVE_LEGA, legaScelta); } catch { /* resta per questa volta */ }
+  disegnaClassifica();
+}
+function apriClassifica() {
+  const C = H.classifica;
+  classificaAperta = true;
+  const link = (href, nome) => `<a class="tasto primo" href="${href}" target="_blank" rel="noopener">${nome}</a>`;
+  if (statoConto === 'no') return cornice(avviso('amici', T.classificaAccediTitolo, T.classificaAccedi, link(C.accedi, T.classificaEntra)));
+  // mentre arriva: righe grigie al posto delle vere, così il pannello non salta
+  const attesa = `<ol class="classifica attesa" aria-label="${T.classificaCarico}">${'<li><i></i><i></i><i></i><i></i></li>'.repeat(5)}</ol>`;
+  if (statoConto === 'carica' || !window.__account || !window.__account.classifica) return cornice(attesa);
+  cornice(attesa);
+  // se intanto la finestra si chiude o si riapre, la risposta vecchia non si mostra
+  const giro = ++giriClassifica;
+  window.__account.classifica().then((righe) => {
+    if (!classificaAperta || giro !== giriClassifica) return;
+    if (!righe) return cornice(avviso('classifiche', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
+    leghe = N.classificaLega(righe, S, C);
+    if (!leghe.length) return cornice(avviso('squadra', T.classificaNessunaTitolo, T.classificaNessuna, link(C.leghe, T.classificaVaiLeghe)));
+    try { legaScelta = localStorage.getItem(CHIAVE_LEGA); } catch { /* senza memoria si parte dalla prima */ }
+    if (!leghe.some((l) => l.id === legaScelta)) legaScelta = leghe[0].id;
+    cornice(`<div class="schede" role="tablist"></div><ol class="classifica"></ol><div class="cl-solo" hidden><img src="${IL('trofeo-castelli')}" alt=""><b>${T.classificaSolo}</b></div><p class="altri" hidden><img src="${IC('amici')}" alt=""><span></span></p>`);
+    disegnaClassifica();
+  });
+}
+// la lega scelta, nella finestra già aperta
+function disegnaClassifica() {
+  const schede = fin.querySelector('.schede'), lista = fin.querySelector('.classifica'), altri = fin.querySelector('.altri');
+  if (!schede || !leghe) return;
+  const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
+  schede.hidden = leghe.length < 2;
+  schede.replaceChildren(...leghe.map((l) => {
+    const b = el('button', `cl-lega${l.id === legaScelta ? ' scelta' : ''}`, l.nome);
+    b.dataset.fa = 'lega'; b.dataset.lega = l.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(l.id === legaScelta));
+    return b;
+  }));
+  const scelta = schede.querySelector('.scelta');
+  if (scelta) scelta.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const l = leghe.find((q) => q.id === legaScelta);
+  // sotto il titolo: la lega (se le schede non ci sono) e quanti giocano su quanti iscritti
+  fin.querySelector('.cl-sotto').textContent = [leghe.length < 2 ? l.nome : '', T.classificaGiocano(l.giocano, l.iscritti)].filter(Boolean).join(' · ');
+  const MEDAGLIE = ['', 'oro', 'argento', 'bronzo'];
+  const riga = (r, i) => {
+    const li = el('li', [r.io ? 'io' : '', MEDAGLIE[r.posto] || ''].filter(Boolean).join(' '));
+    li.style.setProperty('--i', String(Math.min(i, 10)));
+    if (r.io) li.setAttribute('aria-current', 'true');
+    li.append(el('span', 'cl-n', String(r.posto)));
+    const s = el('span', 'stemma');
+    if (r.colore) s.style.background = r.colore;
+    if (r.stemma) { const im = el('img'); im.src = r.stemma; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.onerror = () => { im.remove(); s.textContent = r.iniziali; }; s.append(im); } else s.textContent = r.iniziali;
+    const nomi = el('span', 'nomi'), nome = el('b', '', r.squadra);
+    if (r.io) nome.append(el('em', 'cl-tu', T.classificaTu));
+    nomi.append(nome, el('small', '', r.allenatore));
+    const cp = el('span', 'coppe'); const ic = el('img'); ic.src = IC('trofeo'); ic.alt = ''; cp.append(ic, document.createTextNode(String(r.coppe)));
+    cp.setAttribute('aria-label', T.nCoppe(r.coppe));
+    li.append(s, nomi, cp);
+    return li;
+  };
+  const voci = l.righe.map(riga);
+  if (l.mia) voci.push(el('li', 'salto', '⋯'), riga(l.mia, l.righe.length + 1));
+  lista.replaceChildren(...voci);
+  lista.scrollTop = 0;
+  // solo io in classifica: lo si dice con la coppa; poi quanti compagni non giocano ancora
+  fin.querySelector('.cl-solo').hidden = !(l.righe.length === 1 && l.righe[0].io);
+  altri.hidden = !l.altri;
+  altri.querySelector('span').textContent = l.altri ? T.classificaAltri(l.altri) : '';
+}
+
 // la striscia del fantasy, piccola, accanto al cammino delle coppe sotto l'arena: non copre né sposta niente
 function disegnaFantasy() {
   const posto = $('#p-gioca .fantasy');

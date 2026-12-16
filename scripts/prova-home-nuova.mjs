@@ -189,6 +189,25 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(!P.contaFps('', memoria) && P.contaFps('?fps', memoria) && P.contaFps('?altro=1', memoria) && !P.contaFps('?fps=0', memoria) && !P.contaFps('', memoria), 'il contatore dei fotogrammi si accende e si spegne');
   ok(P.contaFps('?fps', { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } }), 'senza memoria il contatore vale solo per quella pagina');
 }
+// ---------- la classifica della lega (passo 4.3) ----------
+{
+  const C = { ...H.classifica, righe: 3 }, S = { coppe: 120, record: 200 };
+  ok(N.classificaLega(null, S, C).length === 0 && N.classificaLega([], S, C).length === 0, 'classifica: senza righe ci sono leghe');
+  const r = (lega, io, squadra, coppe, record, extra = {}) => ({ lega_id: lega, lega: lega === 'a' ? 'Titano' : 'Un nome lunghissimo di lega', iscritti: 9, io, squadra, allenatore: 'Al', colore: '#7B4DFF', iniziali: 'ab', stemma: null, coppe, record, ...extra });
+  const righe = [
+    r('a', false, 'Falchi', 300, 300), r('a', false, 'Orsi', 300, 300), r('a', false, 'Lupi', 250, 260), r('a', false, 'Gufi', 200, 200),
+    // la mia riga: le coppe vengono dal telefono (120), non da quelle salvate (999)
+    r('a', true, 'Io', 999, 999, { colore: 'red;background:url(x)', stemma: 'javascript:alert(1)' }),
+    r('b', true, 'Io B', null, null),
+  ];
+  const [a, b] = N.classificaLega(righe, S, C);
+  ok(a.nome === 'Titano' && b.nome.length <= C.nome, 'classifica: nomi delle leghe sbagliati');
+  ok(a.righe.length === 3 && a.righe.map((x) => x.posto).join() === '1,1,3', `classifica: i primi e i posti a pari coppe (${a.righe.map((x) => x.posto)})`);
+  ok(a.mia && a.mia.io && a.mia.coppe === 120 && a.mia.posto === 5, `classifica: la mia riga oltre i primi (${JSON.stringify(a.mia)})`);
+  ok(a.mia.colore === null && a.mia.stemma === null && a.mia.iniziali === 'AB', 'classifica: colore o stemma strani passano');
+  ok(a.altri === 4 && b.altri === 8, `classifica: chi non gioca (${a.altri}, ${b.altri})`);
+  ok(b.righe.length === 1 && b.righe[0].io && b.righe[0].posto === 1 && !b.mia, 'classifica: da solo nella lega');
+}
 // ---------- la striscia del fantasy (passo 4.2) ----------
 {
   const ora = Date.parse('2026-12-16T12:00:00Z'), F = H.fantasy, tra = (h) => new Date(ora + h * 3600000).toISOString();

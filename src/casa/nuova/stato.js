@@ -125,6 +125,36 @@ export function statoFantasy(righe, ora, F) {
   return { tipo: 'ok', lega: nome(tutte.find((r) => r.attiva) || tutte[0]) };
 }
 
+/**
+ * La classifica delle leghe (passo 4.3) dalle righe di tretorri_classifica_lega(): per ogni lega, nell'ordine in cui
+ * arrivano, { id, nome, righe, mia, giocano, iscritti, altri }. righe: i primi C.righe per coppe (poi record, poi squadra), con posto
+ * (a pari coppe e record lo stesso), io, squadra, allenatore, colore, iniziali, stemma, coppe; mia: la mia riga se
+ * sono oltre i primi C.righe, se no null; altri: i compagni che non giocano ancora. Le mie coppe sono quelle del
+ * telefono (S), che sono le più nuove. Colori e stemmi strani si buttano: arrivano da chi ha scritto la sua squadra.
+ */
+export function classificaLega(righe, S, C) {
+  const leghe = new Map();
+  const colore = (c) => (typeof c === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c) ? c : null);
+  const stemma = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null);
+  const testo = (t, n) => (typeof t === 'string' ? t.trim().slice(0, n) : '');
+  for (const r of Array.isArray(righe) ? righe : []) {
+    if (!r || typeof r.lega_id !== 'string' || typeof r.lega !== 'string') continue;
+    if (!leghe.has(r.lega_id)) leghe.set(r.lega_id, { id: r.lega_id, nome: testo(r.lega, C.nome), iscritti: Number(r.iscritti) || 0, tutte: [] });
+    const io = r.io === true;
+    leghe.get(r.lega_id).tutte.push({
+      io, squadra: testo(r.squadra, C.testo) || '—', allenatore: testo(r.allenatore, C.testo), colore: colore(r.colore),
+      iniziali: testo(r.iniziali, 3).toUpperCase(), stemma: stemma(r.stemma),
+      coppe: io ? S.coppe : Number(r.coppe) || 0, record: io ? Math.max(S.record || 0, S.coppe) : Number(r.record) || 0,
+    });
+  }
+  return [...leghe.values()].map((l) => {
+    const tutte = l.tutte.sort((a, b) => b.coppe - a.coppe || b.record - a.record || a.squadra.localeCompare(b.squadra));
+    tutte.forEach((r, i) => { r.posto = i && tutte[i - 1].coppe === r.coppe && tutte[i - 1].record === r.record ? tutte[i - 1].posto : i + 1; });
+    const righe = tutte.slice(0, C.righe), mia = tutte.slice(C.righe).find((r) => r.io) || null;
+    return { id: l.id, nome: l.nome, righe, mia, giocano: tutte.length, iscritti: Math.max(l.iscritti, tutte.length), altri: Math.max(0, l.iscritti - tutte.length) };
+  });
+}
+
 // ---------- buste ----------
 /** A che punto è una busta: 'vuoto', 'chiusa' (da avviare), 'apre' (con i millesimi che mancano) o 'pronta'. */
 export function comeSta(b, ora) {
