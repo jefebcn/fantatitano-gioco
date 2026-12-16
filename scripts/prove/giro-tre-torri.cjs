@@ -1,6 +1,6 @@
 /* Prova del giro completo di Tre Torri in un browser vero, a misura di iPhone in verticale:
    home (/nuova/) → ricerca dell'avversario → partita (/tre-torri/) → risultato e ricompense nella home.
-   - il livello del bot scelto nella home arriva alla partita, che non lo chiede una seconda volta: il menu del
+   - il livello del bot (scelto dalla prova: nella home non c'è più il tasto) arriva alla partita, che non lo chiede una seconda volta: il menu del
      prototipo non compare mai, né all'arrivo né alla fine;
    - mazzo, seed e nome dell'avversario sono quelli della richiesta; le carte Azione e Tito hanno il loro disegno;
    - in partita non c'è il tasto Arrenditi (non c'è nel video): c'è la pausa, che non ferma la partita e da cui si
@@ -41,6 +41,8 @@ srv.listen(0, async () => {
   const ok = (cond, cosa) => { if (!cond) guai.push(cosa); };
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   // in ogni pagina si segna se compare il menu del prototipo (i tasti del livello)
+  // la sala del server non si raggiunge (porta chiusa): la ricerca va col bot, come senza rete
+  await ctx.addInitScript(() => { window.__nuovaServer = 'ws://127.0.0.1:9'; });
   await ctx.addInitScript(() => {
     window.__menuVisto = false;
     new MutationObserver(() => { if (document.querySelector('[data-livello]')) window.__menuVisto = true; }).observe(document, { childList: true, subtree: true });
@@ -53,13 +55,13 @@ srv.listen(0, async () => {
   const foto = async (n) => { if (out) await pg.screenshot({ path: `${out}/giro-${n}.png` }); };
   const home = () => pg.evaluate(() => {
     const S = window.__nuova.stato();
-    return { coppe: S.coppe, monete: S.monete, partite: { ...S.partite }, buste: S.buste.map((b) => b && b.tipo), bot: document.querySelector('#p-gioca .bot').textContent };
+    return { coppe: S.coppe, monete: S.monete, partite: { ...S.partite }, buste: S.buste.map((b) => b && b.tipo) };
   });
 
   // dalla home alla partita col livello chiesto: torna quello che la partita ha ricevuto
   async function vaiInPartita(livello) {
-    for (let i = 0; i < 3 && !(await home()).bot.includes(livello); i++) { await pg.tap('#p-gioca .bot'); await pg.waitForTimeout(150); }
-    ok((await home()).bot.includes(livello), `la home non passa al bot ${livello}`);
+    await pg.evaluate((l) => window.__nuova.livelloBot(l), livello);
+    ok(!(await pg.$('#p-gioca [data-fa="bot"]')), 'nella home c\'è ancora il tasto del bot');
     await pg.tap('#p-gioca .gioca');
     await pg.waitForURL('**/tre-torri/**', { timeout: 20000 });
     await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && document.querySelector('#schermo').hidden, null, { timeout: 90000 });
@@ -93,7 +95,7 @@ srv.listen(0, async () => {
   const prima = await home();
 
   // 1. una resa col bot difficile, che non è la scelta di partenza né della home né del prototipo
-  await vaiInPartita('difficile');
+  const contro = await vaiInPartita('difficile');
   await foto('1-partita');
   // qualche secondo di partita prima della resa, così c'è qualcosa da rivedere
   await pg.waitForTimeout(3000);
@@ -120,7 +122,8 @@ srv.listen(0, async () => {
   let ora = await home();
   ok(ora.partite.sconfitte === prima.partite.sconfitte + 1 && ora.partite.vittorie === prima.partite.vittorie, `dopo la resa le statistiche non contano una sconfitta (${JSON.stringify(ora.partite)})`);
   ok(ora.coppe === 0, `dopo la resa le coppe sono ${ora.coppe} (sotto zero non si scende)`);
-  ok(/difficile/i.test(persa), `la fine partita non dice contro chi si è giocato: «${persa}»`);
+  // contro chi si è giocato: il nome, mai la parola «bot» (Alex 15/12: il bot non si dichiara)
+  ok(persa.toLowerCase().includes(contro.nome.toLowerCase()) && !/\bbot\b/i.test(persa), `la fine partita non dice contro chi si è giocato, o dice «bot»: «${persa}»`);
   // una sola schermata di risultato, con tre tasti: Rigioca, Rivedi e Home
   const tasti = await pg.$$eval('#schermoN .fine .tasti button', (bb) => bb.map((b) => b.textContent.trim()));
   ok(tasti.join('|') === 'Rigioca|Rivedi|Home', `i tasti della fine partita sono «${tasti.join('», «')}», non Rigioca, Rivedi e Home`);

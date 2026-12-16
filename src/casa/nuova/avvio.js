@@ -1,7 +1,7 @@
 /* La home di Fantatitano Tre Torri (docs/nuovo-gioco/home.md): pagina a parte, /nuova/, in verticale, finché non prende
    il posto del gioco di oggi. Cinque sezioni in basso: Premi, Mazzo, Gioca (al centro, si apre qui), Squadra, Eventi;
    si passa da una all'altra toccando la barra o scorrendo col dito.
-   GIOCA apre la ricerca dell'avversario (nella fase 1 entra sempre il bot), poi la partita su /tre-torri/; finita la
+   GIOCA apre la ricerca dell'avversario (una persona dalla sala sul server, o il bot), poi la partita su /tre-torri/; finita la
    partita si torna qui e si vede il risultato (src/ponte-tre-torri.js, docs/ponte-partita.md).
    Le regole (coppe, buste, mazzi) stanno in stato.js; le carte e i loro numeri nel file della partita (carte.js).
    Al centro di Gioca l'arena in 3D come un plastico, con sopra 1-3 giocatori del mazzo (vetrina3d.js, caricata dopo,
@@ -9,6 +9,7 @@
 import CSS from './stile.css';
 import CSS_PREMIO from '../premio.css';
 import { HOME_NUOVA as H } from '../../config.js';
+import { DIRETTA } from '../../../tre-torri/sim/config.js';
 import { T } from './testi.js';
 import { CARTE, carta, figuraDi, ruoloDi, schedaDi, fiatoDi } from './carte.js';
 import * as N from './stato.js';
@@ -136,7 +137,7 @@ function disegnaGioca() {
   $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaCorta(i + 1)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
   $('#p-gioca .arena-giu').innerHTML = `<div class="strada"><span>${dopo ? T.prossima(dopo.nome) : T.ultima}</span>
       <div class="barra-coppe"><img src="${IC('trofeo')}" alt=""><span class="riga"><i style="width:${Math.round(quota * 100)}%"></i></span><small>${dopo ? T.conto(S.coppe, dopo.da) : T.nCoppe(S.coppe)}</small></div></div>
-    <button class="bot" data-fa="bot" aria-label="${T.cambiaBot}"><small>${T.controIl}</small>${T.avversario(T.bot[N.botDi(S)])}</button>`;
+`;
   $('#p-gioca .posti').innerHTML = S.buste.map((b, k) => posto(b, k)).join('');
   // il pulsante del mazzo mostra il primo giocatore del mazzo in uso
   const primo = N.mazzo(S).find((k) => !carta(k).azione), fig = primo && figuraDi(primo);
@@ -161,7 +162,6 @@ $('#p-gioca').addEventListener('click', (e) => {
   const f = e.target.closest('[data-fa]'); if (!f || f.disabled) return;
   ({
     gioca: premiGioca,
-    bot: () => { N.cambiaBot(S); salva(); disegnaGioca(); },
     amico: () => apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p>${chiudi}`),
     classifica: () => apriFinestra(`<h2>${T.classificaTitolo}</h2><p>${T.classificaTesto}</p>${chiudi}`),
     mazzo: () => vaiA('mazzo'),
@@ -294,7 +294,7 @@ function apriCammino() {
   let righe = '';
   for (const v of fila) {
     const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a], p = C.premi.find((x) => x.coppe === v);
-    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b><small>${T.botArena(T.bot[A.bot])}</small></div></div>` : '';
+    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b></div></div>` : '';
     righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span><div class="cm-destra">${p ? premioCammino(p) : ''}${riquadro}</div></div>`;
   }
   schermo.innerHTML = `<div class="cammino"><h2 class="titolo-gioco">${T.cammino}</h2><div class="cm-strada-tutta">${righe}</div>
@@ -332,13 +332,24 @@ function prendi(coppe) {
   });
 }
 
-// ---------- Ricerca dell'avversario (fase 1: dopo qualche secondo entra sempre il bot) ----------
+// ---------- Ricerca dell'avversario: la sala sul server, e se nessuno arriva il bot ----------
+/* Alex, 15/12: la ricerca mette insieme chi cerca partita nello stesso momento (la sala sul server, server/src/sala.js)
+   e, se non c'è nessuno, si gioca col bot di oggi, gentile alle prime partite e poi quello dell'arena. Il bot non si
+   dichiara: nome inventato, livello e coppe vicini ai propri. Le prime partite di chi comincia (bot gentile, tutorial)
+   sono sempre col bot. Senza rete, o se la sala non risponde, il bot arriva come prima, dopo H.ricerca.attesa. */
 const schermo = $('#schermoN');
-let attesa = null;
+let attesa = null, sala = null;
 function chiudiSchermo() { schermo.classList.add('nas'); schermo.innerHTML = ''; schermo.onclick = null; }
+// l'indirizzo del server delle partite: nelle prove la pagina lo può cambiare (window.__nuovaServer)
+const SERVER = () => window.__nuovaServer || DIRETTA.indirizzo;
+function chiudiSala() {
+  if (!sala) return;
+  const s = sala; sala = null;
+  try { s.close(); } catch { /* già chiusa */ }
+}
 function ricerca() {
   const seed = 1 + Math.floor(Math.random() * 0x7ffffffe), livelloBot = N.botDi(S), liv = N.livelloGiocatore(S.esperienza);
-  const nome = P.nomeBot(seed), m = N.mazzo(S).slice(), i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
+  const m = N.mazzo(S).slice(), i = S.arenaMax, A = H.arene[i], dopo = H.arene[i + 1];
   // il consiglio di Tito: su una carta del mazzo, o uno di quelli che valgono sempre
   const scelte = [...m.filter((k) => T.consigli[k]), 'sempre'], consiglio = T.consigli[scelte[seed % scelte.length]];
   const dura = H.ricerca.attesa[0] + (seed % (H.ricerca.attesa[1] - H.ricerca.attesa[0] + 1));
@@ -347,28 +358,62 @@ function ricerca() {
     <h1 class="titolo-gioco cerca">${T.cerco}</h1>
     <div class="anelli"><i></i><i></i><div class="tempo"><b class="orologio">${T.durata(0)}</b><small>${T.inCoda}</small></div></div>
     <div class="vs-riga"><div class="lato mio pannello"><b>${S.nome}</b><small>${T.tuLivello(liv, S.coppe)}</small></div><span class="vs titolo-gioco">${T.vs}</span>
-      <div class="lato suo pannello attesa"><b>${T.sconosciuto}</b><small>${T.botLivello(T.bot[livelloBot])}</small></div></div>
+      <div class="lato suo pannello attesa"><b>${T.sconosciuto}</b><small>${T.cercando}</small></div></div>
     <div class="consiglio pannello"><img src="img/indica.webp" alt="Tito"><p><b>${T.consiglio}</b>${consiglio}</p></div>
     <button class="tasto annulla" data-annulla>${T.annulla}</button></div>`;
   schermo.classList.remove('nas');
   const inizio = Date.now();
   const orologio = setInterval(() => { const el = $('.orologio', schermo); if (el) el.textContent = T.durata(Math.floor((Date.now() - inizio) / 1000)); }, 250);
-  schermo.onclick = (e) => { if (e.target.closest('[data-annulla]')) { clearTimeout(attesa); clearInterval(orologio); attesa = null; chiudiSchermo(); } };
-  attesa = setTimeout(() => {
-    clearInterval(orologio);
+  let finito = false;
+  schermo.onclick = (e) => { if (e.target.closest('[data-annulla]')) { finito = true; clearTimeout(attesa); clearInterval(orologio); attesa = null; chiudiSala(); chiudiSchermo(); } };
+
+  // trovato: con una persona, e allora diretta porta il codice della stanza, o col bot. Poi la schermata col nome e la partita
+  const trovato = (avv, diretta) => {
+    if (finito) return;
+    finito = true;
+    clearTimeout(attesa); clearInterval(orologio); chiudiSala();
     const r = $('.ricerca', schermo);
     r.classList.add('trovato');
     $('.cerca', r).textContent = T.trovato;
     $('.suo', r).classList.remove('attesa');
-    $('.suo b', r).textContent = nome;
+    $('.suo b', r).textContent = avv.nome;
+    $('.suo small', r).textContent = T.tuLivello(avv.livello, avv.coppe);
     $('[data-annulla]', r).remove();
     // la richiesta per la partita: mazzo, livello del bot, seed e i nomi da mostrare (src/ponte-tre-torri.js)
     S.ultimoSeed = seed; salva();
-    P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: m, livelloBot, avversario: { nome },
+    P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: m, livelloBot, avversario: { nome: avv.nome },
       giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
-      ...(N.conTutorial(S, livelloBot) ? { tutorial: true } : {}) });
+      ...(diretta ? { diretta } : N.conTutorial(S, livelloBot) ? { tutorial: true } : {}) });
     attesa = setTimeout(() => { attesa = null; if (!window.__nuovaResta) location.assign(H.partita.indirizzo); }, H.ricerca.vs);
-  }, dura);
+  };
+  // il bot, mai prima di H.ricerca.attesa dall'inizio: livello e coppe vicini ai propri, come una persona
+  const conBot = () => {
+    if (finito) return;
+    chiudiSala();
+    const scarto = H.ricerca.scarto, coppe = Math.max(0, S.coppe + (seed % (2 * scarto + 1)) - scarto);
+    const avv = { nome: P.nomeBot(seed), livello: liv, coppe };
+    clearTimeout(attesa);
+    attesa = setTimeout(() => trovato(avv, null), Math.max(0, dura - (Date.now() - inizio)));
+  };
+  // se la sala non risponde in tempo si va col bot lo stesso
+  attesa = setTimeout(conBot, H.ricerca.massimo);
+  if (livelloBot === 'primo') return conBot();
+  try {
+    const ws = new WebSocket(`${SERVER()}/cerca`);
+    sala = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'cerca', v: DIRETTA.versione, nome: S.nome, mazzo: m, coppe: S.coppe, livello: liv }));
+    ws.onmessage = (e) => {
+      let x = null;
+      try { x = JSON.parse(e.data); } catch { x = null; }
+      if (x && x.t === 'trovato' && P.CODICE_STANZA.test(x.stanza) && x.avversario) {
+        const a = x.avversario, num = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+        trovato({ nome: String(a.nome || T.sconosciuto).replace(/[&<>"']/g, ''), livello: num(a.livello) || 1, coppe: num(a.coppe) },
+          { stanza: x.stanza, ...(window.__nuovaServer ? { server: window.__nuovaServer } : {}) });
+      } else conBot();
+    };
+    ws.onerror = conBot;
+    ws.onclose = () => { if (sala === ws) conBot(); };
+  } catch { conBot(); }
 }
 
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
@@ -403,7 +448,7 @@ function finePartita({ x, r, foto }) {
   schermo.innerHTML = `<div class="fine ${x.esito}">${foto ? '<div class="fondo-foto"></div>' : ''}
     <p class="esito titolo-gioco">${T.esiti[x.esito]}</p>
     <div class="sfida">
-      <div class="lato suo pannello"><div><b>${r && r.avversario ? r.avversario.nome : T.sue}</b>${r ? `<small>${T.botLivello(T.bot[r.livelloBot] || r.livelloBot)}</small>` : ''}</div>${corone(x.corone[1])}</div>
+      <div class="lato suo pannello"><div><b>${r && r.avversario ? r.avversario.nome : T.sue}</b></div>${corone(x.corone[1])}</div>
       <p class="vs titolo-gioco">${T.vs}</p>
       <div class="lato mio pannello"><div><b>${S.nome || T.tue}</b><small class="coppe"><img src="${IC('trofeo')}" alt="">${T.rCoppe(dato.coppe)}</small></div>${corone(x.corone[0])}</div>
     </div>
@@ -512,7 +557,7 @@ function schedaCarta(k) {
 function disegnaPremi() {
   const ultima = P.leggiReplay();
   $('#p-premi').innerHTML = `<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
-    <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(a.figura)}" alt=""><div><b>${a.nome}</b><small>${T.daCoppe(a.da)} · ${T.botArena(T.bot[a.bot])}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
+    <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(a.figura)}" alt=""><div><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
     ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
@@ -553,4 +598,5 @@ setInterval(() => {
 }, 1000);
 
 // per le prove automatiche (scripts/prove/home-nuova.cjs): lo stato, far passare il tempo, ricominciare
-window.__nuova = { stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };
+// livelloBot: solo per le prove, sceglie il bot della prossima partita (nella home non c'è più il tasto)
+window.__nuova = { livelloBot: (l) => { S.livelloBot = l; }, stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };

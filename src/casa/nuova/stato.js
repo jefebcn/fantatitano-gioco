@@ -46,7 +46,9 @@ export function leggi(testo) {
     const record = Math.max(Number(s.record) || 0, Number(s.coppe) || 0);
     const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) && !s.mazzi[i].some((k) => chiuse.includes(k)) ? s.mazzi[i] : m));
     const attivo = s.attivo >= 0 && s.attivo < H.mazzi ? s.attivo : 0;
-    const livelloBot = H.arene.some((a) => a.bot === s.livelloBot) ? s.livelloBot : null;
+    /* Dal 15/12 il livello del bot non si sceglie più dalla home (Alex: il bot non si dichiara): una scelta salvata prima
+       non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
+    const livelloBot = null;
     return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, premi, record };
   } catch { return nuovo(); }
 }

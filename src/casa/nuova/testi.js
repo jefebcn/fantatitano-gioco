@@ -17,14 +17,12 @@ export const T = {
   prossima: (nome) => `Prossima arena: ${nome}`,
   ultima: 'Sei nell\'ultima arena',
   conto: (n, tot) => `${num(n)} / ${num(tot)}`,
-  bot: { primo: 'per iniziare', facile: 'facile', medio: 'medio', difficile: 'difficile' },
-  avversario: (l) => `Bot ${l}`, controIl: 'Avversario', cambiaBot: 'Tocca per cambiare il livello del bot',
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
   amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
   amicoTitolo: 'Sfida un amico',
-  amicoTesto: 'Le sfide con gli amici arrivano con la partita online: mandi un link e giocate tra persone vere, mai contro il bot.',
+  amicoTesto: 'Le sfide con gli amici arrivano con la partita online: mandi un link e giocate tra di voi.',
   classificaTitolo: 'Classifica',
-  classificaTesto: 'La classifica arriva con gli account. Le partite contro il bot valgono per coppe e buste, ma non entrano mai in classifiche con premi veri.',
+  classificaTesto: 'La classifica arriva con gli account.',
   bustePremi: 'Buste premi', siVincono: 'Si vincono giocando',
   buste: BUSTE,
   postoLibero: 'Vinci per riempire',
@@ -58,7 +56,7 @@ export const T = {
 
   // Ricerca dell'avversario
   cerco: 'Cerco avversario…', trovato: 'Avversario trovato', inCoda: 'in coda',
-  sconosciuto: 'In arrivo', vs: 'VS', botLivello: (l) => `Bot · ${l}`, tuLivello: (liv, c) => `Livello ${liv} · ${num(c)} coppe`,
+  sconosciuto: 'In arrivo', vs: 'VS', cercando: 'Cerco…', tuLivello: (liv, c) => `Livello ${liv} · ${num(c)} coppe`,
   consiglio: 'Consiglio di Tito',
   // i consigli di Tito: uno per carta del mazzo, più quelli che valgono sempre
   consigli: {
@@ -79,11 +77,10 @@ export const T = {
 
   // Fine partita
   esiti: { vittoria: 'Hai vinto!', sconfitta: 'Hai perso', pareggio: 'Pareggio' },
-  contro: (nome, l) => `contro ${nome} · bot ${l}`,
   motivi: { guaita: 'Guaita abbattuta', tempo: 'a fine tempo', golden: 'golden gol ai supplementari', torri: 'torre messa peggio', pari: 'tutto pari', resa: 'resa' },
   durata: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
   durataPartita: (s) => `durata ${T.durata(s)}`,
-  corone: 'Corone', tue: 'Tu', sue: 'Bot',
+  corone: 'Corone', tue: 'Tu', sue: 'Avversario',
   piuUsata: (nome, n) => `Carta più giocata: ${nome} (${n} ${n === 1 ? 'volta' : 'volte'})`,
   rCoppe: (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))} coppe`, rMonete: (n) => `+${num(n)} monete`, rXp: (n) => `+${num(n)} esperienza`,
   rBusta: (tipo, posto) => `${BUSTE[tipo]} nel posto ${posto}`,
@@ -152,7 +149,7 @@ export const T = {
   // Premi: il percorso delle arene
   percorsoTitolo: 'Percorso delle arene',
   percorsoTesto: 'Le arene si sbloccano con le coppe. Sotto l\'arena raggiunta non si scende più.',
-  daCoppe: (n) => `da ${num(n)} coppe`, seiQui: 'Sei qui', raggiunta: 'Raggiunta', botArena: (l) => `bot ${l}`,
+  daCoppe: (n) => `da ${num(n)} coppe`, seiQui: 'Sei qui', raggiunta: 'Raggiunta',
   statistiche: (v, s, p) => `Vittorie ${num(v)} · Sconfitte ${num(s)} · Pareggi ${num(p)}`,
   // sezioni ancora da fare
   costruzione: 'In costruzione',

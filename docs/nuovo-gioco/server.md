@@ -4,6 +4,7 @@ Dal 12/12 il server del gioco nuovo sta su Cloudflare Workers, piano gratuito, c
 («stanza») per ogni partita. Codice in `server/`, separato dal sito su Vercel.
 
 - Indirizzo: https://partite.fantatitano-gioco.workers.dev (la pagina principale risponde «acceso»).
+- Sala: `wss://partite.fantatitano-gioco.workers.dev/cerca`, una sola per tutto il gioco (dal 15/12).
 - Stanza: `wss://partite.fantatitano-gioco.workers.dev/stanza/<codice>`, una per sfida. Dal 15/12 fa girare la
   partita in diretta (prima faceva solo da eco).
 
@@ -34,6 +35,24 @@ Dal 12/12 il server del gioco nuovo sta su Cloudflare Workers, piano gratuito, c
 - Piano gratuito: solo stanze di tipo SQLite (`new_sqlite_classes`), 100.000 richieste al giorno,
   5 GB in tutto. Oltre il limite Cloudflare blocca, non addebita. Nessun metodo di pagamento salvato.
 
+## La ricerca dell'avversario (dal 15/12)
+
+Alex, 15/12: «una sorta di matchmaking: inizialmente un mix fra chi incontra bot (non ci sarà scritto che sono bot) e
+altri giocatori reali che cercano partita».
+- La sala (`server/src/sala.js`, Durable Object `Sala` in `index.js`) tiene chi cerca. Il telefono manda
+  `{ t: 'cerca', v, nome, mazzo, coppe, livello }`; la sala accoppia due persone (per ora in ordine di arrivo), crea
+  un codice di stanza a caso (`DIRETTA.cifre` lettere) e manda a tutti e due `{ t: 'trovato', stanza, avversario:
+  { nome, livello, coppe } }`. Chi resta solo per `DIRETTA.cerca` millesimi riceve `{ t: 'nessuno' }`.
+- La home (`ricerca()` in `src/casa/nuova/avvio.js`): con `trovato` scrive la richiesta con `diretta: { stanza }` e il
+  nome vero; con `nessuno`, senza rete o se la sala non risponde entro `HOME_NUOVA.ricerca.massimo` gioca col bot di
+  sempre (mai prima di `HOME_NUOVA.ricerca.attesa`). Le prime partite di chi comincia (bot gentile e tutorial) sono
+  sempre col bot. Il bot non si dichiara: nome inventato, livello e coppe vicini ai propri
+  (`HOME_NUOVA.ricerca.scarto`); il tasto per scegliere il livello del bot non c'è più.
+- Se l'avversario trovato non entra nella stanza entro `DIRETTA.partenza`, la pagina della partita gioca col bot
+  contro lo stesso nome.
+- Prove: `npm run diretta` (regole della sala) e `node scripts/prove/ricerca-diretta.cjs` (due home e il server in
+  locale), tutte e due nella CI.
+
 ## Dove stanno le stanze
 
 Ogni stanza nasce con `locationHint: 'weur'` (Europa occidentale), così sta vicino ai giocatori anche
@@ -57,4 +76,5 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- La ricerca dell'avversario (sala sul server) e la sfida dalla home col link.
+- La sfida dalla home col link.
+- Accoppiare per coppe vicine quando i giocatori saranno tanti (`scegli` in `server/src/sala.js`).

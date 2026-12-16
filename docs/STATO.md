@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 15/12/2026
+- **Ricerca dell'avversario (Alex, 15/12):** GIOCA cerca un avversario nella sala del server (`/cerca`): due persone
+  che cercano insieme giocano in diretta tra loro, chi resta solo dopo 4 s gioca col bot di sempre. Il bot non si
+  dichiara: nome inventato, livello e coppe vicini ai propri; tolte le scritte «bot» dalla home (ricerca, tasto
+  dell'avversario in Gioca, cammino delle coppe, fine partita, testi di Amico e Classifica). Le prime partite di chi
+  comincia restano col bot gentile e il tutorial. Dettagli in `docs/nuovo-gioco/server.md`. Prove
+  `scripts/prove/ricerca-diretta.cjs` e `npm run diretta`, nella CI. La partita non cambia: `npm run replay` uguale.
 - **Partita in diretta nella pagina (fase 4, primo pezzo):** con `diretta: { stanza }` nella richiesta della home la
   partita gioca contro una persona sul server delle partite invece che contro il bot: giocate mandate al server,
   pausa ed «esci» come resa, rientro con la chiave se cade la rete, impronta controllata a fine partita. Chi gioca dal

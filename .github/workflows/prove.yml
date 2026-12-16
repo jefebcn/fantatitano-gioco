@@ -50,5 +50,7 @@ jobs:
         run: CARTELLA=/gioco node scripts/prove/giro-tre-torri.cjs
       - name: Partita in diretta nelle pagine (due browser e il server acceso in locale, campo girato, rientro, resa)
         run: (cd server && npm ci) && node scripts/prove/diretta-pagine.cjs
+      - name: Ricerca dell'avversario dalla home (sala del server, due giocatori che si trovano, chi è solo gioca col bot)
+        run: node scripts/prove/ricerca-diretta.cjs
       - name: Tre Torri - tutorial della prima partita (fumetti, partita ferma finché non si fa quello che chiedono, solo la prima volta)
         run: node scripts/prove/tutorial-tre-torri.cjs

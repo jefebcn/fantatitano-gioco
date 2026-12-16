@@ -5,6 +5,7 @@
    versione sbagliata, chi crea la sfida ed esce prima che arrivi l'altro, stanza che nessuno raggiunge.
    Uso: node scripts/prova-diretta.mjs */
 import { nuovaStanza, entra, ricevi, avanza, esce } from '../server/src/stanza.js';
+import * as Sala from '../server/src/sala.js';
 import { segui, turno, avanzaFino } from '../tre-torri/sim/segui.js';
 import { nuovoBot, pensa } from '../tre-torri/sim/bot.js';
 import { improntaStato } from '../tre-torri/sim/partita.js';
@@ -123,5 +124,30 @@ for (const n of [1, 2, 3, 4, 5]) {
   ok(ricevi(st, 0, { t: 'gioca', n: 1, carta: 'inventata', x: 9000, y: 30000 }, 0)[0].m.perche === 'carta', 'carta inventata accettata');
 }
 
+// 8. la sala: due che cercano si trovano con lo stesso codice di stanza, chi resta solo riceve «nessuno»
+{
+  const sala = Sala.nuovaSala(seme(12)), cerca = (id, nome, coppe, ora, mazzo = MAZZO_INIZIALE) => Sala.cerca(sala, id, { t: 'cerca', v: DIRETTA.versione, nome, mazzo, coppe, livello: 3 }, ora);
+  ok(cerca(1, 'Anna', 120, 0).length === 0 && sala.coda.length === 1, 'sala: il primo aspetta');
+  const t = cerca(2, '<i>Bruno</i>', 80, 1000);
+  ok(t.length === 2 && t.every((x) => x.m.t === 'trovato') && t[0].m.stanza === t[1].m.stanza && /^[a-z0-9]+$/.test(t[0].m.stanza) && t[0].m.stanza.length === DIRETTA.cifre, `sala: trovati ${JSON.stringify(t)}`);
+  ok(t[0].id === 1 && t[0].m.avversario.nome === 'iBruno/i' && t[0].m.avversario.coppe === 80 && t[1].m.avversario.nome === 'Anna' && t[1].m.avversario.livello === 3, 'sala: ognuno riceve il nome dell\'altro');
+  ok(sala.coda.length === 0, 'sala: chi si è trovato esce dalla coda');
+  // chi è solo: «nessuno» dopo DIRETTA.cerca, non prima
+  cerca(3, 'Carla', 0, 2000);
+  ok(Sala.avanza(sala, 2000 + DIRETTA.cerca - 1).length === 0, 'sala: «nessuno» troppo presto');
+  const n = Sala.avanza(sala, 2000 + DIRETTA.cerca);
+  ok(n.length === 1 && n[0].id === 3 && n[0].m.t === 'nessuno' && sala.coda.length === 0, 'sala: «nessuno» non arriva');
+  // chi annulla esce dalla coda e non si trova con nessuno
+  cerca(4, 'Dario', 0, 9000); Sala.esce(sala, 4);
+  ok(cerca(5, 'Elena', 0, 9100).length === 0 && sala.coda.length === 1 && sala.coda[0].id === 5, 'sala: chi ha annullato è stato accoppiato');
+  ok(cerca(5, 'Elena', 0, 9200).length === 0 && sala.coda.length === 1, 'sala: chi cerca due volte è in coda due volte');
+  ok(cerca(6, 'F', 0, 9300, ['tordella'])[0].m.perche === 'mazzo' && sala.coda.length === 1, 'sala: mazzo sbagliato accettato');
+  ok(Sala.cerca(sala, 7, { t: 'cerca', v: 99, mazzo: MAZZO_INIZIALE }, 9400)[0].m.perche === 'versione', 'sala: versione sbagliata accettata');
+  // ogni coppia ha una stanza sua: i codici non si ripetono
+  const codici = new Set();
+  for (let i = 0; i < 200; i++) { const s2 = Sala.nuovaSala(seme(100 + i)); Sala.cerca(s2, 1, { t: 'cerca', v: DIRETTA.versione, mazzo: MAZZO_INIZIALE }, 0); codici.add(Sala.cerca(s2, 2, { t: 'cerca', v: DIRETTA.versione, mazzo: ALTRO }, 0)[0].m.stanza); }
+  ok(codici.size === 200, `sala: codici di stanza ripetuti (${codici.size} diversi su 200)`);
+}
+
 if (errori) { console.log(`diretta: ${errori} errori`); process.exit(1); }
-console.log('diretta: tutto a posto (5 partite uguali su server e telefoni, resa, rientro, assenza, attesa, stanza vuota, controlli)');
+console.log('diretta: tutto a posto (5 partite uguali su server e telefoni, resa, rientro, assenza, attesa, stanza vuota, controlli, sala)');

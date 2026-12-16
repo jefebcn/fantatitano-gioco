@@ -20,6 +20,8 @@ srv.listen(0, async () => {
   const br = await chromium.launch(), guai = [], base = `http://localhost:${srv.address().port}`;
   const ok = (cond, cosa) => { if (!cond) guai.push(cosa); };
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  // la sala del server non si raggiunge (porta chiusa): la ricerca va col bot, come senza rete
+  await ctx.addInitScript(() => { window.__nuovaServer = 'ws://127.0.0.1:9'; });
   const pg = await ctx.newPage();
   pg.on('pageerror', (e) => guai.push(`errore nella pagina: ${e.message}`));
   pg.on('dialog', (d) => d.accept());
@@ -29,12 +31,11 @@ srv.listen(0, async () => {
 
   await pg.goto(`${base}/nuova/?vetrina=0`, { waitUntil: 'load' });
   await pg.waitForSelector('#p-gioca .gioca');
-  ok(/iniziare/i.test(await pg.$eval('#p-gioca .bot', (e) => e.textContent)), 'la home nuova non propone il bot per iniziare');
   await pg.tap('#p-gioca .gioca');
   await pg.waitForURL('**/tre-torri/**', { timeout: 20000 });
   await pg.waitForFunction(() => window.treTorri && window.treTorri.stato() && document.querySelector('#schermo').hidden, null, { timeout: 90000 });
   const richiesta = await pg.evaluate(() => JSON.parse(sessionStorage.getItem('tretorri.richiesta')));
-  ok(richiesta && richiesta.tutorial === true, 'alla prima partita la home non chiede il tutorial');
+  ok(richiesta && richiesta.tutorial === true && richiesta.livelloBot === 'primo' && !richiesta.diretta, 'alla prima partita la home non chiede il bot per iniziare col tutorial');
 
   // 1. il Fiato: la partita aspetta finché non si tocca
   ok((await quale()) === 'fiato', `il primo fumetto non è il Fiato (${await quale()})`);
