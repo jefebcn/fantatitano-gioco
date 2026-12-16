@@ -36,7 +36,8 @@ export const PREMIO = {
 // inizio: con cosa parte chi apre il gioco la prima volta (monete, diamanti, coppe).
 // coppe: quante se ne prendono vincendo e se ne perdono perdendo; il pareggio non ne muove. Sotto la soglia dell'arena
 //   raggiunta non si scende. monete: quante ne dà la partita, per esito.
-// arene: nome, coppe da cui comincia, livello del bot che si incontra, figura dello sfondo. I nomi sono quelli del
+// arene: nome, coppe da cui comincia, livello del bot che si incontra, figura dello sfondo dietro il plastico,
+//   banner l'illustrazione dell'arena per Premi, cammino e modalità (fatta con Higgsfield il 16/12). I nomi sono quelli del
 //   documento di progetto, paragrafo 10. Le soglie sono una prima prova.
 // esperienza: i punti di ogni partita per esito e quanti punti servono per ogni livello del giocatore.
 // posti: quante buste si tengono in attesa. giro: l'ordine fisso delle buste vinte, che poi ricomincia.
@@ -60,9 +61,9 @@ export const HOME_NUOVA = {
   coppe: { vittoria: 30, sconfitta: 25 },
   monete: { vittoria: 20, pareggio: 8, sconfitta: 3 },
   arene: [
-    { nome: 'Il Campetto', da: 0, bot: 'facile', figura: 'stadio-alto' },
-    { nome: 'Stadio di Borgo', da: 400, bot: 'medio', figura: 'sfondo-sfida' },
-    { nome: 'Stadio del Titano', da: 1000, bot: 'difficile', figura: 'stadio-alto' },
+    { nome: 'Il Campetto', da: 0, bot: 'facile', figura: 'stadio-alto', banner: 'arena-campetto' },
+    { nome: 'Stadio di Borgo', da: 400, bot: 'medio', figura: 'sfondo-sfida', banner: 'arena-borgo' },
+    { nome: 'Stadio del Titano', da: 1000, bot: 'difficile', figura: 'stadio-alto', banner: 'arena-titano' },
   ],
   esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
   primo: { partite: 3 },

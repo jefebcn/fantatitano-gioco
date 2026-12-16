@@ -228,13 +228,17 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 
 /* ---------- Premi: il percorso delle arene ---------- */
 .percorso{display:flex;flex-direction:column;gap:8px}
-.tappa{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px;border-radius:12px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--cornice)}
-.tappa img{width:72px;height:48px;flex:none;border-radius:8px;object-fit:cover}
-.tappa div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.tappa b{font:400 18px var(--titoli);text-transform:uppercase;letter-spacing:.4px}
-.tappa small{font-size:12px;color:var(--testo2)}
-.tappa.qui{box-shadow:inset 0 0 0 2px var(--lime);background:rgba(217,245,31,.1)}
-.tappa.chiusa{opacity:.5}
+/* Le arene del percorso (Premi): ogni arena è la sua illustrazione grande, col nome in basso su una sfumatura scura.
+   Quella dove sei ha il bordo lime, quelle ancora chiuse sono spente e grigie col lucchetto. */
+.tappa{position:relative;display:flex;align-items:flex-end;min-height:clamp(112px,17vh,150px);border-radius:14px;overflow:hidden;background:var(--fig,none) center/cover,var(--notte2);box-shadow:inset 0 0 0 2px var(--cornice),0 4px 0 rgba(0,0,0,.35)}
+.tappa-testo{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(12,8,30,.88) 55%);text-shadow:0 2px 2px rgba(0,0,0,.6)}
+.tappa-testo b{font:400 22px/1 var(--titoli);text-transform:uppercase;letter-spacing:.4px}
+.tappa-testo small{font-size:12px;font-weight:700;color:var(--testo2)}
+.tappa-testo small:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--oro-chiaro)}
+.tappa .etichetta{position:absolute;z-index:1;top:10px;right:10px;background:var(--lime);color:var(--notte);box-shadow:0 2px 0 var(--lime-scuro)}
+.tappa.qui{box-shadow:inset 0 0 0 3px var(--lime),0 0 18px rgba(217,245,31,.35),0 4px 0 rgba(0,0,0,.35)}
+.tappa.chiusa{filter:grayscale(.85) brightness(.72)}
+.tappa.chiusa::after{content:"";position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45) center/18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23FFE27A' d='M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z'/%3E%3C/svg%3E");box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 
 /* ---------- sezioni ancora da fare ---------- */
 .cantiere{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto 0;padding:24px 16px;text-align:center}
@@ -266,11 +270,11 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .modo-ico{display:grid;place-items:center;width:92px;flex:none;background:linear-gradient(#7FB2FF,#3D74E6);box-shadow:inset 3px 0 0 rgba(255,255,255,.35)}
 .modo-ico img{width:54px;height:54px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
 /* la sfida a un amico: verde, come il tasto che la apre */
-.modo.amico{min-height:84px;background:linear-gradient(#3BC46A,#1A7E3A);box-shadow:inset 0 0 0 3px rgba(255,255,255,.45),0 4px 0 #0E4A22}
+.modo.amico{min-height:84px;background:var(--fig,none) center/cover,linear-gradient(#3BC46A,#1A7E3A);box-shadow:inset 0 0 0 3px rgba(255,255,255,.45),0 4px 0 #0E4A22}
 .modo.amico .modo-testo{background:linear-gradient(90deg,rgba(8,60,28,.7),rgba(8,60,28,.1))}
 .modo.amico .modo-testo small{color:#E9FFD9}
 .modo.amico .modo-ico{background:linear-gradient(#7BEA9B,#2FA956)}
-.modo.chiuso{min-height:76px;background:linear-gradient(#5B3FA8,#3A2678);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 4px 0 #1E1247}
+.modo.chiuso{min-height:76px;background:linear-gradient(rgba(58,38,120,.55),rgba(58,38,120,.8)),var(--fig,none) center/cover,linear-gradient(#5B3FA8,#3A2678);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 4px 0 #1E1247}
 .modo.chiuso .modo-testo{background:none}
 .modo.chiuso .modo-testo b{font-size:21px}
 .modo.chiuso .modo-testo small{color:var(--testo2)}
@@ -387,6 +391,8 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 #riservatoN{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#2A1C66,#120B26 75%)}
 #riservatoN a.tasto{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
 .fin .link-sfida{font-size:12px;word-break:break-all;user-select:all;-webkit-user-select:all}
+/* l'illustrazione in testa a una finestra (Sfida un amico): larga quanto il pannello, arrotondata in alto */
+.fin .testata{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 2px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--raggio) var(--raggio) 0 0;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
 .fin .figura{height:120px;margin:0 auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .fin .tasti{display:flex;flex-direction:column;gap:10px}
 /* La classifica della lega (passo 4.3). In alto la cornice: la coppa delle tre torri, il titolo, sotto la lega e
@@ -444,8 +450,7 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .fin .altri img{width:26px;height:26px;flex:none;opacity:.85}
 .fin .altri[hidden]{display:none}
 .cl-vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 6px 6px;text-align:center}
-.cl-vuoto .disco{--d:64px}
-.cl-vuoto .disco img{width:38px;height:38px}
+.cl-vuoto .cl-ill{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
 .cl-vuoto b{font:400 20px/1.1 var(--titoli);text-transform:uppercase;letter-spacing:.5px}
 .cl-vuoto p{font-size:14px;color:var(--testo2);max-width:30ch}
 .fin-cl .tasti a.tasto{text-decoration:none;color:#fff}

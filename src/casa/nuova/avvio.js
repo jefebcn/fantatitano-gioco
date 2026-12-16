@@ -292,7 +292,7 @@ function cornice(corpo, sotto = '') {
   fin.querySelector('.fin').classList.add('fin-cl');
 }
 // un pannello senza classifica (senza accesso, senza leghe, senza rete): icona, titolo, due righe, un tasto
-const avviso = (icona, titolo, testo, tasto) => `<div class="cl-vuoto"><span class="disco"><img src="${IC(icona)}" alt=""></span><b>${titolo}</b><p>${testo}</p></div><div class="tasti">${tasto}</div>`;
+const avviso = (icona, titolo, testo, tasto) => `<div class="cl-vuoto"><img class="cl-ill" src="${IL(icona)}" alt=""><b>${titolo}</b><p>${testo}</p></div><div class="tasti">${tasto}</div>`;
 function quandoClassifica(fa, b) {
   if (fa === 'riprova') return apriClassifica();
   if (fa !== 'lega') return;
@@ -304,7 +304,7 @@ function apriClassifica() {
   const C = H.classifica;
   classificaAperta = true;
   const link = (href, nome) => `<a class="tasto primo" href="${href}" target="_blank" rel="noopener">${nome}</a>`;
-  if (statoConto === 'no') return cornice(avviso('amici', T.classificaAccediTitolo, T.classificaAccedi, link(C.accedi, T.classificaEntra)));
+  if (statoConto === 'no') return cornice(avviso('icona-accesso', T.classificaAccediTitolo, T.classificaAccedi, link(C.accedi, T.classificaEntra)));
   // mentre arriva: righe grigie al posto delle vere, così il pannello non salta
   const attesa = `<ol class="classifica attesa" aria-label="${T.classificaCarico}">${'<li><i></i><i></i><i></i><i></i></li>'.repeat(5)}</ol>`;
   if (statoConto === 'carica' || !window.__account || !window.__account.classifica) return cornice(attesa);
@@ -313,9 +313,9 @@ function apriClassifica() {
   const giro = ++giriClassifica;
   window.__account.classifica().then((righe) => {
     if (!classificaAperta || giro !== giriClassifica) return;
-    if (!righe) return cornice(avviso('classifiche', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
+    if (!righe) return cornice(avviso('icona-rete', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
     leghe = N.classificaLega(righe, S, C);
-    if (!leghe.length) return cornice(avviso('squadra', T.classificaNessunaTitolo, T.classificaNessuna, link(C.leghe, T.classificaVaiLeghe)));
+    if (!leghe.length) return cornice(avviso('icona-lega', T.classificaNessunaTitolo, T.classificaNessuna, link(C.leghe, T.classificaVaiLeghe)));
     try { legaScelta = localStorage.getItem(CHIAVE_LEGA); } catch { /* senza memoria si parte dalla prima */ }
     if (!leghe.some((l) => l.id === legaScelta)) legaScelta = leghe[0].id;
     cornice(`<div class="schede" role="tablist"></div><ol class="classifica"></ol><div class="cl-solo" hidden><img src="${IL('trofeo-castelli')}" alt=""><b>${T.classificaSolo}</b></div><p class="altri" hidden><img src="${IC('amici')}" alt=""><span></span></p>`);
@@ -411,13 +411,13 @@ async function salvaConto() {
 const tendina = $('#tendinaN');
 const LUCCHETTO = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#FFE27A" stroke="#4A2C00" stroke-width="1.5" d="M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
 function apriModalita() {
-  const chiuso = (titolo, nota) => `<div class="modo chiuso"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
+  const chiuso = (titolo, nota, fig) => `<div class="modo chiuso" style="--fig:url(${IL(fig)})"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
   tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
     <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
-    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small>${N.premiPronti(S) ? `<small class="da-prendere">${T.daPrendere(N.premiPronti(S))}</small>` : ''}</span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
-    <button class="modo amico" data-modo="amico"><span class="modo-testo"><b>${T.sfidaAmico}</b><small>${T.sfidaAmicoNota}</small></span><span class="modo-ico"><img src="${IC('amici')}" alt=""></span></button>
+    <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].banner)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small>${N.premiPronti(S) ? `<small class="da-prendere">${T.daPrendere(N.premiPronti(S))}</small>` : ''}</span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
+    <button class="modo amico" data-modo="amico" style="--fig:url(${IL('modo-amico')})"><span class="modo-testo"><b>${T.sfidaAmico}</b><small>${T.sfidaAmicoNota}</small></span><span class="modo-ico"><img src="${IC('amici')}" alt=""></span></button>
     <p class="td-sezione">${T.prossimeModalita}</p>
-    ${chiuso(T.sfidaGiorno, T.inArrivo)}</div>`;
+    ${chiuso(T.sfidaGiorno, T.inArrivo, 'modo-giorno')}</div>`;
   tendina.classList.remove('nas', 'esce');
 }
 function chiudiModalita(poi) {
@@ -444,7 +444,7 @@ function apriCammino() {
   let righe = '';
   for (const v of fila) {
     const a = H.arene.findIndex((x) => x.da === v), A = H.arene[a], p = C.premi.find((x) => x.coppe === v);
-    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.figura)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b></div></div>` : '';
+    const riquadro = A ? `<div class="cm-arena${a > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(A.banner)}" alt=""><div><small>${T.arenaCorta(a + 1)}</small><b>${A.nome}</b></div></div>` : '';
     righe += `<div class="cm-riga${A ? ' con-arena' : ''}${v <= S.coppe ? ' piena' : ''}"><span class="cm-coppe">${T.num(v)}</span><span class="cm-strada">${v === qui ? `<b class="cm-tu"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</b>` : '<i></i>'}</span><div class="cm-destra">${p ? premioCammino(p) : ''}${riquadro}</div></div>`;
   }
   schermo.innerHTML = `<div class="cammino"><h2 class="titolo-gioco">${T.cammino}</h2><div class="cm-strada-tutta">${righe}</div>
@@ -583,7 +583,7 @@ function vaiInSfida(codice, nome, ospite = false) {
   if (!window.__nuovaResta) location.assign(H.partita.indirizzo);
 }
 function apriAmico() {
-  apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.mandaLink}</button>${chiudi}</div>`, async (fa) => {
+  apriFinestra(`<img class="testata" src="${IL('modo-amico')}" alt=""><h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.mandaLink}</button>${chiudi}</div>`, async (fa) => {
     if (fa !== 'manda') return;
     const codice = nuovoCodice(), link = new URL(`${H.partita.ritorno}?${P.SFIDA}=${codice}&${P.DA}=${encodeURIComponent(S.nome)}`, document.baseURI).href;
     if (navigator.share) {
@@ -758,7 +758,7 @@ function schedaCarta(k) {
 function disegnaPremi() {
   const ultima = P.leggiReplay();
   $('#p-premi').innerHTML = `<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
-    <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}"><img src="${IL(a.figura)}" alt=""><div><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
+    <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}" style="--fig:url(${IL(a.banner)})"><div class="tappa-testo"><small>${T.arenaCorta(i + 1)}</small><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
     ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
