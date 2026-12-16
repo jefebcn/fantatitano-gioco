@@ -78,7 +78,8 @@ export const RITARDO_GIOCATA = 0;
    cui va eseguita; i telefoni rifanno la partita da soli, uguale, perché è a numeri interi e col seed.
    ritardo: i passi tra quando la giocata arriva al server e quando si esegue (6 = 300 ms), così fa in tempo ad
    arrivare all'altro telefono. turno: ogni quanti passi il server manda il punto fin dove si può andare avanti.
-   attesa: millesimi in cui la stanza aspetta il secondo giocatore, poi si chiude. assenza: millesimi dopo i quali chi
+   attesa: millesimi in cui la stanza aspetta il secondo giocatore, poi si chiude (5 minuti, Alex 16/12: il tempo per
+   mandare il link della sfida a un amico e farglielo aprire). assenza: millesimi dopo i quali chi
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
@@ -88,7 +89,7 @@ export const RITARDO_GIOCATA = 0;
    La sala (server/src/sala.js), dove si cerca l'avversario: cerca: millesimi dopo i quali, se nessuno è arrivato, la
    sala risponde «nessuno» e si gioca col bot (simile all'attesa della ricerca di oggi, HOME_NUOVA.ricerca); cifre:
    lettere del codice della stanza che la sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 120000, assenza: 30000, nome: 18, messaggio: 600, versione: 1,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 1,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12 };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.

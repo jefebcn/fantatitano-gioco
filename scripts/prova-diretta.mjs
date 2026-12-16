@@ -124,6 +124,23 @@ for (const n of [1, 2, 3, 4, 5]) {
   ok(ricevi(st, 0, { t: 'gioca', n: 1, carta: 'inventata', x: 9000, y: 30000 }, 0)[0].m.perche === 'carta', 'carta inventata accettata');
 }
 
+// 7b. la sfida a un amico: l'ospite, chi apre il link, entra solo se chi l'ha mandato lo aspetta. Annulla chiude
+{
+  const vuota = nuovaStanza(0, seme(13));
+  ok(entra(vuota, { t: 'entra', v: DIRETTA.versione, nome: 'B', mazzo: ALTRO, ospite: true }, 0)[0].m.perche === 'scaduta' && vuota.giocatori.length === 0, 'ospite in una stanza vuota: non è scaduta');
+  const st = nuovaStanza(0, seme(14));
+  entra(st, { t: 'entra', v: DIRETTA.versione, nome: 'A', mazzo: MAZZO_INIZIALE }, 0);
+  const via = entra(st, { t: 'entra', v: DIRETTA.versione, nome: 'B', mazzo: ALTRO, ospite: true }, 1000);
+  ok(via.length === 2 && via.every((x) => x.m.t === 'via'), 'ospite con l\'amico che aspetta: la partita non parte');
+  const st2 = nuovaStanza(0, seme(15));
+  entra(st2, { t: 'entra', v: DIRETTA.versione, nome: 'A', mazzo: MAZZO_INIZIALE }, 0);
+  ricevi(st2, 0, { t: 'annulla' }, 500);
+  ok(st2.chiusa && entra(st2, { t: 'entra', v: DIRETTA.versione, nome: 'B', mazzo: ALTRO, ospite: true }, 1000)[0].m.perche === 'scaduta', 'sfida annullata: l\'ospite non trova «scaduta»');
+  // a partita cominciata «annulla» non vale
+  ricevi(st, 0, { t: 'annulla' }, 2000);
+  ok(!st.chiusa, 'annulla a partita cominciata ha chiuso la stanza');
+}
+
 // 8. la sala: due che cercano si trovano con lo stesso codice di stanza, chi resta solo riceve «nessuno»
 {
   const sala = Sala.nuovaSala(seme(12)), cerca = (id, nome, coppe, ora, mazzo = MAZZO_INIZIALE) => Sala.cerca(sala, id, { t: 'cerca', v: DIRETTA.versione, nome, mazzo, coppe, livello: 3 }, ora);

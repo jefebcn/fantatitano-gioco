@@ -424,12 +424,12 @@ function ricerca() {
    dopo (P.rivincita), senza bisogno di un altro link. */
 const nuovoCodice = () => { let c = 'a'; while (c.length < DIRETTA.cifre) c += Math.floor(Math.random() * 36).toString(36); return c; };
 // la partita con l'amico, nella stanza «codice»: la richiesta come per la ricerca, ma con diretta.amico
-function vaiInSfida(codice, nome) {
+function vaiInSfida(codice, nome, ospite = false) {
   const seed = 1 + Math.floor(Math.random() * 0x7ffffffe), liv = N.livelloGiocatore(S.esperienza);
   S.ultimoSeed = seed; salva();
   P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: N.mazzo(S).slice(), livelloBot: N.botDi(S), avversario: { nome },
     giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
-    diretta: { stanza: codice, amico: true, ...(window.__nuovaServer ? { server: window.__nuovaServer } : {}) } });
+    diretta: { stanza: codice, amico: true, ...(ospite ? { ospite: true } : {}), ...(window.__nuovaServer ? { server: window.__nuovaServer } : {}) } });
   if (!window.__nuovaResta) location.assign(H.partita.indirizzo);
 }
 function apriAmico() {
@@ -450,11 +450,14 @@ function apriAmico() {
 function sfidaDalLink() {
   const p = new URLSearchParams(location.search), codice = p.get(P.SFIDA);
   if (!codice) return;
-  p.delete(P.SFIDA); const nome = (p.get(P.DA) || T.unAmico).replace(/[&<>"']/g, '').slice(0, DIRETTA.nome) || T.unAmico; p.delete(P.DA);
+  // il nome di chi sfida viene dall'indirizzo, cioè da chiunque: solo testo, senza segni di controllo, al massimo DIRETTA.nome lettere
+  p.delete(P.SFIDA); const nome = [...(p.get(P.DA) || '').replace(/[\u0000-\u001f\u007f<>&"'`]/g, '').trim()].slice(0, DIRETTA.nome).join('').trim() || T.unAmico; p.delete(P.DA);
   try { history.replaceState(null, '', location.pathname + (p.toString() ? `?${p}` : '')); } catch { /* resta nell'indirizzo */ }
   if (!P.CODICE_STANZA.test(codice)) return;
-  apriFinestra(`<h2>${T.tiSfida(nome)}</h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
-    <button class="tasto" data-chiudi>${T.noGrazie}</button></div>`, (fa) => { if (fa === 'accetta') vaiInSfida(codice, nome); });
+  apriFinestra(`<h2></h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
+    <button class="tasto" data-chiudi>${T.noGrazie}</button></div>`, (fa) => { if (fa === 'accetta') vaiInSfida(codice, nome, true); });
+  // il titolo come testo puro, mai come HTML
+  $('#finestraN h2').textContent = T.tiSfida(nome);
 }
 
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------

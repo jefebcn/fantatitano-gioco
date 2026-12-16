@@ -60,7 +60,8 @@ const testo = (t) => typeof t === 'string' && t.length > 0;
  *   tutorial?: true alla prima partita, per i fumetti che spiegano come si gioca,
    diretta?: { stanza, server?, amico? } per la partita in diretta contro una persona: il codice della stanza sul
    server delle partite, solo per le prove un altro indirizzo del server (ws:// o wss://), e amico: true per la sfida
-   a un amico col link (si aspetta lui, mai il bot, e la partita è amichevole) }
+   a un amico col link (si aspetta lui, mai il bot, e la partita è amichevole), ospite: true per chi ha aperto il link
+   (entra solo se l'amico lo sta aspettando, se no «Sfida scaduta») }
  */
 export function erroriRichiesta(r, carte) {
   const e = [];
@@ -76,7 +77,8 @@ export function erroriRichiesta(r, carte) {
   if (r.tutorial !== undefined && typeof r.tutorial !== 'boolean') e.push('tutorial: true o false');
   if (r.diretta !== undefined && (!r.diretta || typeof r.diretta !== 'object' || !CODICE_STANZA.test(r.diretta.stanza)
     || (r.diretta.server !== undefined && !/^wss?:\/\/[\w.:-]+$/.test(r.diretta.server))
-    || (r.diretta.amico !== undefined && typeof r.diretta.amico !== 'boolean'))) e.push('diretta: { stanza, server?, amico? }');
+    || (r.diretta.amico !== undefined && typeof r.diretta.amico !== 'boolean')
+    || (r.diretta.ospite !== undefined && typeof r.diretta.ospite !== 'boolean'))) e.push('diretta: { stanza, server?, amico?, ospite? }');
   return e;
 }
 

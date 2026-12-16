@@ -77,6 +77,6 @@ L'account non è scritto nel repository (che è pubblico): wrangler lo ricava da
 ## Da fare
 
 - Alex: attivare i due fattori sull'account Cloudflare.
-- Sfida col link (fatta il 16/12): se l'amico apre il link dopo più di `DIRETTA.attesa` dalla creazione, la stanza si
-  è già chiusa e lui aspetta da solo; si potrà far durare di più le stanze delle sfide.
+- Sfida col link (fatta il 16/12): la stanza aspetta l'amico `DIRETTA.attesa` (5 minuti); chi apre il link dopo, o
+  dopo un Annulla, vede «Sfida scaduta» (entra come `ospite`, che non apre mai una stanza vuota).
 - Accoppiare per coppe vicine quando i giocatori saranno tanti (`scegli` in `server/src/sala.js`).

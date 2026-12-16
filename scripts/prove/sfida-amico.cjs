@@ -6,6 +6,8 @@
    - è un'amichevole: coppe, monete, buste e statistiche non cambiano; la fine partita ha «Rivincita», che porta
      tutti e due nella stanza dopo (codice-2);
    - senza foglio di condivisione il link si copia e si vede; mentre si aspetta, Annulla torna alla home;
+   - chi apre un link annullato o scaduto vede subito «Sfida scaduta» col tasto Home; il nome nel link è solo testo,
+     al massimo DIRETTA.nome lettere;
    - nessuna pagina dà errori.
    Uso: npm run build && node scripts/prove/sfida-amico.cjs [ws://indirizzo del server | -] */
 const { chromium } = require('playwright');
@@ -110,7 +112,27 @@ srv.listen(0, async () => {
     await c.waitForSelector('#a-casa', { timeout: 60000 });
     await c.click('#a-casa');
     await c.waitForURL('**/nuova/**', { timeout: 20000 });
-    console.log(JSON.stringify({ link, rivincita: stanze[0] }));
+    // 5. il link di Carla, che ha annullato: chi lo apre vede subito «Sfida scaduta», senza aspettare
+    const linkC = (await c.evaluate(() => JSON.parse(sessionStorage.getItem('tretorri.richiesta')))).diretta.stanza;
+    const d = await pagina('Dario', true);
+    await d.goto(`${base}/nuova/?vetrina=0&sfida=${linkC}&da=Carla`, { waitUntil: 'load' });
+    await d.tap('#finestraN [data-fa="accetta"]');
+    await d.waitForURL('**/tre-torri/**', { timeout: 20000 });
+    await d.waitForFunction(() => /Sfida scaduta/.test(document.getElementById('schermo').textContent), null, { timeout: 15000 })
+      .catch(() => guai.push('il link annullato non dice «Sfida scaduta»'));
+    await d.click('#a-casa');
+    await d.waitForURL('**/nuova/**', { timeout: 20000 });
+    // 6. un link mai creato (o di una stanza già chiusa e sparita): lo stesso, subito
+    await d.goto(`${base}/nuova/?vetrina=0&sfida=amaiesistito&da=X`, { waitUntil: 'load' });
+    await d.tap('#finestraN [data-fa="accetta"]');
+    await d.waitForFunction(() => document.getElementById('schermo') && /Sfida scaduta/.test(document.getElementById('schermo').textContent), null, { timeout: 30000 })
+      .catch(() => guai.push('un link scaduto non dice «Sfida scaduta»'));
+    // 7. il nome nel link è solo testo, e non troppo lungo
+    await d.goto(`${base}/nuova/?vetrina=0&sfida=abcdefghijkl&da=${encodeURIComponent('<img src=x onerror=alert(1)>Mario Rossi Bianchi Verdi')}`, { waitUntil: 'load' });
+    await d.waitForSelector('#finestraN h2');
+    const titolo = await d.evaluate(() => ({ testo: document.querySelector('#finestraN h2').textContent, img: !!document.querySelector('#finestraN img') }));
+    ok(!titolo.img && !/[<>]/.test(titolo.testo) && titolo.testo.length <= 18 + ' ti sfida!'.length, `il nome nel link: «${titolo.testo}»`);
+    console.log(JSON.stringify({ link, rivincita: stanze[0], titolo: titolo.testo }));
   } catch (e) {
     guai.push('la prova si è fermata: ' + e.message);
   } finally {

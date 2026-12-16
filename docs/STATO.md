@@ -7,6 +7,10 @@
   buste e statistiche non cambiano; a fine partita «Rivincita» porta tutti e due nella stanza dopo (`P.rivincita`). Se
   l'amico non arriva, dopo `DIRETTA.attesa` la partita lo dice e si torna alla home (mai il bot). La fine partita delle
   partite in diretta mostra il nome vero e si può rivedere. Prova `scripts/prove/sfida-amico.cjs`, nella CI.
+- **Sfida: conferme e correzioni (Alex, 16/12):** confermate diretta, amichevole e nome nel link. La stanza aspetta 5
+  minuti (`DIRETTA.attesa`, prima 2). Chi apre un link scaduto o annullato vede subito «Sfida scaduta» col tasto Home:
+  entra come ospite (`ospite` in `entra`, `server/src/stanza.js`) e la stanza vuota o chiusa lo rifiuta; Annulla manda
+  `annulla` e chiude la stanza. Il nome nel link si mostra come testo puro, al massimo `DIRETTA.nome` lettere.
 
 ## 15/12/2026
 - **Ricerca dell'avversario (Alex, 15/12):** GIOCA cerca un avversario nella sala del server (`/cerca`): due persone
