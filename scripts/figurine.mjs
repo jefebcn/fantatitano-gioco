@@ -1,5 +1,6 @@
-/* Le figurine animate di Tre Torri: da un disegno di Alex (6 colonne × 5 righe di fotogrammi su fondo bianco) a una
-   tavola pulita e trasparente da 1536 × 1280 in WebP, più le misure in un file JSON. Le regole stanno in FIGURINE
+/* Le figurine animate di Tre Torri: da un disegno di Alex (6 colonne × 5 righe di fotogrammi su fondo bianco; un
+   secondo foglio può avere la sua griglia, FIGURINE.extra) a una tavola pulita e trasparente da 256 pixel per
+   fotogramma in WebP (1536 × 1280 per 6 × 5), più le misure in un file JSON. Le regole stanno in FIGURINE
    (tre-torri/sim/config.js).
    - Taglio a griglia fissa, mai per pezzi staccati: palloni e frecce lontani dal corpo restano nel loro fotogramma.
    - Lo sfondo si toglie solo dove è bianco e collegato al bordo della cella (il bianco dentro al disegno resta:
@@ -22,7 +23,7 @@ if (!entrata || !uscita) {
   process.exit(1);
 }
 fs.mkdirSync(uscita, { recursive: true });
-const { colonne: C, righe: R, lato: L, piedi: PIEDI, centro: CENTRO } = FIGURINE;
+const { lato: L, piedi: PIEDI, centro: CENTRO } = FIGURINE;
 const S = FIGURINE.sorgente;
 
 // Toglie lo sfondo di una cella (RGBA, larga w e alta h) e restituisce i pezzi del disegno rimasti.
@@ -159,13 +160,16 @@ function pulisci(px, w, h, ultima, aste, maglia) {
   return { tenuti, buchi, tolti: tolti.length, firma: ultima && tolti.some((p) => p.x0 > w * (1 - S.angolo) && p.y0 > h * (1 - S.angolo)) };
 }
 
-const manifesto = { lato: L, colonne: C, righe: R, piedi: PIEDI, centro: CENTRO, gesti: FIGURINE.gesti, fps: FIGURINE.fps, figurine: {} };
+const manifesto = { lato: L, colonne: FIGURINE.colonne, righe: FIGURINE.righe, piedi: PIEDI, centro: CENTRO, gesti: FIGURINE.gesti, fps: FIGURINE.fps, figurine: {} };
 const file = fs.readdirSync(entrata).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
 for (const nomeFile of file) {
   const id = path.basename(nomeFile).replace(/\.[^.]+$/, '');
   /* Il secondo foglio di una carta (<id>_extra, FIGURINE.extra) ha le stesse regole della carta: si pulisce e si
      scala da solo, il gioco poi lo porta alla stessa statura con la sua misura in `alto`. */
   const carta = id.replace(/_extra$/, '');
+  // la griglia: quella del secondo foglio, se ne ha una sua, altrimenti quella di tutte le tavole
+  const griglia = id !== carta && FIGURINE.extra[carta] ? FIGURINE.extra[carta] : FIGURINE;
+  const C = griglia.colonne, R = griglia.righe;
   const st = statistiche(carta);
   if (!st) { console.log(`✗ ${nomeFile}: «${id}» non è una carta giocatore`); continue; }
   const vola = st.tipo === 'aria';
@@ -228,7 +232,7 @@ for (const nomeFile of file) {
   await sharp(prova, raw).png().toFile(path.join(uscita, `${id}-prova.png`));
   // L'altezza del corpo nella tavola, in pixel (la mediana dei fotogrammi): serve al gioco per la statura.
   const alte = celle.filter((k) => !k.vuota).map((k) => (k.corpo.y1 + 1 - k.corpo.y0) * scala).sort((a, b) => a - b);
-  manifesto.figurine[id] = { file: nomeTavola, volo: vola, scala: +scala.toFixed(4), alto: Math.round(alte[alte.length >> 1]) };
+  manifesto.figurine[id] = { file: nomeTavola, colonne: C, righe: R, volo: vola, scala: +scala.toFixed(4), alto: Math.round(alte[alte.length >> 1]) };
   const kb = Math.round(fs.statSync(path.join(uscita, nomeTavola)).size / 1024);
   console.log(`✓ ${id}${vola ? ' (vola)' : ''}: ${W}×${H} → ${C * L}×${R * L}, scala ${scala.toFixed(3)}, ${kb} KB, macchie tolte ${tolti}, buchi aperti ${buchi}${firma ? ', firma tolta' : ''}${tagliati ? `, ${tagliati} pixel fuori cella` : ''}`);
 }

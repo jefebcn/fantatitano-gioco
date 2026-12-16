@@ -52,4 +52,6 @@ Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese,
   disegni> <cartella di uscita>` fuori dal repo, controllo a occhio di `<id>-prova.png`, misura `alto` dal
   figurine.json in `FIGURINE.alto`; per provarla sul computer la copia va in `public/tre-torri/personaggi/figurine/<id>.webp`
   (ignorata da git). Poi, con l'ok di Alex, POST nel bucket a `figurine/<id><versione>.webp` con `x-upsert: false`
-  (come in `carica-personaggi.mjs`, tipo `image/webp`). Fatto così il 15/12 per `bernardi_extra_v1.webp`.
+  (come in `carica-personaggi.mjs`, tipo `image/webp`). Fatto così il 15/12 per `bernardi_extra_v1.webp` e il 16/12 per
+  `tordella_extra_v1.webp`. Un secondo foglio con un'altra griglia (Tordella 5 × 3) va prima scritto in `FIGURINE.extra`, che
+  dice colonne, righe e gesti: lo script taglia con quella griglia, qualunque sia la misura del disegno.

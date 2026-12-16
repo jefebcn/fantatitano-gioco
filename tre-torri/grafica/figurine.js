@@ -54,7 +54,7 @@ async function caricaFoglio(id, base = basePagina) {
 }
 
 // Il nome del secondo foglio di una carta (FIGURINE.extra), o null se non ce l'ha.
-const extraDi = (idCard) => (F.extra.includes(idCard) ? idCard + '_extra' : null);
+const extraDi = (idCard) => (F.extra[idCard] ? idCard + '_extra' : null);
 
 // Carica insieme, prima della partita, le tavole delle carte dei due mazzi che ne hanno una, e i loro secondi fogli.
 export async function precaricaFigurine(carte, base = '') {
@@ -107,13 +107,14 @@ export function creaFigurina(idCard, inVolo, fisso = false) {
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
     extra: null, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
-  /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola e la sua misura, perché il corpo resti alto uguale.
-     Finché non arriva la figura usa solo il primo foglio. */
+  /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
+     perché il corpo resti alto uguale. Finché non arriva la figura usa solo il primo foglio. */
   const ex = extraDi(idCard);
   if (ex && F.alto[ex]) {
+    const { colonne, righe, gesti } = F.extra[idCard];
     const metti = (t) => {
-      const m = t.clone(); m.repeat.set(1 / F.colonne, 1 / F.righe);
-      f.extra = { mappa: m, lato: (statura * F.statura * F.lato) / F.alto[ex] };
+      const m = t.clone(); m.repeat.set(1 / colonne, 1 / righe);
+      f.extra = { mappa: m, colonne, righe, gesti, lato: (statura * F.statura * F.lato) / F.alto[ex] };
     };
     const t = fogli.get(ex);
     if (t instanceof T.Texture) metti(t); else caricaFoglio(ex).then((q) => { if (q) metti(q); });
@@ -139,7 +140,7 @@ function verso(f, colpo) {
   const G = F.gesti;
   if (Math.abs(x) > Math.abs(z)) return [colpo ? G.colpoLato : G.lato, x < 0];
   // verso l'alto chi ha il secondo foglio tira di schiena (terzo valore: la riga è del secondo foglio)
-  if (z < 0 && colpo && f.extra) return [F.gestiExtra.colpoSu, false, true];
+  if (z < 0 && colpo && f.extra && f.extra.gesti.colpoSu != null) return [f.extra.gesti.colpoSu, false, true];
   if (z < 0) return [colpo ? G.colpoLato : G.su, colpo ? x < 0 : false];
   return [colpo ? G.colpoGiu : G.giu, false];
 }
@@ -150,8 +151,9 @@ function verso(f, colpo) {
 function fotogramma(f, r, n, extra = false) {
   const usa = extra && f.extra;
   const mappa = usa ? f.extra.mappa : f.mappa, lato = usa ? f.extra.lato : f.lato;
+  const colonne = usa ? f.extra.colonne : F.colonne, righe = usa ? f.extra.righe : F.righe;
   if (f.materiale.map !== mappa) { f.materiale.map = mappa; f.materiale.needsUpdate = true; }
-  mappa.offset.set(n / F.colonne, 1 - (r + 1) / F.righe);
+  mappa.offset.set(n / colonne, 1 - (r + 1) / righe);
   let largo = 1, alto = 1;
   if (f.molla) {
     const k = Math.max(0, 1 - f.molla.t / F.molla.dura), d = F.molla.forza * k * k * f.molla.verso;
@@ -232,7 +234,7 @@ export function animaFigurina(f, v, dt) {
   if (f.ko != null) {
     f.ko += dt;
     f.corpo.position.y = 0;
-    fotogramma(f, F.gestiExtra.ko, Math.min(F.colonne - 1, Math.floor(f.ko * F.fpsKo)), true);
+    fotogramma(f, f.extra.gesti.ko, Math.min(f.extra.colonne - 1, Math.floor(f.ko * F.fpsKo)), true);
     return;
   }
   if (f.festa != null) {
@@ -243,7 +245,7 @@ export function animaFigurina(f, v, dt) {
     const balzo = Math.floor((f.festa * 6) / Math.PI);
     if (balzo !== f.balzo) { f.balzo = balzo; spintaFigurina(f, 1); }
     // chi ha il secondo foglio usa la sua esultanza
-    if (f.extra) fotogramma(f, F.gestiExtra.festa, Math.floor(f.fase) % F.colonne, true);
+    if (f.extra && f.extra.gesti.festa != null) fotogramma(f, f.extra.gesti.festa, Math.floor(f.fase) % f.extra.colonne, true);
     else fotogramma(f, F.gesti.giu, Math.floor(f.fase) % F.colonne);
     f.corpo.position.y = Math.abs(Math.sin(f.festa * 6)) * F.salto * VISTA.statura;
     return;
@@ -252,7 +254,7 @@ export function animaFigurina(f, v, dt) {
     f.colpo += dt;
     const tocco = F.colpo / F.fpsColpo, t = f.colpo < tocco ? f.colpo : Math.max(tocco, f.colpo - F.fermo);
     const n = Math.floor(t * F.fpsColpo + 1e-6);
-    if (n < F.colonne) {
+    if (n < (f.colpoExtra ? f.extra.colonne : F.colonne)) {
       if (n >= F.colpo && !f.toccato) { f.toccato = true; spintaFigurina(f, -1); }
       f.slancio = 0;
       f.corpo.position.y = 0;
@@ -262,11 +264,17 @@ export function animaFigurina(f, v, dt) {
     f.colpo = null;
   }
   /* La struttura sta ferma di fronte (primo fotogramma della riga di fronte) e respira: si allunga e si accorcia
-     appena attorno ai piedi. */
+     appena attorno ai piedi. Se guarda verso l'alto (l'ha messa chi guarda) e ha la riga fermoSu del secondo foglio,
+     ci dà le spalle e gioca quella riga al ritmo fpsFermo. */
   if (f.fisso) {
     f.riga = F.gesti.giu; f.specchio = false;
-    f.respiro = 1 + Math.sin(f.tempo * F.respiro.ritmo * Math.PI * 2) * F.respiro.ampio;
     f.corpo.position.y = 0;
+    if (f.extra && f.extra.gesti.fermoSu != null && Math.cos(f.radice.rotation.y) < 0) {
+      f.fermo += dt * F.fpsFermo;
+      fotogramma(f, f.extra.gesti.fermoSu, Math.floor(f.fermo) % f.extra.colonne, true);
+      return;
+    }
+    f.respiro = 1 + Math.sin(f.tempo * F.respiro.ritmo * Math.PI * 2) * F.respiro.ampio;
     fotogramma(f, F.gesti.giu, 0);
     f.respiro = 1;
     return;
@@ -278,9 +286,10 @@ export function animaFigurina(f, v, dt) {
   if (muove || f.vola) f.fase += dt * ritmo;
   fotogramma(f, r, muove || f.vola ? Math.floor(f.fase) % F.colonne : 0);
   /* Da fermo chi ha il secondo foglio respira: di fronte o di schiena, al ritmo fpsFermo; di lato resta sul passo. */
-  if (!muove && !f.vola && f.extra && r !== F.gesti.lato) {
+  const fermoRiga = f.extra && (r === F.gesti.su ? f.extra.gesti.fermoSu : r === F.gesti.giu ? f.extra.gesti.fermoGiu : null);
+  if (!muove && !f.vola && fermoRiga != null) {
     f.fermo += dt * F.fpsFermo;
-    fotogramma(f, r === F.gesti.su ? F.gestiExtra.fermoSu : F.gestiExtra.fermoGiu, Math.floor(f.fermo) % F.colonne, true);
+    fotogramma(f, fermoRiga, Math.floor(f.fermo) % f.extra.colonne, true);
   }
   if (f.vola) { f.corpo.position.y = Math.sin(f.fase * 0.6) * F.dondolo; return; }
   f.slancio += ((muove ? 1 : 0) - f.slancio) * Math.min(1, dt * 8);
@@ -313,12 +322,17 @@ export function colpoFigurina(f) {
 
 // Chi ha il secondo foglio, quando esce dal campo, cade colpito (riga del KO). true se lo fa.
 export function koFigurina(f) {
-  if (!f.extra) return false;
+  if (!cadeFigurina(f)) return false;
   f.ko = 0; f.colpo = null; f.festa = null; f.specchio = false;
   return true;
 }
-// true se la figurina sa cadere (ha il secondo foglio, già arrivato).
-export const cadeFigurina = (f) => !!f.extra;
+// true se la figurina sa cadere (ha il secondo foglio, già arrivato, con la riga del KO).
+export const cadeFigurina = (f) => !!f.extra && f.extra.gesti.ko != null;
+
+/* Chi è caduto colpito non si rimpicciolisce come gli altri che escono: svanisce. k va da 1 (si vede) a 0. */
+export function svanisciFigurina(f, k) {
+  f.materiale.opacity = Math.max(0, Math.min(1, k));
+}
 
 // Quanto manca, dall'inizio del colpo, al fotogramma in cui parte il pallone.
 export const anticipoFigurina = () => F.colpo / F.fpsColpo;

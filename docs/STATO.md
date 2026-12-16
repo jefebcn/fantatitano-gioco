@@ -113,6 +113,16 @@
   chi ce l'ha, `gestiExtra` le righe; in partita lo usa `grafica/figurine.js` (tiro verso l'alto, attesa da fermo,
   festa, KO quando esce dal campo), nella home lo stesso codice da fermo e a GIOCA. Solo grafica: replay uguali.
   `scripts/figurine.mjs` pulisce anche `<id>_extra.jpg`.
+- **Passi 2.6 e 2.8 chiusi (16/12)** coi video di Alex sul telefono: carte riconoscibili in mischia, mio e suo si
+  distinguono, 60 fps quasi sempre.
+- **Secondo foglio di Tordella (16/12):** `tordella_extra` (5 × 3, nel bucket `figurine/tordella_extra_v1.webp`, mai
+  nel repo): fermo di schiena, lancio verso l'alto di schiena, KO. Il secondo foglio di una carta ha ora la sua
+  griglia (`FIGURINE.extra.<carta>`: colonne, righe, gesti). Tordella messo da chi guarda gli dà le spalle; quello
+  del bot resta di fronte. Il KO si gioca una volta e poi la figurina svanisce, non si rimpicciolisce (vale anche
+  per Bernardi). Solo grafica.
+- **Rocce ai lati del fossato tolte dalla partita (16/12):** il modello della cresta, allungato, sul bordo dello
+  schermo del telefono si vedeva come una macchia sfocata viola e gialla. Nella partita resta il torrione di pietra
+  (`VISTA.fossato.rocce.partita: false`) e la cresta non si scarica più; il plastico della home non cambia.
 - **Premi del cammino e carte da aprire (15/12, decisi con Alex):** `HOME_NUOVA.cammino.premi` in `src/config.js`, un
   premio ogni 50 coppe nella prima arena e ogni 100 dopo (monete, diamanti, buste che si aprono subito, carte). Si
   prendono dal cammino con «Prendi» quando le coppe più alte mai fatte (`S.record`) ci arrivano; la coppa accanto a

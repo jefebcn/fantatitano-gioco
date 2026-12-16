@@ -424,11 +424,12 @@ export const VISTA = {
      parete della sponda lontana (parete), l'acqua e il bordo di quella vicina (bordo); sopra, un cordolo di pietra
      (sponda alta, spondaLarga). I ponti stanno sui due varchi: piano più basso dell'anello delle unità, quanto
      sporgono sulle sponde (oltre), parapetti (spalla larga, parapetto alto) e pilastri. Ai lati, fuori dal campo, le
-     rocce (dalla distanza «da» alla distanza «a» dal bordo, profonde tante volte la fascia) e un torrione che le chiude. */
+     rocce (dalla distanza «da» alla distanza «a» dal bordo, profonde tante volte la fascia; nella partita solo se
+     «partita», perché allungate si vedevano come una macchia sfocata, Alex 16/12) e un torrione che le chiude. */
   fossato: {
     parete: 0.5, bordo: 0.14, sponda: 0.16, spondaLarga: 0.24,
     ponte: { piano: 0.035, oltre: 0.4, spalla: 0.16, parapetto: 0.34, pilastro: 0.62 },
-    rocce: { da: 0.45, a: 2.05, profonde: 1.6 },
+    rocce: { da: 0.45, a: 2.05, profonde: 1.6, partita: false },
     torrione: { largo: 0.6, alto: 1.5, oltre: 0.35 },
     /* Le ninfee sull'acqua, come le foglie tonde con i fiori rosa della foto del genere: quante, grandi (raggio in
        caselle, da, a), quante col fiore, i colori di foglia e fiore, il seme che le tiene sempre al loro posto.
@@ -634,14 +635,18 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220 },
-  /* Il secondo foglio di una carta (<id>_extra, stesso formato 6 × 5), per ora solo Bernardi (Alex, 15/12). Le righe
-     (gestiExtra): 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di schiena pronto a mirare,
-     3 esultanza, 4 colpito e a terra (KO). Chi ce l'ha: tira verso l'alto con la riga 0 invece che di lato, da fermo
-     usa le righe 1 e 2 al ritmo fpsFermo invece del primo passo, fa festa con la riga 3 (in partita e a GIOCA nella
-     home) e quando esce dal campo gioca la riga 4 a fpsKo, poi resta sull'ultimo fotogramma. */
-  extra: ['bernardi'],
-  gestiExtra: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204 },
+  /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
+     (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
+     schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
+     schiena, 1 lancio verso l'alto di schiena, 2 KO. Chi ce l'ha: tira verso l'alto con colpoSu invece che di lato,
+     da fermo usa fermoGiu e fermoSu (se li ha) al ritmo fpsFermo invece del primo passo, fa festa con festa (in
+     partita e a GIOCA nella home) e quando esce dal campo gioca ko a fpsKo, poi resta sull'ultimo fotogramma.
+     La struttura (Tordella) di schiena, cioè messa da chi guarda, sta su fermoSu; di fronte resta sul primo foglio. */
+  extra: {
+    bernardi: { colonne: 6, righe: 5, gesti: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 } },
+    tordella: { colonne: 5, righe: 3, gesti: { fermoSu: 0, colpoSu: 1, ko: 2 } },
+  },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
