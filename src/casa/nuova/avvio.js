@@ -137,7 +137,8 @@ function disegnaGioca() {
   $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaCorta(i + 1)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
   $('#p-gioca .arena-giu').innerHTML = `<div class="strada"><span>${dopo ? T.prossima(dopo.nome) : T.ultima}</span>
       <div class="barra-coppe"><img src="${IC('trofeo')}" alt=""><span class="riga"><i style="width:${Math.round(quota * 100)}%"></i></span><small>${dopo ? T.conto(S.coppe, dopo.da) : T.nCoppe(S.coppe)}</small></div></div>
-`;
+    <a class="fantasy" target="_blank" rel="noopener" hidden></a>`;
+  disegnaFantasy();
   $('#p-gioca .posti').innerHTML = S.buste.map((b, k) => posto(b, k)).join('');
   // il pulsante del mazzo mostra il primo giocatore del mazzo in uso
   const primo = N.mazzo(S).find((k) => !carta(k).azione), fig = primo && figuraDi(primo);
@@ -221,6 +222,9 @@ function premiGioca() {
    salvata lì e tiene quella giusta (N.scegli, senza domande); poi ogni cambio va anche sull'account. Senza accesso,
    o se la copia dell'account non si riesce a leggere, si gioca con quella del telefono come sempre. */
 let conto = null, chi = null, inCoda = 0, conflitti = 0;
+/* Le righe del fantasy di chi è dentro (passo 4.2): si leggono dopo l'accesso, una volta, e la striscia in Gioca si
+   ridisegna ogni minuto per il conto alla rovescia. Senza accesso la striscia non c'è. */
+let fanta = null;
 function caricaConto() {
   const m = document.querySelector('meta[name="account"]');
   let accesso = null;
@@ -229,10 +233,31 @@ function caricaConto() {
   const s = document.createElement('script'); s.src = m.content; s.async = true;
   s.onload = () => {
     const a = window.__account;
-    if (a) a.avvia(H.account).then((u) => { if (u) { chi = u; return allinea(a); } }).catch(() => { conto = null; });
+    if (a) a.avvia(H.account).then((u) => {
+      if (!u) return;
+      chi = u;
+      // il fantasy si legge a parte: se non risponde, la home resta com'è
+      if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
+      return allinea(a);
+    }).catch(() => { conto = null; });
   };
   document.body.appendChild(s);
 }
+// la striscia del fantasy, piccola, accanto al cammino delle coppe sotto l'arena: non copre né sposta niente
+function disegnaFantasy() {
+  const posto = $('#p-gioca .fantasy');
+  if (!posto) return;
+  const f = N.statoFantasy(fanta, Date.now(), H.fantasy);
+  posto.hidden = !f;
+  if (!f) return;
+  posto.className = `fantasy ${f.tipo}`;
+  posto.href = f.tipo === 'fare' ? H.fantasy.formazione : H.fantasy.lega;
+  // due righe brevi; il nome della lega viene dal database, quindi solo testo
+  const [su, giu] = f.tipo === 'fare' ? [T.daFare, T.scadeTra(f.resta)] : [T.lega(f.lega), T.formazioneOk];
+  posto.replaceChildren(Object.assign(document.createElement('b'), { textContent: su }), Object.assign(document.createElement('small'), { textContent: giu }));
+  posto.setAttribute('aria-label', `${su} · ${giu} · ${T.vaiFantasy}`);
+}
+setInterval(() => { if (fanta) disegnaFantasy(); }, 60000);
 // legge la copia dell'account, sceglie quale tenere e la rimette sia sul telefono sia sull'account
 async function allinea(a) {
   const dati = await a.carica();
@@ -651,4 +676,5 @@ setInterval(() => {
 
 // per le prove automatiche (scripts/prove/home-nuova.cjs): lo stato, far passare il tempo, ricominciare
 // livelloBot: solo per le prove, sceglie il bot della prossima partita (nella home non c'è più il tasto)
-window.__nuova = { livelloBot: (l) => { S.livelloBot = l; }, stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };
+// fantasy: solo per le prove, le righe che darebbe tretorri_mio_fantasy()
+window.__nuova = { fantasy: (r) => { fanta = r; disegnaFantasy(); }, livelloBot: (l) => { S.livelloBot = l; }, stato: () => S, carte: CARTE, vetrina: () => vetrina, avanti: (ms) => { spostamento += ms; disegnaTutto(); }, ricomincia: () => { S = N.nuovo(); salva(); scelta = null; disegnaTutto(); vetrinaDiNuovo(); } };

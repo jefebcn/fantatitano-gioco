@@ -141,9 +141,14 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .riga i{display:block;height:100%;border-radius:7px;background:linear-gradient(var(--oro-chiaro),var(--oro));transition:width .4s}
 .barra-coppe small{font:800 12px var(--testi);white-space:nowrap}
 /* il livello del bot: arancio-rosso come l'avversario, si cambia toccandolo */
-.bot{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:3px 12px;border-radius:14px;background:rgba(255,75,43,.25);box-shadow:inset 0 0 0 2px var(--rosso),0 3px 0 var(--rosso-scuro);font:800 13px var(--testi);white-space:nowrap}
-.bot small{font:600 12px var(--testi);color:#FFC2B5}
-.bot:active{transform:translateY(2px)}
+/* la striscia del fantasy (passo 4.2): piccola, accanto al cammino delle coppe; in evidenza se la formazione è da fare */
+.fantasy{flex:none;max-width:46%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:44px;padding:3px 10px;border-radius:12px;background:rgba(18,11,38,.62);box-shadow:inset 0 0 0 1.5px var(--cornice);color:#fff;text-decoration:none;font:800 12px var(--testi);text-shadow:0 1px 2px #000}
+.fantasy b,.fantasy small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fantasy small{font:600 12px var(--testi);color:#CFE8D6}
+.fantasy.fare{background:rgba(255,75,43,.3);box-shadow:inset 0 0 0 2px var(--rosso),0 3px 0 var(--rosso-scuro)}
+.fantasy.fare small{color:#FFD2C7}
+.fantasy[hidden]{display:none}
+.fantasy:active{transform:translateY(2px)}
 /* la fascia di GIOCA: una barra blu intenso (stacca dallo sfondo viola) coi bordi d'oro, GIOCA in mezzo, due tondi grandi ai capi */
 .comando{position:relative;display:flex;align-items:center;gap:8px;padding:6px;border-radius:44px;background:linear-gradient(#4F6BFF,#2A3FC8 60%,#1B2A8C);box-shadow:inset 0 2px 0 var(--luce),0 0 0 3px var(--oro),0 5px 0 3px var(--oro-scuro),0 10px 18px rgba(0,0,0,.45)}
 .comando .gioca{flex:1;min-width:0}

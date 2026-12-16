@@ -20,6 +20,10 @@ export const T = {
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
   amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
   amicoTitolo: 'Sfida un amico',
+  // la striscia del fantasy in Gioca
+  daFare: 'Formazione da fare', formazioneOk: 'Formazione OK', vaiFantasy: 'Apri Fantatitano',
+  scadeTra: (resta) => `scade tra ${resta < 3600000 ? `${Math.max(1, Math.floor(resta / 60000))} min` : `${Math.floor(resta / 3600000)} h`}`,
+  lega: (nome) => (/^lega\b/i.test(nome) ? nome : `Lega ${nome}`),
   amicoTesto: 'Manda il link a un amico: quando lo apre giocate in diretta, tu contro lui. È un\'amichevole: non si vincono e non si perdono coppe.',
   mandaLink: 'Manda il link', invito: (nome) => `${nome} ti sfida a Tre Torri!`,
   copiato: 'Link copiato: incollalo nella chat col tuo amico, poi entra nella sfida e aspettalo.', entraSfida: 'Entra nella sfida',

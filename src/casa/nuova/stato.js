@@ -110,6 +110,21 @@ export function registra(S, esito) {
   return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null };
 }
 
+// ---------- fantasy (passo 4.2) ----------
+/** La striscia del fantasy in Gioca, dalle righe di tretorri_mio_fantasy(): null (niente da mostrare), oppure
+    { tipo: 'fare', lega, resta } se in una lega attiva la formazione della prossima giornata è da fare e scade entro
+    F.imminente (la scadenza più vicina prima), se no { tipo: 'ok', lega } con la prima lega attiva (o la prima). */
+export function statoFantasy(righe, ora, F) {
+  const tutte = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.lega === 'string' && r.lega);
+  if (!tutte.length) return null;
+  const nome = (r) => r.lega.slice(0, F.nome);
+  const scade = (r) => (r.scade_at ? Date.parse(r.scade_at) : NaN);
+  const daFare = tutte.filter((r) => r.attiva && !r.fatta && scade(r) > ora && scade(r) - ora <= F.imminente)
+    .sort((a, b) => scade(a) - scade(b));
+  if (daFare.length) return { tipo: 'fare', lega: nome(daFare[0]), resta: scade(daFare[0]) - ora };
+  return { tipo: 'ok', lega: nome(tutte.find((r) => r.attiva) || tutte[0]) };
+}
+
 // ---------- buste ----------
 /** A che punto è una busta: 'vuoto', 'chiusa' (da avviare), 'apre' (con i millesimi che mancano) o 'pronta'. */
 export function comeSta(b, ora) {
