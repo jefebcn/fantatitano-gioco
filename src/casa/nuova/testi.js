@@ -19,6 +19,9 @@ export const T = {
   conto: (n, tot) => `${num(n)} / ${num(tot)}`,
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
   amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
+  // dentro Fantatitano, per chi non è il proprietario
+  riservatoTitolo: 'Accesso riservato', riservatoTesto: 'Per ora Tre Torri lo può aprire solo il proprietario di Fantatitano, con il suo account.',
+  riservatoControllo: 'Controllo l\'accesso…', riservatoVai: 'Vai a Fantatitano', riprova: 'Riprova',
   amicoTitolo: 'Sfida un amico',
   // la striscia del fantasy in Gioca
   daFare: 'Formazione da fare', formazioneOk: 'Formazione OK', vaiFantasy: 'Apri Fantatitano',

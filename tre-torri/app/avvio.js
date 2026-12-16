@@ -578,7 +578,11 @@ function controllaImpronta() {
 
 // ---------- avvio ----------
 // il carattere delle cifre della vita delle torri si usa solo nella tela: va chiesto, se no non si carica
-Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), document.fonts.ready]).then(async () => {
+/* Dentro Fantatitano (fantatitano.site/gioco/) la partita si apre solo se la home ha già visto che chi gioca è il
+   proprietario dell'app (P.CHIAVE_RISERVATO, Alex 16/12): se no si torna alla home, che controlla l'accesso. */
+const chiusa = location.pathname.startsWith(HOME_NUOVA.riservato.percorso) && window.__nuovaProprietario !== true && !P.leggi(P.CHIAVE_RISERVATO);
+if (chiusa) location.replace(P.INGRESSO);
+if (!chiusa) Promise.all([document.fonts.load('20px "Lilita One"').catch(() => null), document.fonts.ready]).then(async () => {
   // Senza richiesta non si gioca da qui: si entra dalla home, prima ancora di caricare il 3D. Il menu del prototipo
   // resta per le prove, con «?prova» nell'indirizzo.
   richiesta = rivedi ? null : leggiRichiesta();

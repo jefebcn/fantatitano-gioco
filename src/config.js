@@ -150,6 +150,11 @@ export const HOME_NUOVA = {
      dell'app. formazione e lega: dove porta il tocco su fantatitano.site (si apre fuori dal gioco, che resta com'è);
      imminente: millesimi prima della scadenza da cui la formazione da fare si mostra in evidenza (prima resta la
      versione discreta col nome della lega); nome: lettere massime del nome della lega. */
+  /* riservato: dentro Fantatitano (indirizzi sotto «percorso», cioè fantatitano.site/gioco/) il gioco lo apre solo il
+     proprietario dell'app, con l'accesso fatto nell'app (Alex, 16/12: «chiuso da email e password, che in questo caso
+     sarei io»). Gli altri vedono «Accesso riservato» e il tasto per «accesso», l'app. Il sito di prova su Vercel resta
+     aperto per le prove. */
+  riservato: { percorso: '/gioco/', accesso: 'https://fantatitano.site/' },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   account: {
     indirizzo: 'https://nskgzpbcssnpfuxmbepa.supabase.co', chiave: 'sb_publishable_3ji0uoP5OW9LBzGhQ9QDSg_JoSJigHa',

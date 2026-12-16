@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 16/12/2026
+- **Gioco riservato dentro Fantatitano (Alex, 16/12):** sotto `fantatitano.site/gioco/` (`HOME_NUOVA.riservato`) la
+  home mette un velo «Accesso riservato» che si toglie solo se chi ha fatto l'accesso all'app è il proprietario
+  (`public.is_owner()` del database dell'app, già esistente); la partita sotto `/gioco/` si apre solo dopo quel
+  controllo (`P.CHIAVE_RISERVATO`), se no torna alla home. Controllo della pagina: i dati li protegge il database, i
+  file sono pubblici. Il sito di prova su Vercel resta aperto. Nell'app: tasto «THE GAME» tra Calcio e Futsal, solo
+  per il proprietario, e `/gioco/` (la vecchia PR #114). Prova `scripts/prove/riservato.cjs`, nella CI.
 - **Fantasy nella home (passo 4.2, schema confermato da Alex):** `supabase/004-tretorri-fantasy.sql` (applicata sul
   progetto dell'app) aggiunge `tretorri_mio_fantasy()`, di sola lettura, senza parametri: l'utente viene dal token
   (`current_user_id()`, il «sub» del JWT, come in tutta l'app). Per ogni lega di chi gioca: nome, se è partita, la

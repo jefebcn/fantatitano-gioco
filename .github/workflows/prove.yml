@@ -54,5 +54,7 @@ jobs:
         run: node scripts/prove/ricerca-diretta.cjs
       - name: Sfida a un amico col link (amichevole in diretta, rivincita, link copiato)
         run: node scripts/prove/sfida-amico.cjs
+      - name: Gioco dentro Fantatitano riservato al proprietario (sotto /gioco/)
+        run: node scripts/prove/riservato.cjs
       - name: Tre Torri - tutorial della prima partita (fumetti, partita ferma finché non si fa quello che chiedono, solo la prima volta)
         run: node scripts/prove/tutorial-tre-torri.cjs
