@@ -265,6 +265,11 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .modo-testo small img{width:18px;height:18px}
 .modo-ico{display:grid;place-items:center;width:92px;flex:none;background:linear-gradient(#7FB2FF,#3D74E6);box-shadow:inset 3px 0 0 rgba(255,255,255,.35)}
 .modo-ico img{width:54px;height:54px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+/* la sfida a un amico: verde, come il tasto che la apre */
+.modo.amico{min-height:84px;background:linear-gradient(#3BC46A,#1A7E3A);box-shadow:inset 0 0 0 3px rgba(255,255,255,.45),0 4px 0 #0E4A22}
+.modo.amico .modo-testo{background:linear-gradient(90deg,rgba(8,60,28,.7),rgba(8,60,28,.1))}
+.modo.amico .modo-testo small{color:#E9FFD9}
+.modo.amico .modo-ico{background:linear-gradient(#7BEA9B,#2FA956)}
 .modo.chiuso{min-height:76px;background:linear-gradient(#5B3FA8,#3A2678);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 4px 0 #1E1247}
 .modo.chiuso .modo-testo{background:none}
 .modo.chiuso .modo-testo b{font-size:21px}

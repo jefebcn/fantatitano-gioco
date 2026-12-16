@@ -415,8 +415,9 @@ function apriModalita() {
   tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
     <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
     <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].figura)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small>${N.premiPronti(S) ? `<small class="da-prendere">${T.daPrendere(N.premiPronti(S))}</small>` : ''}</span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
+    <button class="modo amico" data-modo="amico"><span class="modo-testo"><b>${T.sfidaAmico}</b><small>${T.sfidaAmicoNota}</small></span><span class="modo-ico"><img src="${IC('amici')}" alt=""></span></button>
     <p class="td-sezione">${T.prossimeModalita}</p>
-    ${chiuso(T.sfidaGiorno, T.inArrivo)}${chiuso(T.sfidaAmico, T.inArrivo)}</div>`;
+    ${chiuso(T.sfidaGiorno, T.inArrivo)}</div>`;
   tendina.classList.remove('nas', 'esce');
 }
 function chiudiModalita(poi) {
@@ -426,6 +427,8 @@ function chiudiModalita(poi) {
 tendina.addEventListener('click', (e) => {
   if (e.target === tendina || e.target.closest('[data-chiudi]')) return chiudiModalita();
   if (e.target.closest('[data-modo="cammino"]')) chiudiModalita(apriCammino);
+  // la sfida a un amico (passo 4.1) si apre come dal tasto Amico
+  if (e.target.closest('[data-modo="amico"]')) chiudiModalita(apriAmico);
 });
 
 /* Il cammino: una riga ogni H.cammino.passo coppe, e una per ogni premio che sta in mezzo, dalla più alta in cima a

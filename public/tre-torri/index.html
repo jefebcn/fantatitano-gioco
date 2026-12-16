@@ -60,10 +60,19 @@ button.secondo{background:#22222A;box-shadow:0 5px 0 #000;font-size:17px}
 #pausa{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:10px;z-index:3;width:38px;height:38px;padding:0;margin:0;border-radius:50%;background:rgba(10,10,12,.72);border:2px solid rgba(255,255,255,.35);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:5px}
 #pausa[hidden]{display:none}
 #pausa i{display:block;width:5px;height:14px;border-radius:2px;background:#fff}
-#esci-partita{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(10,10,12,.55);padding:20px;box-sizing:border-box}
+/* la finestra di pausa: come i pannelli della home (viola notte, cornice chiara, luce in alto), Continua verde in
+   evidenza, Esci più quieto col testo rosso */
+#esci-partita{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(10,6,24,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:20px;box-sizing:border-box}
 #esci-partita[hidden]{display:none}
-#esci-partita .riquadro{background:#17171C;border:2px solid #4B06FC;border-radius:18px;padding:18px 16px 20px}
-#esci-partita button.via{background:#22222A;box-shadow:0 5px 0 #000;color:#FF4D5E}
+#esci-partita .riquadro{background:linear-gradient(#4A3CCB,#2B2A8F);border-radius:18px;padding:20px 16px 18px;box-shadow:inset 0 2px 0 rgba(255,255,255,.24),inset 0 0 0 2px rgba(255,255,255,.16),0 6px 0 rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.45)}
+#esci-partita h2{font-size:28px;-webkit-text-stroke:2px #120B26;paint-order:stroke fill;text-shadow:0 3px 0 #120B26}
+#esci-partita p{color:#E4E0FF}
+#esci-partita .riga{display:flex;gap:10px}
+#esci-partita .riga button{flex:1;margin:6px 0 0;padding:12px 10px}
+#esci-partita button[data-fa="resta"]{background:linear-gradient(#5BE37A,#21933F);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 5px 0 #155E28}
+#esci-partita button[data-fa="resta"]:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 2px 0 #155E28}
+#esci-partita button.via{background:rgba(18,11,38,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),0 5px 0 rgba(0,0,0,.45);color:#FF8A95}
+#esci-partita button.via:active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),0 2px 0 rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
