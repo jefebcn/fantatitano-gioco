@@ -43,6 +43,8 @@ srv.listen(0, async () => {
   // in ogni pagina si segna se compare il menu del prototipo (i tasti del livello)
   // la sala del server non si raggiunge (porta chiusa): la ricerca va col bot, come senza rete
   await ctx.addInitScript(() => { window.__nuovaServer = 'ws://127.0.0.1:9'; });
+  // sotto /gioco/ il gioco è riservato al proprietario (scripts/prove/riservato.cjs lo prova): qui si fa finta di esserlo
+  if (CARTELLA) await ctx.addInitScript(() => { window.__nuovaProprietario = true; });
   await ctx.addInitScript(() => {
     window.__menuVisto = false;
     new MutationObserver(() => { if (document.querySelector('[data-livello]')) window.__menuVisto = true; }).observe(document, { childList: true, subtree: true });

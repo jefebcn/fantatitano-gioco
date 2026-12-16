@@ -225,21 +225,45 @@ let conto = null, chi = null, inCoda = 0, conflitti = 0;
 /* Le righe del fantasy di chi è dentro (passo 4.2): si leggono dopo l'accesso, una volta, e la striscia in Gioca si
    ridisegna ogni minuto per il conto alla rovescia. Senza accesso la striscia non c'è. */
 let fanta = null;
+/* Dentro Fantatitano (fantatitano.site/gioco/) il gioco è riservato al proprietario dell'app (Alex, 16/12): sopra la
+   home sta un velo che si toglie solo quando il database dice che chi ha fatto l'accesso è lui. È un controllo della
+   pagina: i dati veri li protegge il database, e i file del gioco sono comunque pubblici. Le prove lo saltano con
+   window.__nuovaProprietario. */
+const riservato = location.pathname.startsWith(H.riservato.percorso) && window.__nuovaProprietario !== true;
+const velo = riservato ? document.createElement('div') : null;
+function mostraVelo(fase) {
+  if (!velo) return;
+  velo.id = 'riservatoN';
+  velo.innerHTML = fase === 'controllo' ? `<div class="fin pannello"><h2>${T.riservatoTitolo}</h2><p>${T.riservatoControllo}</p></div>`
+    : `<div class="fin pannello"><h2>${T.riservatoTitolo}</h2><p>${T.riservatoTesto}</p><div class="tasti">
+      <a class="tasto primo" href="${H.riservato.accesso}">${T.riservatoVai}</a>${fase === 'rete' ? `<button class="tasto" data-riprova>${T.riprova}</button>` : ''}</div></div>`;
+  velo.onclick = (e) => { if (e.target.closest('[data-riprova]')) location.reload(); };
+  if (!velo.parentNode) document.body.appendChild(velo);
+}
+function apriRiservato() {
+  P.scrivi(P.CHIAVE_RISERVATO, 1);
+  if (velo) velo.remove();
+}
+if (riservato) { P.togli(P.CHIAVE_RISERVATO); mostraVelo('controllo'); }
+
 function caricaConto() {
   const m = document.querySelector('meta[name="account"]');
   let accesso = null;
   try { accesso = localStorage.getItem(H.account.sessione); } catch { /* senza memoria niente account */ }
-  if (!m || !accesso || /[?&]account=0/.test(location.search)) return;
+  if (!m || !accesso || /[?&]account=0/.test(location.search)) { if (riservato) mostraVelo('chiuso'); return; }
   const s = document.createElement('script'); s.src = m.content; s.async = true;
+  s.onerror = () => { if (riservato) mostraVelo('rete'); };
   s.onload = () => {
     const a = window.__account;
-    if (a) a.avvia(H.account).then((u) => {
-      if (!u) return;
+    if (!a) { if (riservato) mostraVelo('rete'); return; }
+    a.avvia(H.account).then(async (u) => {
+      if (!u) { if (riservato) mostraVelo('chiuso'); return; }
+      if (riservato) { if (await a.proprietario()) apriRiservato(); else return mostraVelo('chiuso'); }
       chi = u;
       // il fantasy si legge a parte: se non risponde, la home resta com'è
       if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
       return allinea(a);
-    }).catch(() => { conto = null; });
+    }).catch(() => { conto = null; if (riservato) mostraVelo('rete'); });
   };
   document.body.appendChild(s);
 }

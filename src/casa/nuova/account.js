@@ -64,4 +64,13 @@ async function fantasy() {
   } catch { return []; }
 }
 
-window.__account = { avvia, carica, salva, fantasy };
+/** È il proprietario dell'app? (public.is_owner() del database dell'app: guarda solo chi ha fatto l'accesso). */
+async function proprietario() {
+  if (!sb || !chi) return false;
+  try {
+    const { data, error } = await entro(sb.rpc('is_owner'));
+    return !error && data === true;
+  } catch { return false; }
+}
+
+window.__account = { avvia, carica, salva, fantasy, proprietario };

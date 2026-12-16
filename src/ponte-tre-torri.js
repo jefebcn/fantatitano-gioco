@@ -10,6 +10,9 @@ export const VERSIONE = 1;
 export const INGRESSO = '../nuova/';
 // la parola da mettere nell'indirizzo della partita per avere il menu del prototipo (solo per le prove)
 export const PROVA = 'prova';
+/* il segno che la home lascia nella scheda quando ha visto che chi gioca è il proprietario: dentro Fantatitano la
+   partita si apre solo con questo (se no si torna alla home, che controlla l'accesso) */
+export const CHIAVE_RISERVATO = 'tretorri.riservato';
 // la parola nell'indirizzo della partita che fa rivedere l'ultima partita giocata
 export const RIVEDI = 'rivedi';
 /* il link della sfida a un amico (passo 4.1): …/nuova/?sfida=<codice della stanza>&da=<nome di chi sfida>. Chi lo
