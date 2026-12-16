@@ -47,7 +47,8 @@ altri giocatori reali che cercano partita».
   nome vero; con `nessuno`, senza rete o se la sala non risponde entro `HOME_NUOVA.ricerca.massimo` gioca col bot di
   sempre (mai prima di `HOME_NUOVA.ricerca.attesa`). Le prime partite di chi comincia (bot gentile e tutorial) sono
   sempre col bot. Il bot non si dichiara: nome inventato, livello e coppe vicini ai propri
-  (`HOME_NUOVA.ricerca.scarto`); il tasto per scegliere il livello del bot non c'è più.
+  (`HOME_NUOVA.ricerca.scarto`); il tasto per scegliere il livello del bot non c'è più. Deciso da Alex il 16/12:
+  i bot restano nascosti del tutto, senza nessuna riga nelle regole.
 - Se l'avversario trovato non entra nella stanza entro `DIRETTA.partenza`, la pagina della partita gioca col bot
   contro lo stesso nome.
 - Prove: `npm run diretta` (regole della sala) e `node scripts/prove/ricerca-diretta.cjs` (due home e il server in

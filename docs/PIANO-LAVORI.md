@@ -202,6 +202,7 @@ allora si va avanti con le fasi 1, 2 e 3, che non dipendono da queste scelte.
 | Entro | Domanda |
 |---|---|
 | ~~20/12~~ deciso 13/12 | Come entra l'utente Fantatitano: direttamente da Fantatitano, con lo stesso account, e tutto salvato lì (passo 1.6) |
+| deciso 16/12 | Bot nella ricerca dell'avversario: nascosti del tutto, nessuna riga nelle regole che dica che l'avversario può essere il computer (Alex) |
 | rimandata da Alex il 12/12 | Sfida un amico al lancio (a distanza dichiarata o in diretta): se ne riparla a gioco più pronto, insieme ai punti 1–5 dei tagli |
 | 10/1 | Animazioni nuove: quali può preparare Alex e per quando |
 | 15/1 | Le 5 persone per la prova della prima partita; chi entra nella beta |
