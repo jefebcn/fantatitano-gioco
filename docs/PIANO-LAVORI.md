@@ -115,7 +115,7 @@ prova con 5 persone scelte da Alex, guardando dove si fermano.
 | # | Passo |
 |---|---|
 | 4.0 | Partita in diretta tra due persone e ricerca dell'avversario (sala sul server, bot nascosto quando nessuno cerca). **Fatto il 15-16/12** (PR #288, #289; bot nascosti del tutto, deciso da Alex il 16/12) |
-| 4.1 | Sfida un amico con un link da mandare (WhatsApp): chi lo riceve entra, gioca, può chiedere la rivincita. **Fatto il 16/12, in diretta**: Amico → «Manda il link» (foglio di condivisione del telefono, se no il link si copia) e si aspetta l'amico; chi apre `…/nuova/?sfida=<codice>&da=<nome>` vede chi lo sfida e gioca. Amichevole: coppe, monete, buste e statistiche non cambiano. «Rivincita» porta tutti e due nella stanza dopo. Se l'amico non arriva entro 2 minuti la partita lo dice (niente bot). Prova `scripts/prove/sfida-amico.cjs` |
+| 4.1 | Sfida un amico con un link da mandare (WhatsApp): chi lo riceve entra, gioca, può chiedere la rivincita. **Fatto il 16/12, in diretta**: Amico → «Manda il link» (foglio di condivisione del telefono, se no il link si copia) e si aspetta l'amico; chi apre `…/nuova/?sfida=<codice>&da=<nome>` vede chi lo sfida e gioca. Amichevole: coppe, monete, buste e statistiche non cambiano. «Rivincita» porta tutti e due nella stanza dopo. Se l'amico non arriva entro 5 minuti la partita lo dice (niente bot); un link scaduto o annullato dice subito «Sfida scaduta» (Alex, 16/12). Prova `scripts/prove/sfida-amico.cjs` |
 | 4.2 | Dal gioco alla formazione e alla lega; dal fantasy al gioco quando non c'è una scadenza vicina |
 | 4.3 | Classifica tra amici o della lega (prima di quella globale) |
 | 4.4 | Un evento semplice che si ripete: la sfida del giorno |

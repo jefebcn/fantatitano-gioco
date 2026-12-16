@@ -409,7 +409,12 @@ function avviaDiretta() {
   dir.amico = !!richiesta.diretta.amico;
   mostra(`<div class="riquadro"><p class="piccolo">${dir.amico ? 'Sfida a un amico' : 'Partita'}</p><h2>${dir.amico ? 'Aspetto il tuo amico…' : 'Aspetto l\'avversario…'}</h2><div class="rotella"></div>
     ${dir.amico ? '<button id="a-casa" class="secondo">Annulla</button>' : ''}</div>`);
-  if (dir.amico) document.getElementById('a-casa').onclick = () => { dir.chiuso = true; if (dir.ws) dir.ws.close(); location.replace(richiesta.ritorno); };
+  // Annulla: la stanza si chiude, così chi apre il link dopo trova la sfida scaduta
+  if (dir.amico) document.getElementById('a-casa').onclick = () => {
+    dir.chiuso = true;
+    if (dir.ws) { try { if (dir.ws.readyState === 1) dir.ws.send(JSON.stringify({ t: 'annulla' })); } catch { /* già chiusa */ } dir.ws.close(); }
+    location.replace(richiesta.ritorno);
+  };
   else dir.timer = setTimeout(senzaAvversario, DIRETTA.partenza);
   collega();
 }
@@ -432,8 +437,9 @@ function collega() {
   let ws;
   try { ws = new WebSocket(`${dir.url}/stanza/${dir.stanza}`); } catch { return cadutaRete(); }
   dir.ws = ws;
+  // chi ha aperto il link di una sfida è un ospite: entra solo se l'amico lo sta aspettando
   ws.onopen = () => ws.send(JSON.stringify({ t: 'entra', v: DIRETTA.versione, nome: richiesta.giocatore.nome, mazzo: richiesta.mazzo,
-    ...(dir.chiave ? { chiave: dir.chiave } : {}) }));
+    ...(dir.chiave ? { chiave: dir.chiave } : richiesta.diretta.ospite ? { ospite: true } : {}) }));
   ws.onmessage = (e) => {
     let m = null;
     try { m = JSON.parse(e.data); } catch { m = null; }
@@ -472,15 +478,18 @@ function dalServer(m) {
       colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
   } else if (m.t === 'errore') {
     if (dir.f) { dir.chiuso = true; return perdiDiretta(); }
+    if (m.perche === 'scaduta') return amicoNonArriva(true);
     senzaAvversario();
   }
 }
 
 // nella sfida a un amico non c'è bot: se non arriva (o non si raggiunge il server) lo si dice, e si torna alla home
-function amicoNonArriva() {
+function amicoNonArriva(scaduta = false) {
   dir.chiuso = true;
   if (dir.ws) try { dir.ws.close(1000, 'nessuno'); } catch { /* già chiusa */ }
-  mostra(`<div class="riquadro"><h2>L'amico non è arrivato</h2><p>Mandagli di nuovo il link quando può giocare.</p><button id="a-casa" class="grande">Home</button></div>`);
+  // scaduta: chi ha aperto il link arriva tardi, o chi l'ha mandato ha annullato
+  mostra(scaduta ? `<div class="riquadro"><h2>Sfida scaduta</h2><p>Chi ti ha sfidato non ti sta più aspettando. Chiedigli un link nuovo.</p><button id="a-casa" class="grande">Home</button></div>`
+    : `<div class="riquadro"><h2>L'amico non è arrivato</h2><p>Mandagli di nuovo il link quando può giocare.</p><button id="a-casa" class="grande">Home</button></div>`);
   document.getElementById('a-casa').onclick = () => location.replace(richiesta.ritorno);
 }
 

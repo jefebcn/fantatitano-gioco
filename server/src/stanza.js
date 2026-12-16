@@ -5,8 +5,11 @@
    si esegue, e chi ha vinto. Ai telefoni manda solo le giocate di tutti e fin dove si può andare avanti (il «turno»):
    ognuno rifà la partita da sé e la vede uguale, perché è a numeri interi e col seed.
 
-   Messaggi dal telefono: { t: 'entra', v, nome, mazzo, chiave? } (chiave per rientrare), { t: 'gioca', n, carta, x,
-   y } (n: il numero della giocata per quel telefono), { t: 'resa' }.
+   Messaggi dal telefono: { t: 'entra', v, nome, mazzo, chiave?, ospite? } (chiave per rientrare; ospite: chi apre il
+   link della sfida di un amico, che entra solo se l'amico è già lì ad aspettarlo), { t: 'gioca', n, carta, x, y } (n: il
+   numero della giocata per quel telefono), { t: 'resa' }, { t: 'annulla' } (chi aspetta ci rinuncia prima del via:
+   la stanza si chiude).
+   Errori: 'scaduta' per l'ospite che arriva in una stanza vuota o chiusa (sfida scaduta o annullata).
    Messaggi al telefono: { t: 'attesa' } (dentro, si aspetta l'altro), { t: 'via', lato, chiave, seme, mazzi, nomi,
    giocate, fino, resa } (la partita: a chi rientra anche le giocate già fatte), { t: 'turno', fino, giocate, resa? },
    { t: 'no', n, perche } (giocata rifiutata), { t: 'fine', esito, impronta }, { t: 'assente', lato } e { t:
@@ -38,7 +41,7 @@ function via(st, lato) {
 
 /** Un telefono entra (o rientra con la sua chiave). Torna i messaggi da mandare; quello di chi entra ha anche il lato. */
 export function entra(st, msg, ora) {
-  if (st.chiusa) return [a(null, { t: 'errore', perche: 'stanza chiusa' })];
+  if (st.chiusa) return [a(null, { t: 'errore', perche: msg && msg.ospite ? 'scaduta' : 'stanza chiusa' })];
   if (!msg || msg.v !== DIRETTA.versione) return [a(null, { t: 'errore', perche: 'versione' })];
   // chi rientra: stessa chiave, stesso lato, la partita da capo fin qui
   const gia = msg.chiave ? st.giocatori.findIndex((g) => g.chiave === msg.chiave) : -1;
@@ -48,6 +51,8 @@ export function entra(st, msg, ora) {
     return [via(st, gia), a(1 - gia, { t: 'rientrato', lato: gia })];
   }
   if (st.giocatori.length >= 2) return [a(null, { t: 'errore', perche: 'stanza piena' })];
+  // chi apre il link di una sfida entra solo se chi l'ha mandato è lì: se no la sfida è scaduta o annullata
+  if (msg.ospite && st.giocatori.length === 0) return [a(null, { t: 'errore', perche: 'scaduta' })];
   if (!mazzoValido(msg.mazzo)) return [a(null, { t: 'errore', perche: 'mazzo' })];
   const lato = st.giocatori.length;
   st.giocatori.push({ nome: nomePulito(msg.nome), mazzo: msg.mazzo.slice(), chiave: Math.floor(st.caso() * 2 ** 48).toString(36) + lato, assente: null, prossimo: 0 });
@@ -66,6 +71,11 @@ function parti(st, ora) {
 
 /** Un messaggio di gioco da un telefono già dentro (lato): una giocata o la resa. Torna i messaggi da mandare. */
 export function ricevi(st, lato, msg, ora) {
+  // chi aspetta l'amico e ci rinuncia: la stanza si chiude, e chi arriva dopo col link trova la sfida scaduta
+  if (msg && msg.t === 'annulla' && !st.s) {
+    st.chiusa = true;
+    return st.giocatori.length > 1 ? [a(1 - lato, { t: 'errore', perche: 'scaduta' })] : [];
+  }
   if (!st.s || st.finita || !msg) return [];
   if (msg.t === 'resa') {
     // la resa vale al passo che il server sta per fare: i telefoni la applicano lì, prima di quel passo
