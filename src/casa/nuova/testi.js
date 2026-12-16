@@ -53,7 +53,7 @@ export const T = {
   libero: 'Libero',
   indietro: 'Sezione prima',
   modalita: 'Modalità', cammino: 'Cammino delle coppe', sfidaGiorno: 'Sfida del giorno', inArrivo: 'In arrivo',
-  prossimeModalita: 'Prossime modalità', ok: 'OK',
+  prossimeModalita: 'Prossime modalità', ok: 'OK', sfidaAmicoNota: 'In diretta, con un link',
   // i premi lungo il cammino delle coppe
   premioCammino: 'Premio del cammino', prendi: 'Prendi', preso: 'Preso',
   daPrendere: (n) => (n === 1 ? '1 premio da prendere' : `${n} premi da prendere`),

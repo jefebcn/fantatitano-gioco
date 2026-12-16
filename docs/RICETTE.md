@@ -55,3 +55,10 @@ Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese,
   (come in `carica-personaggi.mjs`, tipo `image/webp`). Fatto così il 15/12 per `bernardi_extra_v1.webp` e il 16/12 per
   `tordella_extra_v1.webp`. Un secondo foglio con un'altra griglia (Tordella 5 × 3) va prima scritto in `FIGURINE.extra`, che
   dice colonne, righe e gesti: lo script taglia con quella griglia, qualunque sia la misura del disegno.
+
+## Home: un'immagine nuova (Higgsfield)
+Alex, 16/12: per immagini, icone e sfondi si usa Higgsfield. Prompt in inglese con «stylized 3D mobile game art,
+vibrant, glossy, painterly, no text, no logos», mai il nome del genere né giocatori veri; le icone su fondo grigio
+chiaro e poi «remove_background». Si scaricano, si guardano, e si salvano in `public/img/illustrazioni/<nome>@1x/@2x/@3x.webp`
+(banner 640/1280/1920 di larghezza, icone 160/320/480, qualità 82-86): la home usa la @2x (`IL()` in `avvio.js`).
+Prima di una PR: foto della schermata vera e `home-nuova.cjs` (scritte almeno 12px).
