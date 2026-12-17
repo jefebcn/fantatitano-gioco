@@ -1086,7 +1086,7 @@ function negozioHtml() {
   return `<div class="riquadro pannello negozio"><h2 class="titolo-gioco">${T.negozioTitolo}</h2><p class="nota">${T.negozioTesto}</p>
     <div class="casse">${Object.entries(H.casse).map(([n, c]) => `<div class="cassa" data-cassa="${n}"><img src="${IL(c.figura)}" alt="">
       <div class="cassa-testo"><b>${T.casse[n]}</b><span>${T.dentroCassa[n]}</span>
-        <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}>${T.compra}<b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
+        <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}><span>${T.compra}</span><b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
         <button class="quote" data-fa="probabilita" data-cassa="${n}">${T.probabilitaTasto}</button></div></div></div>`).join('')}</div>
     ${nota ? `<p class="nota negozio-nota">${nota}</p>` : ''}</div>`;
 }
