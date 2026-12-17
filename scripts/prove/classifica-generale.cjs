@@ -32,7 +32,8 @@ const ACCOUNT = `(() => {
       // le coppe del finto server: 123 all'inizio, 98 dopo la partita chiusa; come il vero, il progresso in «progresso»
       const coppe = Number(localStorage.getItem('prova.coppe') || 123);
       if (corpo.azione === 'stato') return { progresso: { coppe, record: 200, arenaMax: 0 } };
-      if (corpo.azione === 'inizia') return { id: '${ID}', seme: 4242, livello: 'facile', progresso: { coppe: 123, record: 200, arenaMax: 0 } };
+      // i livelli delle carte li dà il server (qui non tutti al primo): la home li passa alla partita così come sono
+      if (corpo.azione === 'inizia') return { id: '${ID}', seme: 4242, livello: 'facile', progresso: { coppe: 123, record: 200, arenaMax: 0 }, livelli: Object.fromEntries(corpo.mazzo.map((k, i) => [k, 1 + (i % 3)])) };
       if (corpo.azione === 'chiudi') { localStorage.setItem('prova.coppe', '98'); return { valida: true, esito: 'sconfitta', coppe: -25, totale: 98, progresso: { coppe: 98, record: 200, arenaMax: 0 } }; }
       return null;
     },
@@ -102,8 +103,10 @@ srv.listen(0, async () => {
     const { rigioca, arrenditi, improntaStato } = await import('../../tre-torri/sim/partita.js');
     ok(chiusa && chiusa.id === ID && Number.isInteger(chiusa.resa) && chiusa.giocate.length === giocate, `la chiusura non porta le giocate giuste: ${JSON.stringify(chiusa).slice(0, 160)}`);
     if (chiusa && replay) {
-      const v = verificaBot({ seme: 4242, livello: 'facile', mazzo: ric.mazzo, giocate: chiusa.giocate, resa: chiusa.resa });
-      const s = rigioca(4242, replay.mazzi, replay.giocate, chiusa.resa);
+      ok(ric.livelli && ric.mazzo.every((k, i) => ric.livelli[k] === 1 + (i % 3)), `la partita non ha i livelli del server: ${JSON.stringify(ric.livelli)}`);
+      ok(replay.livelli && replay.livelli[0][ric.mazzo[1]] === 2, `il replay non ha i livelli: ${JSON.stringify(replay.livelli)}`);
+      const v = verificaBot({ seme: 4242, livello: 'facile', mazzo: ric.mazzo, giocate: chiusa.giocate, resa: chiusa.resa, livelli: ric.livelli });
+      const s = rigioca(4242, replay.mazzi, replay.giocate, chiusa.resa, replay.livelli);
       arrenditi(s, 0);
       ok(!v.errore && v.esito === 'sconfitta' && v.motivo === 'resa', `il server non riconosce la partita: ${JSON.stringify(v)}`);
       ok(v.impronta === improntaStato(s), 'il server rigioca un\'altra partita da quella del telefono');

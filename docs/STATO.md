@@ -1,6 +1,19 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Livelli delle carte in partita (PR 2b, Alex 17/12):** vita e danno crescono del 6% a ogni livello sopra il primo
+  (anche il danno di Rovesciata e Fallo tattico); le torri no. Il server salva i livelli del mazzo aprendo la partita
+  e li dà alla home, che li passa alla partita; il bot ha un livello per tutto il mazzo, dal seme, tra quelli del suo
+  bot (`LIVELLI_CARTE.bot`: primo 1, facile 1-3, medio 3-5, difficile 5-7), così il server lo ritrova rigiocando. In
+  diretta la stanza chiede i livelli di ognuno al server delle coppe con la sua chiave (migrazione 009) e parte quando
+  arrivano (al massimo 5 s, poi primo livello); le sfide con un amico tutte al livello 1. Il «via» della diretta porta
+  i livelli: versione dei messaggi 2. Le partite aperte prima del cambio si rigiocano al primo livello. In partita le
+  carte in mano mostrano «Liv. N»; la scheda della carta nella home mostra vita e danno del suo livello. Tutto al
+  primo livello la partita è identica a prima (simulatore uguale sugli stessi semi, replay uguali).
+  Misure (simulatore, giocatore di prova contro il bot coi suoi livelli): chi è nuovo, al livello 1, vince col
+  facile il 47% (prima 60%), col medio il 5% (prima 40%), col difficile lo 0%; al livello 3 vince l'80%, il 34% e il
+  3%; al livello 5 il 95%, il 60% e il 12%. Tra bot uguali un livello in più vince il 65%, due l'84%, tre il 94%.
+  Al merge: migrazione 009, funzione ripubblicata, server della diretta ripubblicato.
 - **Progressi sul server (PR 2a, Alex 17/12):** monete, diamanti, buste, cammino, collezione e mazzi li tiene il
   server (`tretorri_coppe.dati`, `supabase/008-tretorri-progressi-server.sql`); la home ne tiene una copia e la
   sostituisce con quella del server entrando, dopo ogni partita e dopo ogni azione (`adotta` in `avvio.js`). Avviare,

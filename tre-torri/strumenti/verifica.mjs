@@ -2,11 +2,12 @@
    stesso ordine della pagina della partita (prima le sue giocate, poi il bot avversario che pensa, poi il passo); il
    server rigioca dal seme con le sole giocate del giocatore e deve trovare lo stesso esito e lo stesso stato finale.
    Poi le registrazioni truccate: una giocata che non si poteva fare, una giocata in più, giocate fuori ordine, un
-   mazzo non valido, una resa dopo la fine. E la resa vera, a metà partita.
+   mazzo non valido, una resa dopo la fine. E la resa vera, a metà partita. E i livelli delle carte (PR 2b): coi livelli
+   giusti la stessa partita; senza, o con un livello cambiato, un'altra.
    Uso: node tre-torri/strumenti/verifica.mjs */
 import { CARTE, MAZZO } from '../sim/config.js';
 import { nuovaPartita, passo, arrenditi, improntaStato } from '../sim/partita.js';
-import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
 import { mescola } from '../sim/casuale.js';
 import { verificaBot, semeBot } from '../sim/verifica.js';
 
@@ -16,10 +17,12 @@ let errori = 0, provate = 0;
 const male = (cosa) => { errori++; console.log(`✗ ${cosa}`); };
 const esiti = {};
 
-// La partita come sul telefono: torna i dati da mandare al server e com'è finita davvero.
-function giocaComeIlTelefono(seme, livello, resaA = null) {
+/* La partita come sul telefono: torna i dati da mandare al server e com'è finita davvero. livelli: quelli delle carte
+   del giocatore (allora anche il bot ha i suoi), o null per tutto al primo livello. */
+function giocaComeIlTelefono(seme, livello, resaA = null, livelli = null) {
   const mazzo = mescola(giocabili, seme + 11).slice(0, MAZZO.carte);
-  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)]);
+  const L = typeof livelli === 'function' ? livelli(mazzo) : livelli;
+  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], L ? [L, livelliBot(livello, seme)] : null);
   const io = nuovoBot(0, LIVELLI[(seme >> 3) % 4], seme + 3), lui = nuovoBot(1, livello, semeBot(seme));
   const giocate = [];
   let resa = null;
@@ -31,7 +34,7 @@ function giocaComeIlTelefono(seme, livello, resaA = null) {
     passo(s);
   }
   const e = s.esito;
-  return { dati: { seme, livello, mazzo, giocate, resa }, esito: e.vince === -1 ? 'pareggio' : e.vince === 0 ? 'vittoria' : 'sconfitta', impronta: improntaStato(s) };
+  return { dati: { seme, livello, mazzo, giocate, resa, ...(L ? { livelli: L } : {}) }, esito: e.vince === -1 ? 'pareggio' : e.vince === 0 ? 'vittoria' : 'sconfitta', impronta: improntaStato(s) };
 }
 
 for (let k = 0; k < 40; k++) {
@@ -54,6 +57,24 @@ for (let k = 0; k < 6; k++) {
   const seme = 777 + k * 313, vera = giocaComeIlTelefono(seme, 'medio', 600 + k * 100), v = verificaBot(vera.dati);
   provate++;
   if (v.errore || v.esito !== 'sconfitta' || v.motivo !== 'resa' || v.impronta !== vera.impronta) male(`resa al passo ${vera.dati.resa}: ${JSON.stringify(v)}`);
+}
+
+// i livelli delle carte: coi livelli giusti la stessa partita; senza livelli o con un livello in più, un'altra
+for (let k = 0; k < 12; k++) {
+  const seme = 31337 + k * 7919, livello = LIVELLI[1 + (k % 3)];
+  const vera = giocaComeIlTelefono(seme, livello, null, (m) => Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i) % 9)])));
+  const v = verificaBot(vera.dati);
+  provate++;
+  if (v.errore || v.esito !== vera.esito || v.impronta !== vera.impronta) { male(`livelli, seme ${seme}: il server trova ${JSON.stringify(v).slice(0, 80)}, il telefono ${vera.esito}`); continue; }
+  const senza = verificaBot({ ...vera.dati, livelli: null });
+  if (!senza.errore && senza.impronta === vera.impronta) male(`livelli, seme ${seme}: senza livelli viene la stessa partita`);
+  const c0 = vera.dati.mazzo.find((c) => !CARTE[c].azione), piu = verificaBot({ ...vera.dati, livelli: { ...vera.dati.livelli, [c0]: vera.dati.livelli[c0] % 9 + 1 } });
+  if (!piu.errore && piu.impronta === vera.impronta) male(`livelli, seme ${seme}: con un livello cambiato viene la stessa partita`);
+}
+// al primo livello i livelli non cambiano niente: la partita è quella di sempre, uguale bit per bit
+{
+  const a = giocaComeIlTelefono(5555, 'primo'), b = giocaComeIlTelefono(5555, 'primo', null, (m) => Object.fromEntries(m.map((c) => [c, 1])));
+  if (a.impronta !== b.impronta) male('al primo livello la partita cambia');
 }
 
 // le registrazioni truccate

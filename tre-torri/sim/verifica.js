@@ -6,7 +6,7 @@
    giocate fuori ordine o una partita che non finisce: la partita non vale. */
 import { CARTE, MAZZO, RITARDO_GIOCATA, PASSI_SECONDO } from './config.js';
 import { nuovaPartita, passo, giocata, arrenditi, improntaStato } from './partita.js';
-import { nuovoBot, pensa, mazzoBot } from './bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliBot } from './bot.js';
 
 // il tetto dei passi rigiocati: una partita vera finisce molto prima (tempo, supplementari, golden gol)
 const TETTO = 60 * 60 * PASSI_SECONDO;
@@ -21,11 +21,13 @@ export function mazzoValido(mazzo) {
 
 /**
  * Rigioca e dice com'è finita, dal lato del giocatore (lato 0).
- * dati: { seme, livello (del bot), mazzo (del giocatore), giocate: [{ passo, idCard, x, y }], resa (passo o null) }.
+ * dati: { seme, livello (del bot), mazzo (del giocatore), giocate: [{ passo, idCard, x, y }], resa (passo o null),
+ *   livelli: i livelli delle carte del giocatore ({ carta: livello }, quelli salvati dal server all'inizio); con questi
+ *   anche il bot ha i suoi (livelliBot). Senza (le partite aperte prima dei livelli) tutte le carte sono al primo }.
  * Torna { esito: 'vittoria' | 'sconfitta' | 'pareggio', motivo, corone: [mie, sue], durata (passi), impronta }
  * oppure { errore }.
  */
-export function verificaBot({ seme, livello, mazzo, giocate, resa = null }) {
+export function verificaBot({ seme, livello, mazzo, giocate, resa = null, livelli = null }) {
   if (!Number.isInteger(seme) || !mazzoValido(mazzo) || !Array.isArray(giocate)) return { errore: 'dati' };
   const mie = [];
   for (const g of giocate) {
@@ -37,7 +39,7 @@ export function verificaBot({ seme, livello, mazzo, giocate, resa = null }) {
   if (resa !== null && !Number.isInteger(resa)) return { errore: 'resa' };
   let s, bot;
   try {
-    s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)]);
+    s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], livelli && typeof livelli === 'object' ? [livelli, livelliBot(livello, seme)] : null);
     bot = nuovoBot(1, livello, semeBot(seme));
   } catch { return { errore: 'livello' }; }
   let i = 0;

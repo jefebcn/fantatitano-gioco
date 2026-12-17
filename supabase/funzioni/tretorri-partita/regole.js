@@ -7,6 +7,10 @@
    - inizia: le partite rimaste aperte contano come perse (chi chiude l'app per non perdere, perde lo stesso); il bot
      lo sceglie il server (botDi); il seme lo tira il server; i livelli delle carte li legge il server.
    - chiudi: la partita si rigioca (verificaBot); se la registrazione non torna, conta come persa.
+   - livelli in partita (PR 2b): a inizia il server salva i livelli delle carte del mazzo ({ mio, partita: true }) e li
+     manda al telefono, che gioca con quelli; il bot ha i suoi, dal seme (livelliBot). Le partite aperte prima dei
+     livelli (senza «partita») si rigiocano tutte al primo livello, com'erano state giocate.
+   - livelliDiretta: i livelli di chi gioca in diretta, per la stanza del server della diretta (con la sua chiave).
    - azione: buste (avvia, subito, apri), premi del cammino, salire di livello, mazzi. */
 import * as N from '../../../src/casa/nuova/stato.js';
 import { verificaBot, mazzoValido } from '../../../tre-torri/sim/verifica.js';
@@ -45,10 +49,10 @@ export function inizia(st, mazzo, seme, tipo = 'bot') {
   if (!giocabile(S, mazzo)) return { errore: 'mazzo' };
   if (st.oggi >= C.partiteGiorno) return { errore: 'troppe' };
   const chiudi = chiudiAperte(S, st.aperte);
-  const livelli = N.livelliDi(S, mazzo);
-  if (tipo === 'diretta') return piano(S, chiudi, { tipo, seme: 0, livello: null, mazzo, livelli: { mio: livelli } }, { coppe: S.coppe });
+  const livelli = N.livelliDi(S, mazzo), salvati = { mio: livelli, partita: true };
+  if (tipo === 'diretta') return piano(S, chiudi, { tipo, seme: 0, livello: null, mazzo, livelli: salvati }, { coppe: S.coppe, livelli });
   const livello = N.botDi(S);
-  return piano(S, chiudi, { tipo, seme, livello, mazzo, livelli: { mio: livelli } }, { seme, livello, coppe: S.coppe });
+  return piano(S, chiudi, { tipo, seme, livello, mazzo, livelli: salvati }, { seme, livello, coppe: S.coppe, livelli });
 }
 
 /** Il risultato di una partita in diretta, mandato dal server della diretta: esito dal lato di questo giocatore. */
@@ -60,12 +64,15 @@ export function chiudiDiretta(st, id, esito) {
   return piano(S, [{ id, stato: 'chiusa', esito, coppe: dato.coppe, motivo: 'diretta' }], null, { esito, coppe: dato.coppe, dato });
 }
 
+// i livelli con cui si è giocata una partita: quelli salvati a inizia, o null per le partite di prima dei livelli
+export const livelliGiocati = (p) => (p && p.livelli && p.livelli.partita && p.livelli.mio && typeof p.livelli.mio === 'object' ? p.livelli.mio : null);
+
 /** La fine di una partita col bot: id della partita, giocate del giocatore, passo della resa (o null). */
 export function chiudi(st, id, giocate, resa) {
   const p = st.aperte.find((a) => a.id === id && a.tipo === 'bot');
   if (!p) return { errore: 'partita' };
   const S = statoDa(st);
-  const v = verificaBot({ seme: p.seme, livello: p.livello, mazzo: p.mazzo, giocate, resa: resa ?? null });
+  const v = verificaBot({ seme: p.seme, livello: p.livello, mazzo: p.mazzo, giocate, resa: resa ?? null, livelli: livelliGiocati(p) });
   const esito = v.errore ? 'sconfitta' : v.esito;
   const dato = N.registra(S, esito);
   const riga = { id, stato: v.errore ? 'rifiutata' : 'chiusa', esito, coppe: dato.coppe, motivo: v.errore ? `errore:${v.errore}` : v.motivo };

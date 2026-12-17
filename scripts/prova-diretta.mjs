@@ -2,22 +2,27 @@
    (tre-torri/sim/segui.js) che giocano col bot, con un orologio finto e messaggi che arrivano in ritardo (da 20 a
    250 ms, in ordine come su un WebSocket). Alla fine i due telefoni e il server devono avere la stessa partita.
    Prova anche: resa, telefono che esce e rientra, telefono che non torna più, stanza piena, mazzo sbagliato,
-   versione sbagliata, chi crea la sfida ed esce prima che arrivi l'altro, stanza che nessuno raggiunge.
+   versione sbagliata, chi crea la sfida ed esce prima che arrivi l'altro, stanza che nessuno raggiunge, i livelli delle
+   carte (chi ha il numero di partita li riceve dal server delle coppe, finto, prima del via; se non arrivano si parte
+   dopo DIRETTA.livelli al primo livello).
    Uso: node scripts/prova-diretta.mjs */
-import { nuovaStanza, entra, ricevi, avanza, esce, risultati } from '../server/src/stanza.js';
+import { nuovaStanza, entra, ricevi, avanza, esce, risultati, livelliArrivati, daChiedere } from '../server/src/stanza.js';
 import * as Sala from '../server/src/sala.js';
 import { segui, turno, avanzaFino } from '../tre-torri/sim/segui.js';
 import { nuovoBot, pensa } from '../tre-torri/sim/bot.js';
 import { improntaStato } from '../tre-torri/sim/partita.js';
-import { DIRETTA, MAZZO_INIZIALE, PASSO_MS } from '../tre-torri/sim/config.js';
+import { DIRETTA, MAZZO_INIZIALE, PASSO_MS, LIVELLI_CARTE } from '../tre-torri/sim/config.js';
 
 let errori = 0;
 const ok = (cond, cosa) => { if (!cond) { errori++; console.log('✗ ' + cosa); } };
 const seme = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ALTRO = ['fusco', 'ulizio', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'contropiede', 'rovesciata'];
 
-/* Una partita intera. piano: cosa succede e quando, in millesimi (esce: [lato, da, a o null], resa: [lato, ora]).
-   Torna stanza, telefoni e i messaggi ricevuti da ognuno. */
+/* Una partita intera. piano: cosa succede e quando, in millesimi (esce: [lato, da, a o null], resa: [lato, ora],
+   livelli: il livello di tutte le carte che il server delle coppe finto manda a chi ha il numero di partita, dopo
+   300 ms; muto: il server delle coppe non risponde). Torna stanza, telefoni e i messaggi ricevuti da ognuno. */
+// i livelli finti del server delle coppe, per default: tutte le carte al livello 3
+const LIVELLO_FINTO = 3;
 function partita(n, piano = {}) {
   const caso = seme(n), rete = seme(n * 7 + 1);
   const st = nuovaStanza(0, caso);
@@ -26,6 +31,9 @@ function partita(n, piano = {}) {
   // un messaggio parte ora e arriva dopo 20-250 ms, mai prima del precedente sulla stessa strada
   const spedisci = (coda, m) => { const ultimo = coda.length ? coda[coda.length - 1].quando : 0; coda.push({ quando: Math.max(ultimo, ora + 20 + Math.floor(rete() * 230)), m: JSON.parse(JSON.stringify(m)) }); };
   const dalServer = (out) => { for (const { lato, m } of out) if (lato !== null && tel[lato].dentro) spedisci(tel[lato].coda, m); };
+  // come il Durable Object: chiede i livelli di chi ha il numero di partita, la risposta arriva 300 ms dopo
+  const chieste = [];
+  const chiedi = () => { for (const l of daChiedere(st)) { st.giocatori[l].chiesto = true; if (!piano.muto) chieste.push({ quando: ora + 300, lato: l }); } };
   const entraTel = (t, mazzo) => {
     t.dentro = true;
     // nelle partite pari il lato 0 ha il numero di partita della classifica generale, il lato 1 no (un'amichevole)
@@ -33,6 +41,7 @@ function partita(n, piano = {}) {
     const out = entra(st, { t: 'entra', v: DIRETTA.versione, nome: `Prova ${t.lato}`, mazzo, chiave: t.chiave, partita }, ora);
     // la risposta a chi entra non ha ancora il lato giusto se è un errore: qui va sempre al telefono che entra
     for (const o of out) if (o.lato === null) spedisci(t.coda, o.m); else spedisci(tel[o.lato].coda, o.m);
+    chiedi();
   };
   const mazzi = [MAZZO_INIZIALE, ALTRO];
   entraTel(tel[0], mazzi[0]);
@@ -66,6 +75,10 @@ function partita(n, piano = {}) {
       // i messaggi arrivati al server
       while (t.su.length && t.su[0].quando <= ora) { const m = t.su.shift().m; if (t.dentro) dalServer(ricevi(st, t.lato, m, ora)); }
     }
+    while (chieste.length && chieste[0].quando <= ora) {
+      const c = chieste.shift(), n = piano.livelli ?? LIVELLO_FINTO;
+      dalServer(livelliArrivati(st, c.lato, Object.fromEntries(st.giocatori[c.lato].mazzo.map((k) => [k, n])), ora));
+    }
     dalServer(avanza(st, ora));
     if (st.chiusa || (st.finita && tel.every((t) => !t.dentro || t.fine))) break;
   }
@@ -86,6 +99,20 @@ for (const n of [1, 2, 3, 4, 5]) {
   if (n % 2 === 0) ok(r.length === 1 && r[0].id.endsWith(String(n)) && r[0].esito === atteso, `partita ${n}: risultato ${JSON.stringify(r)} (atteso ${atteso})`);
   else ok(r.length === 0, `partita ${n}: risultato senza numero di partita`);
   ok(risultati(st).length === 0, `partita ${n}: il risultato parte due volte`);
+}
+// 1b. i livelli: chi ha il numero di partita gioca coi livelli del server delle coppe, l'altro al primo
+{
+  const { st, tel } = partita(2);
+  ok(st.s.livelli && Object.values(st.s.livelli[0]).every((n) => n === LIVELLO_FINTO) && Object.keys(st.s.livelli[1]).length === 0,
+    `livelli: ${JSON.stringify(st.s.livelli)}`);
+  ok(tel.every((t) => improntaStato(t.f.s) === improntaStato(st.s) && JSON.stringify(t.f.s.livelli) === JSON.stringify(st.s.livelli)), 'livelli: i telefoni non hanno gli stessi livelli');
+  // il server delle coppe non risponde: si parte dopo DIRETTA.livelli, tutto al primo livello
+  const muto = partita(4, { muto: true });
+  ok(!muto.st.s.livelli && muto.st.inizio === DIRETTA.livelli + PASSO_MS / 2, `livelli che non arrivano: via a ${muto.st.inizio} ms, livelli ${JSON.stringify(muto.st.s.livelli)}`);
+  ok(muto.tel.every((t) => improntaStato(t.f.s) === improntaStato(muto.st.s)), 'livelli che non arrivano: partite diverse');
+  // un livello oltre il massimo vale il massimo
+  const alto = partita(2, { livelli: 99 });
+  ok(Object.values(alto.st.s.livelli[0]).every((n) => n === LIVELLI_CARTE.massimo), `livello oltre il massimo: ${JSON.stringify(alto.st.s.livelli[0])}`);
 }
 // 2. la resa: il lato 1 si arrende a 40 secondi, vince il lato 0 per 3 corone, uguale ovunque
 {
@@ -174,4 +201,4 @@ for (const n of [1, 2, 3, 4, 5]) {
 }
 
 if (errori) { console.log(`diretta: ${errori} errori`); process.exit(1); }
-console.log('diretta: tutto a posto (5 partite uguali su server e telefoni, resa, rientro, assenza, attesa, stanza vuota, controlli, sala)');
+console.log('diretta: tutto a posto (5 partite uguali su server e telefoni, livelli delle carte, resa, rientro, assenza, attesa, stanza vuota, controlli, sala)');

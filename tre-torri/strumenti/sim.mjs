@@ -6,15 +6,19 @@
    Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, il ritmo (torri cadute
    entro 30 e 60 s, rimonte di chi perde la prima torre, durate fino a 2 minuti, da 2 a 3 e oltre) e controlla che
    nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
-import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO, MAZZO_INIZIALE } from '../sim/config.js';
+import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO, MAZZO_INIZIALE, LIVELLI_CARTE } from '../sim/config.js';
 import { nuovaPartita, passo, fiato } from '../sim/partita.js';
-import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
 import { generatore, mescola } from '../sim/casuale.js';
 import { nuovoPrincipiante, pensaPrincipiante } from './principiante.mjs';
 
 const arg = (nome, base) => { const i = process.argv.indexOf('--' + nome); return i > 0 ? process.argv[i + 1] : base; };
 const N = Number(arg('partite', 200)), livello = arg('livello', 'medio'), contro = arg('contro', livello), seme0 = Number(arg('seme', 1));
 const nuovo = process.argv.includes('--principiante');
+const liv = Number(arg('liv', 1)), livContro = Number(arg('livContro', 1)), livBot = process.argv.includes('--livBot');
+// i livelli dei due mazzi per una partita, o null se è tutto al primo livello (la partita di sempre)
+const tutti = (m, n) => Object.fromEntries(m.map((c) => [c, n]));
+const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || livBot ? [tutti(mazzi[0], liv), livBot ? livelliBot(contro, seme) : tutti(mazzi[1], livContro)] : null);
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
 const conta = Object.fromEntries(Object.keys(CARTE).map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};
@@ -32,7 +36,9 @@ for (let k = 0; k < N; k++) {
   const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l * 31).slice(0, MAZZO.carte));
   // Chi è nuovo gioca col mazzo iniziale, il bot col mazzo del suo livello come nel gioco.
   if (nuovo) { mazzi[0] = MAZZO_INIZIALE.slice(); mazzi[1] = mazzoBot(contro, seme); }
-  const s = nuovaPartita(seme, mazzi);
+  // con --livBot il bot in alto gioca col mazzo del suo livello, come nel gioco (i suoi livelli sono di quel mazzo)
+  if (livBot) mazzi[1] = mazzoBot(contro, seme);
+  const s = nuovaPartita(seme, mazzi, livelliDi(mazzi, seme));
   const bot = [nuovo ? nuovoPrincipiante(0, seme ^ 0xa1) : nuovoBot(0, livello, seme ^ 0xa1), nuovoBot(1, contro, seme ^ 0xb2)];
   let fuSupp = false;
   while (s.fase !== 'fine') {
@@ -68,7 +74,7 @@ for (let k = 0; k < N; k++) {
 }
 
 const pc = (a, b) => (b ? (100 * a / b).toFixed(1) : '-') + '%';
-console.log(`${N} partite, ${nuovo ? 'giocatore di prova (chi è nuovo)' : 'bot ' + livello} (in basso) contro bot ${contro} (in alto), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`${N} partite, ${nuovo ? 'giocatore di prova (chi è nuovo)' : 'bot ' + livello} (in basso) contro bot ${contro} (in alto)${liv > 1 || livContro > 1 || livBot ? ` · livelli ${liv} contro ${livBot ? 'bot ' + LIVELLI_CARTE.bot[contro].join('-') : livContro}` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log(`vince in basso ${esiti[0]}, in alto ${esiti[1]}, pari ${esiti['-1']} · come: ${Object.entries(motivi).map(([m, n]) => `${m} ${n}`).join(', ')}`);
 console.log(`durata media ${(durata / N / PASSI_SECONDO).toFixed(1)} s · supplementari ${pc(supplementari, N)} · pareggi ${pc(esiti['-1'], N)} · massimo in campo ${massimo}`);
 // La mediana dei secondi alla prima torre caduta, tra le partite in cui ne cade almeno una.

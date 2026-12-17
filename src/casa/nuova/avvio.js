@@ -709,12 +709,15 @@ function ricerca() {
        bot. Senza accesso o senza rete si gioca lo stesso, ma la partita non conta per la classifica. */
     const uff = await apriUfficiale(m, diretta ? 'diretta' : 'bot');
     const semeUsato = uff && uff.seme ? uff.seme : seed, botUsato = uff && uff.livello ? uff.livello : livelloBot;
+    /* i livelli delle carte in partita (PR 2b): quelli che il server ha salvato aprendo la partita ufficiale, con cui
+       poi la rigioca; senza server, quelli della collezione del telefono */
+    const livelli = uff && uff.livelli && typeof uff.livelli === 'object' ? uff.livelli : N.livelliDi(S, m);
     // la richiesta per la partita: mazzo, livello del bot, seed e i nomi da mostrare (src/ponte-tre-torri.js)
     S.ultimoSeed = semeUsato; salva();
     P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed: semeUsato, mazzo: m, livelloBot: botUsato, avversario: { nome: avv.nome },
       giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
       ...(diretta ? { diretta: uff ? { ...diretta, partita: uff.id } : diretta } : N.conTutorial(S, botUsato) ? { tutorial: true } : {}),
-      ...(uff && !diretta ? { ufficiale: uff.id } : {}) });
+      ...(uff && !diretta ? { ufficiale: uff.id } : {}), livelli });
     P.evento('partita_inizio', { tipo: diretta ? 'diretta' : 'bot', livello: botUsato, tutorial: !diretta && N.conTutorial(S, botUsato) ? 1 : 0 });
     attesa = setTimeout(() => { attesa = null; if (!window.__nuovaResta) location.assign(H.partita.indirizzo); }, H.ricerca.vs);
   };
@@ -752,8 +755,9 @@ function ricerca() {
 /* Alex, 16/12: «passa al prossimo passo». Chi sfida crea una stanza col suo codice e manda il link (WhatsApp, col
    foglio di condivisione del telefono; dove non c'è, il link si copia); poi entra nella partita e aspetta l'amico,
    che apre il link, vede chi lo sfida e gioca. Nessun bot: se l'amico non arriva, la partita lo dice. È
-   un'amichevole: coppe, monete, buste e statistiche non cambiano. Alla fine «Rivincita» porta tutti e due nella stanza
-   dopo (P.rivincita), senza bisogno di un altro link. */
+   un'amichevole: coppe, monete, buste e statistiche non cambiano, e tutte le carte dei due sono allo stesso livello
+   (LIVELLI_CARTE.amichevole, lo decide la stanza). Alla fine «Rivincita» porta tutti e due nella stanza dopo
+   (P.rivincita), senza bisogno di un altro link. */
 const nuovoCodice = () => { let c = 'a'; while (c.length < DIRETTA.cifre) c += Math.floor(Math.random() * 36).toString(36); return c; };
 // la partita con l'amico, nella stanza «codice»: la richiesta come per la ricerca, ma con diretta.amico
 function vaiInSfida(codice, nome, ospite = false) {
@@ -1014,7 +1018,7 @@ function mandaMazzi() {
 /* La scheda di una carta (passo 3.5): ruolo, classe e rarità accanto alla carta, sotto sei numeri (fiato, vita, danno,
    velocità, gittata, bersagli), il tratto e cosa fa; «Usa nel mazzo» per le carte fuori. */
 function schedaCarta(k) {
-  const c = carta(k), sc = schedaDi(k), nelMazzo = N.mazzo(S).includes(k);
+  const c = carta(k), sc = schedaDi(k, (S.collezione[k] || { livello: 1 }).livello), nelMazzo = N.mazzo(S).includes(k);
   apriFinestra(`<div class="scheda"><div class="grande">${cartaHtml(k)}</div><div class="dati">
       <h2>${c.nome}</h2><p class="nota">${sc.classe ? `${sc.ruolo} · ${sc.classe}` : sc.ruolo}</p>
       <span class="rarita ${c.rarita}">${sc.rarita}</span></div></div>

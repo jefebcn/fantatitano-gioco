@@ -3,7 +3,7 @@
    usa la stessa simulazione del gioco (tre-torri/sim). Qui ci sono solo i collegamenti e l'orologio.
    La stanza resta sveglia finché ci sono telefoni collegati (niente letargo: la partita sta in memoria). */
 import { DurableObject } from 'cloudflare:workers';
-import { nuovaStanza, entra, ricevi, avanza, esce, risultati } from './stanza.js';
+import { nuovaStanza, entra, ricevi, avanza, esce, risultati, livelliArrivati, daChiedere } from './stanza.js';
 import * as S from './sala.js';
 import { DIRETTA, PASSO_MS } from '../../tre-torri/sim/config.js';
 
@@ -67,8 +67,28 @@ export class Stanza extends DurableObject {
     this.prese[lato] = presa;
     if (vecchia && vecchia !== presa) try { vecchia.close(1000, 'rientrato altrove'); } catch { /* già chiusa */ }
     this.manda(out, presa);
+    this.chiediLivelli();
     if (!this.orologio) this.orologio = setInterval(() => this.batti(), PASSO_MS);
     return lato;
+  }
+
+  /* I livelli delle carte di chi gioca una partita ufficiale (PR 2b): la stanza li chiede al server delle coppe con la
+     chiave segreta, una volta per giocatore, e parte quando ci sono (o dopo DIRETTA.livelli, vedi stanza.js). Senza
+     chiave o indirizzo, o se la risposta non arriva, quel giocatore gioca al primo livello. */
+  chiediLivelli() {
+    const st = this.st;
+    for (const lato of daChiedere(st)) {
+      const g = st.giocatori[lato];
+      g.chiesto = true;
+      if (!this.env.COPPE_URL || !this.env.COPPE_SEGRETO) { this.manda(livelliArrivati(st, lato, null, Date.now()), null); continue; }
+      const chiesta = fetch(this.env.COPPE_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-segreto': this.env.COPPE_SEGRETO },
+        body: JSON.stringify({ azione: 'livelli', ids: [g.partita] }),
+      }).then((r) => (r.ok ? r.json() : null)).then((j) => (j && Array.isArray(j.livelli) ? j.livelli[0] : null)).catch(() => null)
+        // la stanza può essere ricominciata nel frattempo: i livelli valgono solo per quella che li ha chiesti
+        .then((livelli) => { if (this.st === st) this.manda(livelliArrivati(st, lato, livelli, Date.now()), null); });
+      this.ctx.waitUntil(chiesta);
+    }
   }
 
   // l'orologio: la partita va avanti, e quando è finita (o la stanza chiusa) l'orologio si ferma

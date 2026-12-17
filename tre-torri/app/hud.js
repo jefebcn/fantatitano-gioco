@@ -2,7 +2,7 @@
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
 import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
-import { fiato, costo, statistiche } from '../sim/partita.js';
+import { fiato, costo, statistiche, livelloIn } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
 export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
@@ -244,7 +244,7 @@ function corpoCheSta(g, righe, peso, massimo, largo) {
 /* Una carta in mano, come quella della home: cornice del colore del ruolo, il disegno a tutta carta (giocatore, Tito
    o azione), in basso la fascia scura col nome e la classe, in alto il fiato e il ruolo. Chi non si può ancora pagare
    è velato, ma il fiato che serve resta in chiaro. */
-function carta(g, box, id, pronta, scelta) {
+function carta(g, box, id, pronta, scelta, livello = 1) {
   const c = CARTE[id];
   const su = scelta && !box.prossima ? -8 : 0;
   const x = box.x, y = box.y + su, w = box.w, h = box.h, tondo = Math.min(10, w * 0.14), bordo = Math.max(2, w * 0.035);
@@ -311,6 +311,15 @@ function carta(g, box, id, pronta, scelta) {
   g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
   g.fillStyle = COLORI.bianco; g.font = `${Math.round(Math.min(17, w * 0.2))}px ${ANTON}`;
   g.fillText(String(costo(id)), x + 4, y + 5);
+  /* Il livello della carta (PR 2b), sopra la fascia del nome, come sulle carte della home; al primo livello niente,
+     così chi non è ancora salito vede la carta di sempre. */
+  if (livello > 1) {
+    const testo = `Liv. ${livello}`, alto = Math.round(Math.min(12, w * 0.14));
+    g.font = `800 ${alto}px ${MONT}`;
+    const lw = g.measureText(testo).width + 8, ly = y + h - h * 0.3 - alto - 2;
+    g.fillStyle = velato(COLORI.notte, 0.9); g.beginPath(); g.roundRect(x + (w - lw) / 2, ly, lw, alto + 4, 5); g.fill();
+    g.fillStyle = COLORI.bianco; g.fillText(testo, x + w / 2, ly + alto / 2 + 2);
+  }
   if (scelta) { g.strokeStyle = COLORI.mio; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.stroke(); }
 }
 
@@ -332,7 +341,7 @@ function pannello(g, L, s, scelta) {
   const f = fiato(s, 0);
   for (const box of L.carte) {
     const id = box.prossima ? G.coda[0] : G.mano[box.indice];
-    if (id) carta(g, box, id, costo(id) <= f, !box.prossima && scelta === id);
+    if (id) carta(g, box, id, costo(id) <= f, !box.prossima && scelta === id, livelloIn(s, 0, id));
   }
 }
 
