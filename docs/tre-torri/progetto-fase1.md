@@ -1,6 +1,6 @@
 # Fantatitano – Tre Torri · Documento di progetto (fase 1)
 
-> Nome di lavoro: **Fantatitano Tre Torri**. Il nome definitivo va verificato con la consulente marchi prima dell'uscita.
+> Nome scelto da Alex il 17/12: **Titan Deck** (nome di lavoro «Fantatitano Tre Torri», che resta in cartelle e codice). Ricerca sul web del 17/12: nessun gioco con questo nome; prima dell'uscita va controllato il marchio (EUIPO e registro di San Marino) con la consulente.
 > Gioco di strategia a card in tempo reale con i personaggi dei giocatori veri del Campionato del Titano, partite da 3 minuti, su telefono in verticale, ambientato sul Titano.
 > Questo documento serve a Claude Code per costruire il **prototipo della fase 1**. Tutti i valori numerici sono una prima taratura e sono fatti per essere cambiati.
 
@@ -157,6 +157,35 @@ Nessuna card deve vincere da sola: il simulatore (§8) deve dirci se ce n'è una
 3. **Volto = il personaggio**, nome = cognome (come nelle card dell'app).
 
 **Forma della settimana:** il giocatore MVP di giornata (dai referti, già nel database) ha per 7 giorni una versione speciale della card (cornice dorata, +5% di danno). È l'aggancio con il campionato vero.
+
+### Consenso del calciatore e carte ritirate (Alex, 17/12)
+
+Il gioco **legge soltanto** `adesioni_giocatori` (database dell'app). Non scrive e non cambia mai le adesioni. Per ogni calciatore conta solo la sua adesione **più recente**.
+
+**Quando la carta si può usare:**
+- **Nelle parti gratuite** (partite, buste guadagnate giocando, vetrina): basta un consenso del personaggio valido, cioè `stato = 'verificato'` e `ritirato_at` vuoto. Va bene qualsiasi versione `p1`, `p2` o `p3` (Alex, 17/12).
+- **Nei contenuti a pagamento** (casse da 0,99 / 1,99 / 2,99 €, offerte): devono valere insieme `sponsor = true`, `versione` che inizia con `p3` o una versione più nuova, `stato = 'verificato'` e `ritirato_at` vuoto.
+  - Le adesioni `v1 · 17/10/2026` con `sponsor = true` riguardano solo il nome in iniziative con sponsor o premi, non il disegno nelle casse: non contano.
+  - Le `p1` e le `p2` non hanno la casella: non contano nemmeno loro.
+  - Al 17/12 nessuno ha ancora firmato la p3: le casse partono con **zero carte di calciatori** finché non arrivano le prime p3.
+
+**Se il calciatore ritira il consenso.** Il ritiro può essere di tutto (`ritirato_at`) o solo dei contenuti a pagamento. Il testo p3 promette che entro 7 giorni il personaggio non compare più nei contenuti a pagamento. Quindi:
+1. **La carta esce subito dalle casse e dalle offerte**: nessuna copia nuova.
+2. **Le copie già possedute diventano «Carta ritirata»**:
+   - disegno generico (una sagoma, niente personaggio) e nome della classe al posto del cognome;
+   - restano uguali classe, rarità, livello, tratto e valori, così chi l'ha trovata non perde niente in partita.
+   - Vale per tutte le copie, comprate o guadagnate: una regola sola, senza dover sapere da dove arriva ogni copia.
+3. **Risarcimento una tantum in monete** a chi possedeva la carta, con un avviso dentro il gioco: «Una tua carta è stata ritirata: ricevi N monete». L'importo per rarità sta in `src/config.js` (niente numeri sparsi nel codice).
+4. **Ritiro di tutto il consenso**: il personaggio sparisce anche dalle parti gratuite (bot, vetrina, buste). Ritiro del solo pagamento: nelle parti gratuite il personaggio può restare, ma le copie nelle collezioni seguono comunque il punto 2.
+5. **Chi controlla**: il server, non il telefono, almeno una volta al giorno (funzione Supabase o all'avvio della funzione partita). Così il ritiro si applica sempre entro i 7 giorni.
+6. **Il bucket `personaggi` non si tocca**: il gioco smette solo di caricare quell'immagine. Cancellare un file resta una decisione di Alex.
+
+**Prima del primo acquisto** (condizioni di vendita e schermata delle casse), insieme alle probabilità che chiedono App Store e Google Play, una riga chiara:
+> Le carte dei calciatori reali possono essere ritirate se il calciatore lo chiede. In quel caso la carta resta nella tua collezione con un disegno generico e gli stessi valori.
+
+**Perché si può fare.** Le vendite fatte prima del ritiro restano valide: ritirare il consenso non rende illecito quello che è stato fatto prima (GDPR art. 7.3). Da quel momento, però, il personaggio non deve più comparire nei contenuti a pagamento.
+
+**Da decidere nell'app, non qui:** come lo staff registra il ritiro del solo consenso per il pagamento. Il gioco segue comunque l'adesione più recente.
 
 **Fase 1:** si parte con **12 card**: 8 giocatori scelti per coprire tutte le classi e i tratti principali, più Tito e 3 azioni. Le statistiche del §3 diventano quelle delle classi; i nomi dei giocatori si scelgono con Alex.
 
