@@ -1,6 +1,19 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Progressi sul server (PR 2a, Alex 17/12):** monete, diamanti, buste, cammino, collezione e mazzi li tiene il
+  server (`tretorri_coppe.dati`, `supabase/008-tretorri-progressi-server.sql`); la home ne tiene una copia e la
+  sostituisce con quella del server entrando, dopo ogni partita e dopo ogni azione (`adotta` in `avvio.js`). Avviare,
+  aprire subito e aprire una busta, prendere un premio del cammino, salire di livello e salvare i mazzi passano dalla
+  funzione `tretorri-partita` con le stesse regole della home (`src/casa/nuova/stato.js`, il caso lo tira il server).
+  Senza rete queste azioni non si fanno («Non è andata»); la partita si gioca lo stesso. Le buste danno anche carte
+  (5 / 15 / 40 per blu, argento, oro; rarità 70 / 22 / 7 / 1%; mai le carte ancora chiuse). Ogni carta ha un livello
+  (1-9 per il lancio, `LIVELLI_CARTE` in `tre-torri/sim/config.js`): si sale con copie e monete (`HOME_NUOVA.livelli`),
+  dalla scheda della carta; sulla carta c'è «Liv. N». In partita i livelli non contano ancora (PR 2b): il server li
+  salva già con la partita. Busta con tanti premi: figure piccole e fitte (`PREMIO.misure.molti`). Corretto anche
+  un errore vecchio: dal 15/12 mancava `--vh` e i premi avevano misure a caso. Prove: `scripts/prove/progressi.cjs`
+  (nella CI), coppe-server, `supabase/prove/008-progressi-prova.sql`. Al merge: applicare la 008 al database e
+  ripubblicare la funzione sul commit nuovo.
 - **Prandelli, carta epica (Alex, 17/12):** «il Pistolero», regista col tratto nuovo `raffica` (solo numeri: colpi
   ogni 75%, vita 140%, gittata −2000, quindi colpo ogni 18 passi, vita 840, gittata 3000; costo 4, terra e aria).
   Simulatore (1000 partite, semi 1 e 7): Prandelli 50,4% e 50,1%, nessuna anomalia; principiante e livelli del bot

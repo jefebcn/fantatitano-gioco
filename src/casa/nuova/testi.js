@@ -64,6 +64,12 @@ export const T = {
   classificaSolo: 'Per ora la classifica sei tu.',
   classificaAltri: (n) => (n === 1 ? 'Un altro compagno non gioca ancora a Tre Torri.' : `Altri ${n} compagni non giocano ancora a Tre Torri.`),
   classificaTu: 'Tu',
+  // collezione e livelli (Alex, 17/12)
+  livCorto: (n) => `Liv. ${n}`, livelloCarta: (n) => `Livello ${n}`, livelloMassimo: 'È al livello più alto, per ora.',
+  copieVerso: (c, n, l) => `${c} carte su ${n} per il livello ${l}`, saliA: (l, m) => `Sali al livello ${l} · ${m}`,
+  servonoCopie: (n) => (n === 1 ? 'Manca ancora una carta: si trovano nelle buste.' : `Mancano ancora ${n} carte: si trovano nelle buste.`),
+  servonoMonete: (n) => `Mancano ${n} monete.`,
+  nonRiuscito: 'Non è andata', controllaRete: 'Controlla la connessione e riprova.',
   classificaViste: { generale: 'Generale', lega: 'La mia lega' },
   classificaGeneraleSotto: (n) => `Tutti i giocatori · i primi ${n}`,
   classificaGeneraleVuota: 'Ancora nessuno in classifica: gioca la prima partita!',

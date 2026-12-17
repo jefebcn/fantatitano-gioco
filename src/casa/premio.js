@@ -27,7 +27,7 @@ const PRIMA = document.getElementById('vs');
   <div class="pDentro nas"><h3 id="prT"></h3><p id="prS"></p><div class="pLista" id="prL"></div><button class="bottone" id="prOk">${t('dopo.continua')}</button></div></div>`);
 const radice = document.getElementById('premio'), el = (s) => radice.querySelector(s), FORMA = ILLUSTRAZIONI['busta-giorno'];
 // le misure dello stile vengono da qui, così stanno in un posto solo
-radice.style.setProperty('--busta', M.busta); radice.style.setProperty('--fig', M.premio); radice.style.setProperty('--uno', M.uno); radice.style.setProperty('--forma', `${FORMA[0]}/${FORMA[1]}`);
+radice.style.setProperty('--busta', M.busta); radice.style.setProperty('--fig', M.premio); radice.style.setProperty('--uno', M.uno); radice.style.setProperty('--piccolo', M.piccolo); radice.style.setProperty('--forma', `${FORMA[0]}/${FORMA[1]}`);
 
 // corsa: cambia a ogni apertura e a ogni salto, così un'apertura interrotta smette di andare avanti. vive: le animazioni
 // della scena; scie: lampo e scintille, che finiscono da sole; giro: i raggi che girano. quando: cosa fare alla
@@ -120,6 +120,8 @@ export function apriPremio({ titolo, sotto = '', premi, busta: quale = 'giorno',
   elenco = premi.filter((p) => p && p.quanti > 0);
   el('#prT').textContent = titolo; el('#prS').textContent = sotto; el('#prS').classList.toggle('nas', !sotto);
   el('#prL').innerHTML = elenco.map((p) => premio(p, M.premio)).join('');
+  // tanti premi (una busta piena di carte): l'elenco li mostra piccoli, così stanno tutti nello schermo
+  el('#prL').classList.toggle('pMolti', elenco.length > M.molti);
   // la busta è la stessa immagine due volte: il corpo, e il bordo in alto che si strappa
   el('.pBusta').innerHTML = figura(`busta-${quale}`, largo, 'pCorpo') + figura(`busta-${quale}`, largo, 'pStrappo');
   radice.classList.remove('nas', 'aperto'); radice.classList.toggle('breve', !lungo); radice.classList.toggle('raggi', lungo);

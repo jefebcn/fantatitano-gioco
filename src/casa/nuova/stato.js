@@ -3,7 +3,8 @@
    funzione: così le prove (scripts/prova-home-nuova.mjs) lo fanno girare sempre uguale, anche senza browser.
    Lo stato sta sul telefono (localStorage) e, dentro Fantatitano, anche sull'account (account.js, regola in scegli). */
 import { HOME_NUOVA as H } from '../../config.js';
-import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi } from './carte.js';
+import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi, carta } from './carte.js';
+import { LIVELLI_CARTE } from '../../../tre-torri/sim/config.js';
 
 const ORA = 3600e3;
 /** Le carte che danno i premi del cammino: chi comincia non le ha. */
@@ -26,7 +27,22 @@ export function nuovo() {
     record: H.inizio.coppe, premi: [], chiuse: CHIUSE.slice(), chiuseNote: CHIUSE.slice(),
     // rev: quante volte è stato salvato; conto: l'account con cui questa copia è stata allineata l'ultima volta
     rev: 0, conto: null,
+    // la collezione: per ogni carta il livello e le copie trovate (Alex, 17/12)
+    collezione: collezioneNuova(),
   };
+}
+const collezioneNuova = () => Object.fromEntries(CARTE.map((k) => [k, { livello: 1, copie: 0 }]));
+// una collezione salvata, messa in ordine: tutte le carte, livelli tra 1 e il tetto, copie da zero in su
+function collezioneDa(c) {
+  const n = collezioneNuova();
+  if (!c || typeof c !== 'object') return n;
+  for (const k of CARTE) {
+    const x = c[k];
+    if (!x) continue;
+    const livello = Number.isInteger(x.livello) ? Math.min(LIVELLI_CARTE.massimo, Math.max(1, x.livello)) : 1;
+    n[k] = { livello, copie: Number.isInteger(x.copie) && x.copie > 0 ? x.copie : 0 };
+  }
+  return n;
 }
 
 // un mazzo va bene se ha il numero giusto di carte, tutte diverse e tutte esistenti
@@ -54,7 +70,8 @@ export function leggi(testo) {
     /* Dal 15/12 il livello del bot non si sceglie più dalla home (Alex: il bot non si dichiara): una scelta salvata prima
        non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
     const livelloBot = null;
-    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record };
+    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record,
+      collezione: collezioneDa(s.collezione) };
   } catch { return nuovo(); }
 }
 
@@ -226,20 +243,64 @@ export function subito(S, i, ora) {
 }
 // un numero intero tra da e a, compresi
 const tra = (caso, [da, a]) => da + Math.floor(caso() * (a - da + 1));
-/** Cosa c'è in una busta: monete (che crescono con l'arena) e diamanti. Nella fase 1 niente carte: le hai già tutte. */
-export function contenuto(tipo, arenaMax, caso = Math.random) {
+/**
+ * Pesca n carte tra quelle che si possono trovare (aperte, cioè non chiuse dal cammino): prima la rarità coi pesi di
+ * H.rarita (tra quelle che hanno almeno una carta), poi una carta di quella rarità. Torna { carta: quante }.
+ */
+export function pesca(aperte, n, caso = Math.random) {
+  const per = {};
+  for (const k of aperte) (per[carta(k).rarita] ||= []).push(k);
+  const rarita = Object.keys(H.rarita).filter((r) => per[r] && per[r].length);
+  const tot = rarita.reduce((s, r) => s + H.rarita[r], 0), fuori = {};
+  for (let i = 0; i < n && tot > 0; i++) {
+    let x = caso() * tot, r = rarita[rarita.length - 1];
+    for (const q of rarita) { if (x < H.rarita[q]) { r = q; break; } x -= H.rarita[q]; }
+    const k = per[r][Math.floor(caso() * per[r].length)];
+    fuori[k] = (fuori[k] || 0) + 1;
+  }
+  return fuori;
+}
+/** Le carte che si possono trovare nelle buste: tutte quelle non chiuse dal cammino. */
+export const aperte = (S) => CARTE.filter((k) => !S.chiuse.includes(k));
+/** Cosa c'è in una busta: monete (che crescono con l'arena), diamanti e, se si sa quali, le carte da trovare. */
+export function contenuto(tipo, arenaMax, caso = Math.random, trovabili = null) {
   const B = H.buste[tipo];
-  return { tipo, monete: Math.round(tra(caso, B.monete) * (1 + H.perArena * arenaMax)), diamanti: tra(caso, B.diamanti) };
+  const d = { tipo, monete: Math.round(tra(caso, B.monete) * (1 + H.perArena * arenaMax)), diamanti: tra(caso, B.diamanti) };
+  if (trovabili) d.carte = pesca(trovabili, B.carte, caso);
+  return d;
+}
+// mette nello stato quello che c'era in una busta: monete, diamanti e copie nella collezione
+function incassa(S, d) {
+  S.monete += d.monete; S.diamanti += d.diamanti;
+  for (const [k, n] of Object.entries(d.carte || {})) if (S.collezione[k]) S.collezione[k].copie += n;
 }
 /** Apre una busta pronta: la toglie dal suo posto, mette nello stato quello che c'era e lo torna. null se non è pronta. */
 export function apri(S, i, ora, caso = Math.random) {
   const b = S.buste[i];
   if (comeSta(b, ora).stato !== 'pronta') return null;
   S.buste[i] = null;
-  const d = contenuto(b.tipo, S.arenaMax, caso);
-  S.monete += d.monete; S.diamanti += d.diamanti;
+  const d = contenuto(b.tipo, S.arenaMax, caso, aperte(S));
+  incassa(S, d);
   return d;
 }
+
+// ---------- livelli delle carte ----------
+/** Il prossimo livello di una carta: quante copie e monete servono, se si può salire adesso. null al tetto. */
+export function prossimo(S, k) {
+  const c = S.collezione[k];
+  if (!c || c.livello >= LIVELLI_CARTE.massimo) return null;
+  const carte = H.livelli.carte[c.livello - 1], monete = H.livelli.monete[c.livello - 1];
+  return { livello: c.livello + 1, carte, monete, puo: c.copie >= carte && S.monete >= monete && !S.chiuse.includes(k) };
+}
+/** Sale di un livello: paga copie e monete. Torna il nuovo livello, o 0 se non si può. */
+export function sali(S, k) {
+  const p = prossimo(S, k);
+  if (!p || !p.puo) return 0;
+  S.collezione[k].copie -= p.carte; S.monete -= p.monete; S.collezione[k].livello = p.livello;
+  return p.livello;
+}
+/** I livelli delle carte di un mazzo, per la partita: { carta: livello }. */
+export const livelliDi = (S, m) => Object.fromEntries(m.map((k) => [k, (S.collezione[k] || { livello: 1 }).livello]));
 
 // ---------- i premi del cammino ----------
 /** Un premio del cammino: 'preso', 'pronto' (le coppe più alte mai fatte ci arrivano) o 'lontano'. */
@@ -252,12 +313,14 @@ export function prendiPremio(S, coppe, caso = Math.random) {
   const p = H.cammino.premi.find((x) => x.coppe === coppe);
   if (!p || statoPremio(S, p) !== 'pronto') return null;
   S.premi.push(coppe);
-  const busta = p.busta ? contenuto(p.busta, S.arenaMax, caso) : null;
+  // la carta del premio si apre prima della busta, così la busta la può già trovare
+  const aperta = p.carta && S.chiuse.includes(p.carta) ? p.carta : null;
+  if (aperta) S.chiuse = S.chiuse.filter((k) => k !== aperta);
+  const busta = p.busta ? contenuto(p.busta, S.arenaMax, caso, aperte(S)) : null;
   const monete = p.monete || 0, diamanti = p.diamanti || 0;
-  S.monete += monete + (busta ? busta.monete : 0); S.diamanti += diamanti + (busta ? busta.diamanti : 0);
-  const carta = p.carta && S.chiuse.includes(p.carta) ? p.carta : null;
-  if (carta) S.chiuse = S.chiuse.filter((k) => k !== carta);
-  return { coppe, monete, diamanti, busta, carta };
+  S.monete += monete; S.diamanti += diamanti;
+  if (busta) incassa(S, busta);
+  return { coppe, monete, diamanti, busta, carta: aperta };
 }
 /** La carta è ancora chiusa? */
 export const chiusa = (S, k) => S.chiuse.includes(k);

@@ -77,6 +77,16 @@ export const FIATO = {
 // Mazzo da 8 carte diverse, 4 in mano più la prossima.
 export const MAZZO = { carte: 8, mano: 4 };
 
+/* I livelli delle carte in partita (Alex, 17/12). crescita: vita e danno crescono di tanto per cento a ogni livello
+   sopra il primo; massimo: il livello più alto per ora (al lancio 9, poi 12); amichevole: il livello di tutte le carte
+   di tutti e due nelle sfide con un amico; bot: i livelli delle carte del bot, da a (compresi), per ogni bot. */
+export const LIVELLI_CARTE = {
+  crescita: 6,
+  massimo: 9,
+  amichevole: 1,
+  bot: { primo: [1, 1], facile: [1, 3], medio: [3, 5], difficile: [5, 7] },
+};
+
 // Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
 export const ENTRATA = 20;
 
