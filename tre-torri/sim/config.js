@@ -87,8 +87,8 @@ export const LIVELLI_CARTE = {
   bot: { primo: [1, 1], facile: [1, 2], medio: [3, 5], difficile: [5, 7] },
 };
 
-// Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
-export const ENTRATA = 20;
+// Dopo essere posata, un'unità impiega mezzo secondo a entrare in gioco (Alex, 17/12: era 1 s, «c'è un po' di attesa»).
+export const ENTRATA = 10;
 
 // Ritardo tra la giocata e il passo in cui viene eseguita contro il bot: 0. In diretta vale DIRETTA.ritardo, qui sotto.
 export const RITARDO_GIOCATA = 0;
@@ -102,7 +102,8 @@ export const RITARDO_GIOCATA = 0;
    mandare il link della sfida a un amico e farglielo aprire). assenza: millesimi dopo i quali chi
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
-   17/12: il «via» porta i livelli delle carte). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
+   le regole vecchie andrebbe fuori passo). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -111,7 +112,7 @@ export const RITARDO_GIOCATA = 0;
    La sala (server/src/sala.js), dove si cerca l'avversario: cerca: millesimi dopo i quali, se nessuno è arrivato, la
    sala risponde «nessuno» e si gioca col bot (simile all'attesa della ricerca di oggi, HOME_NUOVA.ricerca); cifre:
    lettere del codice della stanza che la sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 2, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 3, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12 };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.

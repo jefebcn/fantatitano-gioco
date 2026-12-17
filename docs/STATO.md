@@ -7,6 +7,12 @@
   destra (`FIGURINE.diagonali`, `verso` in `tre-torri/grafica/figurine.js`); `scripts/figurine.mjs` pulisce anche
   `<id>_diag`. Anche Pasolini sulla ruspa (`pasolini_diag`, 5 × 4: avanza e colpisce con la chiave, di fronte e di
   schiena; `figurine/pasolini_diag_v1.webp`). Solo grafica: partita e replay uguali.
+- **Carte in campo più svelte (Alex, 17/12: «c'è un po' di attesa»):** una carta posata entra in gioco in mezzo
+  secondo invece di uno (`ENTRATA` 20 → 10 passi); la caduta dall'alto dura quanto l'entrata. Simulazione sugli
+  stessi semi (1000 partite, seme 1): medio contro medio 479-504 → 493-474, medio contro difficile 34,3 → 28,4%, chi
+  è nuovo contro primo 92,4 → 92,8%, facile 64,7 → 62,6%, medio 40,9 → 41,2%, difficile 16,8 → 15,4%; carte tra
+  44,5% (Pasolini, Fallo tattico) e 53,7% (Tito); nessuna anomalia. Cambia le regole: `DIRETTA.versione` 3, funzione
+  `tretorri-partita` e server della diretta da ripubblicare insieme alla pagina; i replay salvati prima divergono.
 - **Figurine davanti alle torri (Alex, 17/12, foto del toro di Nanni):** la figurina è un'immagine piatta rivolta alla
   telecamera, che sta in alto: la parte alta pendeva all'indietro e finiva dentro la torre, che la copriva (la testa
   del cavaliere spariva). Ora la profondità di ogni punto è quella del punto alla stessa altezza sopra i piedi, come
