@@ -8,6 +8,8 @@ import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi } from './carte.js';
 const ORA = 3600e3;
 /** Le carte che danno i premi del cammino: chi comincia non le ha. */
 export const CHIUSE = H.cammino.premi.filter((p) => p.carta).map((p) => p.carta);
+// le carte chiuse che conoscevano i salvataggi fatti prima che se ne aggiungessero altre (Prandelli, 17/12)
+const CHIUSE_PRIMA = ['fusco', 'tito'];
 // versione 2: Tre Torri, con coppe e carte della partita. I salvataggi della prova di prima tengono solo nome e saldi
 export const VERSIONE = 2;
 
@@ -21,7 +23,7 @@ export function nuovo() {
     livelloBot: null, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, ultimoSeed: 0,
     // record sono le coppe più alte mai fatte, che aprono i premi del cammino. premi sono le coppe dei premi già
     // presi. chiuse sono le carte che si aprono solo col loro premio del cammino
-    record: H.inizio.coppe, premi: [], chiuse: CHIUSE.slice(),
+    record: H.inizio.coppe, premi: [], chiuse: CHIUSE.slice(), chiuseNote: CHIUSE.slice(),
     // rev: quante volte è stato salvato; conto: l'account con cui questa copia è stata allineata l'ultima volta
     rev: 0, conto: null,
   };
@@ -40,16 +42,19 @@ export function leggi(testo) {
     if (s.v !== VERSIONE) return { ...n, nome: s.nome || n.nome, monete: s.monete ?? n.monete, diamanti: s.diamanti ?? n.diamanti, esperienza: s.esperienza ?? 0 };
     const buste = Array.from({ length: H.posti }, (_, i) => (s.buste && s.buste[i] && H.buste[s.buste[i].tipo] ? s.buste[i] : null));
     // i mazzi rovinati (o con carte che non ci sono più) tornano al mazzo iniziale
-    // chi giocava prima dei premi del cammino tiene tutte le carte che aveva (nessuna chiusa)
-    const chiuse = Array.isArray(s.chiuse) ? CHIUSE.filter((k) => s.chiuse.includes(k)) : [];
     const premi = Array.isArray(s.premi) ? s.premi.filter((c) => H.cammino.premi.some((p) => p.coppe === c)) : [];
+    /* chi giocava prima dei premi del cammino tiene tutte le carte che aveva (nessuna chiusa). Una carta chiusa che il
+       salvataggio non conosceva ancora (chiuseNote) parte chiusa, tranne per chi ha già preso il suo premio. */
+    const note = Array.isArray(s.chiuseNote) ? s.chiuseNote : CHIUSE_PRIMA;
+    const preso = (k) => premi.includes(H.cammino.premi.find((p) => p.carta === k).coppe);
+    const chiuse = Array.isArray(s.chiuse) ? CHIUSE.filter((k) => (note.includes(k) ? s.chiuse.includes(k) : !preso(k))) : [];
     const record = Math.max(Number(s.record) || 0, Number(s.coppe) || 0);
     const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) && !s.mazzi[i].some((k) => chiuse.includes(k)) ? s.mazzi[i] : m));
     const attivo = s.attivo >= 0 && s.attivo < H.mazzi ? s.attivo : 0;
     /* Dal 15/12 il livello del bot non si sceglie più dalla home (Alex: il bot non si dichiara): una scelta salvata prima
        non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
     const livelloBot = null;
-    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, premi, record };
+    return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record };
   } catch { return nuovo(); }
 }
 

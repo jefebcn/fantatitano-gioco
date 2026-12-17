@@ -17,7 +17,7 @@ const seme = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ORA = 3600e3;
 
 // ---------- le carte: quelle della partita, senza copiarne i numeri ----------
-ok(CARTE.length === 12, `12 carte nella home (${CARTE.length})`);
+ok(CARTE.length === 13, `13 carte nella home (${CARTE.length})`);
 ok(CARTE.every((k) => TUTTE[k] && !TUTTE[k].soloBot), 'le carte della home sono quelle della partita, senza quelle solo del bot');
 ok(CARTE.every((k) => fiatoDi(k) === costo(k)), 'il fiato è quello che calcola la partita');
 for (const k of CARTE) {
@@ -36,8 +36,16 @@ ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8 && MAZZO_IN
 let S = N.nuovo();
 ok(S.mazzi.length === H.mazzi && S.mazzi.every(N.mazzoValido), 'tre mazzi validi all\'inizio');
 const fuori = N.fuori(S);
-ok(fuori.length === 4, 'quattro carte fuori dal mazzo');
-ok(JSON.stringify(S.chiuse) === JSON.stringify(N.CHIUSE) && N.CHIUSE.join() === 'fusco,tito', 'chi comincia ha chiuse Fusco e Tito');
+ok(fuori.length === 5, 'cinque carte fuori dal mazzo');
+ok(JSON.stringify(S.chiuse) === JSON.stringify(N.CHIUSE) && N.CHIUSE.join() === 'fusco,prandelli,tito', 'chi comincia ha chiuse Fusco, Prandelli e Tito');
+// Prandelli (17/12) in un salvataggio di prima: chiuso, ma aperto per chi ha già preso il premio delle 700 coppe
+{
+  const vecchio = { ...N.nuovo(), chiuse: ['tito'], premi: [400] };
+  delete vecchio.chiuseNote;
+  ok(JSON.stringify(N.leggi(JSON.stringify(vecchio)).chiuse) === '["prandelli","tito"]', 'un salvataggio di prima apre Prandelli senza premio');
+  ok(JSON.stringify(N.leggi(JSON.stringify({ ...vecchio, premi: [400, 700] })).chiuse) === '["tito"]', 'chi aveva già il premio delle 700 coppe non ha Prandelli');
+  ok(JSON.stringify(N.leggi(JSON.stringify({ ...N.nuovo(), chiuse: ['tito'] })).chiuse) === '["tito"]', 'un salvataggio nuovo non richiude le carte aperte');
+}
 ok(!N.cambia(S, 0, 'fusco') && !N.mazzo(S).includes('fusco'), 'una carta chiusa non entra nel mazzo');
 const aperte = fuori.filter((k) => !N.chiusa(S, k));
 ok(N.cambia(S, 0, aperte[0]) && N.mazzo(S)[0] === aperte[0] && N.mazzoValido(N.mazzo(S)), 'una carta fuori prende il posto di una del mazzo');

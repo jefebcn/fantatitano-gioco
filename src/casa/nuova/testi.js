@@ -112,6 +112,7 @@ export const T = {
     ulizio: 'Ulizio, lo chef, cura chi gli sta intorno: tienilo dietro al gruppo.',
     bernardi: 'Bernardi tira da lontano con l\'arco: mettilo dietro Pasolini e la ruspa gli fa da scudo.',
     babboni: 'Babboni in moto va dritto alle torri: lancialo quando la corsia è libera.',
+    prandelli: 'Prandelli spara a raffica con due pistole, a terra e in aria: tienilo un passo dietro chi para i colpi.',
     tito: 'Io volo! Mi colpiscono solo le torri, il portiere, i registi, la rovesciata e chi vola come me.',
     rovesciata: 'La rovesciata arriva dopo un secondo: mirala dove stanno andando, non dove sono.',
     fallo: 'Il fallo tattico ferma un gruppo di avversari per un attimo: perfetto contro la Curva.',
@@ -164,7 +165,7 @@ export const T = {
   caselle: (n) => `${dec(n)} caselle`, secondi: (n) => `${dec(n)} secondi`,
   tratto: 'Tratto',
   // i temi dei personaggi (gli oggetti del pacchetto 3D di Alex) e cosa fa ogni tratto
-  temi: { nanni: 'Toro', pasolini: 'Ruspa', azzurro: 'Deltaplano', fusco: 'Cappello da mago', ulizio: 'Cappello da chef', bernardi: 'Arco', babboni: 'Moto' },
+  temi: { nanni: 'Toro', pasolini: 'Ruspa', azzurro: 'Deltaplano', fusco: 'Cappello da mago', ulizio: 'Cappello da chef', bernardi: 'Arco', babboni: 'Moto', prandelli: 'Due pistole' },
   tratti: {
     corazza: { nome: 'Corazza', fa: 'Prende un quarto dei colpi in meno, ma va col passo lento.' },
     carica: { nome: 'Carica', fa: 'Scatta sul primo bersaglio e il primo colpo vale doppio.' },
@@ -172,6 +173,7 @@ export const T = {
     incantesimo: { nome: 'Incantesimo', fa: 'Al primo colpo rallenta i nemici vicini.' },
     cura: { nome: 'Rifornimento', fa: 'Cura le unità amiche vicine, anche sé stesso.' },
     tiroLungo: { nome: 'Tiro lungo', fa: 'Tira da più lontano e colpisce anche le unità in volo.' },
+    raffica: { nome: 'Raffica', fa: 'Spara molto più spesso e regge più colpi, ma tira più corto.' },
   },
   faClasse: {
     portiere: 'Resta fermo dove lo metti per 30 secondi e attira le unità di terra nemiche.',

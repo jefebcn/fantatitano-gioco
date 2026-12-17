@@ -27,7 +27,7 @@ const { lato: L, piedi: PIEDI, centro: CENTRO } = FIGURINE;
 const S = FIGURINE.sorgente;
 
 // Toglie lo sfondo di una cella (RGBA, larga w e alta h) e restituisce i pezzi del disegno rimasti.
-function pulisci(px, w, h, ultima, aste, maglia) {
+function pulisci(px, w, h, ultima, aste, maglia, sbava = false) {
   const n = w * h, fondo = new Uint8Array(n), coda = new Int32Array(n);
   const chiaro = (i) => px[i * 4 + 3] < 16 || Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) >= S.soglia;
   // Tra corde e cavi sottili il bianco del JPEG si sporca di grigio: lì un buco si riconosce con una soglia più bassa.
@@ -147,7 +147,9 @@ function pulisci(px, w, h, ultima, aste, maglia) {
   const tolti = [];
   const tenuti = pezzi.filter((p) => {
     const firma = ultima && p.x0 > w * (1 - S.angolo) && p.y0 > h * (1 - S.angolo) && p.area < w * h * 0.02;
-    if (p.area >= S.minimo && !firma) return true;
+    // nei fogli dove i fotogrammi si toccano (S.sbavature), i pezzetti sul bordo della cella sono del vicino
+    const vicino = sbava && p.area < w * h * S.sbavatura && (p.x0 === 0 || p.y0 === 0 || p.x1 === w - 1 || p.y1 === h - 1);
+    if (p.area >= S.minimo && !firma && !vicino) return true;
     tolti.push(p);
     return false;
   });
@@ -177,11 +179,14 @@ for (const nomeFile of file) {
   const W = info.width, H = info.height;
   const celle = [];
   let tolti = 0, buchi = 0, firma = false;
+  // le righe del disegno nell'ordine della tavola (FIGURINE.ordine): r è la riga della tavola, rr quella del disegno
+  const ordine = griglia === FIGURINE && FIGURINE.ordine[carta] ? FIGURINE.ordine[carta] : null;
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    const x0 = Math.round(c * W / C), x1 = Math.round((c + 1) * W / C), y0 = Math.round(r * H / R), y1 = Math.round((r + 1) * H / R);
+    const rr = ordine ? ordine[r] : r;
+    const x0 = Math.round(c * W / C), x1 = Math.round((c + 1) * W / C), y0 = Math.round(rr * H / R), y1 = Math.round((rr + 1) * H / R);
     const w = x1 - x0, h = y1 - y0, px = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) data.copy(px, y * w * 4, ((y0 + y) * W + x0) * 4, ((y0 + y) * W + x1) * 4);
-    const p = pulisci(px, w, h, r === R - 1 && c === C - 1, S.aste.includes(carta), S.maglia.includes(carta));
+    const p = pulisci(px, w, h, rr === R - 1 && c === C - 1, S.aste.includes(carta), S.maglia.includes(carta), S.sbavature.includes(carta));
     tolti += p.tolti; buchi += p.buchi; firma ||= p.firma;
     if (!p.tenuti.length) { celle.push({ r, c, w, h, px, vuota: true }); continue; }
     const corpo = p.tenuti.reduce((a, b) => (b.area > a.area ? b : a));

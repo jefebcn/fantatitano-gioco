@@ -1,6 +1,13 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Prandelli, carta epica (Alex, 17/12):** «il Pistolero», regista col tratto nuovo `raffica` (solo numeri: colpi
+  ogni 75%, vita 140%, gittata −2000, quindi colpo ogni 18 passi, vita 840, gittata 3000; costo 4, terra e aria).
+  Simulatore (1000 partite, semi 1 e 7): Prandelli 50,4% e 50,1%, nessuna anomalia; principiante e livelli del bot
+  uguali a prima; replay 30 su 30. Si apre al premio delle 700 coppe del cammino: chi l'aveva già preso lo trova
+  aperto, gli altri chiuso (`chiuseNote` nel salvataggio). Fogli ripuliti da `scripts/figurine.mjs` con due regole
+  nuove: `FIGURINE.ordine` (righe disegnate in un altro ordine) e `sbavature` (pezzetti del fotogramma vicino);
+  tavole nel bucket. Al merge: ripubblicare la funzione delle coppe sul commit nuovo e il server della diretta.
 - **Classifica generale (Alex, 17/12):** le coppe che contano le scrive il server. GIOCA chiede la partita alla
   funzione `tretorri-partita` (Supabase), che dà seme e bot; a fine partita la home manda le giocate del giocatore e il
   server rigioca la partita col bot che gioca da sé (`tre-torri/sim/verifica.js`): stesso stato del telefono, i

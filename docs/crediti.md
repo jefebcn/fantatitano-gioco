@@ -98,6 +98,13 @@ al momento.
 - L'impostazione (due metà divise da un lampo, capitano al centro, coppa in basso) viene dalle schermate di esempio
   mandate da Alex; nessun file, personaggio o marchio di altri giochi.
 
+### Prandelli, la carta epica «il Pistolero» (17/12)
+- Disegni mandati da Alex (due fogli: 6 × 5 e 5 × 3), ripuliti con `scripts/figurine.mjs` e messi solo nel bucket
+  «personaggi» (`figurine/prandelli_v1.webp`, `figurine/prandelli_extra_v1.webp`), mai nel repository. Ritratto della
+  carta: `giocatori/trefiori_24.webp`, lo stesso dell'app. Adesione verificata (FT-5ZY4) per il gioco; **senza** il
+  consenso commerciale, quindi la carta non entra nelle casse a pagamento finché non lo dà. Alex mostra a Prandelli
+  l'aspetto da pistolero prima della pubblicazione.
+
 ## Solo studiato: idee, nessun codice e nessun file
 
 - **openfootmanager** (GPL v3), https://github.com/openfootmanager/openfootmanager — come un gestionale modella
