@@ -1,6 +1,10 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Il gioco si chiama Titan Deck (Alex, 17/12):** logo fatto con Higgsfield (scritta oro e viola su una carta d'oro col
+  pallone e le tre torri, scelto da Alex tra tre proposte) nella schermata di caricamento (`public/img/nuova/logo-titan-deck@1x/2x/3x.webp`);
+  titoli delle pagine e testi visibili cambiati. Cartelle e nomi interni restano `tre-torri`. Icona dell'app: da fare.
+- **Barra in basso (17/12):** sull'iPhone le schede arrivano fino al bordo dello schermo, niente striscia vuota sotto.
 - **Negozio, PR 3a (Alex, 17/12):** in Premi le tre casse (piccola 3 buste d'argento, media 2 d'oro e 2 d'argento,
   grande 5 d'oro con un'epica sicura), immagini nuove fatte con Higgsfield (la grande rossa col castello, scelta di
   Alex). Le probabilità si vedono sempre prima di comprare: solo le rarità che possono uscire (Tito non c'è finché è
