@@ -10,7 +10,7 @@
      il pallone di lato.
    - Una scala sola per tutti i fotogrammi dello stesso personaggio.
    I disegni sono di giocatori veri: ingresso e uscita stanno fuori dal repo (pubblico). Nel repo va solo il JSON.
-   Uso: node scripts/figurine.mjs <cartella dei disegni, <id carta>.jpg|png|webp o <id carta>_extra.jpg> <cartella di uscita> */
+   Uso: node scripts/figurine.mjs <cartella dei disegni, <id carta>.jpg|png|webp o <id carta>_extra.jpg, <id carta>_diag.jpg> <cartella di uscita> */
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -168,9 +168,11 @@ for (const nomeFile of file) {
   const id = path.basename(nomeFile).replace(/\.[^.]+$/, '');
   /* Il secondo foglio di una carta (<id>_extra, FIGURINE.extra) ha le stesse regole della carta: si pulisce e si
      scala da solo, il gioco poi lo porta alla stessa statura con la sua misura in `alto`. */
-  const carta = id.replace(/_extra$/, '');
-  // la griglia: quella del secondo foglio, se ne ha una sua, altrimenti quella di tutte le tavole
-  const griglia = id !== carta && FIGURINE.extra[carta] ? FIGURINE.extra[carta] : FIGURINE;
+  const carta = id.replace(/_(extra|diag)$/, '');
+  /* la griglia: quella del secondo foglio (FIGURINE.extra) o del terzo in diagonale (<id>_diag, FIGURINE.diagonali),
+     se ne ha una sua, altrimenti quella di tutte le tavole */
+  const altro = id.endsWith('_diag') ? FIGURINE.diagonali[carta] : id !== carta ? FIGURINE.extra[carta] : null;
+  const griglia = altro || FIGURINE;
   const C = griglia.colonne, R = griglia.righe;
   const st = statistiche(carta);
   if (!st) { console.log(`✗ ${nomeFile}: «${id}» non è una carta giocatore`); continue; }

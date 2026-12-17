@@ -664,7 +664,7 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -678,6 +678,15 @@ export const FIGURINE = {
     prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     tordella: { colonne: 5, righe: 3, gesti: { fermoSu: 0, colpoSu: 1, ko: 2 } },
   },
+  /* Il terzo foglio di una carta (<id>_diag), in diagonale (Alex, 17/12, Bernardi 5 × 6): 0 cammina in diagonale di
+     fronte, 1 e 2 tira di fronte (due varianti, a turno), 3 cammina in diagonale di schiena, 4 tira di schiena,
+     5 fermo di schiena. Il disegno guarda a sinistra, a destra si specchia. Chi ce l'ha lo usa quando guarda di
+     sbieco: quando il seno dell'angolo tra dove guarda e l'asse più vicino (su e giù o di lato) supera `obliquo`
+     (0,38 è poco più di 22 gradi). */
+  diagonali: {
+    bernardi: { colonne: 5, righe: 6, gesti: { giu: 0, colpoGiu: 1, colpoGiuBis: 2, su: 3, colpoSu: 4, fermoSu: 5 } },
+  },
+  obliquo: 0.38,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato. */
