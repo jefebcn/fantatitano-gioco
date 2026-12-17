@@ -176,8 +176,9 @@ function verso(f, colpo) {
   if (f.diag && Math.abs(x) > F.obliquo && Math.abs(z) > F.obliquo) {
     const D = f.diag.gesti;
     if (z < 0) return [colpo ? D.colpoSu : D.su, x > 0, 'diag'];
-    // i due tiri di fronte si danno il turno
-    return [colpo ? (f.colpiDiag++ % 2 ? D.colpoGiuBis : D.colpoGiu) : D.giu, x > 0, 'diag'];
+    // i due tiri di fronte si danno il turno, se il foglio ne ha due
+    const bis = D.colpoGiuBis != null && f.colpiDiag++ % 2;
+    return [colpo ? (bis ? D.colpoGiuBis : D.colpoGiu) : D.giu, x > 0, 'diag'];
   }
   if (Math.abs(x) > Math.abs(z)) return [colpo ? G.colpoLato : G.lato, x < 0];
   // verso l'alto chi ha il secondo foglio tira di schiena (terzo valore: la riga è del secondo foglio)

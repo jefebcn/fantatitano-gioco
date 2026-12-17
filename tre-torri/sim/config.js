@@ -664,7 +664,7 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -685,6 +685,8 @@ export const FIGURINE = {
      (0,38 è poco più di 22 gradi). */
   diagonali: {
     bernardi: { colonne: 5, righe: 6, gesti: { giu: 0, colpoGiu: 1, colpoGiuBis: 2, su: 3, colpoSu: 4, fermoSu: 5 } },
+    // Pasolini sulla ruspa (Alex, 17/12), 5 × 4: 0 avanza di fronte, 1 colpo con la chiave di fronte, 2 e 3 di schiena
+    pasolini: { colonne: 5, righe: 4, gesti: { giu: 0, colpoGiu: 1, su: 2, colpoSu: 3 } },
   },
   obliquo: 0.38,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,

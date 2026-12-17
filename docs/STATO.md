@@ -5,7 +5,8 @@
   `figurine/bernardi_diag_v1.webp`, mai nel repo) dai due disegni di Alex: cammina e tira di sbieco di fronte (due tiri
   a turno) e di schiena, fermo di schiena. Quando guarda di sbieco (`FIGURINE.obliquo`) usa quello, specchiato se va a
   destra (`FIGURINE.diagonali`, `verso` in `tre-torri/grafica/figurine.js`); `scripts/figurine.mjs` pulisce anche
-  `<id>_diag`. Solo grafica: partita e replay uguali.
+  `<id>_diag`. Anche Pasolini sulla ruspa (`pasolini_diag`, 5 × 4: avanza e colpisce con la chiave, di fronte e di
+  schiena; `figurine/pasolini_diag_v1.webp`). Solo grafica: partita e replay uguali.
 - **Figurine davanti alle torri (Alex, 17/12, foto del toro di Nanni):** la figurina è un'immagine piatta rivolta alla
   telecamera, che sta in alto: la parte alta pendeva all'indietro e finiva dentro la torre, che la copriva (la testa
   del cavaliere spariva). Ora la profondità di ogni punto è quella del punto alla stessa altezza sopra i piedi, come
