@@ -1067,7 +1067,7 @@ let negozio = null, prezzi = {}, inAcquisto = false;
 const ponte = () => (window.__negozio && typeof window.__negozio.compra === 'function' ? window.__negozio : null);
 // dentro un'app di Fantatitano (iOS o Android) ma senza ancora gli acquisti
 const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /^android-app:/.test(document.referrer || '');
-// le probabilità: dal server (le carte vendibili le sa lui); senza server quelle delle sole carte senza persone
+// le probabilità vengono dal server, che sa quali carte sono vendibili; senza server, quelle delle sole carte senza persone
 const probabilitaDi = (nome) => (negozio && negozio.casse[nome] ? negozio.casse[nome].probabilita : N.probabilita(S, nome, H.negozio.carteBase));
 const pienoOggi = () => !!negozio && negozio.oggi >= negozio.limite;
 async function caricaNegozio() {
@@ -1104,7 +1104,7 @@ function insieme(cassa) {
   for (const b of cassa.buste) { d.monete += b.monete; d.diamanti += b.diamanti; for (const [k, n] of Object.entries(b.carte || {})) d.carte[k] = (d.carte[k] || 0) + n; }
   return d;
 }
-// manda un acquisto al server: consegnato (o già consegnato) si chiude con lo store; senza rete resta in sospeso
+// manda un acquisto al server: consegnato, o già consegnato prima, si chiude con lo store; senza rete resta in sospeso
 async function consegnaAcquisto(a, mostra) {
   const r = await window.__account.partita({ azione: 'compra', piattaforma: a.piattaforma, ricevuta: a.ricevuta }, CG.funzione);
   if (r && (r.finisci || r.cassa)) { try { await ponte().finisci(a.ricevuta); } catch { /* lo store la ridà ai prossimi sospesi */ } }
