@@ -1,6 +1,8 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Caricamento mezzo secondo più lungo (Alex, 17/12: «dura troppo poco»):** a 100% la schermata resta ferma
+  `HOME_NUOVA.caricamento.sosta` (500 millesimi) prima di sfumare.
 - **Il gioco si chiama Titan Deck (Alex, 17/12):** logo fatto con Higgsfield (scritta oro e viola su una carta d'oro col
   pallone e le tre torri, scelto da Alex tra tre proposte) nella schermata di caricamento (`public/img/nuova/logo-titan-deck@1x/2x/3x.webp`);
   titoli delle pagine e testi visibili cambiati. Cartelle e nomi interni restano `tre-torri`. Icona dell'app: da fare.
