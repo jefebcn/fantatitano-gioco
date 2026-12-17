@@ -5,6 +5,10 @@
   pallone e le tre torri, scelto da Alex tra tre proposte) nella schermata di caricamento (`public/img/nuova/logo-titan-deck@1x/2x/3x.webp`);
   titoli delle pagine e testi visibili cambiati. Cartelle e nomi interni restano `tre-torri`. Icona dell'app: da fare.
 - **Barra in basso (17/12):** sull'iPhone le schede arrivano fino al bordo dello schermo, niente striscia vuota sotto.
+- **Link della sfida nell'app per iPhone (Alex, 17/12):** il link della sfida di un amico apriva l'app ma non la
+  sfida: l'app segue i link che riceve («appUrlOpen» di Capacitor) solo nelle sue pagine, e chi era nel gioco restava
+  dov'era. Ora li seguono anche le pagine del gioco (`P.ascoltaLinkApp` in `src/ponte-tre-torri.js`); durante una
+  partita il link aspetta e lo segue la home appena ci si torna. Prova `scripts/prove/link-app.cjs`.
 - **Inviti alla beta col link (Alex, 17/12):** in Premi, solo per il proprietario, «Invita un amico»: una nota (per chi
   è) e il link `fantatitano.site/gioco/?invito=<codice>` da mandare o copiare, più gli ultimi inviti con com'è andata.
   Ogni invito vale una volta sola e 30 giorni. Chi apre il link senza accesso vede «Hai un invito: accedi a

@@ -19,6 +19,8 @@ import * as A from '../../src/suoni.js';
 
 // gli errori della partita finiscono nelle misure della beta, che la home manda se chi gioca è un tester
 P.segnaErrori('partita');
+// nell'app per iPhone un link toccato fuori (una sfida, un invito) non interrompe la partita: lo segue la home dopo
+P.ascoltaLinkApp(() => !s || s.fase === 'fine');
 // i suoni (src/suoni.js): si sbloccano al primo tocco e tacciono quando la pagina non si vede
 A.prepara('../');
 const tela3d = document.getElementById('tela3d');
