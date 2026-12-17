@@ -87,8 +87,8 @@ export const LIVELLI_CARTE = {
   bot: { primo: [1, 1], facile: [1, 2], medio: [3, 5], difficile: [5, 7] },
 };
 
-// Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
-export const ENTRATA = 20;
+// Dopo essere posata, un'unità impiega mezzo secondo a entrare in gioco (Alex, 17/12: era 1 s, «c'è un po' di attesa»).
+export const ENTRATA = 10;
 
 // Ritardo tra la giocata e il passo in cui viene eseguita contro il bot: 0. In diretta vale DIRETTA.ritardo, qui sotto.
 export const RITARDO_GIOCATA = 0;
@@ -102,7 +102,8 @@ export const RITARDO_GIOCATA = 0;
    mandare il link della sfida a un amico e farglielo aprire). assenza: millesimi dopo i quali chi
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
-   17/12: il «via» porta i livelli delle carte). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
+   le regole vecchie andrebbe fuori passo). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -111,7 +112,7 @@ export const RITARDO_GIOCATA = 0;
    La sala (server/src/sala.js), dove si cerca l'avversario: cerca: millesimi dopo i quali, se nessuno è arrivato, la
    sala risponde «nessuno» e si gioca col bot (simile all'attesa della ricerca di oggi, HOME_NUOVA.ricerca); cifre:
    lettere del codice della stanza che la sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 2, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 3, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12 };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
@@ -664,7 +665,7 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -678,6 +679,17 @@ export const FIGURINE = {
     prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     tordella: { colonne: 5, righe: 3, gesti: { fermoSu: 0, colpoSu: 1, ko: 2 } },
   },
+  /* Il terzo foglio di una carta (<id>_diag), in diagonale (Alex, 17/12, Bernardi 5 × 6): 0 cammina in diagonale di
+     fronte, 1 e 2 tira di fronte (due varianti, a turno), 3 cammina in diagonale di schiena, 4 tira di schiena,
+     5 fermo di schiena. Il disegno guarda a sinistra, a destra si specchia. Chi ce l'ha lo usa quando guarda di
+     sbieco: quando il seno dell'angolo tra dove guarda e l'asse più vicino (su e giù o di lato) supera `obliquo`
+     (0,38 è poco più di 22 gradi). */
+  diagonali: {
+    bernardi: { colonne: 5, righe: 6, gesti: { giu: 0, colpoGiu: 1, colpoGiuBis: 2, su: 3, colpoSu: 4, fermoSu: 5 } },
+    // Pasolini sulla ruspa (Alex, 17/12), 5 × 4: 0 avanza di fronte, 1 colpo con la chiave di fronte, 2 e 3 di schiena
+    pasolini: { colonne: 5, righe: 4, gesti: { giu: 0, colpoGiu: 1, su: 2, colpoSu: 3 } },
+  },
+  obliquo: 0.38,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato. */
