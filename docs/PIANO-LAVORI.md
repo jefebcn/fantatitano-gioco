@@ -137,6 +137,11 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   riassunto per il proprietario. **Online il 16/12** con la privacy e la cancellazione dell'account (app #426 e #427). Poi suoni base
   (solo effetti, accesi di partenza, pausa minima tra due uguali, muti in sottofondo) e Impostazioni con l'audio,
   la versione, privacy e termini letti dentro il gioco.
+- **Dopo la beta, prima del 24 gennaio (Alex, 17/12)**, in quest'ordine: 1) classifica generale con le coppe scritte
+  dal server (fatta il 17/12); 2) livelli dei personaggi da 1 a 12 (carte + monete, +8% vita e danno a livello), buste
+  con le carte, casse a pagamento da 0,99 / 1,99 / 2,99 € con le probabilità mostrate (App Store e Google Play), tutto
+  sul server; 3) clan senza chat libera (se il tempo manca, dopo il lancio). Personaggi nuovi dopo il lancio, uno alla
+  volta, solo con consenso commerciale.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
 - **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il

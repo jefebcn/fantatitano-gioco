@@ -204,3 +204,15 @@ export const IMPOSTAZIONI = {
   privacy: 'https://fantatitano.site/privacy.html',
   termini: 'https://fantatitano.site/termini.html',
 };
+
+/* La classifica generale (Alex 17/12, supabase/007-tretorri-coppe.sql e supabase/funzioni/tretorri-partita): le coppe
+   le scrive il server, che rigioca ogni partita contro il bot.
+   primi: quanti se ne mostrano (più la tua riga se sei più giù); partiteGiorno: quante partite può aprire una persona
+   in 24 ore (oltre, il server non ne dà altre: le partite si giocano ma non contano); funzione: il nome della
+   funzione del server; attesa: millesimi massimi per la sua risposta. */
+export const CLASSIFICA_GENERALE = {
+  primi: 100,
+  partiteGiorno: 300,
+  funzione: 'tretorri-partita',
+  attesa: 10000,
+};

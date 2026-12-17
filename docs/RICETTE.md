@@ -87,3 +87,18 @@ Volumi, pausa minima tra due volte lo stesso effetto e quanti insieme: `SUONI` i
 in `SUONI.effetti` e nella pagina che lo fa partire (`A.suona('nome')`, `src/suoni.js`). Prova:
 `scripts/prove/suoni.cjs`. Prima della PR, Alex li ascolta sul telefono.
 
+## Classifica generale: funzione del server, chiave della diretta
+Le coppe ufficiali le scrive solo il server: tabelle e funzioni in `supabase/007-tretorri-coppe.sql` (prova:
+`supabase/prove/007-coppe-prova.sql` su un Postgres locale), regole in `supabase/funzioni/tretorri-partita/regole.js`
+(prova: `node scripts/prove/coppe-server.mjs`), la partita rigiocata in `tre-torri/sim/verifica.js` (prova:
+`node tre-torri/strumenti/verifica.mjs`). **Ogni cambio delle regole della partita o del bot va ripubblicato anche qui**,
+se no il server rigioca con le regole vecchie e conta perse le partite vere.
+Pubblicare la funzione: il codice va prima su GitHub (il repository è pubblico); poi `deploy_edge_function` del
+connettore Supabase, nome `tretorri-partita`, `verify_jwt: false` (l'accesso lo controlla il database), un solo file
+`index.ts` che importa i sorgenti da jsDelivr bloccati sul commit: `import 'https://cdn.jsdelivr.net/gh/jefebcn/fantatitano-gioco@<sha completo>/supabase/funzioni/tretorri-partita/index.js';`.
+`node scripts/funzione.mjs` fa invece un file solo (per provarlo in Node).
+La chiave del server della diretta: la vera sta solo nei segreti di Cloudflare (`COPPE_SEGRETO`, `wrangler secret put`
+in `server/`), nel database solo la sua impronta sha256 (`tretorri_chiavi`, riga `diretta`). Per cambiarla: una nuova
+con `openssl rand -hex 32`, l'impronta con `printf '%s' <chiave> | sha256sum`, `update tretorri_chiavi set impronta =
+'<impronta>' where nome = 'diretta'`, poi `wrangler secret put COPPE_SEGRETO` con la chiave. Mai nel repository né in chat.
+

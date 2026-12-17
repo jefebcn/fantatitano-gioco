@@ -75,6 +75,27 @@ async function classifica() {
 }
 
 /** È il proprietario dell'app? (public.is_owner() del database dell'app: guarda solo chi ha fatto l'accesso). */
+/* La classifica generale (Alex 17/12): le partite che contano le apre e le chiude la funzione del server
+   (supabase/funzioni/tretorri-partita), che rigioca quelle col bot e scrive le coppe. Torna la risposta, { errore }
+   se il server ha detto di no, o null se non si è riusciti a chiedere (rete). */
+async function partita(corpo, funzione) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.functions.invoke(funzione, { body: corpo }));
+    if (!error) return data || null;
+    try { const j = await error.context.json(); return j && j.errore ? { errore: String(j.errore) } : null; } catch { return null; }
+  } catch { return null; }
+}
+
+/** La classifica generale: i primi «quanti» per coppe e la propria riga, o null se non si riesce a leggerla. */
+async function classificaGenerale(quanti) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_classifica_generale', { p_quanti: quanti }));
+    return error ? null : data || [];
+  } catch { return null; }
+}
+
 async function proprietario() {
   if (!sb || !chi) return false;
   try {
@@ -120,4 +141,4 @@ async function misure() {
   } catch { return null; }
 }
 
-window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure };
+window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale };

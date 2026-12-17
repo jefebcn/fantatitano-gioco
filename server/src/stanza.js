@@ -5,7 +5,8 @@
    si esegue, e chi ha vinto. Ai telefoni manda solo le giocate di tutti e fin dove si può andare avanti (il «turno»):
    ognuno rifà la partita da sé e la vede uguale, perché è a numeri interi e col seed.
 
-   Messaggi dal telefono: { t: 'entra', v, nome, mazzo, chiave?, ospite? } (chiave per rientrare; ospite: chi apre il
+   Messaggi dal telefono: { t: 'entra', v, nome, mazzo, chiave?, ospite?, partita? } (partita: il numero dato dal server
+   delle coppe, per la classifica generale; a fine partita risultati() dice chi ha vinto per ogni numero; chiave per rientrare; ospite: chi apre il
    link della sfida di un amico, che entra solo se l'amico è già lì ad aspettarlo), { t: 'gioca', n, carta, x, y } (n: il
    numero della giocata per quel telefono), { t: 'resa' }, { t: 'annulla' } (chi aspetta ci rinuncia prima del via:
    la stanza si chiude).
@@ -55,7 +56,8 @@ export function entra(st, msg, ora) {
   if (msg.ospite && st.giocatori.length === 0) return [a(null, { t: 'errore', perche: 'scaduta' })];
   if (!mazzoValido(msg.mazzo)) return [a(null, { t: 'errore', perche: 'mazzo' })];
   const lato = st.giocatori.length;
-  st.giocatori.push({ nome: nomePulito(msg.nome), mazzo: msg.mazzo.slice(), chiave: Math.floor(st.caso() * 2 ** 48).toString(36) + lato, assente: null, prossimo: 0 });
+  st.giocatori.push({ nome: nomePulito(msg.nome), mazzo: msg.mazzo.slice(), chiave: Math.floor(st.caso() * 2 ** 48).toString(36) + lato, assente: null, prossimo: 0,
+    partita: typeof msg.partita === 'string' && /^[0-9a-f-]{36}$/.test(msg.partita) ? msg.partita : null });
   return parti(st, ora) || [a(lato, { t: 'attesa', chiave: st.giocatori[lato].chiave })];
 }
 
@@ -142,4 +144,13 @@ export function esce(st, lato, ora) {
   // prima del via si aspetta che torni, fino a DIRETTA.attesa dalla nascita della stanza
   if (!st.s) return [];
   return st.finita ? [] : [a(1 - lato, { t: 'assente', lato })];
+}
+
+/** A partita finita, il risultato da mandare al server delle coppe: una riga per ogni giocatore che ha un numero di
+    partita (le amichevoli non ne hanno). Una volta sola: dopo torna una lista vuota. */
+export function risultati(st) {
+  if (!st.finita || st.riferito || !st.s || !st.s.esito) return [];
+  st.riferito = true;
+  const v = st.s.esito.vince;
+  return st.giocatori.map((g, lato) => (g.partita ? { id: g.partita, esito: v === -1 ? 'pareggio' : v === lato ? 'vittoria' : 'sconfitta' } : null)).filter(Boolean);
 }

@@ -95,19 +95,50 @@ export function cambiaBot(S) { S.livelloBot = LIVELLI[(LIVELLI.indexOf(botDi(S))
  * nuova arena (o null).
  */
 export function registra(S, esito) {
-  const prima = S.arenaMax, minimo = H.arene[S.arenaMax].da;
-  let coppe = 0, busta = null, pieni = false, posto = -1;
+  const prima = S.arenaMax;
+  let busta = null, pieni = false, posto = -1;
   if (esito === 'vittoria') {
-    coppe = H.coppe.vittoria; S.partite.vittorie++;
     const libero = S.buste.indexOf(null);
     if (libero < 0) pieni = true;
     else { busta = H.giro[S.giro % H.giro.length]; S.giro++; S.buste[libero] = { tipo: busta, apre: null }; posto = libero; }
-  } else if (esito === 'sconfitta') { coppe = -Math.min(H.coppe.sconfitta, Math.max(0, S.coppe - minimo)); S.partite.sconfitte++; } else S.partite.pareggi++;
+  }
+  const coppe = contaCoppe(S, esito);
   const monete = H.monete[esito] || 0, xp = H.esperienza[esito] || 0;
-  S.coppe += coppe; S.monete += monete; S.esperienza += xp;
-  S.arenaMax = Math.max(S.arenaMax, arenaDi(S.coppe));
-  S.record = Math.max(S.record, S.coppe);
+  S.monete += monete; S.esperienza += xp;
   return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null };
+}
+
+/**
+ * Le coppe di una partita: le conta la home e, per la classifica generale, il server (supabase/funzioni), con la
+ * stessa regola. R ha coppe, arenaMax, record e partite { vittorie, sconfitte, pareggi }: li aggiorna e torna le coppe
+ * guadagnate (col segno). Perdendo non si scende sotto l'inizio dell'arena raggiunta.
+ */
+export function contaCoppe(R, esito) {
+  let coppe = 0;
+  if (esito === 'vittoria') { coppe = H.coppe.vittoria; R.partite.vittorie++; }
+  else if (esito === 'sconfitta') { coppe = -Math.min(H.coppe.sconfitta, Math.max(0, R.coppe - H.arene[R.arenaMax].da)); R.partite.sconfitte++; }
+  else R.partite.pareggi++;
+  R.coppe += coppe;
+  R.arenaMax = Math.max(R.arenaMax, arenaDi(R.coppe));
+  R.record = Math.max(R.record, R.coppe);
+  return coppe;
+}
+
+/**
+ * La classifica generale dalle righe di tretorri_classifica_generale() (posto, nome, coppe, io): i primi «primi» e,
+ * se sono più giù, la mia riga a parte. Nome come lo mostra la home (nomeMostrato, «Giocatore» se vuoto), iniziali
+ * per il tondo, arena dalle coppe. Righe strane (numeri che non sono numeri) si saltano.
+ */
+export function classificaGenerale(righe, primi) {
+  const buone = (Array.isArray(righe) ? righe : []).filter((r) => r && Number.isInteger(Number(r.posto)) && Number.isInteger(r.coppe) && r.coppe >= 0)
+    .map((r) => {
+      const nome = nomeMostrato(r.nome) || 'Giocatore';
+      const iniziali = nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => [...p][0].toUpperCase()).join('') || '?';
+      return { posto: Number(r.posto), nome, iniziali, coppe: r.coppe, arena: arenaDi(r.coppe), io: r.io === true };
+    });
+  // il database manda i primi e, solo se sono più giù, la mia riga in fondo
+  const ultima = buone[buone.length - 1], fuori = buone.length > primi && ultima.io;
+  return { righe: fuori ? buone.slice(0, -1).slice(0, primi) : buone.slice(0, primi), mia: fuori ? ultima : null };
 }
 
 // ---------- fantasy (passo 4.2) ----------

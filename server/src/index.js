@@ -3,7 +3,7 @@
    usa la stessa simulazione del gioco (tre-torri/sim). Qui ci sono solo i collegamenti e l'orologio.
    La stanza resta sveglia finché ci sono telefoni collegati (niente letargo: la partita sta in memoria). */
 import { DurableObject } from 'cloudflare:workers';
-import { nuovaStanza, entra, ricevi, avanza, esce } from './stanza.js';
+import { nuovaStanza, entra, ricevi, avanza, esce, risultati } from './stanza.js';
 import * as S from './sala.js';
 import { DIRETTA, PASSO_MS } from '../../tre-torri/sim/config.js';
 
@@ -88,6 +88,20 @@ export class Stanza extends DurableObject {
       const p = lato === null ? presa : this.prese[lato];
       if (p) try { p.send(JSON.stringify(m)); } catch { /* il telefono se n'è andato: lo dirà la chiusura */ }
     }
+    this.riferisci();
+  }
+  /* A partita finita, il risultato va al server delle coppe (classifica generale) con la chiave segreta, che sta solo
+     nei segreti di Cloudflare (COPPE_SEGRETO) e della funzione. Senza chiave o indirizzo non si manda niente. */
+  riferisci() {
+    const righe = this.st ? risultati(this.st) : [];
+    if (!righe.length || !this.env.COPPE_URL || !this.env.COPPE_SEGRETO) return;
+    const manda = () => fetch(this.env.COPPE_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-segreto': this.env.COPPE_SEGRETO },
+      body: JSON.stringify({ azione: 'diretta', risultati: righe }),
+    }).then((r) => { if (!r.ok && r.status >= 500) throw new Error(String(r.status)); });
+    // due tentativi. Se non va, la partita resta aperta e conta persa alla prossima. Lo stesso risultato mandato due
+    // volte il server non lo conta, perché la partita è già chiusa
+    this.ctx.waitUntil(manda().catch(() => new Promise((ok) => setTimeout(ok, 2000)).then(manda)).catch(() => {}));
   }
 }
 

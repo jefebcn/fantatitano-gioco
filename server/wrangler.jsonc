@@ -5,6 +5,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  // dove mandare i risultati delle partite in diretta (classifica generale); la chiave COPPE_SEGRETO è un segreto di
+  // Cloudflare (wrangler secret put), mai qui
+  "vars": { "COPPE_URL": "https://nskgzpbcssnpfuxmbepa.supabase.co/functions/v1/tretorri-partita" },
   "durable_objects": {
     "bindings": [{ "name": "STANZE", "class_name": "Stanza" }, { "name": "SALE", "class_name": "Sala" }]
   },

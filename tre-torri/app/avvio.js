@@ -463,7 +463,9 @@ function collega() {
   try { ws = new WebSocket(`${dir.url}/stanza/${dir.stanza}`); } catch { return cadutaRete(); }
   dir.ws = ws;
   // chi ha aperto il link di una sfida è un ospite: entra solo se l'amico lo sta aspettando
+  // il numero della partita dato dal server delle coppe, per la classifica generale: a fine partita la stanza manda lì il risultato
   ws.onopen = () => ws.send(JSON.stringify({ t: 'entra', v: DIRETTA.versione, nome: richiesta.giocatore.nome, mazzo: richiesta.mazzo,
+    ...(typeof richiesta.diretta.partita === 'string' ? { partita: richiesta.diretta.partita } : {}),
     ...(dir.chiave ? { chiave: dir.chiave } : richiesta.diretta.ospite ? { ospite: true } : {}) }));
   ws.onmessage = (e) => {
     let m = null;
