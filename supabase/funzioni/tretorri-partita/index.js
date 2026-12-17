@@ -2,7 +2,9 @@
    Si chiama dalla home con l'accesso di chi gioca (account.js):
      { azione: 'inizia', mazzo }                → { id, seme, livello, coppe }
      { azione: 'chiudi', id, giocate, resa }    → { valida, esito, coppe, totale, record, arenaMax }
-     { azione: 'stato' }                        → { coppe, record, arenaMax }
+     { azione: 'stato' }                        → { progresso }
+     { azione: 'avvia' | 'subito' | 'apri', busta } , { azione: 'premio', coppe }, { azione: 'sali', carta },
+     { azione: 'mazzo', mazzi, attivo }        → { progresso, ... } (il progresso intero, per la copia del telefono)
    In diretta la home apre la partita con { azione: 'inizia', tipo: 'diretta', mazzo } → { id } e passa l'id alla
    stanza; a fine partita il server della diretta (server/src/index.js) manda { azione: 'diretta', risultati: [{ id,
    esito }] } con la chiave segreta nell'intestazione x-segreto: la chiave vera sta solo nei segreti di Cloudflare, nel
@@ -10,7 +12,7 @@
    Chi chiama lo dice il database (tretorri_chi_sono(), col token di chi gioca: solo proprietario e tester); il resto
    lo scrive con la chiave del server (tretorri_srv_stato e tretorri_srv_scrivi, solo service_role). Le regole sono in
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
-import { inizia, chiudi, chiudiDiretta } from './regole.js';
+import { inizia, chiudi, chiudiDiretta, azione } from './regole.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -39,6 +41,13 @@ async function rpc(K, fetchFn, nome, corpo, token = null) {
   return r.json();
 }
 
+// il caso del server per le buste: un numero tra 0 e 1, dal generatore sicuro
+function caso() {
+  const n = new Uint32Array(1);
+  crypto.getRandomValues(n);
+  return n[0] / 2 ** 32;
+}
+
 // un seme da 1 a 2^31-2, come quelli della home
 function semeNuovo() {
   const n = new Uint32Array(1);
@@ -51,8 +60,8 @@ async function scrivi(K, fetchFn, chi, fai) {
   for (let giro = 0; giro < 2; giro++) {
     const st = await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: chi });
     const piano = fai(st);
-    if (piano.errore || piano.subito) return piano;
-    const fatto = await rpc(K, fetchFn, 'tretorri_srv_scrivi', { p_user: chi, p_versione: st.versione, p_valori: piano.valori, p_chiudi: piano.chiudi, p_apri: piano.apri });
+    if (piano.errore || piano.leggi) return piano;
+    const fatto = await rpc(K, fetchFn, 'tretorri_srv_scrivi', { p_user: chi, p_versione: st.versione, p_valori: piano.valori, p_chiudi: piano.chiudi, p_apri: piano.apri, p_dati: piano.dati });
     if (fatto) return { ...piano, fatto };
   }
   return { errore: 'occupato' };
@@ -92,10 +101,10 @@ export async function gestisci(req, env, fetchFn = fetch) {
     const chi = await rpc(K, fetchFn, 'tretorri_chi_sono', {}, token);
     if (!chi) return risposta({ errore: 'accesso' }, 403);
     const fatto = await scrivi(K, fetchFn, chi, (st) => {
-      if (d.azione === 'stato') return { subito: true, risposta: { coppe: st.coppe, record: st.record, arenaMax: st.arenaMax } };
       if (d.azione === 'inizia') return inizia(st, d.mazzo, semeNuovo(), d.tipo || 'bot');
       if (d.azione === 'chiudi') return chiudi(st, String(d.id || ''), d.giocate, d.resa);
-      return { errore: 'azione' };
+      const arg = d.azione === 'premio' ? d.coppe : d.azione === 'sali' ? d.carta : d.azione === 'mazzo' ? { mazzi: d.mazzi, attivo: d.attivo } : d.busta;
+      return azione(st, String(d.azione || ''), arg, Date.now(), caso);
     });
     if (fatto.errore) return risposta({ errore: fatto.errore }, fatto.errore === 'occupato' ? 409 : 400);
     return risposta(d.azione === 'inizia' ? { id: fatto.fatto.id, ...fatto.risposta } : fatto.risposta);

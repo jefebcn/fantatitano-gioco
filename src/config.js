@@ -20,14 +20,15 @@
 //   attraversa il premio. guardia: nella breve un tocco qualsiasi chiude, ma solo dopo questo tempo (chi tocca due volte
 //   per saltare non deve perdersi il premio). attesa: quanto si aspettano al massimo le immagini prima di partire.
 // misure: altezza della busta, lato di un premio nell'elenco e lato del premio grande, in centesimi dell'altezza dello
-//   schermo.
+//   schermo. Con più di `molti` premi (una busta piena di carte, Alex 17/12) l'elenco li mostra piccoli, di lato
+//   `piccolo`.
 export const PREMIO = {
   breve: { entra: 420, onde: [[70, 4], [70, -4], [70, 5], [70, -5], [60, 3], [60, 0]], alone: .75, cresce: .05, pausa: 0, strappo: 220, lampo: 320, via: 200, scintille: 16 },
   lunga: { entra: 620, onde: [[300, 3], [300, -3], [220, 0], [240, 6], [220, -6], [190, 8], [170, -9], [160, 10], [130, -11], [120, 12], [100, -13], [100, 14], [90, -14], [140, 15]], alone: 1, cresce: .12, pausa: 280, strappo: 260, lampo: 480, via: 220, scintille: 34, uno: { sale: 460, resta: 950, via: 200 } },
   scintilla: { lancio: [.16, .5], dura: [520, 950], grande: [3, 8], cade: .07 },
   raggi: 16000, riposo: .34,
   sale: 420, tra: 150, riflesso: 620, guardia: 500, attesa: 1200,
-  misure: { busta: 56, premio: 25, uno: 44 },
+  misure: { busta: 56, premio: 25, uno: 44, piccolo: 10, molti: 4 },
 };
 
 // ---------- La home di Fantatitano Tre Torri (src/casa/nuova, docs/nuovo-gioco/home.md, Alex 12/12) ----------
@@ -70,10 +71,18 @@ export const HOME_NUOVA = {
   posti: 4,
   giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
   buste: {
-    blu: { ore: 3, monete: [30, 50], diamanti: [0, 1], figura: 'busta-giorno', apertura: 'giorno' },
-    argento: { ore: 8, monete: [90, 130], diamanti: [1, 3], figura: 'busta-percorso', apertura: 'percorso' },
-    oro: { ore: 12, monete: [250, 350], diamanti: [3, 6], figura: 'busta-stagione', apertura: 'stagione' },
+    blu: { ore: 3, monete: [30, 50], diamanti: [0, 1], carte: 5, figura: 'busta-giorno', apertura: 'giorno' },
+    argento: { ore: 8, monete: [90, 130], diamanti: [1, 3], carte: 15, figura: 'busta-percorso', apertura: 'percorso' },
+    oro: { ore: 12, monete: [250, 350], diamanti: [3, 6], carte: 40, figura: 'busta-stagione', apertura: 'stagione' },
   },
+  /* La collezione (Alex, 17/12): ogni carta ha un livello e le copie trovate nelle buste. Per salire al livello n+1
+     servono carte[n-1] copie e monete[n-1] monete (il primo valore porta dal livello 1 al 2). Il tetto è
+     LIVELLI_CARTE.massimo (tre-torri/sim/config.js). rarita: quanto spesso esce ogni rarità in una busta (pesi). */
+  livelli: {
+    carte: [2, 4, 8, 15, 25, 40, 60, 90, 130, 180, 250],
+    monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000],
+  },
+  rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },
   perArena: .15,
   diamantiOra: 10,
   mazzi: 3,
@@ -103,8 +112,9 @@ export const HOME_NUOVA = {
   /* La scheda della carta (piano, passo 3.5). vicino: fino a quale gittata (in millesimi di casella) la scheda scrive
      «Da vicino» invece delle caselle: chi colpisce a contatto ha 1000 o 1200. */
   carta: { vicino: 1500 },
-  /* mazzo: dopo un cambio la riga «X entra al posto di Y · fiato medio prima → dopo» resta avviso millesimi (passo 3.6) */
-  mazzo: { avviso: 4000 },
+  /* mazzo: dopo un cambio la riga «X entra al posto di Y · fiato medio prima → dopo» resta avviso millesimi (passo 3.6);
+     manda: i mazzi vanno al server tanti millesimi dopo l'ultimo cambio */
+  mazzo: { avviso: 4000, manda: 800 },
   /* schede: i tasti in basso (Alex, 13/12: «laggano»). Toccandone uno la pagina scorre fin lì in corsa millesimi
      (più passo per ogni sezione in più da attraversare, al massimo tetto), senza accendere le schede in mezzo. */
   schede: { corsa: 200, passo: 40, tetto: 320 },

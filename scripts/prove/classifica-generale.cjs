@@ -29,11 +29,11 @@ const ACCOUNT = `(() => {
     partita: async (corpo, funzione) => {
       segna({ ...corpo, funzione });
       if (localStorage.getItem('prova.senzaRete')) return null;
-      // le coppe del finto server: 123 all'inizio, 98 dopo la partita chiusa
+      // le coppe del finto server: 123 all'inizio, 98 dopo la partita chiusa; come il vero, il progresso in «progresso»
       const coppe = Number(localStorage.getItem('prova.coppe') || 123);
-      if (corpo.azione === 'stato') return { coppe, record: 200, arenaMax: 0 };
-      if (corpo.azione === 'inizia') return { id: '${ID}', seme: 4242, livello: 'facile', coppe: 123 };
-      if (corpo.azione === 'chiudi') { localStorage.setItem('prova.coppe', '98'); return { valida: true, esito: 'sconfitta', coppe: -25, totale: 98, record: 200, arenaMax: 0 }; }
+      if (corpo.azione === 'stato') return { progresso: { coppe, record: 200, arenaMax: 0 } };
+      if (corpo.azione === 'inizia') return { id: '${ID}', seme: 4242, livello: 'facile', progresso: { coppe: 123, record: 200, arenaMax: 0 } };
+      if (corpo.azione === 'chiudi') { localStorage.setItem('prova.coppe', '98'); return { valida: true, esito: 'sconfitta', coppe: -25, totale: 98, progresso: { coppe: 98, record: 200, arenaMax: 0 } }; }
       return null;
     },
     classificaGenerale: async (quanti) => {

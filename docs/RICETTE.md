@@ -96,7 +96,13 @@ Le coppe ufficiali le scrive solo il server: tabelle e funzioni in `supabase/007
 se no il server rigioca con le regole vecchie e conta perse le partite vere.
 Pubblicare la funzione: il codice va prima su GitHub (il repository è pubblico); poi `deploy_edge_function` del
 connettore Supabase, nome `tretorri-partita`, `verify_jwt: false` (l'accesso lo controlla il database), un solo file
-`index.ts` che importa i sorgenti da jsDelivr bloccati sul commit: `import 'https://cdn.jsdelivr.net/gh/jefebcn/fantatitano-gioco@<sha completo>/supabase/funzioni/tretorri-partita/index.js';`.
+`index.ts` che importa i sorgenti da GitHub bloccati sul commit (jsDelivr rifiuta il repository, è oltre 50 MB):
+`import 'https://raw.githubusercontent.com/jefebcn/fantatitano-gioco/<sha completo>/supabase/funzioni/tretorri-partita/index.js';`.
+I progressi della home (monete, buste, collezione, mazzi) stanno nella stessa funzione: tabella in
+`supabase/008-tretorri-progressi-server.sql` (prova `supabase/prove/008-progressi-prova.sql`, dopo la 007 nello
+stesso database), azioni in `azione()` di `regole.js`, che usa le regole di `src/casa/nuova/stato.js`: **un cambio di
+quelle regole (buste, cammino, livelli, prezzi) va ripubblicato anche qui**. Prova nel browser con la funzione vera e
+un database finto: `node scripts/prove/progressi.cjs`.
 `node scripts/funzione.mjs` fa invece un file solo (per provarlo in Node).
 La chiave del server della diretta: la vera sta solo nei segreti di Cloudflare (`COPPE_SEGRETO`, `wrangler secret put`
 in `server/`), nel database solo la sua impronta sha256 (`tretorri_chiavi`, riga `diretta`). Per cambiarla: una nuova

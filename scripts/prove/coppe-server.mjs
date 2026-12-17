@@ -18,7 +18,7 @@ const guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
 // il database finto
 const db = { coppe: new Map(), partite: [], ammessi: new Set(['t1', 't2']), scritture: 0, disturbo: 0 };
 const riga = (u) => {
-  if (!db.coppe.has(u)) db.coppe.set(u, { coppe: 0, record: 0, arenaMax: 0, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, versione: 0 });
+  if (!db.coppe.has(u)) db.coppe.set(u, { coppe: 0, record: 0, arenaMax: 0, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, versione: 0, dati: null });
   return db.coppe.get(u);
 };
 const RPC = {
@@ -27,16 +27,17 @@ const RPC = {
   tretorri_srv_partita: ({ p_id }) => { const p = db.partite.find((x) => x.id === p_id); return p ? { user: p.user, tipo: p.tipo, stato: p.stato } : null; },
   tretorri_srv_stato: ({ p_user: u }) => {
     const r = riga(u);
-    return { ...structuredClone(r), aperte: db.partite.filter((p) => p.user === u && p.stato === 'aperta').map((p) => ({ id: p.id, tipo: p.tipo, seme: p.seme, livello: p.livello, mazzo: p.mazzo })),
+    return { ...structuredClone(r), aperte: db.partite.filter((p) => p.user === u && p.stato === 'aperta').map((p) => ({ id: p.id, tipo: p.tipo, seme: p.seme, livello: p.livello, mazzo: p.mazzo, livelli: p.livelli })),
       oggi: db.partite.filter((p) => p.user === u).length };
   },
-  tretorri_srv_scrivi: ({ p_user: u, p_versione, p_valori, p_chiudi, p_apri }) => {
+  tretorri_srv_scrivi: ({ p_user: u, p_versione, p_valori, p_chiudi, p_apri, p_dati }) => {
     const r = riga(u);
     // un altro telefono che scrive proprio adesso
     if (db.disturbo > 0) { db.disturbo--; r.versione++; return null; }
     if (r.versione !== p_versione) return null;
     db.scritture++;
     Object.assign(r, structuredClone(p_valori), { versione: r.versione + 1 });
+    if (p_dati) r.dati = structuredClone(p_dati);
     for (const c of p_chiudi || []) { const p = db.partite.find((x) => x.id === c.id && x.user === u && x.stato === 'aperta'); if (p) Object.assign(p, c); }
     let id = null;
     if (p_apri) { id = `00000000-0000-4000-8000-${String(db.partite.length + 1).padStart(12, '0')}`; db.partite.push({ id, user: u, stato: 'aperta', ...p_apri }); }
@@ -124,9 +125,49 @@ const fatti = await chiama(null, { azione: 'diretta', risultati }, SEGRETO);
 ok(fatti.fatti === 2 && riga('t1').coppe === 500 + H.coppe.vittoria && riga('t2').coppe === 500 - H.coppe.sconfitta, `diretta: ${JSON.stringify(fatti)} t1 ${riga('t1').coppe} t2 ${riga('t2').coppe}`);
 ok((await chiama(null, { azione: 'diretta', risultati }, SEGRETO)).fatti === 0 && riga('t1').coppe === 500 + H.coppe.vittoria, 'lo stesso risultato conta due volte');
 
-// lo stato ufficiale
-const s = await chiama('t1', { azione: 'stato' });
-ok(s.stato === 200 && s.coppe === riga('t1').coppe, `stato: ${JSON.stringify(s)}`);
+// lo stato ufficiale: si legge senza scrivere
+const scritture = db.scritture, s = await chiama('t1', { azione: 'stato' });
+ok(s.progresso && s.progresso.coppe === riga('t1').coppe && Object.keys(s.progresso.collezione).length > 10 && db.scritture === scritture, `stato: ${JSON.stringify(s).slice(0, 120)}`);
+ok(s.progresso.rev === undefined && s.progresso.conto === undefined, 'lo stato manda indietro i campi solo del telefono');
+
+// ---------- il progresso sul server (collezione, livelli, buste) ----------
+// le vittorie danno monete e buste nei posti, col giro del server
+const P0 = riga('t1').dati;
+ok(P0 && Array.isArray(P0.buste) && P0.monete > 0 && P0.collezione, 'dopo le partite il server non tiene monete, buste e collezione');
+// una busta: si avvia, non si apre prima del tempo, con i diamanti si apre subito e porta carte nella collezione
+riga('t1').dati.buste = [{ tipo: 'oro', apre: null }, null, null, null]; riga('t1').dati.diamanti = 500;
+ok((await chiama('t1', { azione: 'apri', busta: 0 })).errore === 'busta', 'una busta chiusa si apre');
+ok((await chiama('t1', { azione: 'avvia', busta: 0 })).progresso.buste[0].apre > Date.now(), 'la busta non parte');
+ok((await chiama('t1', { azione: 'apri', busta: 0 })).errore === 'busta', 'una busta che si sta aprendo si apre subito gratis');
+const su = await chiama('t1', { azione: 'subito', busta: 0 });
+ok(su.progresso && su.progresso.diamanti < 500, `aprire subito non costa diamanti: ${JSON.stringify(su).slice(0, 100)}`);
+const ap = await chiama('t1', { azione: 'apri', busta: 0 });
+const trovate = ap.contenuto ? Object.values(ap.contenuto.carte).reduce((a, b) => a + b, 0) : 0;
+ok(trovate === H.buste.oro.carte && ap.progresso.buste[0] === null && Object.values(ap.progresso.collezione).reduce((a, c) => a + c.copie, 0) >= trovate, `busta d'oro aperta: ${trovate} carte`);
+ok((await chiama('t1', { azione: 'apri', busta: 0 })).errore === 'busta', 'la stessa busta si apre due volte');
+// salire di livello: col server, pagando copie e monete; senza abbastanza, no
+riga('t1').dati.collezione.nanni = { livello: 1, copie: 1 };
+ok((await chiama('t1', { azione: 'sali', carta: 'nanni' })).errore === 'livello', 'si sale di livello senza copie');
+riga('t1').dati.collezione.nanni = { livello: 1, copie: 50 }; riga('t1').dati.monete = 1000;
+const sl = await chiama('t1', { azione: 'sali', carta: 'nanni' });
+ok(sl.livello === 2 && sl.progresso.collezione.nanni.copie === 50 - H.livelli.carte[0] && sl.progresso.monete === 1000 - H.livelli.monete[0], `salire di livello: ${JSON.stringify(sl).slice(0, 120)}`);
+// i livelli del mazzo li legge il server all'inizio della partita, non il telefono
+const conLivelli = await chiama('t1', { azione: 'inizia', mazzo: MAZZO_INIZIALE.includes('nanni') ? MAZZO_INIZIALE : MAZZO_INIZIALE, livelli: { nanni: 9 } });
+const aperta = db.partite.find((p) => p.id === conLivelli.id);
+ok(aperta && aperta.livelli && aperta.livelli.mio.nanni === 2, `livelli della partita: ${JSON.stringify(aperta && aperta.livelli)}`);
+// i premi del cammino: solo quelli raggiunti, una volta sola
+riga('t1').record = 450; riga('t1').dati.premi = [];
+const pr = await chiama('t1', { azione: 'premio', coppe: 400 });
+ok(pr.premio && pr.premio.carta === 'fusco' && !pr.progresso.chiuse.includes('fusco'), `premio delle 400 coppe: ${JSON.stringify(pr).slice(0, 120)}`);
+ok((await chiama('t1', { azione: 'premio', coppe: 400 })).errore === 'premio', 'lo stesso premio due volte');
+ok((await chiama('t1', { azione: 'premio', coppe: 1400 })).errore === 'premio', 'un premio non raggiunto');
+// i mazzi: solo mazzi fatti bene e senza carte chiuse
+const mz = (await chiama('t1', { azione: 'stato' })).progresso.mazzi;
+ok((await chiama('t1', { azione: 'mazzo', mazzi: mz.map((m, i) => (i === 1 ? ['tito', ...m.slice(1)] : m)), attivo: 1 })).errore === 'mazzo', 'un mazzo con una carta chiusa passa');
+const nuovoM = ['fusco', ...mz[1].filter((k) => k !== 'fusco').slice(0, 7)];
+const okM = await chiama('t1', { azione: 'mazzo', mazzi: mz.map((m, i) => (i === 1 ? nuovoM : m)), attivo: 1 });
+ok(okM.progresso && okM.progresso.attivo === 1 && okM.progresso.mazzi[1][0] === 'fusco', `mazzo salvato: ${JSON.stringify(okM).slice(0, 100)}`);
+ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.slice(1)] })).errore === 'mazzo', 'si gioca con una carta chiusa');
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
 console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave)`);

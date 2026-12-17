@@ -258,19 +258,37 @@ function tocca(i) {
     ${c.stato === 'apre' ? `<p><b>${T.manca(c.resta)}</b></p>` : occupato ? `<p>${T.unaAllaVolta}</p>` : ''}
     <div class="tasti">${c.stato === 'chiusa' ? `<button class="tasto primo" data-fa="avvia"${occupato ? ' disabled' : ''}>${T.avvia(B.ore)}</button>` : ''}
     <button class="tasto oro" data-fa="subito"${S.diamanti < costo ? ' disabled' : ''}><img src="${IL('icona-diamanti')}" alt="">${T.subito(costo)}</button>
-    ${S.diamanti < costo ? `<p class="nota">${T.pochiDiamanti}</p>` : ''}${chiudi}</div>`, (fa) => {
-    if (fa === 'avvia' && N.avvia(S, i, ora())) { salva(); chiudiFinestra(); disegnaGioca(); }
-    if (fa === 'subito' && N.subito(S, i, ora())) { salva(); chiudiFinestra(); disegnaSu(); apriBusta(i); }
+    ${S.diamanti < costo ? `<p class="nota">${T.pochiDiamanti}</p>` : ''}${chiudi}</div>`, async (fa, b) => {
+    if (fa !== 'avvia' && fa !== 'subito') return;
+    b.disabled = true;
+    const r = await alServer({ azione: fa, busta: i });
+    if (r === null) return nonRiuscito();
+    if (r === undefined && !(fa === 'avvia' ? N.avvia(S, i, ora()) : N.subito(S, i, ora()))) return;
+    if (r === undefined) salva();
+    chiudiFinestra(); disegnaTutto();
+    if (fa === 'subito') apriBusta(i);
   });
 }
-function apriBusta(i) {
-  const d = N.apri(S, i, ora()); if (!d) return;
+async function apriBusta(i) {
+  // col server la busta la apre lui, col suo caso, e senza server il telefono
+  const r = await alServer({ azione: 'apri', busta: i });
+  if (r === null) return nonRiuscito();
+  const d = r ? r.contenuto : N.apri(S, i, ora());
+  if (!d) return;
+  if (r === undefined) salva();
   P.evento('busta_aperta', { tipo: d.tipo });
   A.suona('busta');
-  salva();
+  apriPremio({ titolo: T.aperta(d.tipo), busta: H.buste[d.tipo].apertura, fatto: disegnaTutto, premi: premiDi(d) });
+}
+// monete, diamanti e carte trovate, per l'apertura del premio (src/casa/premio.js): le carte dalla più rara
+const ORDINE_RARITA = ['leggendaria', 'epica', 'rara', 'comune'];
+function premiDi(d) {
   const premi = [{ figura: 'icona-monete', quanti: d.monete, nota: T.premioMonete(d.monete) }];
   if (d.diamanti) premi.push({ figura: 'icona-diamanti', quanti: d.diamanti, nota: T.premioDiamanti(d.diamanti) });
-  apriPremio({ titolo: T.aperta(d.tipo), busta: H.buste[d.tipo].apertura, fatto: disegnaTutto, premi });
+  const carte = Object.entries(d.carte || {}).filter(([k]) => carta(k))
+    .sort(([a, x], [b, y]) => ORDINE_RARITA.indexOf(carta(a).rarita) - ORDINE_RARITA.indexOf(carta(b).rarita) || y - x);
+  for (const [k, n] of carte) premi.push({ src: figuraDi(k), quanti: n, nota: carta(k).nome });
+  return premi;
 }
 
 // ---------- il plastico 3D dell'arena ----------
@@ -622,14 +640,17 @@ function premioCammino(p) {
 }
 /* Prende un premio del cammino e lo apre come una busta (quella del premio, o la blu se non ce n'è): monete,
    diamanti e la carta nuova; chiuso il premio si torna al cammino, già aggiornato. */
-function prendi(coppe) {
-  const d = N.prendiPremio(S, coppe); if (!d) return;
-  salva();
+async function prendi(coppe) {
+  const r = await alServer({ azione: 'premio', coppe });
+  if (r === null) return nonRiuscito();
+  const d = r ? r.premio : N.prendiPremio(S, coppe); if (!d) return;
+  if (r === undefined) salva();
   const monete = d.monete + (d.busta ? d.busta.monete : 0), diamanti = d.diamanti + (d.busta ? d.busta.diamanti : 0);
   const premi = [];
   if (d.carta) premi.push({ src: figuraDi(d.carta), quanti: 1, nota: carta(d.carta).nome });
   premi.push({ figura: 'icona-monete', quanti: monete, nota: T.premioMonete(monete) });
   premi.push({ figura: 'icona-diamanti', quanti: diamanti, nota: T.premioDiamanti(diamanti) });
+  if (d.busta) premi.push(...premiDi({ ...d.busta, monete: 0, diamanti: 0 }).filter((x) => x.src));
   apriPremio({
     titolo: T.premioCammino, sotto: d.carta ? T.cartaAperta(carta(d.carta).nome) : T.nCoppe(coppe),
     busta: d.busta ? H.buste[d.busta.tipo].apertura : 'giorno', premi,
@@ -807,7 +828,7 @@ function chiudiInSospeso() {
       // senza rete resta in coda; chiusa, già chiusa o rifiutata si toglie
       if (!r) break;
       scriviCoda(daChiudere().filter((q) => q.id !== c.id));
-      if (Number.isInteger(r.totale)) riallinea({ coppe: r.totale, record: r.record, arenaMax: r.arenaMax });
+      if (r.progresso) adotta(r.progresso);
     }
   })().finally(() => { chiudendo = null; });
   return chiudendo;
@@ -816,16 +837,30 @@ async function sincronizzaCoppe() {
   if (!puoUfficiale()) return;
   await chiudiInSospeso();
   const r = await window.__account.partita({ azione: 'stato' }, CG.funzione);
-  if (r && Number.isInteger(r.coppe)) riallinea(r);
+  if (r && r.progresso) adotta(r.progresso);
 }
-// le coppe ufficiali al posto di quelle del telefono; le arene già aperte restano aperte
-function riallinea(u) {
-  if (!Number.isInteger(u.coppe) || u.coppe < 0) return;
-  if (u.coppe === S.coppe && (!Number.isInteger(u.record) || u.record <= S.record)) return;
-  S.coppe = u.coppe;
-  if (Number.isInteger(u.record)) S.record = Math.max(u.record, S.coppe);
-  if (Number.isInteger(u.arenaMax)) S.arenaMax = Math.max(S.arenaMax, Math.min(u.arenaMax, H.arene.length - 1));
-  salva(); disegnaSu(); disegnaGioca();
+/* Il progresso del server al posto di quello del telefono (Alex, 17/12): coppe, monete, diamanti, buste, collezione,
+   mazzi e premi li decide il server. Restano del telefono solo nome, account e le cose della pagina. Il progresso
+   passa da N.leggi come un salvataggio, così quello che arriva è sempre in ordine. */
+const DEL_SERVER = ['v', 'monete', 'diamanti', 'coppe', 'record', 'arenaMax', 'buste', 'giro', 'partite', 'esperienza', 'premi', 'chiuse', 'chiuseNote', 'collezione', 'mazzi', 'attivo'];
+function adotta(pr) {
+  if (!pr || typeof pr !== 'object') return;
+  const L = N.leggi(JSON.stringify({ ...S, ...Object.fromEntries(DEL_SERVER.filter((k) => k in pr).map((k) => [k, pr[k]])) }));
+  for (const k of DEL_SERVER) S[k] = L[k];
+  scriviTelefono(); disegnaTutto();
+}
+/* Un'azione sul progresso fatta dal server (buste, premi, livelli, mazzi). Torna la risposta (già adottata), null se
+   il server dice di no o non risponde, o undefined se non c'è il server (senza accesso: si gioca sul telefono). */
+async function alServer(corpo) {
+  if (!puoUfficiale()) return undefined;
+  const r = await window.__account.partita(corpo, CG.funzione);
+  if (r && r.progresso) { adotta(r.progresso); return r; }
+  return null;
+}
+// il server non ha risposto o ha detto di no: si riallinea e lo si dice
+function nonRiuscito() {
+  sincronizzaCoppe();
+  apriFinestra(`<h2>${T.nonRiuscito}</h2><p>${T.controllaRete}</p>${chiudi}`);
 }
 
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
@@ -908,7 +943,14 @@ function cartaHtml(k, posto = -1, segni = '') {
   return `<button class="carta R${r}${scelta && posto >= 0 ? ' trema' : ''}${k === scelta ? ' scelta' : ''}${segni}" data-carta="${k}"${posto >= 0 ? ` data-posto="${posto}"` : ''}>
     <span class="cornice"><span class="fig">${fig ? `<img${c.azione ? ' class="az"' : ''} src="${fig}" alt="" loading="lazy">` : ''}</span>
     <span class="ruolo${T.tondino[r].length > 1 ? ' lungo' : ''}" aria-label="${T.ruoli[r]}">${T.tondino[r]}</span><span class="nome${stretto}">${c.nome}</span></span>
-    <span class="costo" aria-label="${T.fiato} ${fiatoDi(k)}">${fiatoDi(k)}</span></button>`;
+    <span class="costo" aria-label="${T.fiato} ${fiatoDi(k)}">${fiatoDi(k)}</span>${livelloHtml(k)}</button>`;
+}
+// il livello della carta sotto il nome, e un segno se si può già salire (Alex, 17/12)
+function livelloHtml(k) {
+  const c = S.collezione && S.collezione[k];
+  if (!c) return '';
+  const p = N.prossimo(S, k);
+  return `<span class="livello${p && p.puo ? ' sale' : ''}" aria-label="${T.livelloCarta(c.livello)}">${T.livCorto(c.livello)}</span>`;
 }
 // una carta fuori dal mazzo: se è quella toccata, sopra ha i due tasti
 function cartaFuori(k) {
@@ -937,7 +979,7 @@ function scegli(k) {
   $('#p-mazzo').scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('#p-mazzo').addEventListener('click', (e) => {
-  const k = e.target.closest('[data-mazzo]'); if (k) { S.attivo = Number(k.dataset.mazzo); scelta = aperta = cambio = null; salva(); disegnaMazzo(); return vetrinaDiNuovo(); }
+  const k = e.target.closest('[data-mazzo]'); if (k) { S.attivo = Number(k.dataset.mazzo); scelta = aperta = cambio = null; salva(); mandaMazzi(); disegnaMazzo(); return vetrinaDiNuovo(); }
   if (e.target.closest('[data-annulla]')) { scelta = null; return disegnaMazzo(); }
   const usa = e.target.closest('[data-usa]'); if (usa) return scegli(usa.dataset.usa);
   const info = e.target.closest('[data-info]'); if (info) { aperta = null; disegnaMazzo(); return schedaCarta(info.dataset.info); }
@@ -950,7 +992,7 @@ $('#p-mazzo').addEventListener('click', (e) => {
     const m = N.mazzo(S), prima = N.fiatoMedio(m), esce = m[Number(posto)];
     N.cambia(S, Number(posto), scelta);
     cambio = { entra: scelta, esce, posto: Number(posto), prima, dopo: N.fiatoMedio(m) }; scelta = null;
-    salva(); disegnaMazzo(); vetrinaDiNuovo();
+    salva(); mandaMazzi(); disegnaMazzo(); vetrinaDiNuovo();
     // la riga del cambio sparisce da sola, se nel frattempo non ne è arrivato un altro
     clearTimeout(tempoCambio);
     tempoCambio = setTimeout(() => { cambio = null; disegnaMazzo(); }, H.mazzo.avviso);
@@ -962,6 +1004,13 @@ $('#p-mazzo').addEventListener('click', (e) => {
   aperta = null;
   schedaCarta(c.dataset.carta);
 });
+// i mazzi vanno al server poco dopo l'ultimo cambio (se si cambiano tre carte di fila, parte una volta sola)
+let tempoMazzi = null;
+function mandaMazzi() {
+  if (!puoUfficiale()) return;
+  clearTimeout(tempoMazzi);
+  tempoMazzi = setTimeout(() => { alServer({ azione: 'mazzo', mazzi: S.mazzi, attivo: S.attivo }); }, H.mazzo.manda);
+}
 /* La scheda di una carta (passo 3.5): ruolo, classe e rarità accanto alla carta, sotto sei numeri (fiato, vita, danno,
    velocità, gittata, bersagli), il tratto e cosa fa; «Usa nel mazzo» per le carte fuori. */
 function schedaCarta(k) {
@@ -972,9 +1021,32 @@ function schedaCarta(k) {
     <div class="numeri">${sc.numeri.map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
     ${sc.tratto ? `<div class="tratto"><small>${T.tratto}</small><b>${sc.tratto.nome}</b><p>${sc.tratto.fa}</p></div>` : ''}
     <p>${sc.fa}</p>
-    <div class="tasti">${N.chiusa(S, k) ? `<p class="nota">${T.chiusaFino(N.coppeDi(k))}</p>` : nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, (fa) => {
+    ${livelloScheda(k)}
+    <div class="tasti">${N.chiusa(S, k) ? `<p class="nota">${T.chiusaFino(N.coppeDi(k))}</p>` : nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, async (fa, b) => {
     if (fa === 'usa') { chiudiFinestra(); scegli(k); }
+    if (fa === 'sali') {
+      b.disabled = true;
+      const r = await alServer({ azione: 'sali', carta: k });
+      if (r === null) return nonRiuscito();
+      if (r === undefined && !N.sali(S, k)) return;
+      if (r === undefined) salva();
+      A.suona('busta');
+      disegnaTutto(); schedaCarta(k);
+    }
   });
+}
+/* Il livello nella scheda: livello di adesso, le copie verso il prossimo (barra) e il tasto per salire, con le monete
+   che costa. Al tetto si dice che è al massimo. Le carte chiuse dal cammino non salgono. */
+function livelloScheda(k) {
+  const c = S.collezione && S.collezione[k];
+  if (!c || N.chiusa(S, k)) return '';
+  const p = N.prossimo(S, k);
+  if (!p) return `<div class="livello-scheda"><b>${T.livelloCarta(c.livello)}</b><small>${T.livelloMassimo}</small></div>`;
+  const quota = Math.min(1, c.copie / p.carte);
+  return `<div class="livello-scheda"><b>${T.livelloCarta(c.livello)}</b>
+    <div class="barra-copie" aria-label="${T.copieVerso(c.copie, p.carte, p.livello)}"><i style="width:${Math.round(quota * 100)}%"></i><small>${c.copie} / ${p.carte}</small></div>
+    <button class="tasto ${p.puo ? 'oro' : ''}" data-fa="sali"${p.puo ? '' : ' disabled'}><img src="${IL('icona-monete')}" alt="">${T.saliA(p.livello, p.monete)}</button>
+    ${p.puo ? '' : `<p class="nota">${c.copie < p.carte ? T.servonoCopie(p.carte - c.copie) : T.servonoMonete(p.monete - S.monete)}</p>`}</div>`;
 }
 
 // ---------- Premi: il percorso delle arene ----------
@@ -1044,6 +1116,8 @@ let breve = null, fineAvviso = 0;
 const segnaVisto = () => { try { localStorage.setItem(CHIAVE_VISTO, String(ora())); } catch { /* senza memoria niente avvisi al ritorno */ } };
 function controllaRientro() {
   inviaCoda();
+  // tornando nell'app il progresso si rimette in pari col server (buste, monete, collezione cambiate altrove)
+  sincronizzaCoppe();
   let da = NaN;
   try { da = Number(localStorage.getItem(CHIAVE_VISTO)); } catch { /* come la prima volta */ }
   segnaVisto();

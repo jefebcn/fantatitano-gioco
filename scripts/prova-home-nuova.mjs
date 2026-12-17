@@ -3,7 +3,7 @@
 // Uso: node scripts/prova-home-nuova.mjs
 import { HOME_NUOVA as H } from '../src/config.js';
 import { CARTE, MAZZO_INIZIALE, carta, figuraDi, schedaDi, fiatoDi, ruoloDi } from '../src/casa/nuova/carte.js';
-import { CARTE as TUTTE } from '../tre-torri/sim/config.js';
+import { CARTE as TUTTE, LIVELLI_CARTE } from '../tre-torri/sim/config.js';
 import { costo } from '../tre-torri/sim/partita.js';
 import * as N from '../src/casa/nuova/stato.js';
 import * as P from '../src/ponte-tre-torri.js';
@@ -234,6 +234,38 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(T.scadeTra(5 * 3600000 + 1) === 'scade tra 5 h' && T.scadeTra(25 * 60000) === 'scade tra 25 min' && T.scadeTra(10) === 'scade tra 1 min', 'fantasy: conto alla rovescia');
   ok(T.lega('Titano') === 'Lega Titano' && T.lega('Lega del Borgo') === 'Lega del Borgo', 'fantasy: «Lega» davanti al nome');
   ok(/^https:\/\/fantatitano\.site\//.test(F.formazione) && /^https:\/\/fantatitano\.site\//.test(F.lega), 'fantasy: i link non vanno a fantatitano.site');
+}
+
+// ---------- collezione e livelli (Alex, 17/12) ----------
+{
+  const C = N.nuovo();
+  ok(Object.keys(C.collezione).length === CARTE.length && Object.values(C.collezione).every((c) => c.livello === 1 && c.copie === 0), 'collezione nuova: tutte al livello 1, zero copie');
+  // le rarità escono coi loro pesi: 20000 carte pescate, ogni rarità entro un punto dal suo peso
+  const fuori = N.pesca(N.aperte(C), 20000, seme(11)), per = {};
+  for (const [k, n] of Object.entries(fuori)) per[carta(k).rarita] = (per[carta(k).rarita] || 0) + n;
+  const tot = Object.values(H.rarita).reduce((a, b) => a + b, 0);
+  ok(Object.keys(H.rarita).filter((r) => r !== 'leggendaria').every((r) => Math.abs((per[r] || 0) / 20000 - H.rarita[r] / tot) < 0.01), `pesi delle rarità: ${JSON.stringify(per)}`);
+  ok(!fuori.fusco && !fuori.prandelli && !fuori.tito, 'nelle buste escono carte chiuse dal cammino');
+  // una busta pronta porta carte nella collezione
+  C.buste[0] = { tipo: 'oro', apre: 0 };
+  const d = N.apri(C, 0, 1, seme(12)), copie = Object.values(C.collezione).reduce((a, c) => a + c.copie, 0);
+  ok(d && Object.values(d.carte).reduce((a, b) => a + b, 0) === H.buste.oro.carte && copie === H.buste.oro.carte, `busta d'oro: ${H.buste.oro.carte} carte nella collezione (${copie})`);
+  // salire di livello: servono copie e monete, si pagano, al tetto ci si ferma
+  const k = 'nanni';
+  C.collezione[k] = { livello: 1, copie: 1 }; C.monete = 1000;
+  ok(N.prossimo(C, k).puo === false && N.sali(C, k) === 0, 'si sale di livello senza abbastanza copie');
+  C.collezione[k].copie = H.livelli.carte[0];
+  ok(N.sali(C, k) === 2 && C.collezione[k].copie === 0 && C.monete === 1000 - H.livelli.monete[0], 'salire al livello 2 non paga copie e monete');
+  C.collezione[k] = { livello: LIVELLI_CARTE.massimo, copie: 9999 }; C.monete = 1e9;
+  ok(N.prossimo(C, k) === null && N.sali(C, k) === 0, 'si sale oltre il tetto');
+  C.collezione.fusco = { livello: 1, copie: 100 };
+  ok(N.sali(C, 'fusco') === 0, 'sale di livello una carta chiusa dal cammino');
+  ok(JSON.stringify(N.livelliDi(C, ['nanni', 'tordella'])) === `{"nanni":${LIVELLI_CARTE.massimo},"tordella":1}`, 'livelli del mazzo per la partita');
+  // un salvataggio con collezione strana si mette in ordine; uno di prima ne riceve una nuova
+  const strano = N.leggi(JSON.stringify({ ...N.nuovo(), collezione: { nanni: { livello: 99, copie: -4 }, inventata: { livello: 3, copie: 3 } } }));
+  ok(strano.collezione.nanni.livello === LIVELLI_CARTE.massimo && strano.collezione.nanni.copie === 0 && !strano.collezione.inventata && strano.collezione.tordella.livello === 1, 'collezione salvata non messa in ordine');
+  const vecchio = { ...N.nuovo() }; delete vecchio.collezione;
+  ok(Object.keys(N.leggi(JSON.stringify(vecchio)).collezione).length === CARTE.length, 'un salvataggio di prima resta senza collezione');
 }
 
 if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }
