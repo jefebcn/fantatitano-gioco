@@ -112,9 +112,17 @@ srv.listen(0, async () => {
     await p2.goto(`${base}/tre-torri/?prova`, { waitUntil: 'load' });
     await p2.evaluate(() => localStorage.setItem('tretorri.audio', '1'));
     await p2.tap('#gioca');
-    await p2.waitForFunction(() => window.__suoni && window.__suoni.suonati.some((n) => n === 'schiera') && window.__suoni.suonati.some((n) => n === 'colpo' || n === 'freccia' || n === 'torre'), null, { timeout: 60000 }).catch(() => {});
+    /* La partita va avanti coi fotogrammi: su una macchina lenta (la CI) in un minuto vero passa molto meno partita.
+       Si aspetta quindi la partita, non l'orologio: fino ai suoni o al passo 1800 (90 secondi di gioco), con un
+       tetto largo di tempo vero. */
+    await p2.waitForFunction(() => {
+      const su = window.__suoni, s = window.treTorri && window.treTorri.stato();
+      const sentiti = su && su.suonati.some((n) => n === 'schiera') && su.suonati.some((n) => n === 'colpo' || n === 'freccia' || n === 'torre');
+      return sentiti || (s && (s.passo >= 1800 || s.fase === 'fine'));
+    }, null, { timeout: 300000, polling: 500 }).catch(() => {});
     const sentiti = await p2.evaluate(() => (window.__suoni ? [...new Set(window.__suoni.suonati)] : []));
-    ok(sentiti.includes('schiera') && sentiti.some((n) => ['colpo', 'freccia', 'torre'].includes(n)), `in partita si è sentito solo: ${JSON.stringify(sentiti)}`);
+    const passo = await p2.evaluate(() => (window.treTorri && window.treTorri.stato() ? window.treTorri.stato().passo : -1));
+    ok(sentiti.includes('schiera') && sentiti.some((n) => ['colpo', 'freccia', 'torre'].includes(n)), `in partita, fino al passo ${passo}, si è sentito solo: ${JSON.stringify(sentiti)}`);
   } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
   await br.close(); srv.close();
   if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`suoni: ${guai.length} problemi`); process.exit(1); }
