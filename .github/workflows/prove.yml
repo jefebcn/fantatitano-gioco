@@ -74,3 +74,5 @@ jobs:
         run: node scripts/prove/tutorial-tre-torri.cjs
       - name: Progressi sul server (buste con carte aperte dal server, livelli delle carte, mazzo, cammino, rifiuto del server)
         run: node scripts/prove/progressi.cjs
+      - name: Negozio (casse con le probabilità, niente Compra nel browser, acquisto consegnato una volta, sospesi, tetto del giorno)
+        run: node scripts/prove/negozio.cjs

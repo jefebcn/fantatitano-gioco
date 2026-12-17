@@ -73,7 +73,7 @@ export const T = {
   negozioTitolo: 'Casse', negozioTesto: 'Buste aperte subito, con monete, diamanti e carte. Prima di comprare guarda le probabilità.',
   casse: { piccola: 'Cassa piccola', media: 'Cassa media', grande: 'Cassa grande' },
   dentroCassa: { piccola: '3 buste d\'argento', media: '2 buste d\'oro e 2 d\'argento', grande: '5 buste d\'oro, un\'epica sicura' },
-  compra: 'Compra', probabilitaTasto: 'Probabilità',
+  compra: 'Compra', probabilitaTasto: 'Vedi le probabilità',
   negozioApp: 'Le casse si comprano nell\'app Fantatitano.', negozioPresto: 'Le casse arrivano presto anche nell\'app.',
   negozioAccedi: 'Per comprare una cassa serve l\'accesso a Fantatitano.',
   negozioPieno: (n) => `Per oggi basta così: al massimo ${n} casse al giorno.`,
