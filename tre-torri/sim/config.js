@@ -84,7 +84,7 @@ export const LIVELLI_CARTE = {
   crescita: 6,
   massimo: 9,
   amichevole: 1,
-  bot: { primo: [1, 1], facile: [1, 3], medio: [3, 5], difficile: [5, 7] },
+  bot: { primo: [1, 1], facile: [1, 2], medio: [3, 5], difficile: [5, 7] },
 };
 
 // Dopo essere posata, un'unità impiega 1 s a entrare in gioco.
