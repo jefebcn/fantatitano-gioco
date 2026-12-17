@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Bernardi in diagonale (Alex, 17/12):** terzo foglio `bernardi_diag` (5 × 6, nel bucket
+  `figurine/bernardi_diag_v1.webp`, mai nel repo) dai due disegni di Alex: cammina e tira di sbieco di fronte (due tiri
+  a turno) e di schiena, fermo di schiena. Quando guarda di sbieco (`FIGURINE.obliquo`) usa quello, specchiato se va a
+  destra (`FIGURINE.diagonali`, `verso` in `tre-torri/grafica/figurine.js`); `scripts/figurine.mjs` pulisce anche
+  `<id>_diag`. Anche Pasolini sulla ruspa (`pasolini_diag`, 5 × 4: avanza e colpisce con la chiave, di fronte e di
+  schiena; `figurine/pasolini_diag_v1.webp`). Solo grafica: partita e replay uguali.
 - **Carte in campo più svelte (Alex, 17/12: «c'è un po' di attesa»):** una carta posata entra in gioco in mezzo
   secondo invece di uno (`ENTRATA` 20 → 10 passi); la caduta dall'alto dura quanto l'entrata. Simulazione sugli
   stessi semi (1000 partite, seme 1): medio contro medio 479-504 → 493-474, medio contro difficile 34,3 → 28,4%, chi
