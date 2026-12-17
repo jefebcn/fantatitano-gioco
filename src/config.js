@@ -173,3 +173,34 @@ export const HOME_NUOVA = {
     sessione: 'sb-nskgzpbcssnpfuxmbepa-auth-token', ritardo: 1500, attesa: 8000, nome: 18,
   },
 };
+
+/* I suoni base della beta (fase 5, Alex 16/12: solo effetti, niente musica; accesi di partenza, il tasto silenzioso
+   dell'iPhone li spegne). Servono a home e partita (src/suoni.js); i file sono in public/suoni, fatti da
+   scripts/suoni.mjs.
+   cartella: dove stanno i file, dalla cartella principale del gioco (la home ci arriva con <base>, la partita da
+   tre-torri/ aggiunge «../»);
+   acceso: com'è l'audio la prima volta, finché chi gioca non lo cambia in Impostazioni;
+   insieme: quanti suoni possono suonare nello stesso momento, gli altri si saltano;
+   attesa: millesimi minimi tra due volte lo stesso effetto (nella mischia lo stesso colpo non fa la mitragliatrice);
+   volume: il volume generale; effetti: il volume di ognuno (da 0 a 1); avversario: quanto più piano suonano le
+   giocate dell'altro lato. */
+export const SUONI = {
+  cartella: 'suoni/',
+  acceso: true,
+  insieme: 6,
+  attesa: 100,
+  volume: 0.8,
+  avversario: 0.6,
+  effetti: {
+    schiera: 0.7, colpo: 0.45, freccia: 0.4, torre: 0.6, crollo: 0.9, cura: 0.5,
+    busta: 0.8, vittoria: 0.85, sconfitta: 0.75, tocco: 0.35,
+  },
+};
+
+/* Impostazioni (fase 5): la pagina col pulsante a ingranaggio in alto nella home. privacy e termini: le pagine di
+   Fantatitano, che il gioco legge e mostra dentro un pannello (senza lasciare la pagina, la sessione resta); se non
+   si riesce a leggerle si apre il collegamento. */
+export const IMPOSTAZIONI = {
+  privacy: 'https://fantatitano.site/privacy.html',
+  termini: 'https://fantatitano.site/termini.html',
+};

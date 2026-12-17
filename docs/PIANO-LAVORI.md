@@ -134,7 +134,9 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   generale nel database; misure anonime (`tretorri_eventi`, 90 giorni) con piattaforma, errori e disconnessioni; tasto
   «Segnala» con i dati tecnici (WhatsApp per i commenti lunghi); suoni base e una pagina Impostazioni con l'audio;
   riga della privacy dell'app; beta da subito a metà gennaio. **Fatti il 16/12**: tabelle, misure, «Segnala» e
-  riassunto per il proprietario.
+  riassunto per il proprietario. **Online il 16/12** con la privacy e la cancellazione dell'account (app #426 e #427). Poi suoni base
+  (solo effetti, accesi di partenza, pausa minima tra due uguali, muti in sottofondo) e Impostazioni con l'audio,
+  la versione, privacy e termini letti dentro il gioco.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
 - **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il

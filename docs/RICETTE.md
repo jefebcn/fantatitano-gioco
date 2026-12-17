@@ -70,3 +70,20 @@ locale). Un tester: dal pannello SQL di Supabase `insert into tretorri_beta (use
 tester all'istante, senza pubblicare niente: `update tretorri_interruttore set aperta = false` (il proprietario entra
 sempre); riaprirla con `true`. Le misure e le segnalazioni: in Premi, tasto «Misure della beta», solo per il proprietario.
 
+## Suoni: rifare o aggiungere un effetto
+I file sono in `public/suoni/*.mp3` (mono, 64 kbps, picco a -3 dB, sotto i 30 KB), fatti da `node scripts/suoni.mjs
+<cartella dei grezzi>`. Le melodie (vittoria, sconfitta, busta, tocco, schiera) le compone lo script con note e rumore
+a seme fisso: si cambiano lì. Gli urti si generano con Higgsfield, modello `mirelo_text_to_audio` (0,25 crediti
+l'uno, effetti nuovi e nostri; il catalogo di effetti già pronti ha una licenza per video, non va bene per il gioco).
+Il generatore fa bene gli urti e male i suoni musicali e i clic: per quelli si compone. Descrizioni usate il 16/12,
+durata 1 s salvo il crollo (2,5 s): colpo «single short punchy melee hit, sword striking a shield, cartoon fantasy
+mobile game sound effect, dry, no reverb»; freccia «single short arrow whoosh ending in a soft wooden thunk, fantasy
+mobile game sound effect, dry»; torre «single heavy hit on a stone wall, short crunchy thud with a few small pebbles,
+mobile game sound effect, dry»; crollo «medium stone tower collapsing, punchy crash, rumble and falling debris, short
+and satisfying, mobile game sound effect»; cura «short soft magical healing shimmer, gentle rising chime, fantasy
+mobile game sound effect». Si scaricano col nome dell'effetto nella cartella dei grezzi, si guardano forma d'onda e
+spettro (`ffmpeg` con `showwavespic` e `showspectrumpic`) e nello script si sceglie da dove tagliarli (`GENERATI`).
+Volumi, pausa minima tra due volte lo stesso effetto e quanti insieme: `SUONI` in `src/config.js`. Un effetto nuovo va
+in `SUONI.effetti` e nella pagina che lo fa partire (`A.suona('nome')`, `src/suoni.js`). Prova:
+`scripts/prove/suoni.cjs`. Prima della PR, Alex li ascolta sul telefono.
+

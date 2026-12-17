@@ -58,6 +58,8 @@ jobs:
         run: node scripts/prove/riservato.cjs
       - name: Beta (tasto Segnala e misure in coda per i tester, niente per chi non è ammesso, misure del proprietario)
         run: node scripts/prove/beta.cjs
+      - name: Suoni e Impostazioni (sblocco al tocco, attesa tra due effetti uguali, silenzio in sottofondo, interruttore, privacy nel pannello)
+        run: node scripts/prove/suoni.cjs
       - name: Avvisi dentro il gioco (pallino sulla barra, un avviso solo al ritorno, X, tocchi che passano)
         run: node scripts/prove/avvisi.cjs
       - name: Classifica della lega nella home (senza accesso, senza leghe, senza rete, da solo, lega grande, più leghe)
