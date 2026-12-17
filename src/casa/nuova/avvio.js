@@ -1309,6 +1309,10 @@ const dalReplay = P.leggi(P.CHIAVE_RITORNO);
 P.togli(P.CHIAVE_RITORNO);
 if (tornato) finePartita(tornato);
 else sfidaDalLink();
+// nell'app per iPhone: i link toccati fuori (sfide, inviti) portano qui, anche quello arrivato durante la partita
+P.ascoltaLinkApp();
+const linkArrivato = P.linkInAttesa();
+if (linkArrivato && linkArrivato !== location.href) location.href = linkArrivato;
 /* Prima il caricamento con Tito, poi subito la home (Alex, 13/12: la seconda schermata d'ingresso, col fulmine e
    «Tocca per entrare», è tolta); non quando si torna da una partita o dal replay. Il consiglio è su una carta del
    mazzo o uno di quelli che valgono sempre. */

@@ -181,6 +181,30 @@ export function segnaErrori(dove, massimo = 5) {
   window.addEventListener('error', (e) => segna(e.message));
   window.addEventListener('unhandledrejection', (e) => segna(e.reason && e.reason.message ? e.reason.message : e.reason));
 }
+/* I link di fantatitano.site dentro l'app per iPhone (Alex, 17/12). Un link toccato fuori dall'app (una sfida su
+   WhatsApp, un invito) riapre l'app e arriva come «appUrlOpen» di Capacitor: l'app lo segue solo nelle sue pagine,
+   e chi era nel gioco restava dov'era. Qui lo seguono anche le pagine del gioco. puo(): se adesso si può lasciare la
+   pagina (in partita no); se no il link aspetta nella scheda e lo segue la home appena ci si torna. */
+export const CHIAVE_LINK_APP = 'tretorri.linkApp';
+const linkDelSito = (url) => { try { const u = new URL(url); return u.host === location.host ? u.href : null; } catch { return null; } };
+export function ascoltaLinkApp(puo = () => true) {
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!App || typeof App.addListener !== 'function') return false;
+  const segui = (dati) => {
+    const url = linkDelSito(dati && dati.url);
+    if (!url || url === location.href) return;
+    if (puo()) location.href = url; else scrivi(CHIAVE_LINK_APP, url);
+  };
+  try { Promise.resolve(App.addListener('appUrlOpen', segui)).catch(() => {}); } catch { return false; }
+  return true;
+}
+/** Il link arrivato durante la partita, da seguire adesso (una volta sola), o null. */
+export function linkInAttesa() {
+  const url = leggi(CHIAVE_LINK_APP);
+  togli(CHIAVE_LINK_APP);
+  return typeof url === 'string' ? linkDelSito(url) : null;
+}
+
 /** La piattaforma, senza niente di personale: l'app iPhone (il guscio dell'App Store), Safari su iPhone, Android. */
 export function piattaforma() {
   const ua = navigator.userAgent || '';
