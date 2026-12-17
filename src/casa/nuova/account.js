@@ -166,4 +166,28 @@ async function inviti() {
   } catch { return null; }
 }
 
-window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale, usaInvito, creaInvito, inviti };
+/* Gli amici e le sfide dal gioco (supabase/012-tretorri-amici.sql, Alex 17/12). Una chiamata sola per tutte le
+   funzioni del database: torna quello che il database risponde, o null se non va (rete, accesso). */
+async function amici(nome, argomenti = {}) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc(nome, argomenti));
+    return error ? null : data;
+  } catch { return null; }
+}
+const cercaAmici = (testo) => amici('tretorri_cerca_amici', { p_testo: testo });
+const chiediAmico = (id) => amici('tretorri_chiedi_amico', { p_id: id });
+const rispondiAmico = (id, si) => amici('tretorri_rispondi_amico', { p_id: id, p_si: !!si });
+const togliAmico = (id) => amici('tretorri_togli_amico', { p_id: id });
+const elencoAmici = () => amici('tretorri_amici');
+const sfidePerMe = () => amici('tretorri_sfide_per_me');
+const rispondiSfida = (id, si) => amici('tretorri_rispondi_sfida', { p_id: id, p_si: !!si });
+// la sfida a un amico nella stanza «codice»: la scrive il database, poi la funzione manda la notifica (senza aspettarla)
+async function sfidaAmico(id, codice, funzione) {
+  const n = await amici('tretorri_sfida_amico', { p_id: id, p_codice: codice });
+  if (Number.isInteger(n) && funzione) partita({ sfida: n }, funzione);
+  return Number.isInteger(n) ? n : null;
+}
+
+window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale, usaInvito, creaInvito, inviti,
+  cercaAmici, chiediAmico, rispondiAmico, togliAmico, elencoAmici, sfidaAmico, sfidePerMe, rispondiSfida };
