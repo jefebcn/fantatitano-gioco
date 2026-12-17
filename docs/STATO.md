@@ -6,6 +6,8 @@
   del cavaliere spariva). Ora la profondità di ogni punto è quella del punto alla stessa altezza sopra i piedi, come
   una figura dritta (`colonna` in `tre-torri/grafica/figurine.js`): davanti alla torre si vede tutta, dietro resta
   coperta. Solo grafica: partita e replay uguali.
+- **Caricamento mezzo secondo più lungo (Alex, 17/12: «dura troppo poco»):** a 100% la schermata resta ferma
+  `HOME_NUOVA.caricamento.sosta` (500 millesimi) prima di sfumare.
 - **Il gioco si chiama Titan Deck (Alex, 17/12):** logo fatto con Higgsfield (scritta oro e viola su una carta d'oro col
   pallone e le tre torri, scelto da Alex tra tre proposte) nella schermata di caricamento (`public/img/nuova/logo-titan-deck@1x/2x/3x.webp`);
   titoli delle pagine e testi visibili cambiati. Cartelle e nomi interni restano `tre-torri`. Icona dell'app: da fare.

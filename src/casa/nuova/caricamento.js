@@ -34,7 +34,7 @@ export function fine() {
 }
 
 /* La barra si avvicina alla meta a tempo, non a fotogrammi: col 3D che parte sotto un telefono lento ne fa pochi.
-   Quanto è svelta lo dice «corsa»; alla fine corre a 100 in «chiude» millesimi. */
+   Quanto è svelta lo dice «corsa»; alla fine corre a 100 in «chiude» millesimi e lì resta per «sosta» millesimi. */
 let prima = 0;
 function passo(t) {
   if (!el) return;
@@ -47,7 +47,10 @@ function passo(t) {
   if (mostrato < 100) return requestAnimationFrame(passo);
   const via = el;
   el = null;
-  via.classList.add('esce');
-  setTimeout(() => via.remove(), C.esce);
-  if (poi) { const p = poi; poi = null; p(); }
+  // a 100% la schermata resta ancora un poco (sosta), poi sfuma e lascia la home
+  setTimeout(() => {
+    via.classList.add('esce');
+    setTimeout(() => via.remove(), C.esce);
+    if (poi) { const p = poi; poi = null; p(); }
+  }, C.sosta);
 }

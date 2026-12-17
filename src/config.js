@@ -135,8 +135,9 @@ export const HOME_NUOVA = {
   //   passi: dove può arrivare la barra, su 100, quando sono pronti lo script, lo sfondo e il codice del plastico 3D.
   //   corsa: quanto è svelta la barra ad avvicinarsi alla meta; con 3 in un secondo fa il 95% della strada che manca.
   //   chiude: in quanti millesimi va a 100 quando tutto è pronto.
+  //   sosta: quanti millesimi resta ancora ferma a 100% prima di sfumare (Alex, 17/12: «dura troppo poco», mezzo secondo in più).
   //   massimo: dopo quanti millesimi si entra anche se il plastico non è pronto. esce: millesimi della dissolvenza.
-  caricamento: { passi: { app: 35, sfondo: 55, vetrina: 75 }, corsa: 3, chiude: 350, massimo: 9000, esce: 400 },
+  caricamento: { passi: { app: 35, sfondo: 55, vetrina: 75 }, corsa: 3, chiude: 350, sosta: 500, massimo: 9000, esce: 400 },
   // cammino: la strada delle coppe aperta dalla tendina delle modalità. passo: una riga ogni tante coppe; oltre: fin
   // dove arriva sopra l'ultima arena; tendina: millesimi della tendina che risale chiudendosi.
   //   premi: i regali lungo la strada, decisi con Alex il 15/12. Ognuno vale una volta sola e si prende dal cammino
