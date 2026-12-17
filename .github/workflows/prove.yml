@@ -76,3 +76,5 @@ jobs:
         run: node scripts/prove/progressi.cjs
       - name: Negozio (casse con le probabilità, niente Compra nel browser, acquisto consegnato una volta, sospesi, tetto del giorno)
         run: node scripts/prove/negozio.cjs
+      - name: Inviti alla beta col link (senza accesso, invito usato, invito già usato, il proprietario crea il link)
+        run: node scripts/prove/inviti.cjs
