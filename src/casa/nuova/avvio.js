@@ -333,12 +333,28 @@ let fanta = null;
    pagina: i dati veri li protegge il database, e i file del gioco sono comunque pubblici. Le prove lo saltano con
    window.__nuovaProprietario. */
 const riservato = location.pathname.startsWith(H.riservato.percorso) && window.__nuovaProprietario !== true;
+/* Gli inviti alla beta (Alex 17/12, supabase/011): il link porta ?invito=<codice>. Il codice si toglie subito
+   dall'indirizzo e aspetta nel telefono finché chi l'ha aperto non ha fatto l'accesso (anche dopo essere passato
+   dall'app a registrarsi); allora il database lo mette nella beta e il codice si butta. */
+const INV = H.inviti, CODICE_INVITO = /^[0-9a-f]{12}$/;
+(function prendiInvito() {
+  const p = new URLSearchParams(location.search);
+  if (!p.has(INV.parametro)) return;
+  const c = String(p.get(INV.parametro) || '').toLowerCase();
+  p.delete(INV.parametro);
+  try { history.replaceState(null, '', location.pathname + (p.toString() ? `?${p}` : '') + location.hash); } catch { /* resta nell'indirizzo */ }
+  if (CODICE_INVITO.test(c)) try { localStorage.setItem(INV.chiave, c); } catch { /* senza memoria si prova solo adesso */ }
+})();
+const invitoInAttesa = () => { try { const c = localStorage.getItem(INV.chiave); return CODICE_INVITO.test(c || '') ? c : null; } catch { return null; } };
+const togliInvito = () => { try { localStorage.removeItem(INV.chiave); } catch { /* niente da togliere */ } };
+// com'è andato l'invito di questo ingresso: 'ok', 'gia', 'usato', 'scaduto', 'no', o null se non c'era
+let esitoInvito = null;
 const velo = riservato ? document.createElement('div') : null;
 function mostraVelo(fase) {
   if (!velo) return;
   velo.id = 'riservatoN';
   velo.innerHTML = fase === 'controllo' ? `<div class="fin pannello"><h2>${T.riservatoTitolo}</h2><p>${T.riservatoControllo}</p></div>`
-    : `<div class="fin pannello"><h2>${T.riservatoTitolo}</h2><p>${T.riservatoTesto}</p><div class="tasti">
+    : `<div class="fin pannello"><h2>${T.riservatoTitolo}</h2><p>${T.invitoNo[esitoInvito] ? `${T.invitoNo[esitoInvito]} ${T.invitoChiedi}` : invitoInAttesa() ? T.invitoAccedi : T.riservatoTesto}</p><div class="tasti">
       <a class="tasto primo" href="${H.riservato.accesso}">${T.riservatoVai}</a>${fase === 'rete' ? `<button class="tasto" data-riprova>${T.riprova}</button>` : ''}</div></div>`;
   velo.onclick = (e) => { if (e.target.closest('[data-riprova]')) location.reload(); };
   if (!velo.parentNode) document.body.appendChild(velo);
@@ -364,11 +380,15 @@ function caricaConto() {
       if (!u) { contoFatto('no'); if (riservato) mostraVelo('chiuso'); return; }
       // nella beta della fase 5 il cancello guarda chi è ammesso, e con lo script vecchio dell'account solo il proprietario
       const chiedi = (f) => (typeof f === 'function' ? f().catch(() => false) : Promise.resolve(false));
+      // un invito in attesa: prima di guardare chi è ammesso, così chi l'ha appena usato entra subito
+      const inv = invitoInAttesa();
+      if (inv && a.usaInvito) { const r = await a.usaInvito(inv).catch(() => null); if (r !== null) { togliInvito(); esitoInvito = r; } }
       [ammessoSi, proprietarioSi] = await Promise.all([a.ammesso ? chiedi(a.ammesso) : chiedi(a.proprietario), chiedi(a.proprietario)]);
       if (riservato) { if (ammessoSi) apriRiservato(); else return mostraVelo('chiuso'); }
       chi = u;
       contoFatto('si');
       if (ammessoSi) { P.evento('home'); inviaCoda(a); disegnaSu(); disegnaPremi(); }
+      if (ammessoSi && esitoInvito === 'ok') apriFinestra(`<h2>${T.invitoBenvenuto}</h2><p>${T.invitoBenvenutoTesto}</p>${chiudi}`);
       // il fantasy si legge a parte: se non risponde, la home resta com'è
       if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
       // dopo il salvataggio dell'account, le coppe ufficiali della classifica generale
@@ -1144,15 +1164,46 @@ function disegnaPremi() {
   $('#p-premi').innerHTML = `${negozioHtml()}<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
     <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}" style="--fig:url(${IL(a.banner)})"><div class="tappa-testo"><small>${T.arenaCorta(i + 1)}</small><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
-    ${proprietarioSi ? `<button class="tasto" data-fa="misure">${T.misureTitolo}</button>` : ''}
+    ${proprietarioSi ? `<button class="tasto" data-fa="misure">${T.misureTitolo}</button><button class="tasto" data-fa="inviti">${T.invitiTitolo}</button>` : ''}
     ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
 $('#p-premi').addEventListener('click', (e) => {
   if (e.target.closest('[data-fa="rivedi"]')) rivedi();
   if (e.target.closest('[data-fa="misure"]')) apriMisure();
+  if (e.target.closest('[data-fa="inviti"]')) apriInviti();
   const c = e.target.closest('[data-fa="compra"], [data-fa="probabilita"]');
   if (c) { if (c.dataset.fa === 'compra') compraCassa(c.dataset.cassa); else apriProbabilita(c.dataset.cassa); }
 });
+/* Gli inviti alla beta, solo per il proprietario: un link nuovo (con una nota per ricordare a chi l'ha mandato) da
+   condividere o copiare, e gli ultimi inviti con com'è andata. Le note le scrive il proprietario: solo come testo. */
+const testoPulito = (t) => String(t || '').replace(/[&<>"']/g, '');
+async function apriInviti() {
+  const a = window.__account;
+  if (!a || !a.creaInvito) return;
+  apriFinestra(`<h2>${T.invitiTitolo}</h2><p>${T.classificaCarico}</p>${chiudi}`);
+  const elenco = a.inviti ? await a.inviti() : null;
+  const stato = (x) => (x.usato ? T.invitiUsato : new Date(x.scade) < new Date() ? T.invitiScaduto : T.invitiLibero);
+  apriFinestra(`<h2>${T.invitiTitolo}</h2><p>${T.invitiTesto}</p>
+    <label class="campo-testo"><span>${T.invitiNota}</span><input id="invitoNota" maxlength="40" autocomplete="off"></label>
+    <div class="tasti"><button class="tasto primo" data-fa="crea">${T.invitiCrea}</button>${chiudi}</div>
+    ${elenco && elenco.length ? `<h3>${T.invitiElenco}</h3><ul class="inviti">${elenco.slice(0, INV.elenco).map((x) => `<li><b>${testoPulito(x.nota) || T.invitiSenzaNome}</b><small class="${x.usato ? 'usato' : ''}">${stato(x)}</small></li>`).join('')}</ul>` : ''}`, async (fa, b) => {
+    if (fa !== 'crea') return;
+    b.disabled = true;
+    const c = await a.creaInvito(String((document.getElementById('invitoNota') || {}).value || '').trim().slice(0, 40));
+    if (!c || !CODICE_INVITO.test(c)) return nonRiuscito();
+    mostraInvito(`${INV.indirizzo}?${INV.parametro}=${c}`);
+  });
+}
+// il link dell'invito appena creato: col foglio di condivisione del telefono, o da copiare
+function mostraInvito(link) {
+  apriFinestra(`<h2>${T.invitiTitolo}</h2><p class="link-sfida">${testoPulito(link)}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.invitiManda}</button>${chiudi}</div>`, async (fa) => {
+    if (fa !== 'manda') return;
+    if (navigator.share) { try { await navigator.share({ title: T.invitiTitolo, text: T.invitiMessaggio, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); } catch { /* si vede qui sopra, da copiare a mano */ }
+    const p = document.querySelector('#finestraN .link-sfida');
+    if (p) p.insertAdjacentHTML('afterend', `<p class="nota">${T.invitiCopiato}</p>`);
+  });
+}
 /* Il riassunto della beta, solo per il proprietario (tretorri_misure()): le misure del piano e le ultime
    segnalazioni. Testi e nomi arrivano dai tester: solo come testo. */
 async function apriMisure() {

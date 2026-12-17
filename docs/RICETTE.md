@@ -65,6 +65,8 @@ chiaro e poi «remove_background». Si scaricano, si guardano, e si salvano in `
 Prima di una PR: foto della schermata vera e `home-nuova.cjs` (scritte almeno 12px).
 
 ## Beta: aggiungere un tester, chiudere la beta
+Il modo semplice (dal 17/12): in Premi, col proprietario, «Invita un amico» crea un link che vale una volta
+(`supabase/011-tretorri-inviti.sql`). A mano resta possibile come qui sotto.
 Tabelle e funzioni in `supabase/006-tretorri-beta.sql` (prova: `supabase/prove/006-beta-prova.sql` su un Postgres
 locale). Un tester: dal pannello SQL di Supabase `insert into tretorri_beta (user_id, nota) values ('<id dell'account>',
 '<chi è>')` (l'id è quello di `profiles`/`league_members.user_id`), solo con l'ok di Alex. Chiudere la beta a tutti i
