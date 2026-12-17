@@ -4,7 +4,7 @@ const dec = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const BUSTE = { blu: 'Busta blu', argento: 'Busta d\'argento', oro: 'Busta d\'oro' };
 
 export const T = {
-  titolo: 'Fantatitano Tre Torri (prova)',
+  titolo: 'Titan Deck · Fantatitano (prova)',
   num, dec,
   livello: (n) => `Livello ${n}`,
   monete: 'Monete', diamanti: 'Diamanti', coppe: 'Coppe', nCoppe: (n) => `${num(n)} coppe`,
@@ -22,14 +22,14 @@ export const T = {
   // dentro Fantatitano, per chi non è il proprietario
   // gli inviti alla beta (Alex, 17/12): chi apre il link, e il proprietario che li crea
   invitoAccedi: 'Hai un invito per la beta di Titan Deck. Accedi a Fantatitano con il tuo account (o registrati), poi riapri il link dell\'invito.',
-  invitoBenvenuto: 'Benvenuto nella beta!', invitoBenvenutoTesto: 'L\'invito ha funzionato: ora puoi giocare a Titan Deck. Il tasto «THE GAME» lo trovi anche nell\'app.',
+  invitoBenvenuto: 'Benvenuto nella beta!', invitoBenvenutoTesto: 'L\'invito ha funzionato: ora puoi giocare a Titan Deck. Il tasto «TITAN DECK» lo trovi anche nell\'app.',
   invitoNo: { usato: 'Questo invito è già stato usato.', scaduto: 'Questo invito è scaduto.', no: 'Questo invito non esiste.' },
   invitoChiedi: 'Chiedi un invito nuovo a chi te l\'ha mandato.',
   invitiTitolo: 'Invita un amico', invitiTesto: 'Crea un link per la beta: vale una volta sola, per 30 giorni. Chi lo apre col suo account di Fantatitano entra nella beta.',
   invitiNota: 'Per chi è (facoltativo)', invitiCrea: 'Crea il link', invitiManda: 'Manda il link', invitiCopiato: 'Link copiato: incollalo dove vuoi.',
   invitiElenco: 'Ultimi inviti', invitiUsato: 'usato', invitiLibero: 'da usare', invitiScaduto: 'scaduto', invitiSenzaNome: 'senza nome',
   invitiMessaggio: 'Ti invito alla beta di Titan Deck, il gioco di Fantatitano:',
-  riservatoTitolo: 'Accesso riservato', riservatoTesto: 'Per ora Tre Torri è in prova: lo possono aprire solo il proprietario di Fantatitano e chi è nella beta, con il suo account.',
+  riservatoTitolo: 'Accesso riservato', riservatoTesto: 'Per ora Titan Deck è in prova: lo possono aprire solo il proprietario di Fantatitano e chi è nella beta, con il suo account.',
   riservatoControllo: 'Controllo l\'accesso…', riservatoVai: 'Vai a Fantatitano', riprova: 'Riprova',
   amicoTitolo: 'Sfida un amico',
   // la striscia del fantasy in Gioca
@@ -37,7 +37,7 @@ export const T = {
   scadeTra: (resta) => `scade tra ${resta < 3600000 ? `${Math.max(1, Math.floor(resta / 60000))} min` : `${Math.floor(resta / 3600000)} h`}`,
   lega: (nome) => (/^lega\b/i.test(nome) ? nome : `Lega ${nome}`),
   amicoTesto: 'Manda il link a un amico: quando lo apre giocate in diretta, tu contro lui. È un\'amichevole: non si vincono e non si perdono coppe.',
-  mandaLink: 'Manda il link', invito: (nome) => `${nome} ti sfida a Tre Torri!`,
+  mandaLink: 'Manda il link', invito: (nome) => `${nome} ti sfida a Titan Deck!`,
   copiato: 'Link copiato: incollalo nella chat col tuo amico, poi entra nella sfida e aspettalo.', entraSfida: 'Entra nella sfida',
   tiSfida: (nome) => `${nome} ti sfida!`, sfidaTesto: 'Una partita in diretta, amichevole: non si vincono e non si perdono coppe.',
   accetta: 'Gioca', noGrazie: 'Non ora', unAmico: 'Il tuo amico',
@@ -71,7 +71,7 @@ export const T = {
   classificaNessuna: 'Entra in una lega su Fantatitano: qui vedrai la classifica dei tuoi compagni.',
   classificaVaiLeghe: 'Vai alle leghe',
   classificaSolo: 'Per ora la classifica sei tu.',
-  classificaAltri: (n) => (n === 1 ? 'Un altro compagno non gioca ancora a Tre Torri.' : `Altri ${n} compagni non giocano ancora a Tre Torri.`),
+  classificaAltri: (n) => (n === 1 ? 'Un altro compagno non gioca ancora a Titan Deck.' : `Altri ${n} compagni non giocano ancora a Titan Deck.`),
   classificaTu: 'Tu',
   // collezione e livelli (Alex, 17/12)
   livCorto: (n) => `Liv. ${n}`, livelloCarta: (n) => `Livello ${n}`, livelloMassimo: 'È al livello più alto, per ora.',

@@ -15,6 +15,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2F4BD8">
 <link rel="preload" as="image" href="img/nuova/caricamento.webp">
+<link rel="preload" as="image" href="img/nuova/logo-titan-deck@2x.webp">
 <!-- la vetrina 3D, caricata dalla home dopo che si è disegnata (scripts/pubblica.mjs ci mette la versione) -->
 <meta name="vetrina" content="nuova/vetrina.js">
 <!-- la copia del progresso sull'account Fantatitano (account.js), scaricata solo se nel browser c'è un accesso -->
@@ -22,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Fantatitano Tre Torri (prova)</title>
+<title>Titan Deck · Fantatitano (prova)</title>
 <style>
 @font-face{font-family:Anton;src:url(font/anton-400-latin.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Bebas Neue";src:url(font/bebasneue-400-latin.woff2) format("woff2");font-display:swap}
@@ -34,7 +35,8 @@ html,body{margin:0;height:100%;background:#120B26}
 #caricaN.esce{opacity:0;pointer-events:none}
 #caricaN .cr-su{padding:calc(env(safe-area-inset-top) + 28px) 16px 0;text-shadow:0 3px 0 #2A1460,0 0 18px rgba(40,10,90,.8)}
 #caricaN .cr-su small{display:block;font:800 15px Montserrat,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#FFE27A}
-#caricaN .cr-su b{display:block;font:400 clamp(52px,15vw,76px)/1 Anton,sans-serif;letter-spacing:.02em}
+/* il logo di Titan Deck (Alex, 17/12), fatto con Higgsfield */
+#caricaN .cr-logo{display:block;width:min(72vw,300px);height:auto;margin:8px auto 0;filter:drop-shadow(0 6px 14px rgba(20,6,60,.7))}
 #caricaN .cr-giu{padding:60px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(12,8,40,.85) 45%)}
 #caricaN .cr-consiglio{margin:0 auto 14px;max-width:420px;font:600 14px/1.35 Montserrat,sans-serif;text-shadow:0 1px 2px #000}
 #caricaN .cr-consiglio b{display:block;margin-bottom:2px;font-weight:800;color:#FFE27A}
@@ -44,7 +46,7 @@ html,body{margin:0;height:100%;background:#120B26}
 </style>
 </head>
 <body>
-<div id="caricaN" aria-live="polite"><div class="cr-su"><small>Fantatitano</small><b>TRE TORRI</b></div>
+<div id="caricaN" aria-live="polite"><div class="cr-su"><small>Fantatitano</small><img class="cr-logo" src="img/nuova/logo-titan-deck@2x.webp" srcset="img/nuova/logo-titan-deck@1x.webp 300w, img/nuova/logo-titan-deck@2x.webp 600w, img/nuova/logo-titan-deck@3x.webp 900w" sizes="min(72vw, 300px)" width="300" height="276" alt="Titan Deck"></div>
 <div class="cr-giu"><p class="cr-consiglio" hidden></p><div class="cr-barra"><i></i><b>0%</b></div></div></div>
 <script src="nuova/app.js"></script>
 </body>

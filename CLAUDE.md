@@ -1,4 +1,6 @@
-# Fantatitano Tre Torri (gioco di carte e strategia nel browser)
+# Fantatitano Titan Deck (gioco di carte e strategia nel browser)
+
+Il nome del gioco è **Titan Deck** (Alex, 17/12): così nei testi e nei titoli. Nel codice cartelle e nomi interni restano `tre-torri`.
 
 ## Ripartenza
 - Piano fino al rilascio in `docs/PIANO-LAVORI.md`. Alex, 12/12: una chat sola fa home (`src/casa/nuova/`) e partita (`tre-torri/`).
