@@ -83,6 +83,19 @@ export const HOME_NUOVA = {
     monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000],
   },
   rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },
+  /* Le casse del negozio (Alex, 17/12), a pagamento con Apple e Google: ognuna è un gruppo di buste aperte subito.
+     prodotto: l'ID del prodotto consumabile, uguale su App Store e Google Play; prezzo: solo per mostrarlo dove lo
+     store non dà il suo (il prezzo vero, nella valuta di chi compra, lo dice lo store); epica: almeno un'epica (o
+     meglio) sicura. Dentro ci sono solo le carte vendibili: carteBase (le carte senza persone) più i giocatori veri
+     col consenso commerciale, letti dal server (supabase/010); mai le carte ancora chiuse dal cammino.
+     limiteGiorno: casse al giorno per account; arrivato lì il tasto «Compra» si spegne prima del pagamento (un
+     pagamento già fatto si consegna sempre). */
+  casse: {
+    piccola: { prodotto: 'tretorri.cassa.piccola', prezzo: '0,99 €', buste: ['argento', 'argento', 'argento'], figura: 'cassa-piccola' },
+    media: { prodotto: 'tretorri.cassa.media', prezzo: '1,99 €', buste: ['oro', 'oro', 'argento', 'argento'], figura: 'cassa-media' },
+    grande: { prodotto: 'tretorri.cassa.grande', prezzo: '2,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande' },
+  },
+  negozio: { limiteGiorno: 10, carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'] },
   perArena: .15,
   diamantiOra: 10,
   mazzi: 3,

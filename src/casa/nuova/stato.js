@@ -284,6 +284,52 @@ export function apri(S, i, ora, caso = Math.random) {
   return d;
 }
 
+// ---------- casse del negozio (PR 3a) ----------
+/** Le carte che possono uscire da una cassa: quelle vendibili (dal server: carte senza persone e giocatori col
+    consenso commerciale) che non sono ancora chiuse dal cammino. */
+export const daCassa = (S, vendibili) => (Array.isArray(vendibili) ? vendibili : []).filter((k, i, a) => CARTE.includes(k) && !S.chiuse.includes(k) && a.indexOf(k) === i);
+const ALTE = ['epica', 'leggendaria'];
+/**
+ * Le probabilità di una cassa, da mostrare prima di comprarla: per ogni rarità che può uscire la percentuale di una
+ * carta (insieme fanno 100: le rarità che non possono uscire non ci sono) e le carte di quella rarità; quante carte ci
+ * sono; la probabilità di almeno un'epica o leggendaria (100 se è sicura).
+ */
+export function probabilita(S, nome, vendibili) {
+  const C = H.casse[nome], per = {};
+  for (const k of daCassa(S, vendibili)) (per[carta(k).rarita] ||= []).push(k);
+  const rar = Object.keys(H.rarita).filter((r) => per[r]);
+  const tot = rar.reduce((n, r) => n + H.rarita[r], 0);
+  const carte = C.buste.reduce((n, t) => n + H.buste[t].carte, 0);
+  const alta = rar.filter((r) => ALTE.includes(r)).reduce((n, r) => n + H.rarita[r], 0) / (tot || 1);
+  return {
+    carte,
+    rarita: rar.map((r) => ({ rarita: r, percento: Math.round(H.rarita[r] * 1000 / tot) / 10, carte: per[r] })),
+    // per difetto e mai 100 se non è sicura: «100%» lo si scrive solo quando lo è davvero
+    almenoEpica: !alta ? 0 : C.epica ? 100 : Math.min(99.9, Math.floor((1 - (1 - alta) ** carte) * 1000) / 10),
+  };
+}
+/** Apre una cassa comprata: tutte le sue buste subito, con le sole carte che possono uscire; nella cassa con l'epica
+    sicura, se non ne è uscita nessuna, una comune diventa epica. Mette tutto nello stato e torna le buste. */
+export function apriCassa(S, nome, caso = Math.random, vendibili = []) {
+  const C = H.casse[nome];
+  if (!C) return null;
+  const pool = daCassa(S, vendibili);
+  const buste = C.buste.map((t) => contenuto(t, S.arenaMax, caso, pool));
+  const epiche = pool.filter((k) => carta(k).rarita === 'epica');
+  const alte = (d) => Object.keys(d.carte || {}).some((k) => ALTE.includes(carta(k).rarita));
+  if (C.epica && epiche.length && !buste.some(alte)) {
+    // la carta più comune della prima busta lascia il posto a un'epica
+    const d = buste[0], via = Object.keys(d.carte).sort((a, b) => H.rarita[carta(b).rarita] - H.rarita[carta(a).rarita])[0];
+    if (via) {
+      if (--d.carte[via] === 0) delete d.carte[via];
+      const e = epiche[Math.floor(caso() * epiche.length)];
+      d.carte[e] = (d.carte[e] || 0) + 1;
+    }
+  }
+  for (const d of buste) incassa(S, d);
+  return { cassa: nome, buste };
+}
+
 // ---------- livelli delle carte ----------
 /** Il prossimo livello di una carta: quante copie e monete servono, se si può salire adesso. null al tetto. */
 export function prossimo(S, k) {

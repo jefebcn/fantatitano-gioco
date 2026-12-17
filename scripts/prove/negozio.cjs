@@ -1,0 +1,126 @@
+/* Prova del negozio (PR 3a, Alex 17/12) in un browser vero, con la funzione vera del server (supabase/funzioni/
+   tretorri-partita) che gira qui in Node con un database finto e uno store finto («prova»).
+   Controlla:
+   - nel browser senza store: tre casse con le probabilità, nessun tasto «Compra», «si comprano nell'app»;
+   - le probabilità fanno 100, senza la leggendaria finché Tito è chiuso, con la frase che dice da quando entra;
+   - nell'app con lo store (window.__negozio finto): prezzi dello store, un acquisto rimasto in sospeso consegnato
+     entrando e chiuso con lo store, una cassa grande comprata: carte nella collezione, premio aperto, transazione
+     chiusa; la stessa ricevuta due volte non dà due casse;
+   - arrivati al tetto del giorno il tasto «Compra» è spento prima del pagamento.
+   Uso: npm run build && node scripts/prove/negozio.cjs [cartella per le foto] */
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..', '..', 'public'), out = process.argv[2];
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
+const srv = http.createServer((q, r) => {
+  const u = q.url.split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u));
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
+});
+const ACCOUNT = `window.__account = {
+  avvia: async () => ({ id: 't1', nome: 'Alex' }), carica: async () => null, salva: async () => ({ ok: true }), fantasy: async () => [],
+  classifica: async () => [], classificaGenerale: async () => [], proprietario: async () => true, ammesso: async () => true, segna: async () => true,
+  partita: async (corpo) => window.__server(corpo),
+};`;
+// lo store finto nella pagina: prezzi suoi, una cassa pagata e rimasta in sospeso, le transazioni chiuse
+const STORE_PAGINA = `window.__negozio = {
+  prezzi: async (p) => Object.fromEntries(p.map((x, i) => [x, ['1,09 $', '2,19 $', '3,29 $'][i]])),
+  compra: async (prodotto) => { window.__comprate = (window.__comprate || 0) + 1; return { piattaforma: 'prova', ricevuta: 'buona:tx' + window.__comprate + ':' + prodotto }; },
+  finisci: async (r) => { (window.__finite ||= []).push(r); },
+  sospesi: async () => (window.__finite || []).includes('buona:sospesa:tretorri.cassa.piccola') ? [] : [{ piattaforma: 'prova', ricevuta: 'buona:sospesa:tretorri.cassa.piccola' }],
+};`;
+
+srv.listen(0, async () => {
+  const { gestisci } = await import('../../supabase/funzioni/tretorri-partita/index.js');
+  const { HOME_NUOVA: H } = await import('../../src/config.js');
+  const N = await import('../../src/casa/nuova/stato.js');
+  const progresso = { ...N.nuovo(), monete: 500, diamanti: 60 };
+  delete progresso.rev; delete progresso.conto;
+  const riga = { coppe: 120, record: 120, arenaMax: 0, partite: { vittorie: 4, sconfitte: 2, pareggi: 0 }, versione: 0, dati: progresso };
+  const acquisti = [];
+  const RPC = {
+    tretorri_chi_sono: () => 't1',
+    tretorri_srv_stato: () => ({ ...structuredClone(riga), aperte: [], oggi: 0 }),
+    tretorri_srv_scrivi: ({ p_versione, p_valori, p_dati }) => {
+      if (p_versione !== riga.versione) return null;
+      Object.assign(riga, structuredClone(p_valori), { versione: riga.versione + 1 });
+      if (p_dati) riga.dati = structuredClone(p_dati);
+      return { versione: riga.versione, id: null };
+    },
+    tretorri_srv_negozio: () => ({ vendibili: [], oggi: acquisti.length }),
+    tretorri_srv_compra: ({ p_versione, p_dati, p_acquisto }) => {
+      const gia = acquisti.find((a) => a.transazione === p_acquisto.transazione);
+      if (gia) return { gia: true, mio: true, contenuto: gia.contenuto };
+      if (p_versione !== riga.versione) return null;
+      riga.dati = structuredClone(p_dati); riga.versione++; acquisti.push(structuredClone(p_acquisto));
+      return { versione: riga.versione };
+    },
+  };
+  const finto = async (url, o) => new Response(JSON.stringify(RPC[url.split('/rpc/')[1]](JSON.parse(o.body))), { status: 200 });
+  const ENV = { SUPABASE_URL: 'https://finto', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_finto"}', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_finto"}' };
+  const STORE = { prova: async (r) => { const m = /^buona:([\w-]+):([\w.]+)$/.exec(String(r || '')); return m ? { transazione: m[1], prodotto: m[2] } : null; } };
+
+  const br = await chromium.launch(), guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
+  const nuova = async (conStore) => {
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: out ? 2 : 1, hasTouch: true, isMobile: true });
+    await ctx.addInitScript((s) => { window.__nuovaServer = 'ws://127.0.0.1:9'; localStorage.setItem('sb-nskgzpbcssnpfuxmbepa-auth-token', '{"finto":true}'); if (s) (0, eval)(s); }, conStore ? STORE_PAGINA : null);
+    await ctx.route('**/nuova/account.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ACCOUNT }));
+    await ctx.exposeFunction('__server', async (corpo) => {
+      const r = await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: JSON.stringify(corpo) }), ENV, finto, STORE);
+      const j = await r.json();
+      return r.ok ? j : { errore: j.errore, ...(j.finisci ? { finisci: true } : {}) };
+    });
+    const pg = await ctx.newPage();
+    pg.on('pageerror', (e) => guai.push(`errore nella pagina: ${e.message}`));
+    await pg.goto(`http://localhost:${srv.address().port}/nuova/?vetrina=0`, { waitUntil: 'load' });
+    await pg.waitForFunction(() => window.__nuova && window.__nuova.stato() && window.__nuova.stato().monete >= 500 && document.querySelector('#p-premi .negozio'), null, { timeout: 30000 });
+    return { ctx, pg };
+  };
+  const foto = async (pg, n) => { if (out) await pg.screenshot({ path: path.join(out, `negozio-${n}.png`) }); };
+  const chiudiPremi = async (pg) => { for (let i = 0; i < 40 && await pg.isVisible('#premio:not(.nas)'); i++) { await pg.tap('#premio').catch(() => {}); if (await pg.isVisible('#prOk')) await pg.tap('#prOk').catch(() => {}); await pg.waitForTimeout(250); } };
+  const copie = (d) => Object.values(d.collezione).reduce((n, c) => n + c.copie, 0);
+  try {
+    // 1. nel browser, senza store
+    const a = await nuova(false);
+    await a.pg.tap('[data-va="premi"]'); await a.pg.waitForTimeout(800); await foto(a.pg, '1-browser');
+    const vista = await a.pg.evaluate(() => ({ casse: document.querySelectorAll('#p-premi .cassa').length, compra: document.querySelectorAll('#p-premi [data-fa="compra"]').length, nota: document.querySelector('#p-premi .negozio-nota').innerText }));
+    ok(vista.casse === 3 && vista.compra === 0 && /nell'app Fantatitano/.test(vista.nota), `nel browser: ${JSON.stringify(vista)}`);
+    await a.pg.tap('#p-premi [data-fa="probabilita"][data-cassa="piccola"]'); await a.pg.waitForTimeout(400); await foto(a.pg, '2-probabilita');
+    const pr = await a.pg.evaluate(() => ({ righe: [...document.querySelectorAll('.fin table.probabilita tr')].map((r) => r.innerText), testo: document.querySelector('.fin').innerText }));
+    const somma = pr.righe.reduce((n, r) => n + Number((/([\d,]+)%/.exec(r) || [0, '0'])[1].replace(',', '.')), 0);
+    ok(Math.abs(somma - 100) < 0.2 && !pr.righe.some((r) => /Leggendaria/.test(r)) && /Tito entra nelle casse dopo le 800 coppe/.test(pr.testo), `probabilità: ${somma} ${JSON.stringify(pr)}`);
+    await a.ctx.close();
+
+    // 2. nell'app con lo store: il sospeso arriva entrando, poi una cassa grande
+    const b = await nuova(true);
+    await b.pg.waitForFunction(() => (window.__finite || []).includes('buona:sospesa:tretorri.cassa.piccola'), null, { timeout: 20000 }).catch(() => guai.push('l\'acquisto in sospeso non è stato consegnato entrando'));
+    ok(acquisti.length === 1 && acquisti[0].prodotto === 'tretorri.cassa.piccola', `acquisti dopo l'ingresso: ${JSON.stringify(acquisti.map((x) => x.transazione))}`);
+    await chiudiPremi(b.pg);
+    await b.pg.tap('[data-va="premi"]'); await b.pg.waitForTimeout(800); await foto(b.pg, '3-app');
+    const tasti = await b.pg.evaluate(() => [...document.querySelectorAll('#p-premi [data-fa="compra"]')].map((t) => ({ t: t.innerText, spento: t.disabled })));
+    ok(tasti.length === 3 && /3,29 \$/i.test(tasti[2].t) && tasti.every((t) => !t.spento), `tasti Compra: ${JSON.stringify(tasti)}`);
+    const prima = copie(riga.dati);
+    await b.pg.tap('#p-premi [data-fa="compra"][data-cassa="grande"]');
+    await b.pg.waitForSelector('#premio:not(.nas)', { timeout: 15000 }); await b.pg.waitForTimeout(1500); await foto(b.pg, '4-cassa');
+    await chiudiPremi(b.pg);
+    const dopo = await b.pg.evaluate(() => ({ finite: window.__finite, stato: window.__nuova.stato() }));
+    ok(acquisti.length === 2 && copie(riga.dati) - prima === 5 * H.buste.oro.carte && copie(dopo.stato) === copie(riga.dati) && dopo.finite.includes('buona:tx1:tretorri.cassa.grande'),
+      `cassa grande: acquisti ${acquisti.length}, copie ${copie(riga.dati) - prima}, finite ${JSON.stringify(dopo.finite)}`);
+    // la stessa ricevuta di nuovo (come un sospeso rimandato): niente di nuovo
+    const r2 = await b.pg.evaluate(() => window.__server({ azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' }));
+    ok(r2.gia && acquisti.length === 2 && copie(riga.dati) - prima === 5 * H.buste.oro.carte, 'la stessa ricevuta dà due casse');
+
+    // 3. il tetto del giorno: il tasto si spegne prima del pagamento
+    while (acquisti.length < H.negozio.limiteGiorno) acquisti.push({ transazione: `vecchia${acquisti.length}`, prodotto: 'tretorri.cassa.piccola' });
+    await b.pg.evaluate(() => window.__nuova.rientro()); await b.pg.waitForTimeout(1500);
+    const pieno = await b.pg.evaluate(() => ({ spenti: [...document.querySelectorAll('#p-premi [data-fa="compra"]')].every((t) => t.disabled), nota: (document.querySelector('#p-premi .negozio-nota') || {}).innerText || '', comprate: window.__comprate }));
+    await b.pg.tap('#p-premi [data-fa="compra"][data-cassa="piccola"]', { force: true, timeout: 2000 }).catch(() => {});
+    await b.pg.waitForTimeout(500);
+    const ancora = await b.pg.evaluate(() => window.__comprate);
+    ok(pieno.spenti && /al massimo 10 casse/.test(pieno.nota) && ancora === pieno.comprate, `tetto del giorno: ${JSON.stringify(pieno)} comprate dopo ${ancora}`);
+    await foto(b.pg, '5-tetto');
+    await b.ctx.close();
+  } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
+  await br.close(); srv.close();
+  if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`negozio: ${guai.length} problemi`); process.exit(1); }
+  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, tetto del giorno)');
+});

@@ -11,10 +11,14 @@
      manda al telefono, che gioca con quelli; il bot ha i suoi, dal seme (livelliBot). Le partite aperte prima dei
      livelli (senza «partita») si rigiocano tutte al primo livello, com'erano state giocate.
    - livelliDiretta: i livelli di chi gioca in diretta, per la stanza del server della diretta (con la sua chiave).
+   - negozio e consegna (PR 3a): le casse con le probabilità per questo giocatore, e la consegna di una cassa pagata
+     (l'acquisto l'ha già controllato index.js con lo store; qui niente tetto del giorno: un pagamento fatto si
+     consegna sempre, il tetto spegne il tasto prima del pagamento).
    - azione: buste (avvia, subito, apri), premi del cammino, salire di livello, mazzi. */
 import * as N from '../../../src/casa/nuova/stato.js';
 import { verificaBot, mazzoValido } from '../../../tre-torri/sim/verifica.js';
-import { CLASSIFICA_GENERALE as C } from '../../../src/config.js';
+import { CLASSIFICA_GENERALE as C, HOME_NUOVA as H } from '../../../src/config.js';
+import { CARTE } from '../../../tre-torri/sim/config.js';
 
 // i campi che sono solo del telefono: non si salvano sul server e non si mandano indietro
 const SOLO_TELEFONO = ['rev', 'conto', 'livelloBot', 'ultimoSeed'];
@@ -77,6 +81,30 @@ export function chiudi(st, id, giocate, resa) {
   const dato = N.registra(S, esito);
   const riga = { id, stato: v.errore ? 'rifiutata' : 'chiusa', esito, coppe: dato.coppe, motivo: v.errore ? `errore:${v.errore}` : v.motivo };
   return piano(S, [riga], null, { valida: !v.errore, esito, coppe: dato.coppe, totale: S.coppe, record: S.record, arenaMax: S.arenaMax, dato });
+}
+
+// ---------- negozio (PR 3a) ----------
+/** Le carte vendibili: quelle senza persone (HOME_NUOVA.negozio.carteBase) più le carte dei giocatori col consenso
+    commerciale, che il database dà per player_id (lo stesso nome del modello della carta). */
+export function vendibili(playerIds) {
+  const si = new Set(Array.isArray(playerIds) ? playerIds : []);
+  return [...H.negozio.carteBase, ...Object.keys(CARTE).filter((k) => CARTE[k].modello && si.has(CARTE[k].modello) && !CARTE[k].soloBot)];
+}
+/** La cassa di un prodotto dello store, o null. */
+export const cassaDi = (prodotto) => Object.keys(H.casse).find((n) => H.casse[n].prodotto === prodotto) || null;
+/** Il negozio per questo giocatore: per ogni cassa prodotto e probabilità, quante ne ha prese oggi e il tetto. */
+export function negozio(st, neg) {
+  const S = statoDa(st), V = vendibili(neg && neg.vendibili);
+  const casse = Object.fromEntries(Object.keys(H.casse).map((n) => [n, { prodotto: H.casse[n].prodotto, probabilita: N.probabilita(S, n, V) }]));
+  return { casse, oggi: (neg && neg.oggi) | 0, limite: H.negozio.limiteGiorno };
+}
+/** La consegna di una cassa pagata: la apre nel progresso. Torna il piano (con l'acquisto da registrare) o un errore. */
+export function consegna(st, acquisto, neg, caso) {
+  const nome = cassaDi(acquisto && acquisto.prodotto);
+  if (!nome) return { errore: 'prodotto' };
+  const S = statoDa(st);
+  const d = N.apriCassa(S, nome, caso, vendibili(neg && neg.vendibili));
+  return { ...piano(S, [], null, { cassa: d }), acquisto: { ...acquisto, contenuto: d } };
 }
 
 /**
