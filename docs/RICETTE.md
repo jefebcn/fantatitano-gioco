@@ -51,7 +51,8 @@ Il bucket «personaggi» sta sul piano gratis di Supabase (circa 5,5 GB al mese,
 - Una tavola di figurine nuova (anche un secondo foglio `<id>_extra.jpg`): `node scripts/figurine.mjs <cartella dei
   disegni> <cartella di uscita>` fuori dal repo, controllo a occhio di `<id>-prova.png`, misura `alto` dal
   figurine.json in `FIGURINE.alto`; per provarla sul computer la copia va in `public/tre-torri/personaggi/figurine/<id>.webp`
-  (ignorata da git). Poi, con l'ok di Alex, POST nel bucket a `figurine/<id><versione>.webp` con `x-upsert: false`
+  (ignorata da git; col nome senza versione, `<id>.webp`). Se il foglio ha le righe in un altro ordine:
+  `FIGURINE.ordine`; se i fotogrammi si toccano e restano pezzetti dei vicini: `sorgente.sbavature`. Poi, con l'ok di Alex, POST nel bucket a `figurine/<id><versione>.webp` con `x-upsert: false`
   (come in `carica-personaggi.mjs`, tipo `image/webp`). Fatto così il 15/12 per `bernardi_extra_v1.webp` e il 16/12 per
   `tordella_extra_v1.webp`. Un secondo foglio con un'altra griglia (Tordella 5 × 3) va prima scritto in `FIGURINE.extra`, che
   dice colonne, righe e gesti: lo script taglia con quella griglia, qualunque sia la misura del disegno.
@@ -91,7 +92,7 @@ in `SUONI.effetti` e nella pagina che lo fa partire (`A.suona('nome')`, `src/suo
 Le coppe ufficiali le scrive solo il server: tabelle e funzioni in `supabase/007-tretorri-coppe.sql` (prova:
 `supabase/prove/007-coppe-prova.sql` su un Postgres locale), regole in `supabase/funzioni/tretorri-partita/regole.js`
 (prova: `node scripts/prove/coppe-server.mjs`), la partita rigiocata in `tre-torri/sim/verifica.js` (prova:
-`node tre-torri/strumenti/verifica.mjs`). **Ogni cambio delle regole della partita o del bot va ripubblicato anche qui**,
+`node tre-torri/strumenti/verifica.mjs`). **Ogni cambio delle regole della partita, del bot o delle carte (anche una carta nuova) va ripubblicato anche qui**,
 se no il server rigioca con le regole vecchie e conta perse le partite vere.
 Pubblicare la funzione: il codice va prima su GitHub (il repository è pubblico); poi `deploy_edge_function` del
 connettore Supabase, nome `tretorri-partita`, `verify_jwt: false` (l'accesso lo controlla il database), un solo file

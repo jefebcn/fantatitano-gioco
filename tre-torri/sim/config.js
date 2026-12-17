@@ -144,6 +144,9 @@ export const TRATTI = {
   cura: { raggio: 3000, cura: 40, ogni: 20 },
   // Tiro a distanza: gittata più lunga e colpisce anche le unità in volo.
   tiroLungo: { gittata: 2000 },
+  /* Raffica (Prandelli, Alex 17/12: «il Pistolero», due pistole): solo numeri, nessuna regola nuova. Colpisce più
+     spesso (colpoOgni per cento), regge di più (vita per cento) e tira più corto (gittata in più, qui in meno). */
+  raffica: { colpoOgni: 75, vita: 140, gittata: -2000 },
 };
 
 /* Le carte della fase 1 (scelte di Alex, 12/12): 8 giocatori, Tito e 3 azioni. modello: nome del file 3D del
@@ -163,6 +166,8 @@ export const CARTE = {
   ulizio: { nome: 'Ulizio', ruolo: 'C', classe: 'mediano', tratto: 'cura', modello: 'faetano_21', ritratto: 'giocatori/faetano_21.webp', oggetto: 'cappello_chef', piuCosto: 1, rarita: 'comune' },
   // Bernardi: arco = tiro a distanza, quindi classe Regista (Alex, 12/12). +1 di costo lo portava al 44%: resta 0.
   bernardi: { nome: 'Bernardi', ruolo: 'A', classe: 'regista', tratto: 'tiroLungo', modello: 'trefiori_23', ritratto: 'giocatori/trefiori_23.webp', oggetto: 'arco', piuCosto: 0, rarita: 'comune' },
+  // Prandelli (Alex, 17/12): il Pistolero, regista con la raffica. Epico, si apre nel cammino delle coppe.
+  prandelli: { nome: 'Prandelli', ruolo: 'A', classe: 'regista', tratto: 'raffica', modello: 'trefiori_24', ritratto: 'giocatori/trefiori_24.webp', rarita: 'epica' },
   babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1, rarita: 'rara' },
   tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true, rarita: 'leggendaria' },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata', rarita: 'epica' },
@@ -629,7 +634,9 @@ export const PERSONAGGI = {
    `palla.nero` dei pixel sono neri e al massimo `palla.colore` sono colorati. Anche le briciole da `briciola` pixel
    in su sono fondo, se arrivano a `vicino` pixel dal fondo (occhi e denti stanno dentro la faccia). minimo: le
    macchie più piccole di tanti pixel si buttano; maglia: le carte con la maglia bianca, dove il bianco chiuso dentro al
-   disegno è la maglia e resta tutto (Tordella, 15/12); angolo: la parte dell'ultima cella, in basso a destra, dove si
+   disegno è la maglia e resta tutto (Tordella, 15/12); sbavature: le carte nei cui fogli i fotogrammi si toccano
+   (Prandelli, 17/12: piedi della riga sopra, lampi del vicino): lì i pezzi che toccano il bordo della cella e sono
+   più piccoli di `sbavatura` (parte della cella) si buttano; angolo: la parte dell'ultima cella, in basso a destra, dove si
    toglie la firma del generatore; margine: pixel lasciati vuoti attorno al disegno. qualita: della compressione
    WebP (colore e trasparenza). */
 export const FIGURINE = {
@@ -645,7 +652,7 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -655,8 +662,14 @@ export const FIGURINE = {
      La struttura (Tordella) di schiena, cioè messa da chi guarda, sta su fermoSu; di fronte resta sul primo foglio. */
   extra: {
     bernardi: { colonne: 6, righe: 5, gesti: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 } },
+    // Prandelli (Alex, 17/12), 5 × 3: 0 sparo verso l'alto di schiena, 1 esultanza, 2 KO
+    prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     tordella: { colonne: 5, righe: 3, gesti: { fermoSu: 0, colpoSu: 1, ko: 2 } },
   },
+  /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
+     lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
+     di schiena, di lato, sparo di fronte, sparo di lato. */
+  ordine: { prandelli: [1, 0, 2, 4, 3] },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -676,7 +689,7 @@ export const FIGURINE = {
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   respiro: { ampio: 0.018, ritmo: 0.45 },
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sbavature: ['prandelli'], sbavatura: 0.01, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

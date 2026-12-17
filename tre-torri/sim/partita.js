@@ -35,6 +35,7 @@ export function statistiche(idCard) {
   if (c.tratto === 'corazza') { st.dannoRicevuto = t.dannoRicevuto; if (st.velocita) st.velocita = VELOCITA[t.velocita]; }
   if (c.tratto === 'vola') st.tipo = 'aria';
   if (c.tratto === 'tiroLungo') { st.gittata += t.gittata; if (st.bersagli === 'tutto') st.bersagli = 'terraAria'; }
+  if (c.tratto === 'raffica') { st.colpoOgni = Math.trunc(st.colpoOgni * t.colpoOgni / 100); st.vita = Math.trunc(st.vita * t.vita / 100); st.gittata += t.gittata; }
   return st;
 }
 
