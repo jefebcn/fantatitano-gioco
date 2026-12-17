@@ -67,6 +67,25 @@ export async function precaricaFigurine(carte, base = '') {
 // true se la carta ha una tavola: allora la sua figura è sempre la figurina, anche prima che la tavola arrivi.
 export const haTavola = (idCard) => F.attive && !!F.alto[idCard];
 
+/* L'immagine è piatta e guarda la telecamera, che sta in alto: così la sua parte alta pende all'indietro e, davanti a
+   una torre, finiva dentro la torre e spariva (Alex, 17/12: la testa del cavaliere del toro dentro la Guaita). Qui la
+   profondità di ogni punto dell'immagine diventa quella del punto alla stessa altezza sopra i piedi, come se la figura
+   fosse dritta verso il cielo: davanti a una torre si vede tutta, dietro resta coperta. Cambia solo la profondità,
+   non dove si disegna. */
+const SPOSTA = 'gl_Position = projectionMatrix * mvPosition;';
+function colonna(materiale) {
+  materiale.onBeforeCompile = (sh) => {
+    if (!sh.vertexShader.includes(SPOSTA)) return;
+    sh.vertexShader = sh.vertexShader.replace(SPOSTA, `${SPOSTA}
+      vec3 suVisto = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+      vec4 dritto = mvPosition;
+      dritto.z += rotatedPosition.y / max( suVisto.y, 0.2 ) * suVisto.z;
+      vec4 fondo = projectionMatrix * dritto;
+      gl_Position.z = fondo.z / fondo.w * gl_Position.w;`);
+  };
+  materiale.customProgramCacheKey = () => 'figurina-dritta';
+}
+
 /* La figura: una radice da mettere in campo, con dentro l'immagine. A terra il punto d'appoggio sono i piedi, in volo
    il centro del corpo. Ogni figura ha la sua copia della tavola (stessa immagine, fotogramma suo) e il suo materiale,
    così può accendersi da sola quando prende un colpo. Chi sta a terra ha sotto i piedi il suo ovale d'ombra; chi è su
@@ -78,6 +97,7 @@ export function creaFigurina(idCard, inVolo, fisso = false) {
   const mappa = pronta ? fogli.get(idCard).clone() : new T.Texture();
   mappa.repeat.set(1 / F.colonne, 1 / F.righe);
   const materiale = new T.SpriteMaterial({ map: mappa, transparent: true, alphaTest: 0.1, depthWrite: true });
+  colonna(materiale);
   materiale.color.setScalar(F.luce);
   const immagine = new T.Sprite(materiale);
   immagine.visible = pronta;
