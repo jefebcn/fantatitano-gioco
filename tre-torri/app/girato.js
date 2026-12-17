@@ -23,6 +23,7 @@ export function girato(s) {
   return {
     ...s,
     giocatori: [s.giocatori[1], s.giocatori[0]],
+    ...(s.livelli ? { livelli: [s.livelli[1], s.livelli[0]] } : {}),
     torri: s.torri.map((t) => ({ ...t, lato: giraLato(t.lato), y: giraY(t.y) })),
     unita: s.unita.map((u) => ({ ...u, lato: giraLato(u.lato), y: giraY(u.y) })),
     attese: s.attese.map((a) => ({ ...a, lato: giraLato(a.lato), y: giraY(a.y) })),

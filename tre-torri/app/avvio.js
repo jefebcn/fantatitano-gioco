@@ -6,7 +6,7 @@ import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DI
 import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, fiato, improntaStato } from '../sim/partita.js';
 import { segui, turno, avanzaFino, ritardo } from '../sim/segui.js';
 import { girato, giraEvento, giraPosizioni, giraY } from './girato.js';
-import { nuovoBot, pensa, mazzoBot } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
 import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
@@ -154,8 +154,11 @@ function ricerca() {
 // mazzo: quello scelto nella home; senza, quello salvato dal menu di prova.
 async function avvia(seme, dati = null, mazzo = null) {
   const mazzi = dati ? dati.mazzi : [mazzo || mazzoSalvato(), mazzoBot(livello, seme)];
+  /* i livelli delle carte (PR 2b): nel replay quelli della partita; contro il bot quelli della richiesta (il server li
+     ha dati alla home) e per il bot i suoi, dal seme, come li calcola il server quando rigioca la partita */
+  const livelli = dati ? dati.livelli || null : richiesta && richiesta.livelli ? [richiesta.livelli, livelliBot(livello, seme)] : null;
   await precarica([...mazzi[0], ...mazzi[1]]);
-  s = nuovaPartita(seme, mazzi);
+  s = nuovaPartita(seme, mazzi, livelli);
   bot = dati ? null : nuovoBot(1, livello, seme ^ 0x5bd1e995);
   replay = dati;
   registro = [];
@@ -211,8 +214,8 @@ function fine() {
     chiudiDiretta();
     // seed: quello della richiesta, così la home sa che questa è la partita appena finita (il seme lo sceglie il server)
     scrivi(CHIAVE_REPLAY, { seme: s.seme, seed: richiesta.seed, mazzi: mazzoPartita, giocate: dir.giocate, livello, nomeBot, lato,
-      ...(dir.resa ? { resa: dir.resa.passo, resaLato: dir.resa.lato } : {}) });
-  } else if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }) });
+      ...(dir.resa ? { resa: dir.resa.passo, resaLato: dir.resa.lato } : {}), ...(s.livelli ? { livelli: s.livelli } : {}) });
+  } else if (!replay) scrivi(CHIAVE_REPLAY, { seme: s.seme, mazzi: mazzoPartita, giocate: registro, livello, nomeBot, ...(resaAl === null ? {} : { resa: resaAl }), ...(s.livelli ? { livelli: s.livelli } : {}) });
   barra.hidden = true;
   const G = v.giocatori[0];
   const piu = Object.entries(G.carte).sort((a, b) => b[1] - a[1])[0];

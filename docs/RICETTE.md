@@ -103,6 +103,12 @@ I progressi della home (monete, buste, collezione, mazzi) stanno nella stessa fu
 stesso database), azioni in `azione()` di `regole.js`, che usa le regole di `src/casa/nuova/stato.js`: **un cambio di
 quelle regole (buste, cammino, livelli, prezzi) va ripubblicato anche qui**. Prova nel browser con la funzione vera e
 un database finto: `node scripts/prove/progressi.cjs`.
+I livelli delle carte in partita: `statistiche(carta, livello)` e `nuovaPartita(seme, mazzi, livelli)` in
+`tre-torri/sim/partita.js`, i livelli del bot in `livelliBot` (`tre-torri/sim/bot.js`), i numeri in `LIVELLI_CARTE`.
+Si misurano col simulatore: `npm run sim -- --principiante --contro medio --liv 3 --livBot` (chi è nuovo al livello 3
+contro il bot medio coi suoi livelli) o `--liv 2 --livContro 1` (bot contro bot). In diretta i livelli li chiede la
+stanza alla funzione (`{ azione: 'livelli', ids }` con la chiave): un cambio va ripubblicato su funzione **e** server
+della diretta (`supabase/009-tretorri-livelli-partita.sql` serve alla funzione per leggerli).
 `node scripts/funzione.mjs` fa invece un file solo (per provarlo in Node).
 La chiave del server della diretta: la vera sta solo nei segreti di Cloudflare (`COPPE_SEGRETO`, `wrangler secret put`
 in `server/`), nel database solo la sua impronta sha256 (`tretorri_chiavi`, riga `diretta`). Per cambiarla: una nuova

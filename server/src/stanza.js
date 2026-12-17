@@ -11,11 +11,16 @@
    numero della giocata per quel telefono), { t: 'resa' }, { t: 'annulla' } (chi aspetta ci rinuncia prima del via:
    la stanza si chiude).
    Errori: 'scaduta' per l'ospite che arriva in una stanza vuota o chiusa (sfida scaduta o annullata).
-   Messaggi al telefono: { t: 'attesa' } (dentro, si aspetta l'altro), { t: 'via', lato, chiave, seme, mazzi, nomi,
-   giocate, fino, resa } (la partita: a chi rientra anche le giocate già fatte), { t: 'turno', fino, giocate, resa? },
+   Messaggi al telefono: { t: 'attesa' } (dentro, si aspetta l'altro), { t: 'via', lato, chiave, seme, mazzi, livelli,
+   nomi, giocate, fino, resa } (la partita: a chi rientra anche le giocate già fatte; livelli: quelli delle carte dei
+   due, o null se sono tutte al primo), { t: 'turno', fino, giocate, resa? },
    { t: 'no', n, perche } (giocata rifiutata), { t: 'fine', esito, impronta }, { t: 'assente', lato } e { t:
-   'rientrato', lato } (l'altro è uscito o è tornato), { t: 'errore', perche } (poi la stanza chiude quel telefono). */
-import { DIRETTA, CARTE, MAZZO, PASSO_MS } from '../../tre-torri/sim/config.js';
+   'rientrato', lato } (l'altro è uscito o è tornato), { t: 'errore', perche } (poi la stanza chiude quel telefono).
+   Livelli delle carte (PR 2b): chi entra col numero di una partita ufficiale gioca coi livelli che il server delle
+   coppe ha salvato all'inizio; il Durable Object (index.js) glieli chiede e li passa con livelliArrivati(). Finché
+   non arrivano (al massimo DIRETTA.livelli millesimi) non si parte. Chi non ha il numero (la sfida a un amico, chi non
+   è collegato all'account) gioca con tutte le carte a LIVELLI_CARTE.amichevole. */
+import { DIRETTA, CARTE, MAZZO, PASSO_MS, LIVELLI_CARTE } from '../../tre-torri/sim/config.js';
 import { nuovaPartita, passo, controlla, arrenditi, improntaStato } from '../../tre-torri/sim/partita.js';
 
 // le carte che un telefono può mettere nel mazzo: tutte tranne quelle che usa solo il bot
@@ -36,7 +41,7 @@ const tutti = (m) => [a(0, m), a(1, m)];
 // la partita per un telefono: seed, mazzi, nomi e tutto quello che è già successo (chi rientra rifà da capo)
 function via(st, lato) {
   const g = st.giocatori;
-  return a(lato, { t: 'via', lato, chiave: g[lato].chiave, seme: st.s.seme, mazzi: [g[0].mazzo, g[1].mazzo], nomi: [g[0].nome, g[1].nome],
+  return a(lato, { t: 'via', lato, chiave: g[lato].chiave, seme: st.s.seme, mazzi: [g[0].mazzo, g[1].mazzo], livelli: st.s.livelli || null, nomi: [g[0].nome, g[1].nome],
     giocate: st.giocate.slice(), fino: st.s.passo, resa: st.resa });
 }
 
@@ -56,8 +61,10 @@ export function entra(st, msg, ora) {
   if (msg.ospite && st.giocatori.length === 0) return [a(null, { t: 'errore', perche: 'scaduta' })];
   if (!mazzoValido(msg.mazzo)) return [a(null, { t: 'errore', perche: 'mazzo' })];
   const lato = st.giocatori.length;
+  const partita = typeof msg.partita === 'string' && /^[0-9a-f-]{36}$/.test(msg.partita) ? msg.partita : null;
+  // chi ha il numero di una partita ufficiale aspetta i suoi livelli dal server delle coppe (chiedi), gli altri no
   st.giocatori.push({ nome: nomePulito(msg.nome), mazzo: msg.mazzo.slice(), chiave: Math.floor(st.caso() * 2 ** 48).toString(36) + lato, assente: null, prossimo: 0,
-    partita: typeof msg.partita === 'string' && /^[0-9a-f-]{36}$/.test(msg.partita) ? msg.partita : null });
+    partita, livelli: null, chiedi: !!partita, entrato: ora });
   return parti(st, ora) || [a(lato, { t: 'attesa', chiave: st.giocatori[lato].chiave })];
 }
 
@@ -65,11 +72,25 @@ export function entra(st, msg, ora) {
    su WhatsApp: si aspetta che torni). Torna i messaggi del via, o null se non si parte ancora. */
 function parti(st, ora) {
   const g = st.giocatori;
-  if (st.s || g.length < 2 || g.some((x) => x.assente !== null)) return null;
-  st.s = nuovaPartita(1 + Math.floor(st.caso() * 0x7ffffffe), [g[0].mazzo, g[1].mazzo]);
+  if (st.s || g.length < 2 || g.some((x) => x.assente !== null || x.chiedi)) return null;
+  // i livelli di ognuno: quelli dal server delle coppe, o tutte le carte al livello delle amichevoli
+  const livelli = g.map((x) => x.livelli || Object.fromEntries(x.mazzo.map((c) => [c, LIVELLI_CARTE.amichevole])));
+  st.s = nuovaPartita(1 + Math.floor(st.caso() * 0x7ffffffe), [g[0].mazzo, g[1].mazzo], livelli);
   st.inizio = ora;
   return [via(st, 0), via(st, 1)];
 }
+
+/** I livelli delle carte di un giocatore, arrivati dal server delle coppe ({ carta: livello }, o null se non ci sono:
+    allora gioca al primo livello). Torna i messaggi del via, se adesso si parte. */
+export function livelliArrivati(st, lato, livelli, ora) {
+  const g = st.giocatori[lato];
+  if (!g || !g.chiedi) return [];
+  g.chiedi = false;
+  g.livelli = livelli && typeof livelli === 'object' && !Array.isArray(livelli) ? livelli : null;
+  return parti(st, ora) || [];
+}
+// chi deve ancora avere i livelli dal server delle coppe (per il Durable Object, che glieli chiede una volta)
+export const daChiedere = (st) => st.giocatori.map((g, lato) => (g.chiedi && !g.chiesto ? lato : -1)).filter((l) => l >= 0);
 
 /** Un messaggio di gioco da un telefono già dentro (lato): una giocata o la resa. Torna i messaggi da mandare. */
 export function ricevi(st, lato, msg, ora) {
@@ -116,6 +137,11 @@ function fine(st) {
 export function avanza(st, ora) {
   const out = [];
   if (!st.s) {
+    // i livelli che non arrivano in tempo: si parte con quel giocatore al primo livello
+    let tardi = false;
+    for (const g of st.giocatori) if (g.chiedi && ora - g.entrato > DIRETTA.livelli) { g.chiedi = false; tardi = true; }
+    const p = tardi ? parti(st, ora) : null;
+    if (p) return p;
     if (ora - st.nata > DIRETTA.attesa) { st.chiusa = true; out.push(...st.giocatori.map((_, i) => a(i, { t: 'errore', perche: 'nessun avversario' }))); }
     return out;
   }

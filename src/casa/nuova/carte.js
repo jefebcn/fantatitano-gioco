@@ -4,7 +4,7 @@
    Le carte-giocatore mostrano il personaggio del giocatore vero dall'archivio dell'app (bucket «personaggi»), che
    sta fuori da questo progetto: se uno ritira il consenso basta togliere il suo file da lì. */
 import { CARTE as TUTTE, AZIONI, VELOCITA, MAZZO, MAZZO_INIZIALE as INIZIALE, CASELLA, PASSI_SECONDO } from '../../../tre-torri/sim/config.js';
-import { statistiche, costo } from '../../../tre-torri/sim/partita.js';
+import { statistiche, costo, perLivello } from '../../../tre-torri/sim/partita.js';
 import { T } from './testi.js';
 import { HOME_NUOVA } from '../../config.js';
 
@@ -35,18 +35,19 @@ function passoDi(v) {
 }
 
 /** La scheda di una carta (piano, passo 3.5): ruolo e classe, rarità, sei numeri (fiato, vita, danno, velocità,
-    gittata, bersagli; per le azioni quelli dell'azione), il tratto e cosa fa in una frase. */
-export function schedaDi(k) {
+    gittata, bersagli; per le azioni quelli dell'azione), il tratto e cosa fa in una frase. Vita e danno sono quelli
+    del livello della carta, come in partita. */
+export function schedaDi(k, livello = 1) {
   const c = TUTTE[k], fiato = [T.fiato, costo(k)], rarita = T.rarita[c.rarita];
   if (c.azione) {
     const a = AZIONI[c.azione];
     // il contropiede non colpisce: dice su chi, quanto lontano, per quanto e di quanto vanno e colpiscono più veloci
     const numeri = a.danno
-      ? [fiato, [T.danno, a.danno], [T.area, T.caselle(a.area / CASELLA)], [T.bersagli, a.aria ? T.mira.terraAria : T.mira.tutto], [T.allaTorre, T.percento(a.torri)], [T.arriva, a.ritardo ? T.dopo(a.ritardo / PASSI_SECONDO) : T.adesso]]
+      ? [fiato, [T.danno, Math.trunc(a.danno * perLivello(livello) / 100)], [T.area, T.caselle(a.area / CASELLA)], [T.bersagli, a.aria ? T.mira.terraAria : T.mira.tutto], [T.allaTorre, T.percento(a.torri)], [T.arriva, a.ritardo ? T.dopo(a.ritardo / PASSI_SECONDO) : T.adesso]]
       : [fiato, [T.su, T.tueUnita], [T.raggio, T.caselle(a.raggio / CASELLA)], [T.dura, T.secondi(a.durata / PASSI_SECONDO)], [T.passoNome, T.piuPercento(a.piu)], [T.colpi, T.piuPercento(a.piu)]];
     return { ruolo: T.azione, classe: null, rarita, numeri, tratto: null, fa: T.fa[c.azione] };
   }
-  const st = statistiche(k);
+  const st = statistiche(k, livello);
   const gittata = st.gittata <= HOME_NUOVA.carta.vicino ? T.vicino : T.caselle(st.gittata / CASELLA);
   return {
     ruolo: c.leggendaria ? T.mascotte : T.ruoli[c.ruolo],

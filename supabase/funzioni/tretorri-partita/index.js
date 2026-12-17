@@ -1,6 +1,6 @@
 /* La funzione del server «tretorri-partita» (Supabase Edge Functions, Deno), per la classifica generale.
    Si chiama dalla home con l'accesso di chi gioca (account.js):
-     { azione: 'inizia', mazzo }                → { id, seme, livello, coppe }
+     { azione: 'inizia', mazzo }                → { id, seme, livello, coppe, livelli } (livelli: delle carte del mazzo)
      { azione: 'chiudi', id, giocate, resa }    → { valida, esito, coppe, totale, record, arenaMax }
      { azione: 'stato' }                        → { progresso }
      { azione: 'avvia' | 'subito' | 'apri', busta } , { azione: 'premio', coppe }, { azione: 'sali', carta },
@@ -8,11 +8,12 @@
    In diretta la home apre la partita con { azione: 'inizia', tipo: 'diretta', mazzo } → { id } e passa l'id alla
    stanza; a fine partita il server della diretta (server/src/index.js) manda { azione: 'diretta', risultati: [{ id,
    esito }] } con la chiave segreta nell'intestazione x-segreto: la chiave vera sta solo nei segreti di Cloudflare, nel
-   database c'è la sua impronta (tretorri_srv_chiave_ok). Mai nel repository.
+   database c'è la sua impronta (tretorri_srv_chiave_ok). Mai nel repository. Prima del via, con la stessa chiave, la
+   stanza chiede { azione: 'livelli', ids: [id, id] } → { livelli: [{ carta: livello } o null, ...] }.
    Chi chiama lo dice il database (tretorri_chi_sono(), col token di chi gioca: solo proprietario e tester); il resto
    lo scrive con la chiave del server (tretorri_srv_stato e tretorri_srv_scrivi, solo service_role). Le regole sono in
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
-import { inizia, chiudi, chiudiDiretta, azione } from './regole.js';
+import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati } from './regole.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -79,6 +80,17 @@ async function risultatiDiretta(K, fetchFn, risultati) {
   return risposta({ fatti });
 }
 
+/* I livelli delle carte di chi gioca in diretta, chiesti dalla stanza prima del via (PR 2b): per ogni numero di
+   partita aperta in diretta i livelli salvati a inizia, o null (allora la stanza lo fa giocare al primo livello). */
+async function livelliDiretta(K, fetchFn, ids) {
+  const livelli = [];
+  for (const id of (Array.isArray(ids) ? ids : []).slice(0, 2)) {
+    const p = typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id) ? await rpc(K, fetchFn, 'tretorri_srv_partita', { p_id: id }) : null;
+    livelli.push(p && p.tipo === 'diretta' && p.stato === 'aperta' ? livelliGiocati(p) : null);
+  }
+  return risposta({ livelli });
+}
+
 export async function gestisci(req, env, fetchFn = fetch) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return risposta({ errore: 'metodo' }, 405);
@@ -91,11 +103,12 @@ export async function gestisci(req, env, fetchFn = fetch) {
   if (!d || typeof d !== 'object') return risposta({ errore: 'json' }, 400);
   const K = chiaviDa(env);
   try {
-    if (d.azione === 'diretta') {
+    // il server della diretta, con la sua chiave: i risultati a fine partita, i livelli prima del via
+    if (d.azione === 'diretta' || d.azione === 'livelli') {
       const giusta = typeof segreto === 'string' && segreto.length >= 32 && segreto.length <= 200
         && await rpc(K, fetchFn, 'tretorri_srv_chiave_ok', { p_nome: 'diretta', p_valore: segreto });
       if (giusta !== true) return risposta({ errore: 'segreto' }, 403);
-      return await risultatiDiretta(K, fetchFn, d.risultati);
+      return d.azione === 'diretta' ? await risultatiDiretta(K, fetchFn, d.risultati) : await livelliDiretta(K, fetchFn, d.ids);
     }
     if (!token) return risposta({ errore: 'accesso' }, 401);
     const chi = await rpc(K, fetchFn, 'tretorri_chi_sono', {}, token);

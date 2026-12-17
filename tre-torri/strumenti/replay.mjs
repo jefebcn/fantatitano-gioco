@@ -32,6 +32,20 @@ for (let k = 0; k < 30; k++) {
   impronte.add(fine);
 }
 if (impronte.size < provate) { errori++; console.log('due seed diversi hanno dato la stessa partita'); }
+// coi livelli delle carte (PR 2b): il replay porta i livelli e rifà la stessa partita, con ogni carta al suo livello
+for (let k = 0; k < 10; k++) {
+  const seme = 5000 + k * 3331;
+  const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l).slice(0, MAZZO.carte));
+  const liv = mazzi.map((m, l) => Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i + l * 4) % 9)])));
+  const s = nuovaPartita(seme, mazzi, liv);
+  const bot = [nuovoBot(0, livelli[k % 3], seme + 1), nuovoBot(1, livelli[(k + 2) % 3], seme + 2)];
+  const registro = [];
+  while (s.fase !== 'fine') { for (const b of bot) { const g = pensa(s, b); if (g) registro.push({ ...g }); } passo(s); }
+  provate++;
+  const r = rigioca(seme, mazzi, registro, Infinity, s.livelli);
+  if (improntaStato(r) !== improntaStato(s)) { errori++; console.log(`livelli, seed ${seme}: il replay è un'altra partita`); }
+  if (improntaStato(rigioca(seme, mazzi, registro)) === improntaStato(s)) { errori++; console.log(`livelli, seed ${seme}: senza livelli viene la stessa partita`); }
+}
 // I colpi assegnati alle carte devono esserci nel file dei colpi: un nome sbagliato farebbe tornare al tiro di sempre
 // senza dire niente.
 const colpi = JSON.parse(readFileSync(new URL('../../public/tre-torri/animazioni/colpi.json', import.meta.url), 'utf8')).clip;

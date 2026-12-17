@@ -11,7 +11,7 @@ import { gestisci } from '../../supabase/funzioni/tretorri-partita/index.js';
 import { HOME_NUOVA as H, CLASSIFICA_GENERALE as C } from '../../src/config.js';
 import { MAZZO_INIZIALE } from '../../tre-torri/sim/config.js';
 import { nuovaPartita, passo } from '../../tre-torri/sim/partita.js';
-import { nuovoBot, pensa, mazzoBot } from '../../tre-torri/sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliBot } from '../../tre-torri/sim/bot.js';
 import { semeBot } from '../../tre-torri/sim/verifica.js';
 
 const guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
@@ -24,7 +24,7 @@ const riga = (u) => {
 const RPC = {
   tretorri_chi_sono: (b, token) => (db.ammessi.has(token) ? token : null),
   tretorri_srv_chiave_ok: ({ p_nome, p_valore }) => p_nome === 'diretta' && p_valore === SEGRETO,
-  tretorri_srv_partita: ({ p_id }) => { const p = db.partite.find((x) => x.id === p_id); return p ? { user: p.user, tipo: p.tipo, stato: p.stato } : null; },
+  tretorri_srv_partita: ({ p_id }) => { const p = db.partite.find((x) => x.id === p_id); return p ? { user: p.user, tipo: p.tipo, stato: p.stato, livelli: p.livelli ?? null } : null; },
   tretorri_srv_stato: ({ p_user: u }) => {
     const r = riga(u);
     return { ...structuredClone(r), aperte: db.partite.filter((p) => p.user === u && p.stato === 'aperta').map((p) => ({ id: p.id, tipo: p.tipo, seme: p.seme, livello: p.livello, mazzo: p.mazzo, livelli: p.livelli })),
@@ -61,9 +61,10 @@ const chiama = async (chi, corpo, segreto = null) => {
   return { stato: r.status, ...(await r.json()) };
 };
 
-// una partita come sul telefono, contro il bot che il server ha scelto: torna le giocate del giocatore
-function gioca(seme, livello, mazzo, forza) {
-  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)]);
+/* una partita come sul telefono, contro il bot che il server ha scelto: torna le giocate del giocatore. livelli: quelli
+   delle carte dati dal server con la partita (il bot ha i suoi, dal seme); null: tutto al primo livello */
+function gioca(seme, livello, mazzo, forza, livelli = null) {
+  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], livelli ? [livelli, livelliBot(livello, seme)] : null);
   const io = nuovoBot(0, forza, seme + 3), lui = nuovoBot(1, livello, semeBot(seme)), giocate = [];
   while (s.fase !== 'fine') { const g = pensa(s, io); if (g) giocate.push(g); pensa(s, lui); passo(s); }
   return { giocate, vinta: s.esito.vince === 0, persa: s.esito.vince === 1 };
@@ -80,7 +81,8 @@ while ((vinte < 2 || perse < 1) && giro++ < 40) {
   const a = await chiama('t1', { azione: 'inizia', mazzo });
   const st = riga('t1'), attesa = st.partite.vittorie === 0 && st.partite.sconfitte + st.partite.pareggi < H.primo.partite ? 'primo' : H.arene[st.arenaMax].bot;
   ok(a.stato === 200 && a.id && Number.isInteger(a.seme) && a.livello === attesa, `inizia: ${JSON.stringify(a)} (bot atteso ${attesa})`);
-  const prima = st.coppe, m = gioca(a.seme, a.livello, mazzo, giro % 2 ? 'difficile' : 'facile');
+  ok(a.livelli && mazzo.every((k) => a.livelli[k] === 1), `inizia senza i livelli del mazzo: ${JSON.stringify(a.livelli)}`);
+  const prima = st.coppe, m = gioca(a.seme, a.livello, mazzo, giro % 2 ? 'difficile' : 'facile', a.livelli);
   const c = await chiama('t1', { azione: 'chiudi', id: a.id, giocate: m.giocate, resa: null });
   ok(c.stato === 200 && c.valida, `una partita vera non vale: ${JSON.stringify(c)}`);
   if (m.vinta) { vinte++; ok(c.esito === 'vittoria' && c.coppe === H.coppe.vittoria && c.totale === prima + H.coppe.vittoria, `vittoria: ${JSON.stringify(c)}`); }
@@ -154,7 +156,28 @@ ok(sl.livello === 2 && sl.progresso.collezione.nanni.copie === 50 - H.livelli.ca
 // i livelli del mazzo li legge il server all'inizio della partita, non il telefono
 const conLivelli = await chiama('t1', { azione: 'inizia', mazzo: MAZZO_INIZIALE.includes('nanni') ? MAZZO_INIZIALE : MAZZO_INIZIALE, livelli: { nanni: 9 } });
 const aperta = db.partite.find((p) => p.id === conLivelli.id);
-ok(aperta && aperta.livelli && aperta.livelli.mio.nanni === 2, `livelli della partita: ${JSON.stringify(aperta && aperta.livelli)}`);
+ok(aperta && aperta.livelli && aperta.livelli.mio.nanni === 2 && aperta.livelli.partita === true && conLivelli.livelli.nanni === 2, `livelli della partita: ${JSON.stringify(aperta && aperta.livelli)}`);
+/* la partita rigiocata coi livelli: giocata coi livelli giusti vale ed è la stessa (che senza livelli venga un'altra
+   partita lo prova tre-torri/strumenti/verifica.mjs) */
+{
+  const g = gioca(conLivelli.seme, conLivelli.livello, MAZZO_INIZIALE, 'difficile', conLivelli.livelli);
+  const v = await chiama('t1', { azione: 'chiudi', id: conLivelli.id, giocate: g.giocate, resa: null });
+  ok(v.valida && v.esito === (g.vinta ? 'vittoria' : g.persa ? 'sconfitta' : 'pareggio'), `la partita coi livelli non vale: ${JSON.stringify(v).slice(0, 120)}`);
+  // una partita aperta prima dei livelli (senza «partita») si rigioca tutta al primo livello, com'era stata giocata
+  const vecchia = await chiama('t1', { azione: 'inizia', mazzo: MAZZO_INIZIALE });
+  db.partite.find((p) => p.id === vecchia.id).livelli = { mio: vecchia.livelli };
+  const gv = gioca(vecchia.seme, vecchia.livello, MAZZO_INIZIALE, 'difficile', null);
+  const vv = await chiama('t1', { azione: 'chiudi', id: vecchia.id, giocate: gv.giocate, resa: null });
+  ok(vv.valida, `una partita di prima dei livelli non vale più: ${JSON.stringify(vv).slice(0, 120)}`);
+}
+// i livelli per la stanza della diretta: solo con la chiave, solo per le partite in diretta aperte
+{
+  const dl = await chiama('t1', { azione: 'inizia', tipo: 'diretta', mazzo: MAZZO_INIZIALE });
+  const L = await chiama(null, { azione: 'livelli', ids: [dl.id, 'nessuna', conLivelli.id] }, SEGRETO);
+  ok(L.livelli && L.livelli.length === 2 && L.livelli[0].nanni === 2 && L.livelli[1] === null, `livelli per la diretta: ${JSON.stringify(L)}`);
+  ok((await chiama(null, { azione: 'livelli', ids: [dl.id] }, 'chiave-della-diretta-di-prova-012345678X')).stato === 403, 'i livelli si leggono senza la chiave');
+  ok((await chiama('t1', { azione: 'livelli', ids: [dl.id] })).stato === 403, 'un giocatore legge i livelli come la stanza');
+}
 // i premi del cammino: solo quelli raggiunti, una volta sola
 riga('t1').record = 450; riga('t1').dati.premi = [];
 const pr = await chiama('t1', { azione: 'premio', coppe: 400 });
@@ -170,4 +193,4 @@ ok(okM.progresso && okM.progresso.attivo === 1 && okM.progresso.mazzi[1][0] === 
 ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.slice(1)] })).errore === 'mazzo', 'si gioca con una carta chiusa');
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
-console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave)`);
+console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita)`);
