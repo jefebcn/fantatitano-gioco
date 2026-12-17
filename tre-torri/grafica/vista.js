@@ -2,7 +2,7 @@
    due passi (pos), gli eventi dei passi appena fatti fanno partire animazioni ed effetti.
    Il giocatore che guarda è sempre il lato 0, in basso. */
 import * as T from 'three';
-import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO } from '../sim/config.js';
+import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO, ENTRATA } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, crepe, X, Z } from './arena.js';
 import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
 import { tondoSfumato, svanisciFigurina } from './figurine.js';
@@ -271,8 +271,9 @@ export function creaVista(tela) {
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
       f.x = x; f.y = y;
-      // Mentre entra in gioco cade dall'alto; la struttura no, sta già sul suo piedistallo.
-      const entra = f.piedistallo ? 0 : Math.max(0, (u.entraA - s.passo) / PASSI_SECONDO);
+      /* Mentre entra in gioco cade dall'alto, da 4 caselle, per tutto il tempo d'entrata (ENTRATA); la struttura no,
+         sta già sul suo piedistallo. */
+      const entra = f.piedistallo ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
       f.radice.position.set(X(x), quota, Z(y));
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
