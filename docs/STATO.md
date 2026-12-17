@@ -5,6 +5,13 @@
   pallone e le tre torri, scelto da Alex tra tre proposte) nella schermata di caricamento (`public/img/nuova/logo-titan-deck@1x/2x/3x.webp`);
   titoli delle pagine e testi visibili cambiati. Cartelle e nomi interni restano `tre-torri`. Icona dell'app: da fare.
 - **Barra in basso (17/12):** sull'iPhone le schede arrivano fino al bordo dello schermo, niente striscia vuota sotto.
+- **Inviti alla beta col link (Alex, 17/12):** in Premi, solo per il proprietario, «Invita un amico»: una nota (per chi
+  è) e il link `fantatitano.site/gioco/?invito=<codice>` da mandare o copiare, più gli ultimi inviti con com'è andata.
+  Ogni invito vale una volta sola e 30 giorni. Chi apre il link senza accesso vede «Hai un invito: accedi a
+  Fantatitano e riapri il link» (il codice aspetta nel telefono); con l'accesso entra nella beta e vede «Benvenuto
+  nella beta!». Migrazione 011 (`tretorri_inviti`, solo funzioni: crea e elenco per il proprietario, usa per chi ha
+  fatto l'accesso; un profilo cancellato lascia l'invito usato e senza nome). Prove: `inviti.cjs` e
+  `supabase/prove/011-inviti-prova.sql`.
 - **Negozio, PR 3a (Alex, 17/12):** in Premi le tre casse (piccola 3 buste d'argento, media 2 d'oro e 2 d'argento,
   grande 5 d'oro con un'epica sicura), immagini nuove fatte con Higgsfield (la grande rossa col castello, scelta di
   Alex). Le probabilità si vedono sempre prima di comprare: solo le rarità che possono uscire (Tito non c'è finché è

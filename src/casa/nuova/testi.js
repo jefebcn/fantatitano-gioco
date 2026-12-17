@@ -20,6 +20,15 @@ export const T = {
   gioca: 'Gioca', sfidaAmico: 'Sfida un amico', classifica: 'Classifica',
   amico: 'Amico', vaiMazzo: 'Il tuo mazzo',
   // dentro Fantatitano, per chi non è il proprietario
+  // gli inviti alla beta (Alex, 17/12): chi apre il link, e il proprietario che li crea
+  invitoAccedi: 'Hai un invito per la beta di Titan Deck. Accedi a Fantatitano con il tuo account (o registrati), poi riapri il link dell\'invito.',
+  invitoBenvenuto: 'Benvenuto nella beta!', invitoBenvenutoTesto: 'L\'invito ha funzionato: ora puoi giocare a Titan Deck. Il tasto «TITAN DECK» lo trovi anche nell\'app.',
+  invitoNo: { usato: 'Questo invito è già stato usato.', scaduto: 'Questo invito è scaduto.', no: 'Questo invito non esiste.' },
+  invitoChiedi: 'Chiedi un invito nuovo a chi te l\'ha mandato.',
+  invitiTitolo: 'Invita un amico', invitiTesto: 'Crea un link per la beta: vale una volta sola, per 30 giorni. Chi lo apre col suo account di Fantatitano entra nella beta.',
+  invitiNota: 'Per chi è (facoltativo)', invitiCrea: 'Crea il link', invitiManda: 'Manda il link', invitiCopiato: 'Link copiato: incollalo dove vuoi.',
+  invitiElenco: 'Ultimi inviti', invitiUsato: 'usato', invitiLibero: 'da usare', invitiScaduto: 'scaduto', invitiSenzaNome: 'senza nome',
+  invitiMessaggio: 'Ti invito alla beta di Titan Deck, il gioco di Fantatitano:',
   riservatoTitolo: 'Accesso riservato', riservatoTesto: 'Per ora Titan Deck è in prova: lo possono aprire solo il proprietario di Fantatitano e chi è nella beta, con il suo account.',
   riservatoControllo: 'Controllo l\'accesso…', riservatoVai: 'Vai a Fantatitano', riprova: 'Riprova',
   amicoTitolo: 'Sfida un amico',

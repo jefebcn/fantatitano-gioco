@@ -179,6 +179,10 @@ export const HOME_NUOVA = {
      sarei io»). Gli altri vedono «Accesso riservato» e il tasto per «accesso», l'app. Il sito di prova su Vercel resta
      aperto per le prove. */
   riservato: { percorso: '/gioco/', accesso: 'https://fantatitano.site/' },
+  /* inviti: il link che il proprietario manda agli amici per la beta (Alex, 17/12, supabase/011): indirizzo del gioco
+     dentro Fantatitano, nome del parametro col codice, chiave del telefono dove il codice aspetta l'accesso, quanti
+     inviti si vedono nell'elenco. Un invito vale una volta sola e 30 giorni (lo decide il database). */
+  inviti: { indirizzo: 'https://fantatitano.site/gioco/', parametro: 'invito', chiave: 'tretorri.invito', elenco: 8 },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   // versione: il nome della versione del gioco, che parte con le segnalazioni dei tester (fase 5)
   versione: '0.5-beta',

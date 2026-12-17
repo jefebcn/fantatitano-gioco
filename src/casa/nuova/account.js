@@ -141,4 +141,29 @@ async function misure() {
   } catch { return null; }
 }
 
-window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale };
+/* Gli inviti alla beta (supabase/011-tretorri-inviti.sql, Alex 17/12). usaInvito: chi ha fatto l'accesso entra nella
+   beta col codice del link; torna 'ok', 'gia', 'usato', 'scaduto', 'no', 'accesso', o null senza rete (il codice resta
+   da provare). creaInvito e inviti: solo il proprietario (il codice nuovo, l'elenco), null se non va. */
+async function usaInvito(codice) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_usa_invito', { p_codice: codice }));
+    return error || typeof data !== 'string' ? null : data;
+  } catch { return null; }
+}
+async function creaInvito(nota) {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_crea_invito', { p_nota: nota || null }));
+    return error || typeof data !== 'string' ? null : data;
+  } catch { return null; }
+}
+async function inviti() {
+  if (!sb || !chi) return null;
+  try {
+    const { data, error } = await entro(sb.rpc('tretorri_inviti'));
+    return error || !Array.isArray(data) ? null : data;
+  } catch { return null; }
+}
+
+window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale, usaInvito, creaInvito, inviti };
