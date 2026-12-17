@@ -1,6 +1,6 @@
 # Fantatitano – Tre Torri · Documento di progetto (fase 1)
 
-> Nome scelto da Alex il 17/12: **Titan Deck** (nome di lavoro «Fantatitano Tre Torri», che resta in cartelle e codice). Ricerca sul web del 17/12: nessun gioco con questo nome; prima dell'uscita va controllato il marchio (EUIPO e registro di San Marino) con la consulente.
+> Nome di lavoro: **Fantatitano Tre Torri**. Il nome definitivo l'ha scelto Alex il 17/12. Non si scrive nel repository, che è pubblico, finché il gioco non esce. Prima dell'uscita va verificato con la consulente marchi.
 > Gioco di strategia a card in tempo reale con i personaggi dei giocatori veri del Campionato del Titano, partite da 3 minuti, su telefono in verticale, ambientato sul Titano.
 > Questo documento serve a Claude Code per costruire il **prototipo della fase 1**. Tutti i valori numerici sono una prima taratura e sono fatti per essere cambiati.
 
@@ -164,10 +164,9 @@ Il gioco **legge soltanto** `adesioni_giocatori` (database dell'app). Non scrive
 
 **Quando la carta si può usare:**
 - **Nelle parti gratuite** (partite, buste guadagnate giocando, vetrina): basta un consenso del personaggio valido, cioè `stato = 'verificato'` e `ritirato_at` vuoto. Va bene qualsiasi versione `p1`, `p2` o `p3` (Alex, 17/12).
-- **Nei contenuti a pagamento** (casse da 0,99 / 1,99 / 2,99 €, offerte): devono valere insieme `sponsor = true`, `versione` che inizia con `p3` o una versione più nuova, `stato = 'verificato'` e `ritirato_at` vuoto.
+- **Nei contenuti a pagamento** (casse, offerte): devono valere insieme `sponsor = true`, `versione` che inizia con `p3` o una versione più nuova, `stato = 'verificato'` e `ritirato_at` vuoto.
   - Le adesioni `v1 · 17/10/2026` con `sponsor = true` riguardano solo il nome in iniziative con sponsor o premi, non il disegno nelle casse: non contano.
   - Le `p1` e le `p2` non hanno la casella: non contano nemmeno loro.
-  - Al 17/12 nessuno ha ancora firmato la p3: le casse partono con **zero carte di calciatori** finché non arrivano le prime p3.
 
 **Se il calciatore ritira il consenso.** Il ritiro può essere di tutto (`ritirato_at`) o solo dei contenuti a pagamento. Il testo p3 promette che entro 7 giorni il personaggio non compare più nei contenuti a pagamento. Quindi:
 1. **La carta esce subito dalle casse e dalle offerte**: nessuna copia nuova.
