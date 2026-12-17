@@ -115,3 +115,12 @@ in `server/`), nel database solo la sua impronta sha256 (`tretorri_chiavi`, riga
 con `openssl rand -hex 32`, l'impronta con `printf '%s' <chiave> | sha256sum`, `update tretorri_chiavi set impronta =
 '<impronta>' where nome = 'diretta'`, poi `wrangler secret put COPPE_SEGRETO` con la chiave. Mai nel repository né in chat.
 
+
+## Negozio: casse e acquisti
+Le casse in `HOME_NUOVA.casse` e `HOME_NUOVA.negozio` (`src/config.js`), le regole in `src/casa/nuova/stato.js`
+(`probabilita`, `apriCassa`, `daCassa`), il server in `regole.js` (`negozio`, `consegna`) e `index.js` (`compra`, coi
+controlli dello store in `VERIFICATORI`: Apple con 3b, Google con 3c, le chiavi solo nei segreti di Supabase). Tabella
+in `supabase/010-tretorri-negozio.sql` (prova `supabase/prove/010-negozio-prova.sql` dopo 007, 008 e 009). Il ponte
+con lo store che l'app deve mettere nella pagina è descritto in `avvio.js` sopra `ponte()`. Prove: `coppe-server.mjs` e
+`scripts/prove/negozio.cjs`. Un giocatore entra nelle casse da solo quando la sua ultima adesione ha il consenso
+commerciale: niente da cambiare nel codice.

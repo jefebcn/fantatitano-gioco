@@ -143,6 +143,9 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   collezione e buste sul server, fatta il 17/12; 2b: i livelli in partita, fatta il 17/12), casse a pagamento da 0,99 / 1,99 / 2,99 € con le probabilità mostrate (App Store e Google Play), tutto
   sul server; 3) clan senza chat libera (se il tempo manca, dopo il lancio). Personaggi nuovi dopo il lancio, uno alla
   volta, solo con consenso commerciale.
+- **Negozio (Alex, 17/12):** 3a fatta il 17/12 (casse, probabilità, server, 010); 3b acquisti Apple nell'app iOS
+  (plugin, controllo con Apple, recupero dei sospesi, build di Alex); 3c Google Play nella TWA (Play Billing, controllo
+  con Google, pacchetto nuovo). Prima di 3b/3c la riga sugli acquisti nella privacy dell'app.
 - **Da guardare in beta (Alex, 17/12):** ai livelli alti (6-9) le torri, che non crescono, potrebbero cadere troppo in
   fretta rispetto al danno delle carte. Ricerca in diretta per ora senza guardare i livelli: un filtro morbido sui
   livelli quando ci saranno più giocatori online.

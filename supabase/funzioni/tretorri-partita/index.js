@@ -10,10 +10,14 @@
    esito }] } con la chiave segreta nell'intestazione x-segreto: la chiave vera sta solo nei segreti di Cloudflare, nel
    database c'è la sua impronta (tretorri_srv_chiave_ok). Mai nel repository. Prima del via, con la stessa chiave, la
    stanza chiede { azione: 'livelli', ids: [id, id] } → { livelli: [{ carta: livello } o null, ...] }.
+   Il negozio (PR 3a): { azione: 'negozio' } → { casse: { nome: { prodotto, probabilita } }, oggi, limite };
+   { azione: 'compra', piattaforma, ricevuta } → { cassa, progresso, finisci } dopo il controllo con lo store
+   (gia: true se quell'acquisto era già stato consegnato); finisci: il telefono può chiudere la transazione con lo
+   store. Senza store controllabile ('piattaforma') o con una ricevuta che lo store non conferma ('ricevuta') niente.
    Chi chiama lo dice il database (tretorri_chi_sono(), col token di chi gioca: solo proprietario e tester); il resto
    lo scrive con la chiave del server (tretorri_srv_stato e tretorri_srv_scrivi, solo service_role). Le regole sono in
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
-import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati } from './regole.js';
+import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, cassaDi, statoDa, datiDa } from './regole.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -91,7 +95,38 @@ async function livelliDiretta(K, fetchFn, ids) {
   return risposta({ livelli });
 }
 
-export async function gestisci(req, env, fetchFn = fetch) {
+/* Gli store che sanno dire se un acquisto è vero e pagato: per piattaforma una funzione (ricevuta, env, fetchFn) che
+   torna { transazione, prodotto } o null. In 3a non ce n'è ancora nessuno: Apple arriva con 3b, Google con 3c (le
+   chiavi solo nei segreti di Supabase). Le prove ne passano uno finto. */
+export const VERIFICATORI = {};
+
+/* Consegna una cassa pagata: lo store la conferma, poi progresso e acquisto si scrivono insieme. Lo stesso acquisto
+   mandato due volte (rete caduta, due telefoni) si consegna una volta sola; il tetto del giorno qui non conta. */
+async function compra(K, fetchFn, chi, d, env, verificatori) {
+  const verifica = verificatori[d.piattaforma];
+  if (typeof verifica !== 'function') return { errore: 'piattaforma' };
+  let a = null;
+  try { a = await verifica(d.ricevuta, env, fetchFn); } catch { a = null; }
+  if (!a || typeof a.transazione !== 'string' || !a.transazione || !cassaDi(a.prodotto)) return { errore: 'ricevuta' };
+  const acquisto = { piattaforma: d.piattaforma, transazione: a.transazione.slice(0, 200), prodotto: a.prodotto };
+  const neg = await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi });
+  for (let giro = 0; giro < 3; giro++) {
+    const st = await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: chi });
+    const p = consegna(st, acquisto, neg, caso);
+    if (p.errore) return p;
+    // due richieste insieme con la stessa transazione: una delle due trova il numero già preso e riprova
+    let fatto = null;
+    try { fatto = await rpc(K, fetchFn, 'tretorri_srv_compra', { p_user: chi, p_versione: st.versione, p_dati: p.dati, p_acquisto: p.acquisto }); } catch { fatto = null; }
+    if (fatto && fatto.gia) {
+      // già consegnato: a questo giocatore si ridice cosa c'era; un acquisto di un altro account non si consegna
+      return fatto.mio ? { risposta: { cassa: fatto.contenuto, progresso: datiDa(statoDa(st)), gia: true, finisci: true } } : { errore: 'altro', finisci: true };
+    }
+    if (fatto) return { risposta: { ...p.risposta, finisci: true } };
+  }
+  return { errore: 'occupato' };
+}
+
+export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFICATORI) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return risposta({ errore: 'metodo' }, 405);
   const segreto = req.headers.get('x-segreto');
@@ -113,6 +148,14 @@ export async function gestisci(req, env, fetchFn = fetch) {
     if (!token) return risposta({ errore: 'accesso' }, 401);
     const chi = await rpc(K, fetchFn, 'tretorri_chi_sono', {}, token);
     if (!chi) return risposta({ errore: 'accesso' }, 403);
+    if (d.azione === 'negozio') {
+      const st = await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: chi });
+      return risposta(negozio(st, await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi })));
+    }
+    if (d.azione === 'compra') {
+      const c = await compra(K, fetchFn, chi, d, env, verificatori);
+      return c.errore ? risposta({ errore: c.errore, ...(c.finisci ? { finisci: true } : {}) }, c.errore === 'occupato' ? 409 : 400) : risposta(c.risposta);
+    }
     const fatto = await scrivi(K, fetchFn, chi, (st) => {
       if (d.azione === 'inizia') return inizia(st, d.mazzo, semeNuovo(), d.tipo || 'bot');
       if (d.azione === 'chiudi') return chiudi(st, String(d.id || ''), d.giocate, d.resa);

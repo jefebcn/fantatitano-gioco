@@ -9,14 +9,15 @@
    Uso: node scripts/prove/coppe-server.mjs */
 import { gestisci } from '../../supabase/funzioni/tretorri-partita/index.js';
 import { HOME_NUOVA as H, CLASSIFICA_GENERALE as C } from '../../src/config.js';
-import { MAZZO_INIZIALE } from '../../tre-torri/sim/config.js';
+import { MAZZO_INIZIALE, CARTE } from '../../tre-torri/sim/config.js';
+const MAZZO_RARITA = (k) => CARTE[k].rarita;
 import { nuovaPartita, passo } from '../../tre-torri/sim/partita.js';
 import { nuovoBot, pensa, mazzoBot, livelliBot } from '../../tre-torri/sim/bot.js';
 import { semeBot } from '../../tre-torri/sim/verifica.js';
 
 const guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
 // il database finto
-const db = { coppe: new Map(), partite: [], ammessi: new Set(['t1', 't2']), scritture: 0, disturbo: 0 };
+const db = { coppe: new Map(), partite: [], ammessi: new Set(['t1', 't2']), scritture: 0, disturbo: 0, acquisti: [], vendibili: [] };
 const riga = (u) => {
   if (!db.coppe.has(u)) db.coppe.set(u, { coppe: 0, record: 0, arenaMax: 0, partite: { vittorie: 0, sconfitte: 0, pareggi: 0 }, versione: 0, dati: null });
   return db.coppe.get(u);
@@ -29,6 +30,17 @@ const RPC = {
     const r = riga(u);
     return { ...structuredClone(r), aperte: db.partite.filter((p) => p.user === u && p.stato === 'aperta').map((p) => ({ id: p.id, tipo: p.tipo, seme: p.seme, livello: p.livello, mazzo: p.mazzo, livelli: p.livelli })),
       oggi: db.partite.filter((p) => p.user === u).length };
+  },
+  // il negozio: i giocatori col consenso commerciale e le casse delle ultime 24 ore (qui tutte)
+  tretorri_srv_negozio: ({ p_user: u }) => ({ vendibili: db.vendibili.slice(), oggi: db.acquisti.filter((a) => a.user === u).length }),
+  tretorri_srv_compra: ({ p_user: u, p_versione, p_dati, p_acquisto }) => {
+    const gia = db.acquisti.find((a) => a.piattaforma === p_acquisto.piattaforma && a.transazione === p_acquisto.transazione);
+    if (gia) return { gia: true, mio: gia.user === u, contenuto: gia.contenuto };
+    const r = riga(u);
+    if (r.versione !== p_versione) return null;
+    r.dati = structuredClone(p_dati); r.versione++;
+    db.acquisti.push({ user: u, ...structuredClone(p_acquisto) });
+    return { versione: r.versione };
   },
   tretorri_srv_scrivi: ({ p_user: u, p_versione, p_valori, p_chiudi, p_apri, p_dati }) => {
     const r = riga(u);
@@ -45,6 +57,9 @@ const RPC = {
   },
 };
 const SEGRETO = 'chiave-della-diretta-di-prova-0123456789';
+/* lo store finto: una ricevuta «buona:<transazione>:<prodotto>» è un acquisto pagato, il resto no (come uno store
+   che non conferma) */
+const STORE = { prova: async (r) => { const m = /^buona:([\w-]+):([\w.]+)$/.exec(String(r || '')); return m ? { transazione: m[1], prodotto: m[2] } : null; } };
 const ENV = { SUPABASE_URL: 'https://finto', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_finto"}', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_finto"}' };
 async function finto(url, o) {
   const nome = url.split('/rpc/')[1], h = o.headers;
@@ -57,7 +72,7 @@ async function finto(url, o) {
 const chiama = async (chi, corpo, segreto = null) => {
   const h = chi ? { Authorization: `Bearer ${chi}` } : {};
   if (segreto) h['x-segreto'] = segreto;
-  const r = await gestisci(new Request('https://f/', { method: 'POST', headers: h, body: JSON.stringify(corpo) }), ENV, finto);
+  const r = await gestisci(new Request('https://f/', { method: 'POST', headers: h, body: JSON.stringify(corpo) }), ENV, finto, STORE);
   return { stato: r.status, ...(await r.json()) };
 };
 
@@ -192,5 +207,44 @@ const okM = await chiama('t1', { azione: 'mazzo', mazzi: mz.map((m, i) => (i ===
 ok(okM.progresso && okM.progresso.attivo === 1 && okM.progresso.mazzi[1][0] === 'fusco', `mazzo salvato: ${JSON.stringify(okM).slice(0, 100)}`);
 ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.slice(1)] })).errore === 'mazzo', 'si gioca con una carta chiusa');
 
+// ---------- il negozio (PR 3a) ----------
+{
+  const t = riga('t1');
+  const neg = await chiama('t1', { azione: 'negozio' });
+  const pr = neg.casse && neg.casse.piccola && neg.casse.piccola.probabilita;
+  const somma = pr ? pr.rarita.reduce((n, r) => n + r.percento, 0) : 0;
+  ok(neg.limite === H.negozio.limiteGiorno && neg.oggi === 0 && neg.casse.grande.prodotto === 'tretorri.cassa.grande', `negozio: ${JSON.stringify(neg).slice(0, 150)}`);
+  ok(pr && Math.abs(somma - 100) < 0.2 && pr.carte === 45, `probabilità che non fanno 100: ${somma} ${JSON.stringify(pr)}`);
+  // Tito è ancora chiuso: la leggendaria non c'è e le altre fanno 100; aperto, c'è all'1%
+  ok(t.dati.chiuse.includes('tito') ? !pr.rarita.some((r) => r.rarita === 'leggendaria') : pr.rarita.some((r) => r.rarita === 'leggendaria' && r.percento === 1), `Tito nelle probabilità: ${JSON.stringify(pr.rarita)}`);
+  ok(neg.casse.grande.probabilita.almenoEpica === 100 && neg.casse.piccola.probabilita.almenoEpica < 100, 'l\'epica sicura della cassa grande');
+  ok(Object.values(neg.casse).every((c) => c.probabilita.rarita.every((r) => r.carte.every((k) => H.negozio.carteBase.includes(k)))), 'nelle casse un giocatore senza consenso commerciale');
+  // un giocatore col consenso commerciale entra nelle casse
+  db.vendibili = ['trefiori_24'];
+  const conP = await chiama('t1', { azione: 'negozio' });
+  ok(conP.casse.piccola.probabilita.rarita.some((r) => r.carte.includes('prandelli')) === !t.dati.chiuse.includes('prandelli'), `il giocatore col consenso: ${JSON.stringify(conP.casse.piccola.probabilita.rarita)}`);
+  db.vendibili = [];
+  // comprare: senza store, con una ricevuta falsa, con un prodotto che non c'è
+  ok((await chiama('t1', { azione: 'compra', piattaforma: 'apple', ricevuta: 'x' })).errore === 'piattaforma', 'si compra con uno store che il server non controlla');
+  ok((await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'falsa' })).errore === 'ricevuta', 'una ricevuta falsa apre una cassa');
+  ok((await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx0:tretorri.cassa.enorme' })).errore === 'ricevuta', 'un prodotto che non c\'è');
+  const prima = structuredClone(riga('t1').dati), copie = (d) => Object.values(d.collezione).reduce((n, c) => n + c.copie, 0);
+  const c1 = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' });
+  const dopo = riga('t1').dati;
+  ok(c1.stato === 200 && c1.finisci && c1.cassa && c1.cassa.buste.length === 5 && copie(dopo) - copie(prima) === 5 * H.buste.oro.carte && dopo.monete > prima.monete,
+    `cassa grande: ${JSON.stringify(c1).slice(0, 160)}`);
+  ok(c1.cassa.buste.some((b) => Object.keys(b.carte).some((k) => ['epica', 'leggendaria'].includes(MAZZO_RARITA(k)))), 'la cassa grande senza epica');
+  ok(c1.cassa.buste.every((b) => Object.keys(b.carte).every((k) => !prima.chiuse.includes(k))), 'una carta chiusa dalla cassa');
+  // la stessa transazione due volte: niente doppio, stessa cassa
+  const c2 = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' });
+  ok(c2.gia && c2.finisci && JSON.stringify(c2.cassa) === JSON.stringify(c1.cassa) && copie(riga('t1').dati) === copie(dopo) && db.acquisti.length === 1, `la stessa cassa due volte: ${JSON.stringify(c2).slice(0, 120)}`);
+  // un altro account con la stessa transazione: niente
+  ok((await chiama('t2', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' })).errore === 'altro', 'la cassa di un altro');
+  // il tetto del giorno: il negozio lo dice, ma un pagamento fatto si consegna sempre
+  for (let i = 2; i <= H.negozio.limiteGiorno + 1; i++) await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: `buona:tx${i}:tretorri.cassa.piccola` });
+  const pieno = await chiama('t1', { azione: 'negozio' });
+  ok(pieno.oggi === H.negozio.limiteGiorno + 1 && db.acquisti.filter((a) => a.user === 't1').length === H.negozio.limiteGiorno + 1, `un pagamento oltre il tetto non consegnato: ${pieno.oggi}`);
+}
+
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
-console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita)`);
+console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse)`);

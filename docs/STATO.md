@@ -1,6 +1,18 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Negozio, PR 3a (Alex, 17/12):** in Premi le tre casse (piccola 3 buste d'argento, media 2 d'oro e 2 d'argento,
+  grande 5 d'oro con un'epica sicura), immagini nuove fatte con Higgsfield (la grande rossa col castello, scelta di
+  Alex). Le probabilità si vedono sempre prima di comprare: solo le rarità che possono uscire (Tito non c'è finché è
+  chiuso, con la frase «entra nelle casse dopo le 800 coppe»), che fanno 100. Dentro ci sono solo le carte vendibili:
+  Tito, Rovesciata, Contropiede, Fallo tattico, più i giocatori con l'ultima adesione col consenso commerciale (oggi
+  nessuno). «Compra» c'è solo dove l'app mette il ponte con lo store (`window.__negozio`, PR 3b iOS e 3c Android);
+  nel browser «Le casse si comprano nell'app Fantatitano». Il server (`negozio`, `compra`) apre la cassa solo dopo
+  il controllo con lo store e una volta sola per transazione; il tetto di 10 casse al giorno spegne il tasto prima
+  del pagamento, un pagamento fatto si consegna sempre; gli acquisti in sospeso si mandano a ogni ingresso.
+  Migrazione 010: `tretorri_acquisti` (un profilo cancellato lascia i suoi acquisti senza nome), carte vendibili,
+  scrittura insieme di progresso e acquisto. Rimborsi: solo registrati, al lancio. Belgio e Paesi Bassi: Alex li
+  toglie dagli store. **Prima di attivare 3b/3c: la riga sugli acquisti nella privacy dell'app.**
 - **Livelli delle carte in partita (PR 2b, Alex 17/12):** vita e danno crescono del 6% a ogni livello sopra il primo
   (anche il danno di Rovesciata e Fallo tattico); le torri no. Il server salva i livelli del mazzo aprendo la partita
   e li dà alla home, che li passa alla partita; il bot ha un livello per tutto il mazzo, dal seme, tra quelli del suo

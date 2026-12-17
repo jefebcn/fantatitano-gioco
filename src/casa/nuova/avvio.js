@@ -842,6 +842,8 @@ async function sincronizzaCoppe() {
   await chiudiInSospeso();
   const r = await window.__account.partita({ azione: 'stato' }, CG.funzione);
   if (r && r.progresso) adotta(r.progresso);
+  // con il progresso in pari, anche il negozio: probabilità per questo giocatore, casse di oggi, acquisti in sospeso
+  caricaNegozio();
 }
 /* Il progresso del server al posto di quello del telefono (Alex, 17/12): coppe, monete, diamanti, buste, collezione,
    mazzi e premi li decide il server. Restano del telefono solo nome, account e le cose della pagina. Il progresso
@@ -1053,16 +1055,104 @@ function livelloScheda(k) {
     ${p.puo ? '' : `<p class="nota">${c.copie < p.carte ? T.servonoCopie(p.carte - c.copie) : T.servonoMonete(p.monete - S.monete)}</p>`}</div>`;
 }
 
+// ---------- Il negozio: le casse (PR 3a, Alex 17/12) ----------
+/* Le casse si pagano con lo store dell'app (Apple nell'app iOS, Google Play nell'app Android): il tasto «Compra» c'è
+   solo dove la pagina ha il ponte con lo store, window.__negozio, che mettono le app (PR 3b e 3c):
+     prezzi(prodotti) → { prodotto: prezzo da mostrare }; compra(prodotto) → { piattaforma, ricevuta } o null se
+     annullato; finisci(ricevuta) chiude la transazione con lo store; sospesi() → [{ piattaforma, ricevuta }] pagate e
+     non ancora chiuse (rete caduta subito dopo il pagamento), da mandare al server a ogni ingresso.
+   Il server controlla la ricevuta con lo store e solo allora apre la cassa. Nel browser niente tasto e niente
+   collegamenti a pagamenti fuori dagli store. Le probabilità si vedono sempre prima di comprare. */
+let negozio = null, prezzi = {}, inAcquisto = false;
+const ponte = () => (window.__negozio && typeof window.__negozio.compra === 'function' ? window.__negozio : null);
+// dentro un'app di Fantatitano (iOS o Android) ma senza ancora gli acquisti
+const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /^android-app:/.test(document.referrer || '');
+// le probabilità vengono dal server, che sa quali carte sono vendibili; senza server, quelle delle sole carte senza persone
+const probabilitaDi = (nome) => (negozio && negozio.casse[nome] ? negozio.casse[nome].probabilita : N.probabilita(S, nome, H.negozio.carteBase));
+const pienoOggi = () => !!negozio && negozio.oggi >= negozio.limite;
+async function caricaNegozio() {
+  if (puoUfficiale()) {
+    const r = await window.__account.partita({ azione: 'negozio' }, CG.funzione);
+    if (r && r.casse) negozio = r;
+  }
+  const p = ponte();
+  if (p && typeof p.prezzi === 'function') { try { prezzi = (await p.prezzi(Object.values(H.casse).map((c) => c.prodotto))) || {}; } catch { prezzi = {}; } }
+  disegnaPremi();
+  recuperaSospesi();
+}
+function negozioHtml() {
+  const p = ponte(), puo = p && puoUfficiale() && !pienoOggi() && !inAcquisto;
+  const nota = !p ? (inApp() ? T.negozioPresto : T.negozioApp) : !puoUfficiale() ? T.negozioAccedi : pienoOggi() ? T.negozioPieno(negozio.limite) : '';
+  return `<div class="riquadro pannello negozio"><h2 class="titolo-gioco">${T.negozioTitolo}</h2><p class="nota">${T.negozioTesto}</p>
+    <div class="casse">${Object.entries(H.casse).map(([n, c]) => `<div class="cassa" data-cassa="${n}"><img src="${IL(c.figura)}" alt="">
+      <div class="cassa-testo"><b>${T.casse[n]}</b><span>${T.dentroCassa[n]}</span>
+        <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}><span>${T.compra}</span><b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
+        <button class="quote" data-fa="probabilita" data-cassa="${n}">${T.probabilitaTasto}</button></div></div></div>`).join('')}</div>
+    ${nota ? `<p class="nota negozio-nota">${nota}</p>` : ''}</div>`;
+}
+function apriProbabilita(nome) {
+  const pr = probabilitaDi(nome), C = H.casse[nome];
+  // le carte vendibili ancora chiuse dal cammino: non escono, e si dice da quando
+  const chiuse = [...new Set([...H.negozio.carteBase, ...(negozio ? Object.values(negozio.casse).flatMap((c) => c.probabilita.rarita.flatMap((r) => r.carte)) : [])])]
+    .filter((k) => S.chiuse.includes(k)).map((k) => T.entraDopo(carta(k).nome, (H.cammino.premi.find((x) => x.carta === k) || {}).coppe));
+  apriFinestra(`<h2>${T.probabilitaTitolo(T.casse[nome])}</h2><p>${T.probabilitaTesto(pr.carte)}</p>
+    <table class="probabilita">${pr.rarita.map((r) => `<tr><th>${T.rarita[r.rarita]}</th><td>${T.quotaRarita(r.percento)}</td><td>${r.carte.map((k) => carta(k).nome).join(', ')}</td></tr>`).join('')}</table>
+    <p><b>${T.almenoEpica(pr.almenoEpica, !!C.epica)}</b></p>${chiuse.map((t) => `<p class="nota">${t}</p>`).join('')}${chiudi}`);
+}
+// le buste di una cassa messe insieme, per una sola apertura del premio
+function insieme(cassa) {
+  const d = { monete: 0, diamanti: 0, carte: {} };
+  for (const b of cassa.buste) { d.monete += b.monete; d.diamanti += b.diamanti; for (const [k, n] of Object.entries(b.carte || {})) d.carte[k] = (d.carte[k] || 0) + n; }
+  return d;
+}
+// manda un acquisto al server: consegnato, o già consegnato prima, si chiude con lo store; senza rete resta in sospeso
+async function consegnaAcquisto(a, mostra) {
+  const r = await window.__account.partita({ azione: 'compra', piattaforma: a.piattaforma, ricevuta: a.ricevuta }, CG.funzione);
+  if (r && (r.finisci || r.cassa)) { try { await ponte().finisci(a.ricevuta); } catch { /* lo store la ridà ai prossimi sospesi */ } }
+  if (r && r.progresso) adotta(r.progresso);
+  if (r && r.cassa && mostra) {
+    A.suona('busta');
+    apriPremio({ titolo: T.cassaAperta(T.casse[r.cassa.cassa]), busta: H.buste.oro.apertura, fatto: disegnaTutto, premi: premiDi(insieme(r.cassa)) });
+  }
+  return r;
+}
+async function compraCassa(nome) {
+  const p = ponte();
+  if (!p || inAcquisto || pienoOggi() || !puoUfficiale()) return;
+  inAcquisto = true; disegnaPremi();
+  try {
+    const a = await p.compra(H.casse[nome].prodotto);
+    if (!a) return;
+    P.evento('cassa_comprata', { cassa: nome, piattaforma: a.piattaforma });
+    const r = await consegnaAcquisto(a, true);
+    if (!r || !r.cassa) apriFinestra(`<h2>${T.casse[nome]}</h2><p>${T.pagamentoSospeso}</p>${chiudi}`);
+    if (negozio && r && r.cassa && !r.gia) negozio.oggi++;
+  } catch { nonRiuscito(); } finally { inAcquisto = false; disegnaPremi(); }
+}
+// gli acquisti pagati e non ancora consegnati (rete caduta dopo il pagamento): al server, uno per volta
+async function recuperaSospesi() {
+  const p = ponte();
+  if (!p || typeof p.sospesi !== 'function' || !puoUfficiale()) return;
+  let lista = [];
+  try { lista = (await p.sospesi()) || []; } catch { lista = []; }
+  for (const a of lista) await consegnaAcquisto(a, true);
+}
+
 // ---------- Premi: il percorso delle arene ----------
 function disegnaPremi() {
   const ultima = P.leggiReplay();
-  $('#p-premi').innerHTML = `<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
+  $('#p-premi').innerHTML = `${negozioHtml()}<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
     <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}" style="--fig:url(${IL(a.banner)})"><div class="tappa-testo"><small>${T.arenaCorta(i + 1)}</small><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
     ${proprietarioSi ? `<button class="tasto" data-fa="misure">${T.misureTitolo}</button>` : ''}
     ${ultima ? `<div class="ultima"><span class="nota">${T.ultimaPartita(ultima.nomeBot.replace(/[&<>"']/g, ''))}</span><button class="tasto" data-fa="rivedi">${T.rivedi}</button></div>` : ''}</div>`;
 }
-$('#p-premi').addEventListener('click', (e) => { if (e.target.closest('[data-fa="rivedi"]')) rivedi(); if (e.target.closest('[data-fa="misure"]')) apriMisure(); });
+$('#p-premi').addEventListener('click', (e) => {
+  if (e.target.closest('[data-fa="rivedi"]')) rivedi();
+  if (e.target.closest('[data-fa="misure"]')) apriMisure();
+  const c = e.target.closest('[data-fa="compra"], [data-fa="probabilita"]');
+  if (c) { if (c.dataset.fa === 'compra') compraCassa(c.dataset.cassa); else apriProbabilita(c.dataset.cassa); }
+});
 /* Il riassunto della beta, solo per il proprietario (tretorri_misure()): le misure del piano e le ultime
    segnalazioni. Testi e nomi arrivano dai tester: solo come testo. */
 async function apriMisure() {
