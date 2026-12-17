@@ -60,8 +60,11 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .pagina>*{flex:none}
 
 /* ---------- barra delle sezioni: Gioca al centro, in rilievo ---------- */
-.giu{display:flex;align-items:stretch;padding:0 0 env(safe-area-inset-bottom);background:linear-gradient(#3E52AA,#24306E);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 -3px 8px rgba(0,0,0,.3)}
-.tab{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:62px;padding:4px 0 6px;border-left:1px solid rgba(10,14,50,.55);box-shadow:inset 1px 0 0 rgba(255,255,255,.12);font:800 13px var(--testi);color:var(--testo);text-shadow:0 1px 2px #000,0 0 3px #000;transition:flex-grow .2s,background .2s}
+/* Alex, 17/12: sull'iPhone sotto la barra restava una striscia vuota (lo spazio della lineetta per tornare alla home).
+   Ora le schede arrivano fino al bordo dello schermo e le icone scendono in quello spazio per --sotto, restando sopra
+   la lineetta. --sotto si cambia nelle prove per vedere un telefono con la lineetta. */
+.giu{--sotto:calc(env(safe-area-inset-bottom, 0px) * .55);display:flex;align-items:stretch;padding:0;background:linear-gradient(#3E52AA,#24306E);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 -3px 8px rgba(0,0,0,.3)}
+.tab{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:calc(62px + var(--sotto));padding:4px 0 calc(6px + var(--sotto));border-left:1px solid rgba(10,14,50,.55);box-shadow:inset 1px 0 0 rgba(255,255,255,.12);font:800 13px var(--testi);color:var(--testo);text-shadow:0 1px 2px #000,0 0 3px #000;transition:flex-grow .2s,background .2s}
 .tab:first-child{border-left:0;box-shadow:none}
 .tab .ico{display:grid;place-items:center;transition:transform .2s}
 .tab img{width:34px;height:34px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));transition:width .2s,height .2s}
@@ -76,7 +79,7 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .tab.si .fr{display:block;margin-top:14px}
 .tab.si .ico{transform:translateY(-12px)}
 .tab.si img{width:50px;height:50px}
-.tab.si .nome{display:block;position:absolute;left:0;right:0;bottom:5px;text-align:center}
+.tab.si .nome{display:block;position:absolute;left:0;right:0;bottom:calc(5px + var(--sotto));text-align:center}
 
 /* ---------- pulsanti con lo spessore ---------- */
 .gioca{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;border-radius:18px;background:linear-gradient(var(--lime-chiaro),var(--lime) 55%,#BCD40F);color:var(--notte);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 0 var(--lime-scuro),0 10px 22px rgba(217,245,31,.22);font:400 34px/1 var(--titoli);letter-spacing:1.5px;text-transform:uppercase;transition:transform .08s,box-shadow .08s}
