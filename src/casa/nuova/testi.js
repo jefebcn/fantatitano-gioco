@@ -41,6 +41,13 @@ export const T = {
   copiato: 'Link copiato: incollalo nella chat col tuo amico, poi entra nella sfida e aspettalo.', entraSfida: 'Entra nella sfida',
   tiSfida: (nome) => `${nome} ti sfida!`, sfidaTesto: 'Una partita in diretta, amichevole: non si vincono e non si perdono coppe.',
   accetta: 'Gioca', noGrazie: 'Non ora', unAmico: 'Il tuo amico',
+  // gli amici nel gioco (Alex, 17/12): si aggiungono per nome e si sfidano senza link
+  amiciTesto: 'Sfida un tuo amico: gli arriva subito, nel gioco e con una notifica. È un\'amichevole: non si vincono e non si perdono coppe.',
+  amiciNessuno: 'Non hai ancora amici qui: cercali per nome qui sotto.', amiciAggiungi: 'Aggiungi un amico', amiciCerca: 'Nome su Fantatitano',
+  amiciSfida: 'Sfida', amiciSi: 'Accetta', amiciNo: 'No', amiciMandata: 'richiesta mandata', amiciRicevuta: 'vuole essere tuo amico',
+  amiciAggiungiTasto: 'Aggiungi', amiciGia: 'già amici', amiciNessunTrovato: 'Nessun giocatore della beta con questo nome.',
+  amiciChiesta: 'Richiesta mandata: quando la accetta, siete amici.', amiciFatto: 'Ora siete amici!', amiciTroppi: 'Hai raggiunto il massimo di amici o di richieste.',
+  amiciOppure: 'Non è nella beta? Mandagli il link.',
   amichevole: 'Amichevole: coppe e premi non cambiano', rivincita: 'Rivincita',
   classificaTitolo: 'Classifica',
   segnala: 'Segnala un problema',

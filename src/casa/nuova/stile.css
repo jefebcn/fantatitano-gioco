@@ -557,3 +557,11 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .fin ul.inviti li{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.12);font:600 14px var(--testi)}
 .fin ul.inviti small{font-size:13px;opacity:.85}
 .fin ul.inviti small.usato{color:#9BE88A}
+/* gli amici: nome a sinistra, tasti a destra, almeno 44 px da toccare */
+.fin ul.amici{margin:0 0 8px;padding:0;list-style:none;text-align:left}
+.fin ul.amici li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.12);font:700 15px var(--testi)}
+.fin ul.amici .chi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fin ul.amici li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin ul.amici li small{font-size:13px;opacity:.85;font-weight:600}
+.fin ul.amici .tasto{min-height:44px;min-width:0;padding:0 14px;font-size:14px;flex:none}
+.fin ul.amici .tasti-amico{display:flex;gap:6px;flex:none}

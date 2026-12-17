@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 17/12/2026
+- **Amici nel gioco (Alex, 17/12: «un tasto amici, invitarlo proprio dal gioco», scelte: aggiunti per nome, nel gioco
+  più la notifica):** «Sfida un amico» ora è l'elenco degli amici, con «Sfida», le richieste ricevute da accettare e
+  la ricerca per nome dei giocatori della beta («Aggiungi»); il link resta per chi non è nella beta. La sfida crea la
+  stanza come il link, la scrive nel database (migrazione 012: `tretorri_amici`, `tretorri_sfide`, valide 5 minuti) e
+  la funzione `tretorri-avvisa` manda la notifica dell'app all'amico, che apre lo stesso link. Chi ha la home aperta la
+  vede da sola ogni 8 s («Bruno ti sfida!», `guardaSfide`). Prove: `amici.cjs`, `avvisa.mjs`, `012-amici-prova.sql`.
 - **Bernardi in diagonale (Alex, 17/12):** terzo foglio `bernardi_diag` (5 × 6, nel bucket
   `figurine/bernardi_diag_v1.webp`, mai nel repo) dai due disegni di Alex: cammina e tira di sbieco di fronte (due tiri
   a turno) e di schiena, fermo di schiena. Quando guarda di sbieco (`FIGURINE.obliquo`) usa quello, specchiato se va a

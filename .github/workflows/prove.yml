@@ -80,3 +80,7 @@ jobs:
         run: node scripts/prove/inviti.cjs
       - name: Link dell'app per iPhone (la sfida da un link porta alla sfida, anche dopo una partita)
         run: node scripts/prove/link-app.cjs
+      - name: Amici nel gioco (elenco, ricerca e richiesta, sfida a un amico, sfida che arriva)
+        run: node scripts/prove/amici.cjs
+      - name: Notifica della sfida a un amico (funzione tretorri-avvisa con risposte finte)
+        run: node scripts/prove/avvisa.mjs

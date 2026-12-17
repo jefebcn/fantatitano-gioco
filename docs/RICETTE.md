@@ -126,3 +126,15 @@ in `supabase/010-tretorri-negozio.sql` (prova `supabase/prove/010-negozio-prova.
 con lo store che l'app deve mettere nella pagina è descritto in `avvio.js` sopra `ponte()`. Prove: `coppe-server.mjs` e
 `scripts/prove/negozio.cjs`. Un giocatore entra nelle casse da solo quando la sua ultima adesione ha il consenso
 commerciale: niente da cambiare nel codice.
+
+## Amici e notifica della sfida
+Gli amici e le sfide dal gioco stanno nel database (`supabase/012-tretorri-amici.sql`, prova
+`supabase/prove/012-amici-prova.sql` dopo la 006 nello stesso Postgres locale). La notifica all'amico la manda la
+funzione `tretorri-avvisa` (`supabase/funzioni/tretorri-avvisa/index.js`, prova `node scripts/prove/avvisa.mjs`): si
+pubblica come `tretorri-partita` (`deploy_edge_function`, nome `tretorri-avvisa`, `verify_jwt: false`, un `index.ts` che
+importa `https://raw.githubusercontent.com/jefebcn/fantatitano-gioco/<sha completo>/supabase/funzioni/tretorri-avvisa/index.js`).
+Usa gli stessi segreti delle notifiche dell'app (VAPID e APNS, già nel progetto): mai nel repository. La notifica
+apre il link della sfida; sull'iPhone il tocco lo segue l'app (`src/notifiche.js` dell'app, che va alla pagina del
+link). Nella home la finestra «Sfida un amico» (`apriAmico` in `src/casa/nuova/avvio.js`), le sfide in arrivo con
+`guardaSfide`; prova nel browser `node scripts/prove/amici.cjs`. Valori in `HOME_NUOVA.amici`.
+

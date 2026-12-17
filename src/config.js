@@ -184,6 +184,12 @@ export const HOME_NUOVA = {
      dentro Fantatitano, nome del parametro col codice, chiave del telefono dove il codice aspetta l'accesso, quanti
      inviti si vedono nell'elenco. Un invito vale una volta sola e 30 giorni (lo decide il database). */
   inviti: { indirizzo: 'https://fantatitano.site/gioco/', parametro: 'invito', chiave: 'tretorri.invito', elenco: 8 },
+  /* amici: sfidare un amico dal gioco, senza link (Alex, 17/12, supabase/012). La home chiede ogni `ogni` millesimi
+     se c'è una sfida per me (solo con la pagina in vista); la ricerca parte da `minimo` lettere, `attesa` millesimi
+     dopo l'ultima battuta. funzione: quella che manda la notifica all'amico (supabase/funzioni/tretorri-avvisa), col
+     testo `avviso` ({nome} è chi sfida) e il link della sfida, lo stesso del link mandato a mano (indirizzo di
+     `inviti`). */
+  amici: { ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   // versione: il nome della versione del gioco, che parte con le segnalazioni dei tester (fase 5)
   versione: '0.5-beta',

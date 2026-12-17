@@ -781,6 +781,8 @@ function ricerca() {
 const nuovoCodice = () => { let c = 'a'; while (c.length < DIRETTA.cifre) c += Math.floor(Math.random() * 36).toString(36); return c; };
 // la partita con l'amico, nella stanza «codice»: la richiesta come per la ricerca, ma con diretta.amico
 function vaiInSfida(codice, nome, ospite = false) {
+  // chi entra nella sfida di un amico non la rivede arrivare (guardaSfide)
+  if (ospite) segnaSfidaVista(codice);
   const seed = 1 + Math.floor(Math.random() * 0x7ffffffe), liv = N.livelloGiocatore(S.esperienza);
   S.ultimoSeed = seed; salva();
   P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: N.mazzo(S).slice(), livelloBot: N.botDi(S), avversario: { nome },
@@ -789,7 +791,99 @@ function vaiInSfida(codice, nome, ospite = false) {
   P.evento('partita_inizio', { tipo: 'amico', ospite: ospite ? 1 : 0 });
   if (!window.__nuovaResta) location.assign(H.partita.indirizzo);
 }
-function apriAmico() {
+/* Gli amici nel gioco (Alex, 17/12: «un tasto amici, invitarlo proprio dal gioco», supabase/012). Con l'accesso e la
+   beta la finestra di «Sfida un amico» è l'elenco degli amici: «Sfida» crea la stanza come per il link, la scrive nel
+   database (che la fa arrivare all'amico, nel gioco e con la notifica) ed entra ad aspettarlo. Sotto si cercano
+   giocatori della beta per nome e si mandano le richieste; quelle ricevute si accettano qui. Chi non è nella beta
+   riceve ancora il link (apriAmicoLink). I nomi arrivano da altri giocatori: solo come testo pulito. */
+const AM = H.amici;
+const conAmici = () => ammessoSi && !!(window.__account && window.__account.elencoAmici);
+async function apriAmico() {
+  if (!conAmici()) return apriAmicoLink();
+  apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.classificaCarico}</p>${chiudi}`);
+  disegnaAmici(await window.__account.elencoAmici());
+}
+// una riga dell'elenco: il nome e, secondo com'è il rapporto, i tasti
+function rigaAmico(x, trovato = false) {
+  const id = testoPulito(x.id), nome = testoPulito(x.nome) || T.unAmico, dati = `data-id="${id}" data-nome="${nome}"`;
+  const tasti = x.stato === 'amici' ? (trovato ? `<small>${T.amiciGia}</small>` : `<button class="tasto primo" data-fa="sfida" ${dati}>${T.amiciSfida}</button>`)
+    : x.stato === 'ricevuta' ? `<span class="tasti-amico"><button class="tasto primo" data-fa="si" ${dati}>${T.amiciSi}</button><button class="tasto" data-fa="no" ${dati}>${T.amiciNo}</button></span>`
+      : x.stato === 'mandata' ? `<small>${T.amiciMandata}</small>` : `<button class="tasto" data-fa="aggiungi" ${dati}>${T.amiciAggiungiTasto}</button>`;
+  return `<li><span class="chi"><b>${nome}</b>${!trovato && x.stato === 'ricevuta' ? `<small>${T.amiciRicevuta}</small>` : ''}</span>${tasti}</li>`;
+}
+function disegnaAmici(elenco, nota = '') {
+  const a = window.__account;
+  apriFinestra(`<img class="testata" src="${IL('modo-amico')}" alt=""><h2>${T.amicoTitolo}</h2><p>${T.amiciTesto}</p>
+    ${nota ? `<p class="nota">${nota}</p>` : ''}
+    ${elenco === null ? `<p>${T.classificaRete}</p>` : elenco.length ? `<ul class="amici" id="mieiAmici">${elenco.map((x) => rigaAmico(x)).join('')}</ul>` : `<p>${T.amiciNessuno}</p>`}
+    <h3>${T.amiciAggiungi}</h3><label class="campo-testo"><span>${T.amiciCerca}</span><input id="cercaAmico" maxlength="40" autocomplete="off" enterkeyhint="search"></label>
+    <ul class="amici" id="trovati"></ul><p class="nota">${T.amiciOppure}</p>
+    <div class="tasti"><button class="tasto" data-fa="link">${T.mandaLink}</button>${chiudi}</div>`, async (fa, b) => {
+    if (fa === 'link') return apriAmicoLink();
+    const id = b.dataset.id, nome = b.dataset.nome || T.unAmico;
+    b.disabled = true;
+    if (fa === 'sfida') {
+      const codice = nuovoCodice();
+      if (!(await a.sfidaAmico(id, codice, AM.funzione))) return nonRiuscito();
+      P.evento('sfida_mandata', { come: 'amico' });
+      return vaiInSfida(codice, nome);
+    }
+    let detto = '';
+    if (fa === 'si' || fa === 'no') { if ((await a.rispondiAmico(id, fa === 'si')) === null) return nonRiuscito(); if (fa === 'si') detto = T.amiciFatto; }
+    if (fa === 'aggiungi') {
+      const r = await a.chiediAmico(id);
+      if (r === null) return nonRiuscito();
+      detto = r === 'amici' ? T.amiciFatto : r === 'troppi' ? T.amiciTroppi : T.amiciChiesta;
+    }
+    disegnaAmici(await a.elencoAmici(), detto);
+  });
+  // la ricerca parte da sola mentre si scrive, poco dopo l'ultima lettera; vale solo l'ultima risposta
+  const campo = document.getElementById('cercaAmico'), trovati = document.getElementById('trovati');
+  let attesa = 0, giro = 0;
+  if (campo) campo.addEventListener('input', () => {
+    clearTimeout(attesa);
+    const t = campo.value.trim(), mio = ++giro;
+    if (t.length < AM.minimo) { trovati.innerHTML = ''; return; }
+    attesa = setTimeout(async () => {
+      const l = await a.cercaAmici(t);
+      if (mio !== giro || !document.body.contains(trovati)) return;
+      trovati.innerHTML = Array.isArray(l) && l.length ? l.map((x) => rigaAmico(x, true)).join('') : `<li><small>${l === null ? T.classificaRete : T.amiciNessunTrovato}</small></li>`;
+    }, AM.attesa);
+  });
+}
+
+/* Le sfide degli amici che arrivano: ogni AM.ogni millesimi, con la pagina in vista e nessuna finestra aperta, la
+   home chiede se ce n'è una e la mostra come quella del link. Una sfida già vista (o entrata dal link della notifica,
+   stesso codice) non si mostra più: i codici restano nel telefono. */
+const CHIAVE_SFIDE_VISTE = 'tretorri.sfideViste';
+const sfideViste = () => { try { const v = JSON.parse(localStorage.getItem(CHIAVE_SFIDE_VISTE)); return Array.isArray(v) ? v : []; } catch { return []; } };
+function segnaSfidaVista(codice) { try { localStorage.setItem(CHIAVE_SFIDE_VISTE, JSON.stringify([...sfideViste().filter((c) => c !== codice), codice].slice(-20))); } catch { /* senza memoria si rivede */ } }
+let guardaInCorso = false;
+async function guardaSfide() {
+  if (guardaInCorso || document.hidden || !conAmici() || !fin.classList.contains('nas')) return;
+  guardaInCorso = true;
+  try {
+    const l = await window.__account.sfidePerMe(), viste = sfideViste();
+    const s = Array.isArray(l) ? l.find((x) => x && P.CODICE_STANZA.test(x.codice || '') && !viste.includes(x.codice)) : null;
+    if (!s || !fin.classList.contains('nas')) return;
+    segnaSfidaVista(s.codice);
+    const nome = testoPulito(s.nome) || T.unAmico;
+    apriFinestra(`<h2></h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
+      <button class="tasto" data-fa="rifiuta">${T.noGrazie}</button></div>`, async (fa, b) => {
+      b.disabled = true;
+      if (fa === 'rifiuta') { window.__account.rispondiSfida(s.id, false); return chiudiFinestra(); }
+      const codice = await window.__account.rispondiSfida(s.id, true);
+      if (!codice || !P.CODICE_STANZA.test(codice)) return nonRiuscito();
+      P.evento('sfida_aperta', { come: 'amico' });
+      vaiInSfida(codice, nome, true);
+    });
+    $('#finestraN h2').textContent = T.tiSfida(nome);
+  } finally { guardaInCorso = false; }
+}
+setInterval(guardaSfide, AM.ogni);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) guardaSfide(); });
+
+function apriAmicoLink() {
   apriFinestra(`<img class="testata" src="${IL('modo-amico')}" alt=""><h2>${T.amicoTitolo}</h2><p>${T.amicoTesto}</p><div class="tasti"><button class="tasto primo" data-fa="manda">${T.mandaLink}</button>${chiudi}</div>`, async (fa) => {
     if (fa !== 'manda') return;
     const codice = nuovoCodice(), link = new URL(`${H.partita.ritorno}?${P.SFIDA}=${codice}&${P.DA}=${encodeURIComponent(S.nome)}`, document.baseURI).href;
