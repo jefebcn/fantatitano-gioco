@@ -1,5 +1,17 @@
 # Stato — Fantatitano Tre Torri
 
+## 17/12/2026
+- **Classifica generale (Alex, 17/12):** le coppe che contano le scrive il server. GIOCA chiede la partita alla
+  funzione `tretorri-partita` (Supabase), che dà seme e bot; a fine partita la home manda le giocate del giocatore e il
+  server rigioca la partita col bot che gioca da sé (`tre-torri/sim/verifica.js`): stesso stato del telefono, i
+  trucchi contano persa. Una partita lasciata aperta conta persa alla successiva. In diretta la home apre la partita
+  e passa il numero alla stanza, che a fine partita manda il risultato con la sua chiave (impronta nel database). Le
+  amichevoli non contano. Senza rete si gioca ma non conta; una chiusura senza rete resta in coda. La home si mette in
+  pari con le coppe ufficiali entrando e dopo ogni partita. Il tasto Classifica si apre su «Generale» (i primi 100, la
+  propria riga sotto i puntini se più giù, nome del profilo Fantatitano) con accanto «La mia lega». Tabelle in
+  `supabase/007-tretorri-coppe.sql`; nell'app la cancellazione dell'account e la privacy (PR app #431, da rileggere).
+  Prove: verifica, coppe-server, classifica-generale e 007 su Postgres locale.
+
 ## 16/12/2026
 - **Suoni base e Impostazioni (fase 5, schema confermato da Alex il 16/12):** dieci effetti in `public/suoni`, niente
   musica: schieramento, colpo da vicino, da lontano, sulla torre, torre che crolla, cura, busta, vittoria, sconfitta e

@@ -64,8 +64,13 @@ const testo = (t) => typeof t === 'string' && t.length > 0;
    diretta?: { stanza, server?, amico? } per la partita in diretta contro una persona: il codice della stanza sul
    server delle partite, solo per le prove un altro indirizzo del server (ws:// o wss://), e amico: true per la sfida
    a un amico col link (si aspetta lui, mai il bot, e la partita è amichevole), ospite: true per chi ha aperto il link
-   (entra solo se l'amico lo sta aspettando, se no «Sfida scaduta») }
+   (entra solo se l'amico lo sta aspettando, se no «Sfida scaduta»), partita: il numero della partita dato dal server
+   delle coppe (classifica generale), che la stanza usa per mandare lì il risultato },
+ *   ufficiale?: il numero della partita col bot dato dal server delle coppe: a fine partita la home gli manda le
+   giocate e il server la rigioca.
  */
+// il numero di una partita del server delle coppe
+export const NUMERO_PARTITA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function erroriRichiesta(r, carte) {
   const e = [];
   if (!r || typeof r !== 'object') return ['la richiesta non è un oggetto'];
@@ -81,7 +86,9 @@ export function erroriRichiesta(r, carte) {
   if (r.diretta !== undefined && (!r.diretta || typeof r.diretta !== 'object' || !CODICE_STANZA.test(r.diretta.stanza)
     || (r.diretta.server !== undefined && !/^wss?:\/\/[\w.:-]+$/.test(r.diretta.server))
     || (r.diretta.amico !== undefined && typeof r.diretta.amico !== 'boolean')
-    || (r.diretta.ospite !== undefined && typeof r.diretta.ospite !== 'boolean'))) e.push('diretta: { stanza, server?, amico?, ospite? }');
+    || (r.diretta.ospite !== undefined && typeof r.diretta.ospite !== 'boolean')
+    || (r.diretta.partita !== undefined && !NUMERO_PARTITA.test(r.diretta.partita)))) e.push('diretta: { stanza, server?, amico?, ospite?, partita? }');
+  if (r.ufficiale !== undefined && !NUMERO_PARTITA.test(r.ufficiale)) e.push('ufficiale: il numero della partita');
   return e;
 }
 

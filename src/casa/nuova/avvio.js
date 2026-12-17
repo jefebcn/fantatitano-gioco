@@ -8,7 +8,7 @@
    così la home si apre subito). */
 import CSS from './stile.css';
 import CSS_PREMIO from '../premio.css';
-import { HOME_NUOVA as H, IMPOSTAZIONI } from '../../config.js';
+import { HOME_NUOVA as H, IMPOSTAZIONI, CLASSIFICA_GENERALE as CG } from '../../config.js';
 import * as A from '../../suoni.js';
 import { DIRETTA } from '../../../tre-torri/sim/config.js';
 import { T } from './testi.js';
@@ -353,7 +353,8 @@ function caricaConto() {
       if (ammessoSi) { P.evento('home'); inviaCoda(a); disegnaSu(); disegnaPremi(); }
       // il fantasy si legge a parte: se non risponde, la home resta com'è
       if (a.fantasy) a.fantasy().then((r) => { fanta = r; disegnaFantasy(); }).catch(() => {});
-      return allinea(a);
+      // dopo il salvataggio dell'account, le coppe ufficiali della classifica generale
+      return allinea(a).then(() => sincronizzaCoppe());
     }).catch(() => { conto = null; if (statoConto === 'carica') contoFatto('no'); if (riservato) mostraVelo('rete'); });
   };
   document.body.appendChild(s);
@@ -397,30 +398,82 @@ function cornice(corpo, sotto = '') {
 const avviso = (icona, titolo, testo, tasto) => `<div class="cl-vuoto"><img class="cl-ill" src="${IL(icona)}" alt=""><b>${titolo}</b><p>${testo}</p></div><div class="tasti">${tasto}</div>`;
 function quandoClassifica(fa, b) {
   if (fa === 'riprova') return apriClassifica();
+  if (fa === 'vista') {
+    vistaClassifica = b.dataset.vista === 'lega' ? 'lega' : 'generale';
+    try { localStorage.setItem(CHIAVE_VISTA, vistaClassifica); } catch { /* resta per questa volta */ }
+    return apriClassifica();
+  }
   if (fa !== 'lega') return;
   legaScelta = b.dataset.lega;
   try { localStorage.setItem(CHIAVE_LEGA, legaScelta); } catch { /* resta per questa volta */ }
   disegnaClassifica();
 }
+/* Due schede (Alex 17/12): Generale, tutti quelli che giocano, con le coppe ufficiali del server; Lega, i compagni
+   delle proprie leghe del fantasy. Si riapre sull'ultima guardata. */
+const CHIAVE_VISTA = 'tretorri.classificaVista';
+let vistaClassifica = null;
+const schedeViste = () => `<div class="cl-viste" role="tablist">${['generale', 'lega'].map((v) => `<button class="cl-vista${v === vistaClassifica ? ' scelta' : ''}" role="tab" aria-selected="${v === vistaClassifica}" data-fa="vista" data-vista="${v}">${T.classificaViste[v]}</button>`).join('')}</div>`;
 function apriClassifica() {
+  if (!vistaClassifica) { try { vistaClassifica = localStorage.getItem(CHIAVE_VISTA); } catch { /* si parte dalla generale */ } }
+  if (vistaClassifica !== 'lega') vistaClassifica = 'generale';
+  if (vistaClassifica === 'generale' && statoConto === 'si' && ammessoSi) return apriGenerale();
+  return apriLega();
+}
+// la classifica generale: i primi CG.primi per coppe e, se sono più giù, io sotto un separatore
+function apriGenerale() {
+  classificaAperta = true;
+  const attesa = `${schedeViste()}<ol class="classifica attesa" aria-label="${T.classificaCarico}">${'<li><i></i><i></i><i></i><i></i></li>'.repeat(5)}</ol>`;
+  cornice(attesa, T.classificaGeneraleSotto(CG.primi));
+  const giro = ++giriClassifica;
+  const chiedi = window.__account && window.__account.classificaGenerale ? window.__account.classificaGenerale(CG.primi) : Promise.resolve(null);
+  chiedi.then((righe) => {
+    if (!classificaAperta || giro !== giriClassifica) return;
+    if (!righe) return cornice(schedeViste() + avviso('icona-rete', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
+    const g = N.classificaGenerale(righe, CG.primi);
+    cornice(`${schedeViste()}<ol class="classifica generale"></ol><div class="cl-solo" hidden><img src="${IL('trofeo-castelli')}" alt=""><b>${T.classificaGeneraleVuota}</b></div>`, T.classificaGeneraleSotto(CG.primi));
+    const lista = fin.querySelector('.classifica');
+    const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
+    const MEDAGLIE = ['', 'oro', 'argento', 'bronzo'];
+    // nomi dal database: sempre e solo come testo
+    const riga = (x, i) => {
+      const li = el('li', [x.io ? 'io' : '', MEDAGLIE[x.posto] || ''].filter(Boolean).join(' '));
+      li.style.setProperty('--i', String(Math.min(i, 10)));
+      if (x.io) li.setAttribute('aria-current', 'true');
+      li.append(el('span', 'cl-n', String(x.posto)), el('span', 'stemma', x.iniziali));
+      const nomi = el('span', 'nomi'), nome = el('b', '', x.nome);
+      if (x.io) nome.append(el('em', 'cl-tu', T.classificaTu));
+      nomi.append(nome, el('small', '', H.arene[x.arena].nome));
+      const cp = el('span', 'coppe'); const ic = el('img'); ic.src = IC('trofeo'); ic.alt = ''; cp.append(ic, document.createTextNode(String(x.coppe)));
+      cp.setAttribute('aria-label', T.nCoppe(x.coppe));
+      li.append(nomi, cp);
+      return li;
+    };
+    const voci = g.righe.map(riga);
+    if (g.mia) voci.push(el('li', 'salto', '⋯'), riga(g.mia, g.righe.length + 1));
+    lista.replaceChildren(...voci);
+    fin.querySelector('.cl-solo').hidden = g.righe.length > 0;
+  });
+}
+function apriLega() {
   const C = H.classifica;
   classificaAperta = true;
   const link = (href, nome) => `<a class="tasto primo" href="${href}" target="_blank" rel="noopener">${nome}</a>`;
   if (statoConto === 'no') return cornice(avviso('icona-accesso', T.classificaAccediTitolo, T.classificaAccedi, link(C.accedi, T.classificaEntra)));
   // mentre arriva: righe grigie al posto delle vere, così il pannello non salta
   const attesa = `<ol class="classifica attesa" aria-label="${T.classificaCarico}">${'<li><i></i><i></i><i></i><i></i></li>'.repeat(5)}</ol>`;
-  if (statoConto === 'carica' || !window.__account || !window.__account.classifica) return cornice(attesa);
-  cornice(attesa);
+  const viste = statoConto === 'si' && ammessoSi ? schedeViste() : '';
+  if (statoConto === 'carica' || !window.__account || !window.__account.classifica) return cornice(viste + attesa);
+  cornice(viste + attesa);
   // se intanto la finestra si chiude o si riapre, la risposta vecchia non si mostra
   const giro = ++giriClassifica;
   window.__account.classifica().then((righe) => {
     if (!classificaAperta || giro !== giriClassifica) return;
-    if (!righe) return cornice(avviso('icona-rete', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
+    if (!righe) return cornice(viste + avviso('icona-rete', T.classificaReteTitolo, T.classificaRete, `<button class="tasto primo" data-fa="riprova">${T.riprova}</button>`));
     leghe = N.classificaLega(righe, S, C);
-    if (!leghe.length) return cornice(avviso('icona-lega', T.classificaNessunaTitolo, T.classificaNessuna, link(C.leghe, T.classificaVaiLeghe)));
+    if (!leghe.length) return cornice(viste + avviso('icona-lega', T.classificaNessunaTitolo, T.classificaNessuna, link(C.leghe, T.classificaVaiLeghe)));
     try { legaScelta = localStorage.getItem(CHIAVE_LEGA); } catch { /* senza memoria si parte dalla prima */ }
     if (!leghe.some((l) => l.id === legaScelta)) legaScelta = leghe[0].id;
-    cornice(`<div class="schede" role="tablist"></div><ol class="classifica"></ol><div class="cl-solo" hidden><img src="${IL('trofeo-castelli')}" alt=""><b>${T.classificaSolo}</b></div><p class="altri" hidden><img src="${IC('amici')}" alt=""><span></span></p>`);
+    cornice(`${viste}<div class="schede" role="tablist"></div><ol class="classifica"></ol><div class="cl-solo" hidden><img src="${IL('trofeo-castelli')}" alt=""><b>${T.classificaSolo}</b></div><p class="altri" hidden><img src="${IC('amici')}" alt=""><span></span></p>`);
     disegnaClassifica();
   });
 }
@@ -620,7 +673,7 @@ function ricerca() {
   schermo.onclick = (e) => { if (e.target.closest('[data-annulla]')) { finito = true; clearTimeout(attesa); clearInterval(orologio); attesa = null; chiudiSala(); chiudiSchermo(); } };
 
   // trovato: con una persona, e allora diretta porta il codice della stanza, o col bot. Poi la schermata col nome e la partita
-  const trovato = (avv, diretta) => {
+  const trovato = async (avv, diretta) => {
     if (finito) return;
     finito = true;
     clearTimeout(attesa); clearInterval(orologio); chiudiSala();
@@ -631,12 +684,17 @@ function ricerca() {
     $('.suo b', r).textContent = avv.nome;
     $('.suo small', r).textContent = T.tuLivello(avv.livello, avv.coppe);
     $('[data-annulla]', r).remove();
+    /* La partita ufficiale (classifica generale): il server delle coppe la apre e, col bot, dà lui seme e livello del
+       bot. Senza accesso o senza rete si gioca lo stesso, ma la partita non conta per la classifica. */
+    const uff = await apriUfficiale(m, diretta ? 'diretta' : 'bot');
+    const semeUsato = uff && uff.seme ? uff.seme : seed, botUsato = uff && uff.livello ? uff.livello : livelloBot;
     // la richiesta per la partita: mazzo, livello del bot, seed e i nomi da mostrare (src/ponte-tre-torri.js)
-    S.ultimoSeed = seed; salva();
-    P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed, mazzo: m, livelloBot, avversario: { nome: avv.nome },
+    S.ultimoSeed = semeUsato; salva();
+    P.scrivi(P.CHIAVE_RICHIESTA, { versione: P.VERSIONE, seed: semeUsato, mazzo: m, livelloBot: botUsato, avversario: { nome: avv.nome },
       giocatore: { nome: S.nome, livello: liv, coppe: S.coppe }, ritorno: new URL(H.partita.ritorno, document.baseURI).pathname,
-      ...(diretta ? { diretta } : N.conTutorial(S, livelloBot) ? { tutorial: true } : {}) });
-    P.evento('partita_inizio', { tipo: diretta ? 'diretta' : 'bot', livello: livelloBot, tutorial: !diretta && N.conTutorial(S, livelloBot) ? 1 : 0 });
+      ...(diretta ? { diretta: uff ? { ...diretta, partita: uff.id } : diretta } : N.conTutorial(S, botUsato) ? { tutorial: true } : {}),
+      ...(uff && !diretta ? { ufficiale: uff.id } : {}) });
+    P.evento('partita_inizio', { tipo: diretta ? 'diretta' : 'bot', livello: botUsato, tutorial: !diretta && N.conTutorial(S, botUsato) ? 1 : 0 });
     attesa = setTimeout(() => { attesa = null; if (!window.__nuovaResta) location.assign(H.partita.indirizzo); }, H.ricerca.vs);
   };
   // il bot, mai prima di H.ricerca.attesa dall'inizio: livello e coppe vicini ai propri, come una persona
@@ -716,6 +774,60 @@ function sfidaDalLink() {
   $('#finestraN h2').textContent = T.tiSfida(nome);
 }
 
+// ---------- Classifica generale: le partite che contano (Alex 17/12) ----------
+/* Le coppe ufficiali le scrive il server delle coppe (supabase/funzioni/tretorri-partita). La home le conta da sé
+   come prima, con la stessa regola (N.contaCoppe), e poi si mette in pari col server: dopo ogni partita ufficiale e
+   quando si entra. Le partite senza rete si giocano ma non contano. Una partita col bot finita senza rete resta in coda
+   nel telefono e si manda appena si può, prima di aprirne un'altra (se no il server la conterebbe persa). */
+const CHIAVE_DA_CHIUDERE = 'tretorri.daChiudere';
+const puoUfficiale = () => ammessoSi && !!(window.__account && window.__account.partita);
+async function apriUfficiale(mazzo, tipo) {
+  if (!puoUfficiale()) return null;
+  await chiudiInSospeso();
+  const r = await window.__account.partita({ azione: 'inizia', tipo, mazzo }, CG.funzione);
+  return r && P.NUMERO_PARTITA.test(r.id || '') && (tipo === 'diretta' || (Number.isInteger(r.seme) && r.seme > 0 && P.LIVELLI_BOT.includes(r.livello))) ? r : null;
+}
+function daChiudere() { try { const c = JSON.parse(localStorage.getItem(CHIAVE_DA_CHIUDERE)); return Array.isArray(c) ? c : []; } catch { return []; } }
+function scriviCoda(c) { try { localStorage.setItem(CHIAVE_DA_CHIUDERE, JSON.stringify(c.slice(-5))); } catch { /* senza memoria si manda solo adesso */ } }
+// le giocate di chi gioca (lato 0), dal replay lasciato dalla partita: solo quelle servono al server
+function mandaUfficiale(id, seed) {
+  const rp = P.leggiReplay();
+  if (!rp || rp.seme !== seed) return;
+  const giocate = rp.giocate.filter((g) => g.giocatore === 0).map((g) => ({ passo: g.passo, idCard: g.idCard, x: g.x, y: g.y }));
+  scriviCoda([...daChiudere().filter((c) => c.id !== id), { id, giocate, resa: Number.isInteger(rp.resa) ? rp.resa : null }]);
+  chiudiInSospeso();
+}
+let chiudendo = null;
+function chiudiInSospeso() {
+  if (!puoUfficiale()) return Promise.resolve();
+  if (chiudendo) return chiudendo;
+  chiudendo = (async () => {
+    for (const c of daChiudere()) {
+      const r = await window.__account.partita({ azione: 'chiudi', id: c.id, giocate: c.giocate, resa: c.resa }, CG.funzione);
+      // senza rete resta in coda; chiusa, già chiusa o rifiutata si toglie
+      if (!r) break;
+      scriviCoda(daChiudere().filter((q) => q.id !== c.id));
+      if (Number.isInteger(r.totale)) riallinea({ coppe: r.totale, record: r.record, arenaMax: r.arenaMax });
+    }
+  })().finally(() => { chiudendo = null; });
+  return chiudendo;
+}
+async function sincronizzaCoppe() {
+  if (!puoUfficiale()) return;
+  await chiudiInSospeso();
+  const r = await window.__account.partita({ azione: 'stato' }, CG.funzione);
+  if (r && Number.isInteger(r.coppe)) riallinea(r);
+}
+// le coppe ufficiali al posto di quelle del telefono; le arene già aperte restano aperte
+function riallinea(u) {
+  if (!Number.isInteger(u.coppe) || u.coppe < 0) return;
+  if (u.coppe === S.coppe && (!Number.isInteger(u.record) || u.record <= S.record)) return;
+  S.coppe = u.coppe;
+  if (Number.isInteger(u.record)) S.record = Math.max(u.record, S.coppe);
+  if (Number.isInteger(u.arenaMax)) S.arenaMax = Math.max(S.arenaMax, Math.min(u.arenaMax, H.arene.length - 1));
+  salva(); disegnaSu(); disegnaGioca();
+}
+
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
 function leggiEsito() {
   const x = P.leggi(P.CHIAVE_ESITO), r = P.leggi(P.CHIAVE_RICHIESTA);
@@ -736,6 +848,9 @@ function finePartita({ x, r, foto }) {
   // l'amichevole con un amico non cambia niente: né coppe né premi né statistiche
   const amico = !!(r && r.diretta && r.diretta.amico);
   const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null } : N.registra(S, x.esito);
+  // la classifica generale: la partita col bot va al server con le giocate; quella in diretta la manda la stanza
+  if (r && r.ufficiale) mandaUfficiale(r.ufficiale, x.seed);
+  else if (r && r.diretta && r.diretta.partita) setTimeout(sincronizzaCoppe, 2500);
   P.evento('partita_fine', { esito: { vittoria: 'vinta', sconfitta: 'persa', pareggio: 'pari' }[x.esito], durata: x.durata, motivo: x.motivo,
     tipo: amico ? 'amico' : r && r.diretta ? 'diretta' : 'bot', livello: r && r.livelloBot ? r.livelloBot : '?' });
   salva();

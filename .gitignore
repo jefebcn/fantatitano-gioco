@@ -20,3 +20,4 @@ raw_sprites/
 
 # La cartella di lavoro di wrangler (server delle partite sul computer di prova)
 server/.wrangler/
+supabase/funzioni/*/dist/

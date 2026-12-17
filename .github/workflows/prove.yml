@@ -29,6 +29,10 @@ jobs:
       - run: npm run build
       - run: npm run controlla
       - run: npm run prova
+      - name: Verifica sul server delle partite col bot (rigiocate uguali al telefono, trucchi rifiutati)
+        run: node tre-torri/strumenti/verifica.mjs
+      - name: Funzione delle coppe (classifica generale) col database finto
+        run: node scripts/prove/coppe-server.mjs
       - name: Partita in diretta (stanza del server e due telefoni finti)
         run: npm run diretta
       - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale
@@ -64,5 +68,7 @@ jobs:
         run: node scripts/prove/avvisi.cjs
       - name: Classifica della lega nella home (senza accesso, senza leghe, senza rete, da solo, lega grande, più leghe)
         run: node scripts/prove/classifica.cjs
+      - name: Classifica generale (coppe ufficiali, partita del server rigiocata uguale, coda senza rete, scheda Generale)
+        run: node scripts/prove/classifica-generale.cjs
       - name: Tre Torri - tutorial della prima partita (fumetti, partita ferma finché non si fa quello che chiedono, solo la prima volta)
         run: node scripts/prove/tutorial-tre-torri.cjs

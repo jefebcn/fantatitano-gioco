@@ -4,7 +4,7 @@
    Prova anche: resa, telefono che esce e rientra, telefono che non torna più, stanza piena, mazzo sbagliato,
    versione sbagliata, chi crea la sfida ed esce prima che arrivi l'altro, stanza che nessuno raggiunge.
    Uso: node scripts/prova-diretta.mjs */
-import { nuovaStanza, entra, ricevi, avanza, esce } from '../server/src/stanza.js';
+import { nuovaStanza, entra, ricevi, avanza, esce, risultati } from '../server/src/stanza.js';
 import * as Sala from '../server/src/sala.js';
 import { segui, turno, avanzaFino } from '../tre-torri/sim/segui.js';
 import { nuovoBot, pensa } from '../tre-torri/sim/bot.js';
@@ -28,7 +28,9 @@ function partita(n, piano = {}) {
   const dalServer = (out) => { for (const { lato, m } of out) if (lato !== null && tel[lato].dentro) spedisci(tel[lato].coda, m); };
   const entraTel = (t, mazzo) => {
     t.dentro = true;
-    const out = entra(st, { t: 'entra', v: DIRETTA.versione, nome: `Prova ${t.lato}`, mazzo, chiave: t.chiave }, ora);
+    // nelle partite pari il lato 0 ha il numero di partita della classifica generale, il lato 1 no (un'amichevole)
+    const partita = n % 2 === 0 && t.lato === 0 ? `00000000-0000-4000-8000-00000000000${n}` : undefined;
+    const out = entra(st, { t: 'entra', v: DIRETTA.versione, nome: `Prova ${t.lato}`, mazzo, chiave: t.chiave, partita }, ora);
     // la risposta a chi entra non ha ancora il lato giusto se è un errore: qui va sempre al telefono che entra
     for (const o of out) if (o.lato === null) spedisci(t.coda, o.m); else spedisci(tel[o.lato].coda, o.m);
   };
@@ -79,6 +81,11 @@ for (const n of [1, 2, 3, 4, 5]) {
   ok(tel.every((t) => t.fine && t.fine.impronta === imp && improntaStato(t.f.s) === imp), `partita ${n}: i telefoni hanno visto un'altra partita`);
   ok(st.giocate.length > 10 && st.giocate.every((g) => g.passo >= DIRETTA.ritardo), `partita ${n}: giocate ${st.giocate.length}`);
   if (n === 1) console.log(`partita 1: ${st.giocate.length} giocate, esito ${JSON.stringify(st.s.esito)}`);
+  // il risultato per il server delle coppe: solo per chi ha il numero di partita, giusto, e una volta sola
+  const r = risultati(st), atteso = st.s.esito.vince === -1 ? 'pareggio' : st.s.esito.vince === 0 ? 'vittoria' : 'sconfitta';
+  if (n % 2 === 0) ok(r.length === 1 && r[0].id.endsWith(String(n)) && r[0].esito === atteso, `partita ${n}: risultato ${JSON.stringify(r)} (atteso ${atteso})`);
+  else ok(r.length === 0, `partita ${n}: risultato senza numero di partita`);
+  ok(risultati(st).length === 0, `partita ${n}: il risultato parte due volte`);
 }
 // 2. la resa: il lato 1 si arrende a 40 secondi, vince il lato 0 per 3 corone, uguale ovunque
 {
