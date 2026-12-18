@@ -597,6 +597,18 @@ export const VISTA = {
      il bordo acceso dove finisce e quanto si vede. Quando cade una torre avversaria il velo si ritira dalla sacca
      davanti a lei, dove si può schierare. */
   vietata: { colore: '#FF3B3B', velo: 0.32, alto: 0.3, bordo: 0.14, bordoVelo: 0.9 },
+  /* L'area delle carte azione sul prato (Alex, 18/12: «serve un'animazione quando si tirano, che si veda l'area che
+     colpiscono»): un disco pieno e leggero col bordo acceso, grande quanto l'area vera della carta (AZIONI). Si
+     allarga dal centro in `cresce` secondi, resta `resta` e sparisce in `svanisce`; disco e bordo: quanto si vedono;
+     bordoLargo: il bordo, in parti del raggio. attesa: il punto dove cadrà la Rovesciata, finché il pallone scende,
+     col bordo che pulsa `pulsa` volte al secondo. Il Contropiede prende il colore di chi lo gioca. */
+  aree: {
+    bordoLargo: 0.08,
+    rovesciata: { colore: '#FFFFFF', disco: 0.3, bordo: 0.95, cresce: 0.12, resta: 0.5, svanisce: 0.4 },
+    attesa: { colore: '#FFFFFF', disco: 0.14, bordo: 0.8, cresce: 0.18, svanisce: 0.08, pulsa: 3 },
+    fallo: { colore: '#FFD23F', disco: 0.3, bordo: 0.95, cresce: 0.12, resta: 0.5, svanisce: 0.4 },
+    contropiede: { disco: 0.2, bordo: 0.9, cresce: 0.25, resta: 0.7, svanisce: 0.5 },
+  },
   // La foto dell'arena lasciata alla home a fine partita: quanti punti di larghezza e la qualità del JPEG.
   fotoFine: { largo: 360, qualita: 0.72 },
   /* Il nome della carta appena messa in campo, sopra il punto dove cade, con il ruolo sotto più piccolo: per quanti

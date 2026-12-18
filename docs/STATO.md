@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Area delle carte azione (Alex, 18/12: «che si veda l'area che colpiscono»):** al posto dell'anello sottile che si
+  allargava oltre l'area vera, un disco pieno e leggero col bordo acceso, grande esattamente quanto l'area della
+  carta: bianco la Rovesciata, giallo il Fallo tattico, del colore di chi lo gioca il Contropiede. Si allarga in
+  0,12 s, resta mezzo secondo e sparisce. La Rovesciata mostra già il punto dove cadrà mentre il pallone scende, col
+  bordo che pulsa (`VISTA.aree`, `area()` in `tre-torri/grafica/vista.js`). Solo grafica: replay e simulazione uguali.
 - **Nanni nuovo, sulla nuvola (Alex, 18/12):** due fogli nuovi (6 × 5 nell'ordine di Prandelli, più un 5 × 4 col
   raggio verso l'alto di schiena e la festa) nel bucket come `figurine/nanni_v2.webp` e `nanni_extra_v2.webp`, e la
   figura della carta `figurine/nanni_carta_v2.webp` (il ritratto della partita e della home: `figuraDi` ora usa il
