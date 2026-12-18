@@ -126,6 +126,16 @@ in `supabase/010-tretorri-negozio.sql` (prova `supabase/prove/010-negozio-prova.
 con lo store che l'app deve mettere nella pagina è descritto in `avvio.js` sopra `ponte()`. Prove: `coppe-server.mjs` e
 `scripts/prove/negozio.cjs`. Un giocatore entra nelle casse da solo quando la sua ultima adesione ha il consenso
 commerciale: niente da cambiare nel codice.
+Gli store (stato al 18/12): **Google Play**: app `app.fantatitano.site` (in produzione). Il controllo degli acquisti
+dal server userà l'account di servizio `titan-deck-acquisti@fantatitano-play.iam.gserviceaccount.com` (progetto Google
+Cloud «fantatitano-play», Google Play Android Developer API accesa, nessun ruolo nel progetto), invitato nella Play
+Console solo per Fantatitano con «Visualizzazione di informazioni sull'app (sola lettura)» (obbligatoria per Google, con
+le informazioni sulla qualità che aggiunge da sola), «Visualizzazione di dati finanziari» e «Gestione di ordini e
+abbonamenti». La sua chiave JSON la crea Alex e sta solo nei segreti di Supabase, mai nel repository. I tester di
+licenza sono nella lista «Titan Deck - tester acquisti», con RESPOND_NORMALLY: l'impostazione vale per tutte le app
+dell'account (anche SANDER). Prima delle tre casse (gli ID di `HOME_NUOVA.casse`, consumabili) serve il profilo
+pagamenti, che fa Alex. **App Store**: prima dei prodotti serve il contratto «Paid Apps» con banca e dati fiscali, che
+fa Alex.
 
 ## Amici e notifica della sfida
 Gli amici e le sfide dal gioco stanno nel database (`supabase/012-tretorri-amici.sql`, prova
