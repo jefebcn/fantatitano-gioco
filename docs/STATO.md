@@ -1,5 +1,16 @@
 # Stato — Fantatitano Tre Torri
 
+## 18/12/2026
+- **Supabase nell'organizzazione Pro (Alex, 17-18/12):** il progetto `nskgzpbcssnpfuxmbepa` (fantasyfootball, app e
+  gioco) non è passato al Pro come piano: è stato spostato nell'organizzazione «Mistery Box San Marino», che è già Pro
+  (+10 $ al mese per il compute del secondo progetto; i limiti del Pro sono divisi con l'altro progetto). Prima del
+  trasferimento è stato tolto il collegamento GitHub di Supabase, che non serviva: le migrazioni si applicano a mano.
+  Il 18/12 alle 8:13 è passato da Nano a Micro, con 2 minuti di stop. Stesso indirizzo e stesse chiavi. Il connettore
+  Supabase di Claude ora è collegato a quell'organizzazione.
+- **Google Play pronto per gli acquisti (Alex, 18/12):** account di servizio, permessi e tester di licenza fatti (in
+  `docs/RICETTE.md`, «Negozio»); mancano il profilo pagamenti di Google Play e il contratto «Paid Apps» di Apple, che
+  fa Alex, poi le tre casse negli store e le PR 3b e 3c.
+
 ## 17/12/2026
 - **Amici nel gioco (Alex, 17/12: «un tasto amici, invitarlo proprio dal gioco», scelte: aggiunti per nome, nel gioco
   più la notifica):** «Sfida un amico» ora è l'elenco degli amici, con «Sfida», le richieste ricevute da accettare e
