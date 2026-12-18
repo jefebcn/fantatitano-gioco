@@ -182,10 +182,12 @@ const togliAmico = (id) => amici('tretorri_togli_amico', { p_id: id });
 const elencoAmici = () => amici('tretorri_amici');
 const sfidePerMe = () => amici('tretorri_sfide_per_me');
 const rispondiSfida = (id, si) => amici('tretorri_rispondi_sfida', { p_id: id, p_si: !!si });
-// la sfida a un amico nella stanza «codice»: la scrive il database, poi la funzione manda la notifica (senza aspettarla)
-async function sfidaAmico(id, codice, funzione) {
+/* La sfida a un amico nella stanza «codice»: la scrive il database, poi la funzione manda la notifica. La notifica si
+   aspetta (al massimo «aspetta» millesimi): subito dopo la home cambia pagina e una richiesta lasciata a metà si
+   perde (Alex, 18/12: la sfida non arrivava, la funzione non veniva mai chiamata). */
+async function sfidaAmico(id, codice, funzione, aspetta = 0) {
   const n = await amici('tretorri_sfida_amico', { p_id: id, p_codice: codice });
-  if (Number.isInteger(n) && funzione) partita({ sfida: n }, funzione);
+  if (Number.isInteger(n) && funzione) await Promise.race([partita({ sfida: n }, funzione), new Promise((r) => setTimeout(r, aspetta))]);
   return Number.isInteger(n) ? n : null;
 }
 

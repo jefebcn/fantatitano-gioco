@@ -172,7 +172,8 @@ export const TRATTI = {
    Le azioni: fallo comune, contropiede raro, rovesciata epica; Pesciarelli, solo del bot, comune. */
 export const CARTE = {
   tordella: { nome: 'Tordella', ruolo: 'P', classe: 'portiere', tratto: 'corazza', modello: 'cailungo_1', ritratto: 'giocatori/cailungo_1.webp', rarita: 'rara' },
-  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9', ritratto: 'giocatori/domagnano_9.webp', rarita: 'comune' },
+  // Nanni sulla nuvola (Alex, 18/12): figura della carta nuova nel bucket, la vecchia (col toro) resta all'app
+  nanni: { nome: 'Nanni', ruolo: 'D', classe: 'difensore', tratto: 'carica', modello: 'domagnano_9', ritratto: 'figurine/nanni_carta_v2.webp', rarita: 'comune' },
   pasolini: { nome: 'Pasolini', ruolo: 'C', classe: 'mediano', tratto: 'corazza', modello: 'academy_19', ritratto: 'giocatori/academy_19.webp', rarita: 'rara' },
   azzurro: { nome: 'Azzurro', ruolo: 'C', classe: 'regista', tratto: 'vola', modello: 'fiorentino_14', ritratto: 'giocatori/fiorentino_14.webp', oggetto: 'deltaplano', piuCosto: 1, rarita: 'epica' },
   fusco: { nome: 'Fusco', ruolo: 'C', classe: 'regista', tratto: 'incantesimo', modello: 'domagnano_14', ritratto: 'giocatori/domagnano_14.webp', oggetto: 'cappello_mago', rarita: 'epica' },
@@ -686,7 +687,11 @@ export const PERSONAGGI = {
    macchie più piccole di tanti pixel si buttano; maglia: le carte con la maglia bianca, dove il bianco chiuso dentro al
    disegno è la maglia e resta tutto (Tordella, 15/12); sbavature: le carte nei cui fogli i fotogrammi si toccano
    (Prandelli, 17/12: piedi della riga sopra, lampi del vicino): lì i pezzi che toccano il bordo della cella e sono
-   più piccoli di `sbavatura` (parte della cella) si buttano; angolo: la parte dell'ultima cella, in basso a destra, dove si
+   più piccoli di `sbavatura` (parte della cella) si buttano; nuvola: le carte su una nuvola quasi bianca (Nanni,
+   18/12): lì un buco è solo il bianco puro dello sfondo (al massimo `neutro` di differenza tra i colori, la nuvola tira
+   all'azzurro) ed è fondo già da `bucoNuvola` pixel (sotto le ascelle), tranne il cuore bianco dell'energia, che ha
+   attorno il bagliore azzurro (`energia`: nella fascia di tanti pixel attorno al buco, più della parte `quanti` dei
+   pixel ha il blu sopra il rosso di almeno `azzurro`); angolo: la parte dell'ultima cella, in basso a destra, dove si
    toglie la firma del generatore; margine: pixel lasciati vuoti attorno al disegno. qualita: della compressione
    WebP (colore e trasparenza). */
 export const FIGURINE = {
@@ -698,11 +703,11 @@ export const FIGURINE = {
   gesti: { su: 0, giu: 1, lato: 2, colpoLato: 3, colpoGiu: 4 },
   fps: 10,
   versione: '_v1',
-  versioni: { tordella: '_v2' },
+  versioni: { tordella: '_v2', nanni: '_v2', nanni_extra: '_v2' },
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 229, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -715,6 +720,9 @@ export const FIGURINE = {
     // Prandelli (Alex, 17/12), 5 × 3: 0 sparo verso l'alto di schiena, 1 esultanza, 2 KO
     prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     tordella: { colonne: 5, righe: 3, gesti: { fermoSu: 0, colpoSu: 1, ko: 2 } },
+    /* Nanni sulla nuvola (Alex, 18/12), 5 × 4: 0 e 1 cammina e tira il raggio di lato verso sinistra (non servono, il
+       primo foglio li ha), 2 raggio verso l'alto di schiena, 3 esultanza */
+    nanni: { colonne: 5, righe: 4, gesti: { colpoSu: 2, festa: 3 } },
   },
   /* Il terzo foglio di una carta (<id>_diag), in diagonale (Alex, 17/12, Bernardi 5 × 6): 0 cammina in diagonale di
      fronte, 1 e 2 tira di fronte (due varianti, a turno), 3 cammina in diagonale di schiena, 4 tira di schiena,
@@ -729,8 +737,8 @@ export const FIGURINE = {
   obliquo: 0.38,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
-     di schiena, di lato, sparo di fronte, sparo di lato. */
-  ordine: { prandelli: [1, 0, 2, 4, 3] },
+     di schiena, di lato, sparo di fronte, sparo di lato; Nanni sulla nuvola (18/12) nello stesso ordine. */
+  ordine: { prandelli: [1, 0, 2, 4, 3], nanni: [1, 0, 2, 4, 3] },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -750,7 +758,7 @@ export const FIGURINE = {
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   respiro: { ampio: 0.018, ritmo: 0.45 },
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sbavature: ['prandelli'], sbavatura: 0.01, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

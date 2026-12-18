@@ -8,7 +8,7 @@ import { statistiche, costo, perLivello } from '../../../tre-torri/sim/partita.j
 import { T } from './testi.js';
 import { HOME_NUOVA } from '../../config.js';
 
-const ARCHIVIO = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/giocatori/';
+const ARCHIVIO = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/';
 
 // le carte che si possono mettere nel mazzo: tutte tranne quelle che usa solo il bot
 export const CARTE = Object.keys(TUTTE).filter((k) => !TUTTE[k].soloBot);
@@ -25,7 +25,8 @@ export function figuraDi(k) {
   const c = TUTTE[k];
   if (c.azione) return `img/nuova/azione-${c.azione}.webp`;
   if (c.leggendaria) return 'img/saluta.webp';
-  return c.modello ? `${ARCHIVIO}${c.modello}.webp` : '';
+  // la figura della carta è il ritratto della partita (di solito giocatori/<modello>.webp, l'archivio dell'app)
+  return c.ritratto ? `${ARCHIVIO}${c.ritratto}` : '';
 }
 
 // il passo: la velocità della carta riportata a una parola: lenta, media, veloce, molto veloce, ferma per il portiere

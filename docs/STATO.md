@@ -6,6 +6,20 @@
   carta: bianco la Rovesciata, giallo il Fallo tattico, del colore di chi lo gioca il Contropiede. Si allarga in
   0,12 s, resta mezzo secondo e sparisce. La Rovesciata mostra già il punto dove cadrà mentre il pallone scende, col
   bordo che pulsa (`VISTA.aree`, `area()` in `tre-torri/grafica/vista.js`). Solo grafica: replay e simulazione uguali.
+- **Nanni nuovo, sulla nuvola (Alex, 18/12):** due fogli nuovi (6 × 5 nell'ordine di Prandelli, più un 5 × 4 col
+  raggio verso l'alto di schiena e la festa) nel bucket come `figurine/nanni_v2.webp` e `nanni_extra_v2.webp`, e la
+  figura della carta `figurine/nanni_carta_v2.webp` (il ritratto della partita e della home: `figuraDi` ora usa il
+  ritratto). Resta Difensore con la carica, le regole non cambiano (Alex: «deve rispecchiare il suo ruolo vero»).
+  Lo strumento delle figurine ha la regola `sorgente.nuvola`: sulla nuvola quasi bianca un buco è solo il bianco
+  puro, tolto già da piccolo (sotto le ascelle), tranne il cuore dell'energia (attorno c'è azzurro). I file vecchi
+  (`nanni_v1.webp`, il toro) restano nel bucket finché Alex non dice di toglierli; `giocatori/domagnano_9.webp` è
+  dell'app e non si tocca.
+- **La sfida a un amico non arrivava (Alex, 18/12):** nei registri di Supabase la funzione della notifica
+  (`tretorri-avvisa`) non era mai stata chiamata e nessun telefono aveva chiesto le sfide. Tre cause: la home chiedeva
+  la notifica senza aspettarla e cambiava subito pagina, così la richiesta si perdeva (ora `sfidaAmico` la aspetta,
+  al massimo `HOME_NUOVA.amici.avvisoAttesa`); le sfide in arrivo si guardavano solo senza finestre aperte, e chi
+  sfida sta di solito nell'elenco degli amici (ora si mostrano anche lì); due amici che si sfidavano a vicenda
+  aspettavano ognuno nella sua stanza (ora chi sfida dopo entra in quella dell'altro). Prova: `amici.cjs`.
 - **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
   Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
   purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la

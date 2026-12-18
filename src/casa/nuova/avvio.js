@@ -185,13 +185,14 @@ let largo = 0;
 // ---------- finestre ----------
 const fin = $('#finestraN');
 function apriFinestra(html, quando) {
+  delete fin.dataset.amici;
   fin.innerHTML = `<div class="fin pannello">${html}</div>`; fin.classList.remove('nas');
   fin.onclick = (e) => {
     if (e.target === fin || e.target.closest('[data-chiudi]')) return chiudiFinestra();
     const b = e.target.closest('[data-fa]'); if (b && !b.disabled && quando) quando(b.dataset.fa, b);
   };
 }
-function chiudiFinestra() { fin.classList.add('nas'); fin.innerHTML = ''; fin.onclick = null; classificaAperta = false; }
+function chiudiFinestra() { delete fin.dataset.amici; fin.classList.add('nas'); fin.innerHTML = ''; fin.onclick = null; classificaAperta = false; }
 const chiudi = `<button class="tasto" data-chiudi>${T.chiudi}</button>`;
 
 // ---------- Gioca: il plastico dell'arena, le buste, GIOCA ----------
@@ -824,8 +825,15 @@ function disegnaAmici(elenco, nota = '') {
     const id = b.dataset.id, nome = b.dataset.nome || T.unAmico;
     b.disabled = true;
     if (fa === 'sfida') {
+      /* se l'amico mi ha appena sfidato (ci si sfida a vicenda nello stesso momento) si entra nella sua stanza invece
+         di aprirne un'altra, se no ognuno aspetterebbe l'altro nella sua */
+      const sue = await a.sfidePerMe(), sua = Array.isArray(sue) ? sue.find((x) => x && x.da === id && P.CODICE_STANZA.test(x.codice || '')) : null;
+      if (sua) {
+        const suo = await a.rispondiSfida(sua.id, true);
+        if (suo && P.CODICE_STANZA.test(suo)) { P.evento('sfida_aperta', { come: 'amico' }); return vaiInSfida(suo, nome, true); }
+      }
       const codice = nuovoCodice();
-      if (!(await a.sfidaAmico(id, codice, AM.funzione))) return nonRiuscito();
+      if (!(await a.sfidaAmico(id, codice, AM.funzione, AM.avvisoAttesa))) return nonRiuscito();
       P.evento('sfida_mandata', { come: 'amico' });
       return vaiInSfida(codice, nome);
     }
@@ -838,6 +846,8 @@ function disegnaAmici(elenco, nota = '') {
     }
     disegnaAmici(await a.elencoAmici(), detto);
   });
+  // sopra l'elenco degli amici le sfide che arrivano si mostrano lo stesso (guardaSfide)
+  fin.dataset.amici = '1';
   // la ricerca parte da sola mentre si scrive, poco dopo l'ultima lettera; vale solo l'ultima risposta
   const campo = document.getElementById('cercaAmico'), trovati = document.getElementById('trovati');
   let attesa = 0, giro = 0;
@@ -853,20 +863,22 @@ function disegnaAmici(elenco, nota = '') {
   });
 }
 
-/* Le sfide degli amici che arrivano: ogni AM.ogni millesimi, con la pagina in vista e nessuna finestra aperta, la
-   home chiede se ce n'è una e la mostra come quella del link. Una sfida già vista (o entrata dal link della notifica,
+/* Le sfide degli amici che arrivano: ogni AM.ogni millesimi, con la pagina in vista e nessuna finestra aperta (o
+   aperto l'elenco degli amici), la home chiede se ce n'è una e la mostra come quella del link. Una sfida già vista (o entrata dal link della notifica,
    stesso codice) non si mostra più: i codici restano nel telefono. */
 const CHIAVE_SFIDE_VISTE = 'tretorri.sfideViste';
 const sfideViste = () => { try { const v = JSON.parse(localStorage.getItem(CHIAVE_SFIDE_VISTE)); return Array.isArray(v) ? v : []; } catch { return []; } };
 function segnaSfidaVista(codice) { try { localStorage.setItem(CHIAVE_SFIDE_VISTE, JSON.stringify([...sfideViste().filter((c) => c !== codice), codice].slice(-20))); } catch { /* senza memoria si rivede */ } }
 let guardaInCorso = false;
+// una sfida si mostra con la home libera o sopra l'elenco degli amici, dove di solito si è quando si sfida (Alex, 18/12)
+const finestraLibera = () => fin.classList.contains('nas') || fin.dataset.amici === '1';
 async function guardaSfide() {
-  if (guardaInCorso || document.hidden || !conAmici() || !fin.classList.contains('nas')) return;
+  if (guardaInCorso || document.hidden || !conAmici() || !finestraLibera()) return;
   guardaInCorso = true;
   try {
     const l = await window.__account.sfidePerMe(), viste = sfideViste();
     const s = Array.isArray(l) ? l.find((x) => x && P.CODICE_STANZA.test(x.codice || '') && !viste.includes(x.codice)) : null;
-    if (!s || !fin.classList.contains('nas')) return;
+    if (!s || !finestraLibera()) return;
     segnaSfidaVista(s.codice);
     const nome = testoPulito(s.nome) || T.unAmico;
     apriFinestra(`<h2></h2><p>${T.sfidaTesto}</p><div class="tasti"><button class="tasto primo" data-fa="accetta">${T.accetta}</button>
