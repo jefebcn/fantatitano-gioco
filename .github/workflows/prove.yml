@@ -35,6 +35,8 @@ jobs:
         run: node scripts/prove/coppe-server.mjs
       - name: Acquisti con Google Play (controllo sul server e ponte nell'app Android, Google finto)
         run: node scripts/prove/google-play.mjs
+      - name: Acquisti con l'App Store (StoreKit 2 e App Store Server API finti)
+        run: node scripts/prove/apple.mjs
       - name: Schieramento agganciato alla linea (punto valido più vicino)
         run: node scripts/prove/schieramento.mjs
       - name: Squadra, numeri uguali nella home e nel database

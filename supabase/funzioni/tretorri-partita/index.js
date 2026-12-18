@@ -20,6 +20,7 @@
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
 import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, cassaDi, statoDa, datiDa } from './regole.js';
 import { verificaGoogle, consumaGoogle } from './google.js';
+import { verificaApple } from './apple.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -99,8 +100,9 @@ async function livelliDiretta(K, fetchFn, ids) {
 
 /* Gli store che sanno dire se un acquisto è vero e pagato: per piattaforma una funzione (ricevuta, env, fetchFn) che
    torna { transazione, prodotto } o null. Google dalla 3c (google.js, la chiave solo nei segreti di Supabase:
-   GOOGLE_PLAY_CHIAVE); Apple arriva con la 3b. Le prove ne passano uno finto. */
-export const VERIFICATORI = { google: verificaGoogle };
+   GOOGLE_PLAY_CHIAVE); Apple dalla versione 1.3 dell'app iOS (apple.js, segreti APPLE_IAP_ISSUER_ID,
+   APPLE_IAP_KEY_ID e APPLE_IAP_CHIAVE). Le prove ne passano uno finto. */
+export const VERIFICATORI = { google: verificaGoogle, apple: verificaApple };
 /* Gli store dove il server consuma l'acquisto appena consegnato, così lo stesso prodotto si può ricomprare: per
    piattaforma una funzione (ricevuta, env, fetchFn) che torna true se è consumato. Dove manca, lo chiude il telefono. */
 export const CONSUMATORI = { google: consumaGoogle };
