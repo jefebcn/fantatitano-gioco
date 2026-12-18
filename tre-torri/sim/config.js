@@ -280,13 +280,20 @@ export const VISTA = {
   /* Inclinazione della telecamera sull'orizzonte (gradi) e apertura verticale. Alex, 13/12, guardando il genere: le
      torri si devono vedere un po' di fronte e non dalla cima, e il campo resta quasi un rettangolo. Per questo
      l'angolo resta basso e l'apertura è stretta, con la telecamera lontana (quasi senza prospettiva). margine: caselle
-     attorno al campo che restano nell'inquadratura. profondita: fin dove si vede, in caselle oltre il centro del campo. */
-  angolo: 56,
+     attorno al campo che restano nell'inquadratura. profondita: fin dove si vede, in caselle oltre il centro del campo.
+     Alex, 18/12, con la foto del genere: lì una casella in profondità è il 77,5% della sua larghezza (con 56° era
+     l'84%, il campo sembrava più lungo), cioè la telecamera è a circa 51°. */
+  angolo: 51,
   apertura: 12,
   /* il contatore dei fotogrammi al secondo (passo 2.8, si accende con «?fps»): ogni quanti secondi si aggiorna */
   fps: { ogni: 1 },
   margine: 0.3,
   profondita: 120,
+  /* L'inquadratura misurata sulla foto del genere che ha mandato Alex (18/12, iPhone 1179 × 2556): il campo, 18
+     caselle, prende il 95% della larghezza dello schermo (1120 punti su 1179) e va dal 14,1% al 74,5% dell'altezza
+     (360 e 1905 su 2556), quindi il suo centro, il fiume, sta al 44,3%. Così sotto il campo, prima delle carte,
+     resta una fascia per le decorazioni. Vale solo se tutto il campo sta tra la barra in alto e le carte. */
+  inquadratura: { largo: 0.95, fiume: 0.443 },
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
