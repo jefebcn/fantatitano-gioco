@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Area delle carte azione (Alex, 18/12: «che si veda l'area che colpiscono»):** al posto dell'anello sottile che si
+  allargava oltre l'area vera, un disco pieno e leggero col bordo acceso, grande esattamente quanto l'area della
+  carta: bianco la Rovesciata, giallo il Fallo tattico, del colore di chi lo gioca il Contropiede. Si allarga in
+  0,12 s, resta mezzo secondo e sparisce. La Rovesciata mostra già il punto dove cadrà mentre il pallone scende, col
+  bordo che pulsa (`VISTA.aree`, `area()` in `tre-torri/grafica/vista.js`). Solo grafica: replay e simulazione uguali.
 - **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
   Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
   purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la
