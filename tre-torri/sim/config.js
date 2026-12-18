@@ -597,6 +597,8 @@ export const VISTA = {
      il bordo acceso dove finisce e quanto si vede. Quando cade una torre avversaria il velo si ritira dalla sacca
      davanti a lei, dove si può schierare. */
   vietata: { colore: '#FF3B3B', velo: 0.32, alto: 0.3, bordo: 0.14, bordoVelo: 0.9 },
+  // L'anteprima di chi sta per entrare, mentre si trascina la carta (Alex, 18/12): quanto si vede la sua figura.
+  anteprima: { vede: 0.55 },
   /* L'area delle carte azione sul prato (Alex, 18/12: «serve un'animazione quando si tirano, che si veda l'area che
      colpiscono»): un disco pieno e leggero col bordo acceso, grande quanto l'area vera della carta (AZIONI). Si
      allarga dal centro in `cresce` secondi, resta `resta` e sparisce in `svanisce`; disco e bordo: quanto si vedono;

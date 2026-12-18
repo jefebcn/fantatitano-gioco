@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Schieramento come nel genere (Alex, 18/12):** toccando o lasciando il dito oltre la linea del limite, il
+  giocatore va sulla linea nella stessa colonna (sul fiume fuori dai ponti sulla riva, sopra una torre appena
+  fuori): `puntoValido` in `tre-torri/sim/partita.js`, usato solo dal telefono (la regola resta `zonaValida`, la
+  simulazione non cambia). Mentre si trascina una carta si vede l'ombra del personaggio, trasparente, nel punto dove
+  cadrà (`VISTA.anteprima`); lasciando il dito entra. Prova: `scripts/prove/schieramento.mjs` (anche in CI).
 - **Area delle carte azione (Alex, 18/12: «che si veda l'area che colpiscono»):** al posto dell'anello sottile che si
   allargava oltre l'area vera, un disco pieno e leggero col bordo acceso, grande esattamente quanto l'area della
   carta: bianco la Rovesciata, giallo il Fallo tattico, del colore di chi lo gioca il Contropiede. Si allarga in

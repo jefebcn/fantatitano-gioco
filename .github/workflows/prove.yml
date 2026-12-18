@@ -35,6 +35,8 @@ jobs:
         run: node scripts/prove/coppe-server.mjs
       - name: Acquisti con Google Play (controllo sul server e ponte nell'app Android, Google finto)
         run: node scripts/prove/google-play.mjs
+      - name: Schieramento agganciato alla linea (punto valido più vicino)
+        run: node scripts/prove/schieramento.mjs
       - name: Partita in diretta (stanza del server e due telefoni finti)
         run: npm run diretta
       - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale
