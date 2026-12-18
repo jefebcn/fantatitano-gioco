@@ -23,7 +23,7 @@ export const ruoloDi = (k) => (TUTTE[k].azione ? 'AZ' : TUTTE[k].leggendaria ? '
 /** La figura 2D della carta: il personaggio del giocatore, Tito, o il disegno dell'azione. */
 export function figuraDi(k) {
   const c = TUTTE[k];
-  if (c.azione) return `img/nuova/azione-${c.azione}.svg`;
+  if (c.azione) return `img/nuova/azione-${c.azione}.webp`;
   if (c.leggendaria) return 'img/saluta.webp';
   return c.modello ? `${ARCHIVIO}${c.modello}.webp` : '';
 }

@@ -1,6 +1,10 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Disegni nuovi delle carte azione (Alex, 18/12):** Rovesciata (pallone infuocato), Fallo tattico (guanto
+  dell'arbitro col cartellino giallo e il fischietto) e Contropiede (pallone con le frecce verdi), fatti con Higgsfield
+  e scelti da Alex tra due proposte per carta, senza persone né marchi. Sfondo tolto, quadrati da 512 px in
+  `public/img/nuova/azione-<nome>.webp`, nella home (`figuraDi`) e in partita (`urlFigura`); via le tre icone SVG.
 - **Supabase nell'organizzazione Pro (Alex, 17-18/12):** il progetto `nskgzpbcssnpfuxmbepa` (fantasyfootball, app e
   gioco) non è passato al Pro come piano: è stato spostato nell'organizzazione «Mistery Box San Marino», che è già Pro
   (+10 $ al mese per il compute del secondo progetto; i limiti del Pro sono divisi con l'altro progetto). Prima del
