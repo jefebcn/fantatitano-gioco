@@ -3,7 +3,7 @@
    Contro il bot il giocatore è il lato 0, in basso. Nella partita in diretta contro una persona (richiesta.diretta)
    può essere il lato 1: la vista, la HUD e i tocchi vedono allora il campo girato (girato.js), con lui in basso. */
 import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DIRETTA, AZIONI } from '../sim/config.js';
-import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, fiato, improntaStato } from '../sim/partita.js';
+import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, puntoValido, fiato, improntaStato } from '../sim/partita.js';
 import { segui, turno, avanzaFino, ritardo } from '../sim/segui.js';
 import { girato, giraEvento, giraPosizioni, giraY } from './girato.js';
 import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
@@ -363,6 +363,9 @@ function casella(x, y) {
   return c && c[0] >= 0 && c[0] <= CAMPO.largo && c[1] >= 0 && c[1] <= CAMPO.lungo ? c : null;
 }
 const valida = (c) => !!c && !!scelta && (CARTE[scelta].azione || zonaValida(visto(), 0, c[0], c[1]));
+/* Dove cade davvero la carta scelta (Alex, 18/12, come nel genere): un'unità oltre la linea va sulla linea, nella
+   colonna del dito (puntoValido); un'azione dove si tocca. */
+const dove = (c) => (!c || !scelta ? c : CARTE[scelta].azione ? c : puntoValido(visto(), 0, c[0], c[1]) || c);
 function prova(c) {
   if (dir) return provaDiretta(c);
   if (c && !controlla(s, 0, scelta, c[0], c[1])) {
@@ -388,19 +391,19 @@ tela.addEventListener('pointerdown', (e) => {
   // in diretta una carta appena mandata al server resta in mano finché non si esegue: non si rigioca
   if (c && dir && dir.inviate.some((i) => i.carta === c)) return;
   if (c) { scelta = scelta === c ? null : c; trascina = !!scelta; A.suona('tocco'); tela.setPointerCapture(e.pointerId); return; }
-  if (scelta) prova(casella(x, y));
+  if (scelta) prova(dove(casella(x, y)));
 });
 tela.addEventListener('pointermove', (e) => {
   if (!trascina || !scelta) return;
   const [x, y] = punto(e);
-  const c = casella(x, y - SOPRA);
+  const c = dove(casella(x, y - SOPRA));
   mira = c ? [c[0], c[1], valida(c)] : null;
 });
 tela.addEventListener('pointerup', (e) => {
   if (!trascina) return;
   trascina = false;
   const [x, y] = punto(e);
-  const c = casella(x, y - SOPRA);
+  const c = dove(casella(x, y - SOPRA));
   if (c) prova(c); else mira = null;
 });
 /* Alex, 12/12: il tasto per arrendersi non c'è (non c'è nel video). C'è il tasto della pausa, che però non ferma la

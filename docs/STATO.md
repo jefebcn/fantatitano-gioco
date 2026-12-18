@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Schieramento come nel genere (Alex, 18/12):** toccando o lasciando il dito oltre la linea del limite, il
+  giocatore va sulla linea nella stessa colonna (sul fiume fuori dai ponti sulla riva, sopra una torre appena
+  fuori): `puntoValido` in `tre-torri/sim/partita.js`, usato solo dal telefono (la regola resta `zonaValida`, la
+  simulazione non cambia). Mentre si trascina una carta si vede l'ombra del personaggio, trasparente, nel punto dove
+  cadrà (`VISTA.anteprima`); lasciando il dito entra. Prova: `scripts/prove/schieramento.mjs` (anche in CI).
 - **La sfida a un amico non arrivava (Alex, 18/12):** nei registri di Supabase la funzione della notifica
   (`tretorri-avvisa`) non era mai stata chiamata e nessun telefono aveva chiesto le sfide. Tre cause: la home chiedeva
   la notifica senza aspettarla e cambiava subito pagina, così la richiesta si perdeva (ora `sfidaAmico` la aspetta,

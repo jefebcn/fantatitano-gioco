@@ -54,6 +54,7 @@ export function creaVista(tela) {
   mirino.rotation.x = -Math.PI / 2; mirino.visible = false; scena.add(mirino);
 
   const effetti = [];
+  let fantasma = null;
   const anello = (colore, r, durata, x, z, ora) => {
     const m = new T.Mesh(new T.RingGeometry(r * 0.8, r, 40), new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.85, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); scena.add(m);
@@ -416,6 +417,17 @@ export function creaVista(tela) {
       velo.scale.y = fin / 1000; velo.position.set(x, V.alto, Z(fin / 2));
       bordo.position.set(x, V.alto + 0.01, Z(fin) - V.bordo / 2);
     });
+    /* L'anteprima di chi sta per entrare (Alex, 18/12, come nel genere): la sua figura, trasparente, nel punto dove
+       cadrà davvero (già agganciato alla linea dal telefono). Si rifà solo quando cambia la carta. */
+    const vuole = unita && mira && mira[2] ? scelta : null;
+    if (fantasma && fantasma.carta !== vuole) { scena.remove(fantasma.f.radice); lascia(fantasma.f); fantasma = null; }
+    if (vuole && !fantasma) {
+      const k = CARTE[vuole], f = creaFigura(vuole, VISTA.mio, k.classe === 'mascotte' || k.tratto === 'vola', false);
+      f.radice.rotation.y = Math.PI;
+      f.radice.traverse((o) => { for (const m of [].concat(o.material || [])) { m.transparent = true; m.opacity = VISTA.anteprima.vede; m.depthWrite = false; } });
+      scena.add(f.radice); fantasma = { carta: vuole, f };
+    }
+    if (fantasma) { fantasma.f.radice.position.set(X(mira[0]), 0, Z(mira[1])); anima(fantasma.f, 0, dt); }
     mirino.visible = !!(c && mira);
     if (mirino.visible) {
       const r = c.azione ? (AZIONI[c.azione].area || AZIONI[c.azione].raggio) / 1000 : 0.9;
@@ -443,6 +455,7 @@ export function creaVista(tela) {
   function azzera() {
     for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); if (f.piedistallo) scena.remove(f.piedistallo); }
     figure.clear();
+    if (fantasma) { scena.remove(fantasma.f.radice); lascia(fantasma.f); fantasma = null; }
     for (const c of uscite) scena.remove(c.f.radice);
     uscite.length = 0;
     for (const t of torri.values()) scena.remove(t.gruppo);

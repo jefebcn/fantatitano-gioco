@@ -97,6 +97,33 @@ export function zonaValida(s, lato, x, y) {
   return !s.torri.some((t) => t.viva && distanza(x, y, t.x, t.y) < t.raggio);
 }
 
+/* Il punto valido più vicino a (x, y) per schierare un'unità, o null (Alex, 18/12, come nel genere): oltre la linea
+   del limite il giocatore va sulla linea, nella stessa colonna; sul fiume fuori dai varchi va sulla riva più vicina
+   della propria zona; sopra una torre va appena fuori, dalla parte del dito. Serve al telefono per il tocco e
+   l'anteprima: la regola resta zonaValida, che il punto trovato rispetta sempre (se no null). */
+export function puntoValido(s, lato, x, y) {
+  const B = CAMPO.bordo;
+  const px = Math.min(CAMPO.largo - B, Math.max(B, x | 0));
+  let yy = Math.min(CAMPO.lungo - B, specchio(lato, y | 0));
+  const avanzata = !torreViva(s, 1 - lato, nomeCorsia(corsia(px)));
+  const limite = avanzata ? CAMPO.crestaDa - CAMPO.avanzaDopoTorre : CAMPO.crestaA;
+  if (yy < limite) yy = limite;
+  if (yy >= CAMPO.crestaDa && yy <= CAMPO.crestaA && !CAMPO.varchi.some((v) => Math.abs(px - v.x) <= CAMPO.varcoMezzo)) {
+    // sul fiume: la riva più vicina tra quelle dove si può stare (quella oltre il fiume solo se la zona è avanzata)
+    yy = limite < CAMPO.crestaDa && yy - CAMPO.crestaDa < CAMPO.crestaA - yy ? CAMPO.crestaDa - 1 : CAMPO.crestaA + 1;
+  }
+  let qx = px, qy = specchio(lato, yy);
+  for (const t of s.torri) {
+    if (!t.viva) continue;
+    const d = distanza(qx, qy, t.x, t.y);
+    if (d >= t.raggio) continue;
+    // appena fuori dalla torre, sulla retta dal suo centro al punto (dritto verso la propria metà se il punto è al centro)
+    const vx = d > 0 ? (qx - t.x) / d : 0, vy = d > 0 ? (qy - t.y) / d : (lato === 0 ? 1 : -1);
+    qx = Math.round(t.x + vx * (t.raggio + 1)); qy = Math.round(t.y + vy * (t.raggio + 1));
+  }
+  return zonaValida(s, lato, qx, qy) ? [qx, qy] : null;
+}
+
 /* Perché la giocata non si può fare (testo breve), oppure null se si può. */
 export function controlla(s, lato, idCard, x, y) {
   if (s.fase === 'fine') return 'partita finita';

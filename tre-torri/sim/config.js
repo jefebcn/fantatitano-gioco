@@ -596,6 +596,8 @@ export const VISTA = {
      il bordo acceso dove finisce e quanto si vede. Quando cade una torre avversaria il velo si ritira dalla sacca
      davanti a lei, dove si può schierare. */
   vietata: { colore: '#FF3B3B', velo: 0.32, alto: 0.3, bordo: 0.14, bordoVelo: 0.9 },
+  // L'anteprima di chi sta per entrare, mentre si trascina la carta (Alex, 18/12): quanto si vede la sua figura.
+  anteprima: { vede: 0.55 },
   // La foto dell'arena lasciata alla home a fine partita: quanti punti di larghezza e la qualità del JPEG.
   fotoFine: { largo: 360, qualita: 0.72 },
   /* Il nome della carta appena messa in campo, sopra il punto dove cade, con il ruolo sotto più piccolo: per quanti
