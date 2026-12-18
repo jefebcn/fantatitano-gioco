@@ -1,6 +1,17 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Mappa della partita con le misure della foto del genere (Alex, 18/12: «prendi le proporzioni in modo
+  millimetrico», «lati decorati ma tutto molto pulito»):** misurata la sua foto (iPhone 1179 × 2556). La griglia era
+  già la stessa (18 × 32 caselle, corsie a 3,5 caselle dal bordo, fiume a metà); cambiavano l'inquadratura e
+  l'inclinazione. Ora il campo prende il 95% della larghezza e va dal 14% al 74,5% dell'altezza (`VISTA.inquadratura`,
+  in `inquadra()` di `tre-torri/grafica/vista.js`), e la telecamera è a 51° invece di 56° (lì una casella in
+  profondità è il 77,5% della larghezza, da noi era l'84%). Sugli schermi dove il campo così non ci sta (iPhone
+  piccolo, tablet) resta l'inquadratura di prima. Personaggi sullo schermo da 36 a 42 punti. Decorazioni in ordine
+  e non a caso (`VISTA.paesaggio.decori`): sei pezzi dipinti con Higgsfield e fatti 3D (`staccionata`, `siepe`,
+  `pilastro`, `fioriera`, `alberello`, `sassi`, 3000 triangoli, 506 KB in tutto): la staccionata sul fondo avversario,
+  fioriere e alberelli sul nostro; nella partita via casse e barili della piazza (restano nel plastico della home).
+  Solo grafica: la simulazione non cambia.
 - **Disegni nuovi delle carte azione (Alex, 18/12):** Rovesciata (pallone infuocato), Fallo tattico (guanto
   dell'arbitro col cartellino giallo e il fischietto) e Contropiede (pallone con le frecce verdi), fatti con Higgsfield
   e scelti da Alex tra due proposte per carta, senza persone né marchi. Sfondo tolto, quadrati da 512 px in

@@ -530,7 +530,8 @@ export const VISTA = {
      largo lo scudo, quanto è piegato all'indietro verso la telecamera in radianti, i colori di scudo, torri e nastri). Festoni: i fili di bandierine, ognuno da un punto [x, y, z]
      a un altro, coi loro colori, ogni quanto una bandierina, quanto è larga e lunga, quanto cala il filo a metà,
      quanto ondeggia (radianti) e quante volte al secondo. Casse a sinistra e barili a destra: quanto sono grandi e
-     dove stanno, coppie [x, z]. */
+     dove stanno, coppie [x, z]; solo nel plastico della home: nella partita dal 18/12 (Alex: «tutto molto pulito») al
+     loro posto ci sono le fioriere di VISTA.paesaggio.decori. */
   contorno: {
     sotto: -0.6,
     paletti: { x: 4.6, z: 1.6, alto: 2, cala: 0.4 },
@@ -565,12 +566,26 @@ export const VISTA = {
        Ognuno sta in un pezzo ripetuto; se manca si usano le forme semplici. `modello` dice quanto è grande il
        modello rispetto alla forma semplice che sostituisce. Ogni modello ha circa 3000 triangoli: alberi, cespugli e
        massi sono meno di prima (erano 120, 90 e 34) perché il telefono non fatichi, e solo gli alberi fanno ombra. */
-    modelli: ['albero', 'cespuglio', 'massi', 'porta'],
+    modelli: ['albero', 'cespuglio', 'massi', 'porta', 'staccionata', 'siepe', 'pilastro', 'fioriera', 'alberello', 'sassi'],
     prato: { tinta: '#9CCB7E', bordo: 0.45, davanti: 7 },
     alberi: { quanti: 70, vicino: 0.5, lontano: 8, rocce: 2.4, cipressi: 0.3, cipresso: [2.8, 4.2], tondo: [2, 3],
       chiome: ['#2F6B2A', '#3C7F30', '#4E8F37', '#2A5A2E'], tronco: '#6B4A2E', modello: 1.15 },
     cespugli: { quanti: 45, grande: [0.35, 0.75], colore: '#4F9A3A', modello: 1.5 },
     massi: { quanti: 22, grande: [0.25, 0.75], colore: '#A9A398', modello: 1.2 },
+    /* Le decorazioni messe a mano, in ordine e non a caso (Alex, 18/12, guardando il genere: «lati decorati ma tutto
+       molto pulito»). Sei pezzi dipinti con Higgsfield e fatti 3D (arena/<nome>.glb, 3000 triangoli). Ogni riga: il
+       modello, x dal centro del campo e z dal centro (il campo va da -16, il fondo avversario, a 16, il nostro), alto
+       in caselle, giro in gradi; con specchio c'è anche dall'altra parte (x cambiata di segno). Il campo con la
+       cornice finisce a 9,95 di lato e a 16,95 sui fondi. */
+    decori: [
+      // fondo avversario: staccionata dai lati della Guaita fino agli angoli (i pilastri agli angoli li ha la cornice)
+      ...[3.2, 4.5, 5.8, 7.1, 8.4].map((x) => ({ nome: 'staccionata', x, z: -17.9, alto: 0.8, specchio: true })),
+      { nome: 'siepe', x: 2.1, z: -18.2, alto: 0.75, specchio: true },
+      { nome: 'sassi', x: 10.9, z: -18.4, alto: 0.55, giro: 30, specchio: true },
+      // il nostro fondo, nella piazza: tra le carte e il campo si vedono poco più di due caselle, i pezzi stanno sul bordo
+      { nome: 'fioriera', x: 6.6, z: 17.7, alto: 0.7, specchio: true },
+      { nome: 'alberello', x: 8.5, z: 18.1, alto: 1.7, specchio: true },
+    ],
     mura: { dietro: 2.2, alto: 1.5, spesso: 0.7, oltre: 6, torretta: 2.3, passo: 7, porta: { largo: 8, avanti: 0.6 } },
   },
   /* Mentre si sceglie una carta da mettere in campo, la parte dove non si può va coperta di rosso come nel genere
