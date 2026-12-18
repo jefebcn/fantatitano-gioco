@@ -9,6 +9,7 @@
    stessi file, stesso codice, niente copie (docs/ponte-partita.md). Se un modello di un giocatore non c'è (in
    produzione i giocatori veri non sono nel repo) quel giocatore non si vede. */
 import * as T from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { caricaArena, montaArena, creaTorre, X, Z } from '../../../tre-torri/grafica/arena.js';
 import { caricaAnimazioni, caricaModello, modelloDa, creaFigura, anima, gesto, festeggia, lascia } from '../../../tre-torri/grafica/personaggi.js';
 import { precaricaFigurine } from '../../../tre-torri/grafica/figurine.js';
@@ -71,6 +72,23 @@ function torri() {
   }
 }
 
+/* Le decorazioni attorno al campo (V.decorazioni, modelli di Kenney): ogni file si carica una volta e si copia dove
+   serve. Se un file non arriva, quel pezzo manca e basta. */
+async function decorazioni() {
+  const caricatore = new GLTFLoader(), file = new Map();
+  for (const d of V.decorazioni) if (!file.has(d.file)) file.set(d.file, caricatore.loadAsync(`${BASE}arena/kenney/${d.file}.glb`).catch(() => null));
+  for (const d of V.decorazioni) {
+    const g = await file.get(d.file);
+    if (!g) continue;
+    const m = g.scene.clone(true);
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    m.scale.setScalar(d.scala || 1);
+    m.position.set(d.x, d.y || 0, d.z);
+    m.rotation.y = ((d.giro || 0) * Math.PI) / 180;
+    scena.add(m);
+  }
+}
+
 // La scena una volta sola: luci con le ombre su tutto il plastico, l'arena, le torri e la telecamera.
 async function prepara(el) {
   dentro = el;
@@ -93,6 +111,7 @@ async function prepara(el) {
   arena = montaArena(scena, [VISTA.mio, VISTA.suo]);
   const misura = zoccolo();
   torri();
+  decorazioni();
   gruppo = new T.Group(); scena.add(gruppo);
   camera.userData.misura = misura;
   el.appendChild(tela);

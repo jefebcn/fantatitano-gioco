@@ -118,6 +118,19 @@ export const HOME_NUOVA = {
   plastico: {
     angolo: 52, apertura: 28, margine: 0.04, fianchi: 52, sopra: 4, ombre: 2048, fps: 30,
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
+    /* Le decorazioni attorno al campo (Alex, 18/12), modelli di Kenney (CC0) in tre-torri/arena/kenney/: file, dove
+       (x di lato e z dal centro, in caselle), quota, giro in gradi e scala. */
+    decorazioni: [
+      ...[-1, 1].flatMap((s) => [
+        { file: 'castello/tower-hexagon-base', x: s * 10.3, z: -17.1, scala: 2.1 },
+        { file: 'castello/tower-hexagon-roof', x: s * 10.3, z: -17.1, y: 1.31 * 2.1, scala: 2.1 },
+        { file: 'castello/tower-hexagon-base', x: s * 10.3, z: 22.1, scala: 2.1 },
+        { file: 'castello/tower-hexagon-roof', x: s * 10.3, z: 22.1, y: 1.31 * 2.1, scala: 2.1 },
+      ]),
+      { file: 'citta/stall-red', x: -7.6, z: 19.6, scala: 2.3 },
+      { file: 'citta/stall-green', x: 7.6, z: 19.6, scala: 2.3 },
+      { file: 'citta/cart', x: -4.6, z: 21.4, giro: 70, scala: 2 },
+    ],
     posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
     vita: { passo: 1.1, raggio: [0.8, 1.6], schiaccia: 0.6, pausa: [1.5, 4], colpo: 0.35, respiro: 2.2, gonfia: 0.015 },
   },
