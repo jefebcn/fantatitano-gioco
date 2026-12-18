@@ -134,6 +134,28 @@ export function creaVista(tela) {
       const meta = (sopra + sotto) / 2 + (VISTA.contorno.sotto * (sopra - sotto - (b.y1 - b.y0))) / 2;
       centro.z -= ((b.y0 + b.y1) / 2 - meta) * (CAMPO.lungo / 1000 / Math.max(0.1, b.y1 - b.y0));
     }
+    /* Le misure prese dalla foto del genere (VISTA.inquadratura): il campo largo una parte fissa dello schermo e il
+       centro del fiume a una quota fissa. Si usano solo se tutto il campo, con la barra della Guaita lontana, sta
+       ancora tra la barra in alto e le carte; se no (schermo largo, tablet) resta l'inquadratura di prima. */
+    const I = VISTA.inquadratura, fiume = new T.Vector3(0, 0, 0), bordoL = new T.Vector3(l, 0, 0);
+    const salvo = { centro: centro.clone(), d };
+    const larga = (dist) => { prova(dist); return bordoL.clone().project(camera).x; };
+    centro.set(0, 0, 0);
+    let dI = d;
+    for (let giro = 0; giro < 4; giro++) {
+      let lo = 5, hi = 2000;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (larga(mid) > I.largo) lo = mid; else hi = mid; }
+      dI = hi; prova(dI);
+      // si sposta il punto guardato finché il centro del fiume cade alla quota della foto
+      const y = fiume.clone().project(camera).y, voluto = 1 - 2 * I.fiume;
+      const bv = prova(dI);
+      centro.z -= (y - voluto) * (CAMPO.lungo / 1000 / Math.max(0.1, bv.y1 - bv.y0));
+    }
+    const b = prova(dI), campo = [];
+    for (const x of [-l, l]) for (const z of [-lu, lu]) campo.push(new T.Vector3(x, 0, z));
+    const sta = punti.every((p) => { const q = p.clone().project(camera); return q.y <= sopra && q.y >= sotto; }) && b.y1 <= sopra;
+    if (sta && campo.every((p) => p.clone().project(camera).y >= sotto)) d = dI;
+    else { centro.copy(salvo.centro); d = salvo.d; }
     // con l'apertura stretta la telecamera sta lontana: si vede fino a VISTA.profondita caselle oltre il centro del campo
     camera.far = d + VISTA.profondita;
     prova(d);

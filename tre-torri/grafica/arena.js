@@ -576,9 +576,10 @@ function scudo() {
 }
 
 /* La piazza davanti al campo, dalla parte della telecamera: due paletti di legno uniti da una corda, al centro il palo
-   con lo stemma delle tre torri e i nastri, casse a sinistra e barili a destra. Restituisce la funzione che muove i
-   nastri, da chiamare con l'orologio in secondi. */
-function piazza(scena) {
+   con lo stemma delle tre torri e i nastri, casse a sinistra e barili a destra. Nella partita (conPaesaggio) casse e
+   barili non ci sono: lì stanno le decorazioni di VISTA.paesaggio.decori. Restituisce la funzione che muove i nastri,
+   da chiamare con l'orologio in secondi. */
+function piazza(scena, conPaesaggio) {
   const C = VISTA.contorno, P = C.paletti, S = C.stemma, r = semi(313);
   const legno = new T.MeshStandardMaterial({ map: assi(), roughness: 0.85 }), oro = new T.MeshStandardMaterial({ color: '#E8A23A', roughness: 0.4, metalness: 0.3 });
   const palo = (x, z, alto, grosso) => {
@@ -616,8 +617,10 @@ function piazza(scena) {
     }
     g.position.set(x, alto / 2, H / 2 + z); g.traverse((o) => { o.castShadow = true; }); scena.add(g);
   };
-  C.casse.forEach(([x, z]) => cassa(x, z));
-  C.barili.forEach(([x, z]) => barile(x, z));
+  if (!conPaesaggio) {
+    C.casse.forEach(([x, z]) => cassa(x, z));
+    C.barili.forEach(([x, z]) => barile(x, z));
+  }
   return (ora) => nastri.forEach((n, i) => { n.rotation.x = Math.sin(ora * 2.1 + i * 1.3) * 0.25; n.rotation.z = Math.sin(ora * 1.4 + i) * 0.08; });
 }
 
@@ -741,6 +744,19 @@ function paesaggio(scena) {
     const p = posto(0.15, A.lontano * 0.7); if (!p) return false;
     const s = tra(M.grande); o.position.set(p[0], s * 0.3, p[1]); o.rotation.set(r() * 3, r() * 6, r() * 3); o.scale.set(s, s * 0.7, s * 0.9); return true;
   });
+  /* Le decorazioni messe a mano (VISTA.paesaggio.decori): un gruppo ripetuto per modello, ognuna dove dice la sua
+     riga e, con «specchio», anche dall'altra parte del campo. Se il modello manca non si mette niente. */
+  const D = P.decori || [], perNome = new Map();
+  for (const d of D) for (const s of d.specchio ? [1, -1] : [1]) {
+    if (!perNome.has(d.nome)) perNome.set(d.nome, []);
+    perNome.get(d.nome).push({ ...d, x: d.x * s, giro: s * (d.giro || 0) });
+  }
+  for (const [nome, righe] of perNome) {
+    const m = modello(nome); if (!m) continue;
+    ripeti(m.geo, m.mat, righe.length, (o, i) => {
+      const d = righe[i]; o.position.set(d.x, 0, d.z); o.rotation.set(0, (d.giro * Math.PI) / 180, 0); o.scale.setScalar(d.alto); return true;
+    }, null, true);
+  }
   // le mura oltre la Guaita lontana, con le torrette merlate
   const W = P.mura, zm = dietro - W.dietro, largo = (fx + W.oltre) * 2;
   const muro = new T.Mesh(new T.BoxGeometry(largo, W.alto, W.spesso), dipinto('muro', largo, W.alto * 2));
@@ -776,7 +792,7 @@ export function montaArena(scena, colori, { conPaesaggio = false } = {}) {
   basamenti(scena, colori);
   cornice(scena, colori);
   if (conPaesaggio && VISTA.paesaggio) paesaggio(scena);
-  const nastri = piazza(scena);
+  const nastri = piazza(scena, conPaesaggio && VISTA.paesaggio);
   const sventola = festoni(scena);
   return { anima: (ora) => { scorre(ora); sventola(ora); nastri(ora); } };
 }
