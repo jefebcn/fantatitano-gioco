@@ -18,11 +18,11 @@ export const ruolo = (id) => (CARTE[id].azione ? 'AZIONE' : CLASSE[CARTE[id].cla
 const foto = new Map();
 export const urlRitratto = (id) => (CARTE[id] && CARTE[id].ritratto ? PERSONAGGI.ritratti + CARTE[id].ritratto : null);
 /* Il disegno di ogni carta, lo stesso della home: il personaggio del giocatore, Tito, il disegno dell'azione
-   (public/img/nuova/azione-<nome>.svg). La pagina sta in /tre-torri/, le immagini del sito una cartella sopra. */
+   (public/img/nuova/azione-<nome>.webp, disegni fatti con Higgsfield, Alex 18/12). La pagina sta in /tre-torri/, le immagini del sito una cartella sopra. */
 export function urlFigura(id) {
   const c = CARTE[id];
   if (!c) return null;
-  if (c.azione) return `../img/nuova/azione-${c.azione}.svg`;
+  if (c.azione) return `../img/nuova/azione-${c.azione}.webp`;
   if (c.leggendaria) return '../img/saluta.webp';
   return urlRitratto(id);
 }

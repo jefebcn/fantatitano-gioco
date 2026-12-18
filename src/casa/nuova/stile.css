@@ -177,7 +177,8 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .carta .fig{position:absolute;inset:3px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--r) 45%,#fff),color-mix(in srgb,var(--r) 25%,var(--notte)))}
 .carta .fig::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(18,11,38,.9))}
 .carta .fig img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
-.carta .fig img.az{bottom:auto;top:12%;height:58%}
+/* il disegno dell'azione (quadrato, Higgsfield 18/12) sta in alto, sopra il nome */
+.carta .fig img.az{bottom:auto;top:7%;height:64%}
 .carta .ruolo{position:absolute;right:4px;top:4px;z-index:2;min-width:18px;padding:1px 4px;border-radius:7px;background:var(--r);color:var(--notte);font:800 10px/14px var(--testi);box-shadow:0 1px 0 rgba(0,0,0,.4)}
 /* «Leggenda» e «Azione» stanno nel tondino accanto al fiato anche sulle carte più strette */
 .carta .ruolo.lungo{right:3px;padding:0 3px;font-size:9px;letter-spacing:-.2px}
