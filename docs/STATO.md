@@ -1,6 +1,14 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Nanni nuovo, sulla nuvola (Alex, 18/12):** due fogli nuovi (6 × 5 nell'ordine di Prandelli, più un 5 × 4 col
+  raggio verso l'alto di schiena e la festa) nel bucket come `figurine/nanni_v2.webp` e `nanni_extra_v2.webp`, e la
+  figura della carta `figurine/nanni_carta_v2.webp` (il ritratto della partita e della home: `figuraDi` ora usa il
+  ritratto). Resta Difensore con la carica, le regole non cambiano (Alex: «deve rispecchiare il suo ruolo vero»).
+  Lo strumento delle figurine ha la regola `sorgente.nuvola`: sulla nuvola quasi bianca un buco è solo il bianco
+  puro, tolto già da piccolo (sotto le ascelle), tranne il cuore dell'energia (attorno c'è azzurro). I file vecchi
+  (`nanni_v1.webp`, il toro) restano nel bucket finché Alex non dice di toglierli; `giocatori/domagnano_9.webp` è
+  dell'app e non si tocca.
 - **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
   Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
   purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la
