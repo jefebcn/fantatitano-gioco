@@ -37,6 +37,8 @@ jobs:
         run: node scripts/prove/google-play.mjs
       - name: Schieramento agganciato alla linea (punto valido più vicino)
         run: node scripts/prove/schieramento.mjs
+      - name: Squadra, numeri uguali nella home e nel database
+        run: node scripts/prove/squadra-numeri.mjs
       - name: Partita in diretta (stanza del server e due telefoni finti)
         run: npm run diretta
       - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale
@@ -86,5 +88,7 @@ jobs:
         run: node scripts/prove/link-app.cjs
       - name: Amici nel gioco (elenco, ricerca e richiesta, sfida a un amico, sfida che arriva)
         run: node scripts/prove/amici.cjs
+      - name: Squadra (creare, cercare, entrare, compagni, ruoli, sfida a un compagno, uscire)
+        run: node scripts/prove/squadra.cjs
       - name: Notifica della sfida a un amico (funzione tretorri-avvisa con risposte finte)
         run: node scripts/prove/avvisa.mjs

@@ -192,5 +192,19 @@ async function sfidaAmico(id, codice, funzione, aspetta = 0) {
   return Number.isInteger(n) ? n : null;
 }
 
+/* Le squadre (supabase/013-tretorri-squadre.sql, Alex 18/12): stesse chiamate degli amici, torna quello che risponde
+   il database o null se non va. */
+const miaSquadra = () => amici('tretorri_mia_squadra');
+const cercaSquadre = (testo) => amici('tretorri_cerca_squadre', { p_testo: testo });
+const vediSquadra = (id) => amici('tretorri_vedi_squadra', { p_id: id });
+const creaSquadra = (q) => amici('tretorri_crea_squadra', { p_nome: q.nome, p_frase: q.frase, p_forma: q.forma, p_colore: q.colore, p_tipo: q.tipo, p_coppe_min: q.coppe });
+const entraSquadra = (id) => amici('tretorri_entra_squadra', { p_id: id });
+const annullaRichiesta = (id) => amici('tretorri_annulla_richiesta', { p_id: id });
+const rispondiRichiesta = (chi, si) => amici('tretorri_rispondi_richiesta', { p_chi: chi, p_si: !!si });
+const ruoloSquadra = (chi, azione) => amici('tretorri_ruolo_squadra', { p_chi: chi, p_azione: azione });
+const modificaSquadra = (q) => amici('tretorri_modifica_squadra', { p_frase: q.frase, p_forma: q.forma, p_colore: q.colore, p_tipo: q.tipo, p_coppe_min: q.coppe });
+const esciSquadra = () => amici('tretorri_esci_squadra');
+
 window.__account = { avvia, carica, salva, fantasy, classifica, proprietario, ammesso, segna, segnala, misure, partita, classificaGenerale, usaInvito, creaInvito, inviti,
-  cercaAmici, chiediAmico, rispondiAmico, togliAmico, elencoAmici, sfidaAmico, sfidePerMe, rispondiSfida };
+  cercaAmici, chiediAmico, rispondiAmico, togliAmico, elencoAmici, sfidaAmico, sfidePerMe, rispondiSfida,
+  miaSquadra, cercaSquadre, vediSquadra, creaSquadra, entraSquadra, annullaRichiesta, rispondiRichiesta, ruoloSquadra, modificaSquadra, esciSquadra };
