@@ -121,6 +121,7 @@ export const HOME_NUOVA = {
      lo spessore del filo d'oro sopra, i colori dei lati e del filo (caselle).
      posti: dove stanno i giocatori del mazzo, al massimo tanti quanti i posti, [x dal centro, z dal centro del campo
      verso chi guarda] in caselle; titoSu: a che quota vola Tito; esulta: per quanti millesimi esultano dopo GIOCA.
+     grandezza: quanto i giocatori sono più grandi che in partita (lì dal 18/12 la statura è 2,6, qui restano a 3,2).
      vita: come vivono le figurine sul plastico. passo: velocità in caselle al secondo; raggio: quanto si allontanano
      dal posto (caselle, da-a); schiaccia: quanto si accorcia il giro verso e via da chi guarda; pausa: secondi fermi
      tra un movimento e l'altro (da-a); colpo: probabilità di fare il colpo a ogni fermata; respiro e gonfia: velocità
@@ -128,7 +129,7 @@ export const HOME_NUOVA = {
   plastico: {
     angolo: 52, apertura: 28, margine: 0.04, fianchi: 52, sopra: 4, ombre: 2048, fps: 30,
     zoccolo: { lati: 1.7, dietro: 1.4, davanti: 6.4, alto: 1.6, filo: 0.18, lato: '#232A5C', oro: '#FFD84D' },
-    posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600,
+    posti: [[0, 6.2], [-3.4, 7.4], [3.4, 7.4]], titoSu: 1.2, esulta: 1600, grandezza: 3.2 / 2.6,
     vita: { passo: 1.1, raggio: [0.8, 1.6], schiaccia: 0.6, pausa: [1.5, 4], colpo: 0.35, respiro: 2.2, gonfia: 0.015 },
   },
   partita: { indirizzo: 'tre-torri/', ritorno: 'nuova/' },
