@@ -91,7 +91,8 @@ declare
 begin
   if chi is null or not public.tretorri_tester() then return false; end if;
   if p_evento is null or p_evento not in ('home', 'partita_inizio', 'partita_fine', 'tutorial', 'sfida_mandata',
-     'sfida_aperta', 'busta_aperta', 'errore', 'disconnesso') then return false; end if;
+     'sfida_aperta', 'busta_aperta', 'errore', 'disconnesso', 'cassa_comprata', 'cassa_errore', 'negozio_prezzi',
+     'prezzi_errore') then return false; end if;
   if p_piattaforma is null or p_piattaforma not in ('app_ios', 'web_ios', 'android', 'altro') then p_piattaforma := 'altro'; end if;
   p_dati := coalesce(p_dati, '{}'::jsonb);
   if jsonb_typeof(p_dati) <> 'object' or pg_column_size(p_dati) > 512

@@ -36,6 +36,8 @@ set prova.utente = 't1';
 select pg_temp.vero(public.tretorri_segna('partita_fine', '{"esito":"vinta","durata":150,"livello":"facile","tipo":"bot"}', 'android'), 'il tester non segna');
 select pg_temp.vero(public.tretorri_segna('partita_fine', '{"esito":"persa","durata":170,"livello":"facile","tipo":"bot"}', 'piattaforma-strana'), 'piattaforma strana rifiutata');
 select pg_temp.vero(not public.tretorri_segna('nome_utente', '{}', 'android'), 'un evento fuori lista passa');
+select pg_temp.vero(public.tretorri_segna('cassa_errore', '{"cassa":"piccola"}', 'android') and public.tretorri_segna('negozio_prezzi', '{"dallo_store":3}', 'android'), 'gli eventi del negozio non passano');
+delete from public.tretorri_eventi where evento in ('cassa_errore', 'negozio_prezzi');
 select pg_temp.vero(not public.tretorri_segna('home', '{"a":{"b":1}}', 'android'), 'un oggetto dentro i dati passa');
 select pg_temp.vero(not public.tretorri_segna('home', jsonb_build_object('x', repeat('a', 600)), 'android'), 'dati troppo grandi passano');
 select pg_temp.vero((select count(*) from public.tretorri_eventi) = 2 and (select piattaforma from public.tretorri_eventi order by id desc limit 1) = 'altro', 'eventi sbagliati');
