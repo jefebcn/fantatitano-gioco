@@ -1,6 +1,28 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Casse: si ricomprano, si aprono come casse, prezzi nuovi (Alex, 18/12, dopo il primo acquisto vero dell'amico
+  con la build 3):**
+  - Perché non si ricompravano: nell'app le chiamate della Digital Goods API (prezzi, consumo, acquisti aperti)
+    rispondono «clientAppError» (evento `prezzi_errore`), il pagamento invece va. L'acquisto non veniva mai
+    consumato e Google non lasciava ricomprare lo stesso prodotto.
+  - Ora consuma il server, con la Play Developer API (`consumaGoogle` in `supabase/funzioni/tretorri-partita/google.js`,
+    l'account di servizio ha già «Gestione di ordini e abbonamenti»), subito dopo la consegna e anche quando lo
+    stesso acquisto torna (`consumato: true` nella risposta).
+  - Il telefono tiene la ricevuta (`tretorri.ricevute`) dal pagamento finché l'acquisto non è consumato e la rimanda a
+    ogni ingresso: una cassa pagata arriva anche se la rete cade. Se il server non riesce a consumare, ci prova il
+    telefono.
+  - Tolto il tetto di 10 casse al giorno (`limiteGiorno`): le casse a pagamento si comprano quante si vuole. Lo stesso
+    acquisto due volte si consegna una volta sola, come prima.
+  - Le tre casse del negozio adesso si vedono chiuse (`cassa-*-chiusa`, fatte con Higgsfield dalle aperte). Comprata,
+    la cassa entra, si scuote, si apre col lampo (diventa quella aperta) ed escono le buste che c'erano dentro, a
+    ventaglio; poi i premi (`PREMIO.cassa`, `cassa()` in `src/casa/premio.js`).
+  - Prezzi di riserva 2,39 / 5,99 / 11,99 € (quelli italiani). Il prezzo vero resta quello di Google: i prezzi si
+    richiedono fino a 3 volte (`H.negozio.prezzi`).
+  - Le prime tre casse comprate dall'amico, una per tipo, sono rimaste non consumate e il loro token non è salvato da
+    nessuna parte. Google le rimborsa da solo dopo 3 giorni, oppure Alex le rimborsa subito dalla Play Console.
+  - Prove: `scripts/prove/coppe-server.mjs`, `google-play.mjs` e `negozio.cjs` aggiornate. Dopo l'unione va
+    ripubblicata la funzione `tretorri-partita`.
 - **Squadra, passo 1 (Alex, 18/12: «una cosa tipo i gruppi del genere ma col nome Squadra»):** la scheda Squadra
   non è più «in costruzione».
   - Senza squadra: «Crea squadra», le richieste mandate (si annullano), la ricerca per nome e le squadre consigliate

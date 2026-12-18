@@ -12,7 +12,7 @@
      finestra chiusa che non compra niente, il consumo dopo la consegna, gli acquisti in sospeso.
    Uso: node scripts/prove/google-play.mjs */
 import { webcrypto } from 'node:crypto';
-import { verificaGoogle } from '../../supabase/funzioni/tretorri-partita/google.js';
+import { verificaGoogle, consumaGoogle } from '../../supabase/funzioni/tretorri-partita/google.js';
 import { ponteGoogle } from '../../src/casa/nuova/negozio-google.js';
 import { HOME_NUOVA as H } from '../../src/config.js';
 
@@ -45,11 +45,18 @@ async function fetchFinto(url, o = {}) {
     ok(d.iss === 'prova@progetto.iam.gserviceaccount.com' && d.scope === G.scope && d.aud === G.tokenUri && d.exp - d.iat === 3600, `il JWT: ${JSON.stringify(d)}`);
     return new Response(JSON.stringify({ access_token: 'accesso-finto', expires_in: 3600 }));
   }
-  const m = url.match(/\/applications\/([^/]+)\/purchases\/products\/([^/]+)\/tokens\/([^/]+)$/);
+  const m = url.match(/\/applications\/([^/]+)\/purchases\/products\/([^/]+)\/tokens\/([^/:]+)(:consume)?$/);
   if (!m || !url.startsWith(G.api)) return new Response('no', { status: 404 });
   ok(o.headers && o.headers.Authorization === 'Bearer accesso-finto', 'la domanda a Google senza il permesso');
   ok(decodeURIComponent(m[1]) === 'app.fantatitano.site', `l'app sbagliata: ${m[1]}`);
   const a = acquisti[decodeURIComponent(m[3]).replace(/^token-/, '')];
+  // il consumo: solo con POST; un acquisto già consumato Google lo rifiuta, e allora si guarda com'è
+  if (m[4]) {
+    ok(o.method === 'POST', 'il consumo senza POST');
+    if (!a || a.consumptionState === 1 || a.purchaseState !== 0) return new Response('{}', { status: 400 });
+    a.consumptionState = 1;
+    return new Response(null, { status: 204 });
+  }
   return a ? new Response(JSON.stringify(a)) : new Response('{}', { status: 404 });
 }
 
@@ -67,13 +74,25 @@ ok((await verificaGoogle(ric('pagato'), {}, fetchFinto)) === null, 'senza la chi
 ok((await verificaGoogle('buona:tx1:tretorri.cassa.grande', env, fetchFinto)) === null, 'una ricevuta di testo');
 ok((await verificaGoogle({ prodotto: '../../altro', token: 'token-pagato' }, env, fetchFinto)) === null, 'un prodotto con caratteri strani');
 
+// il consumo dal server (Alex 18/12: senza, la stessa cassa non si ricomprava)
+ok((await consumaGoogle(ric('pagato'), env, fetchFinto)) === true && acquisti.pagato.consumptionState === 1, 'un acquisto pagato non consumato');
+ok(chiamate.some((c) => c.url.endsWith(':consume') && c.url.includes('/products/tretorri.cassa.grande/tokens/token-pagato')), 'il consumo chiesto per il prodotto o il token sbagliato');
+ok((await consumaGoogle(ric('pagato'), env, fetchFinto)) === true, 'un acquisto già consumato non risulta consumato');
+ok((await consumaGoogle(ric('nessuno'), env, fetchFinto)) === false, 'un token che Google non conosce risulta consumato');
+ok((await consumaGoogle(ric('pagato'), {}, fetchFinto)) === false && (await consumaGoogle({ prodotto: '../x', token: 'token-pagato' }, env, fetchFinto)) === false, 'consumo senza chiave o con un prodotto strano');
+
 // ---------- il ponte nel telefono ----------
 ok((await ponteGoogle({})) === false, 'un ponte senza la Digital Goods API (browser, iPhone)');
 ok((await ponteGoogle({ getDigitalGoodsService: async () => { throw new Error('no'); }, PaymentRequest: class {} })) === false, 'un ponte con Google Play che non risponde');
 const consumati = [];
-let chiude = false, metodoChiesto = null;
+let chiude = false, metodoChiesto = null, chiestiPrezzi = 0, prezziRotti = 1;
 const servizio = {
-  getDetails: async (ids) => ids.map((id, i) => ({ itemId: id, price: { currency: 'EUR', value: ['1.19', '2.39', '3.69'][i] } })),
+  // la prima volta Google non risponde (come nella build 3: «clientAppError»), poi sì
+  getDetails: async (ids) => {
+    chiestiPrezzi++;
+    if (prezziRotti-- > 0) { const e = new Error('clientAppError'); e.name = 'OperationError'; throw e; }
+    return ids.map((id, i) => ({ itemId: id, price: { currency: 'EUR', value: ['2.39', '5.99', '11.99'][i] } }));
+  },
   consume: async (t) => { consumati.push(t); },
   listPurchases: async () => [{ itemId: 'tretorri.cassa.piccola', purchaseToken: 'tok-sospeso' }, { itemId: '', purchaseToken: 'x' }],
 };
@@ -90,7 +109,12 @@ const win = {
 };
 ok((await ponteGoogle(win)) === true && win.__negozio && metodoChiesto === 'https://play.google.com/billing', 'il ponte nell\'app Android');
 const prezzi = await win.__negozio.prezzi(['tretorri.cassa.piccola', 'tretorri.cassa.media', 'tretorri.cassa.grande']);
-ok(/1,19\s?€/.test(prezzi['tretorri.cassa.piccola']) && /3,69\s?€/.test(prezzi['tretorri.cassa.grande']), `i prezzi di Google: ${JSON.stringify(prezzi)}`);
+ok(chiestiPrezzi === 2 && /2,39\s?€/.test(prezzi['tretorri.cassa.piccola']) && /11,99\s?€/.test(prezzi['tretorri.cassa.grande']), `i prezzi di Google, chiesti di nuovo: ${chiestiPrezzi} ${JSON.stringify(prezzi)}`);
+// Google che non risponde mai: dopo i tentativi l'errore arriva alla home (che mostra i prezzi di riserva)
+prezziRotti = 99;
+let errorePrezzi = null;
+try { await win.__negozio.prezzi(['tretorri.cassa.piccola']); } catch (e) { errorePrezzi = e; }
+ok(errorePrezzi && errorePrezzi.message === 'clientAppError' && chiestiPrezzi === 2 + H.negozio.prezzi.tentativi, `i tentativi dei prezzi: ${chiestiPrezzi}`);
 const a = await win.__negozio.compra('tretorri.cassa.media');
 ok(a && a.piattaforma === 'google' && a.ricevuta.prodotto === 'tretorri.cassa.media' && a.ricevuta.token === 'tok-tretorri.cassa.media', `l'acquisto: ${JSON.stringify(a)}`);
 chiude = true;
@@ -102,4 +126,4 @@ ok(sosp.length === 1 && sosp[0].piattaforma === 'google' && sosp[0].ricevuta.tok
 ok((await ponteGoogle(win)) === false, 'un secondo ponte sopra il primo');
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`google play: ${guai.length} problemi`); process.exit(1); }
-console.log('google play: tutto a posto (permesso firmato, acquisto pagato, annullato, in attesa, altro prodotto, senza chiave; ponte, prezzi, acquisto, consumo, sospesi)');
+console.log('google play: tutto a posto (permesso firmato, acquisto pagato, annullato, in attesa, altro prodotto, senza chiave, consumo dal server; ponte, prezzi riprovati, acquisto, consumo, sospesi)');

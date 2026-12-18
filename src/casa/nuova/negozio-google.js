@@ -4,7 +4,8 @@
    negozio»): prezzi, compra, finisci, sospesi. Fuori dall'app Android (browser, iPhone) la Digital Goods API non c'è
    o non risponde: niente ponte, quindi niente tasto «Compra».
    La ricevuta per il server è { prodotto, token }: il server la controlla con Google e solo allora apre la cassa;
-   dopo la consegna finisci() consuma l'acquisto, così la stessa cassa si può ricomprare. */
+   dopo la consegna il server consuma l'acquisto con Google, così la stessa cassa si può ricomprare. finisci() lo
+   consuma dal telefono, solo se il server non ci è riuscito. */
 import { HOME_NUOVA as H } from '../../config.js';
 
 const G = H.negozio.google;
@@ -24,10 +25,19 @@ export async function ponteGoogle(win = window) {
   try { servizio = await win.getDigitalGoodsService(G.metodo); } catch { servizio = null; }
   if (!servizio) return false;
   win.__negozio = {
+    /* I prezzi di Google, nella valuta e con le tasse di chi compra. Se Google non risponde (nella build 3 la prima
+       volta dava «clientAppError») si richiede qualche volta, poco dopo; alla fine l'errore passa alla home. */
     async prezzi(prodotti) {
-      const dettagli = await servizio.getDetails(prodotti);
-      const lingua = win.navigator && win.navigator.language;
-      return Object.fromEntries((dettagli || []).map((d) => [d.itemId, prezzoDa(d.price, lingua)]).filter(([, p]) => p));
+      const P = H.negozio.prezzi, lingua = win.navigator && win.navigator.language;
+      for (let i = 1; ; i++) {
+        try {
+          const dettagli = await servizio.getDetails(prodotti);
+          return Object.fromEntries((dettagli || []).map((d) => [d.itemId, prezzoDa(d.price, lingua)]).filter(([, p]) => p));
+        } catch (e) {
+          if (i >= P.tentativi) throw e;
+          await new Promise((si) => setTimeout(si, P.attesa));
+        }
+      }
     },
     async compra(prodotto) {
       // il totale lo decide Google: qui serve solo perché la Payment Request lo chiede

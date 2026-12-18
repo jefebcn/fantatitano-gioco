@@ -92,7 +92,6 @@ export const T = {
   compra: 'Compra', probabilitaTasto: 'Vedi le probabilità',
   negozioApp: 'Le casse si comprano nell\'app Fantatitano.', negozioPresto: 'Le casse arrivano presto anche nell\'app.',
   negozioAccedi: 'Per comprare una cassa serve l\'accesso a Fantatitano.',
-  negozioPieno: (n) => `Per oggi basta così: al massimo ${n} casse al giorno.`,
   probabilitaTitolo: (nome) => `Probabilità · ${nome}`,
   probabilitaTesto: (n) => `Nella cassa ci sono ${n} carte. Ogni carta esce con una di queste rarità:`,
   almenoEpica: (p, sicura) => (sicura ? 'Almeno un\'epica: sicura.' : `Almeno un'epica o una leggendaria: ${String(p).replace('.', ',')}%.`),

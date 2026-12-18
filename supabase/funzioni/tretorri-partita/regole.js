@@ -92,11 +92,12 @@ export function vendibili(playerIds) {
 }
 /** La cassa di un prodotto dello store, o null. */
 export const cassaDi = (prodotto) => Object.keys(H.casse).find((n) => H.casse[n].prodotto === prodotto) || null;
-/** Il negozio per questo giocatore: per ogni cassa prodotto e probabilità, quante ne ha prese oggi e il tetto. */
+/** Il negozio per questo giocatore: per ogni cassa prodotto e probabilità, e quante ne ha prese oggi (solo per
+    saperlo: le casse a pagamento non hanno un tetto, Alex 18/12). */
 export function negozio(st, neg) {
   const S = statoDa(st), V = vendibili(neg && neg.vendibili);
   const casse = Object.fromEntries(Object.keys(H.casse).map((n) => [n, { prodotto: H.casse[n].prodotto, probabilita: N.probabilita(S, n, V) }]));
-  return { casse, oggi: (neg && neg.oggi) | 0, limite: H.negozio.limiteGiorno };
+  return { casse, oggi: (neg && neg.oggi) | 0 };
 }
 /** La consegna di una cassa pagata: la apre nel progresso. Torna il piano (con l'acquisto da registrare) o un errore. */
 export function consegna(st, acquisto, neg, caso) {
