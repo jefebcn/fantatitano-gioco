@@ -6,7 +6,8 @@
    - nell'app con lo store (window.__negozio finto): prezzi dello store, un acquisto rimasto in sospeso consegnato
      entrando e chiuso con lo store, una cassa grande comprata: carte nella collezione, premio aperto, transazione
      chiusa; la stessa ricevuta due volte non dà due casse;
-   - arrivati al tetto del giorno il tasto «Compra» è spento prima del pagamento.
+   - arrivati al tetto del giorno il tasto «Compra» è spento prima del pagamento;
+   - nell'app Android (Google Play finto nella pagina) i tasti «Compra» coi prezzi di Google.
    Uso: npm run build && node scripts/prove/negozio.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -28,6 +29,12 @@ const STORE_PAGINA = `window.__negozio = {
   finisci: async (r) => { (window.__finite ||= []).push(r); },
   sospesi: async () => (window.__finite || []).includes('buona:sospesa:tretorri.cassa.piccola') ? [] : [{ piattaforma: 'prova', ricevuta: 'buona:sospesa:tretorri.cassa.piccola' }],
 };`;
+// Google Play finto nella pagina, come nell'app Android (PR 3c): la Digital Goods API e la Payment Request
+const GOOGLE_PAGINA = `window.getDigitalGoodsService = async (m) => m === 'https://play.google.com/billing' ? {
+  getDetails: async (ids) => ids.map((id, i) => ({ itemId: id, price: { currency: 'EUR', value: ['1.19', '2.39', '3.69'][i] } })),
+  consume: async () => {}, listPurchases: async () => [],
+} : null;
+window.PaymentRequest = window.PaymentRequest || class {};`;
 
 srv.listen(0, async () => {
   const { gestisci } = await import('../../supabase/funzioni/tretorri-partita/index.js');
@@ -60,9 +67,10 @@ srv.listen(0, async () => {
   const STORE = { prova: async (r) => { const m = /^buona:([\w-]+):([\w.]+)$/.exec(String(r || '')); return m ? { transazione: m[1], prodotto: m[2] } : null; } };
 
   const br = await chromium.launch(), guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
+  // conStore: true lo store finto «prova», o il testo di uno script da mettere nella pagina
   const nuova = async (conStore) => {
-    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: out ? 2 : 1, hasTouch: true, isMobile: true });
-    await ctx.addInitScript((s) => { window.__nuovaServer = 'ws://127.0.0.1:9'; localStorage.setItem('sb-nskgzpbcssnpfuxmbepa-auth-token', '{"finto":true}'); if (s) (0, eval)(s); }, conStore ? STORE_PAGINA : null);
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: out ? 2 : 1, hasTouch: true, isMobile: true, locale: 'it-IT' });
+    await ctx.addInitScript((s) => { window.__nuovaServer = 'ws://127.0.0.1:9'; localStorage.setItem('sb-nskgzpbcssnpfuxmbepa-auth-token', '{"finto":true}'); if (s) (0, eval)(s); }, conStore === true ? STORE_PAGINA : conStore || null);
     await ctx.route('**/nuova/account.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ACCOUNT }));
     await ctx.exposeFunction('__server', async (corpo) => {
       const r = await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: JSON.stringify(corpo) }), ENV, finto, STORE);
@@ -119,8 +127,15 @@ srv.listen(0, async () => {
     ok(pieno.spenti && /al massimo 10 casse/.test(pieno.nota) && ancora === pieno.comprate, `tetto del giorno: ${JSON.stringify(pieno)} comprate dopo ${ancora}`);
     await foto(b.pg, '5-tetto');
     await b.ctx.close();
+
+    // 4. nell'app Android: il ponte con Google Play mette i tasti coi prezzi di Google (PR 3c)
+    const c = await nuova(GOOGLE_PAGINA);
+    await c.pg.tap('[data-va="premi"]'); await c.pg.waitForTimeout(1200); await foto(c.pg, '6-google');
+    const tg = await c.pg.evaluate(() => [...document.querySelectorAll('#p-premi [data-fa="compra"]')].map((t) => t.innerText));
+    ok(tg.length === 3 && /1,19\s?€/.test(tg[0]) && /3,69\s?€/.test(tg[2]), `tasti con Google Play: ${JSON.stringify(tg)}`);
+    await c.ctx.close();
   } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
   await br.close(); srv.close();
   if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`negozio: ${guai.length} problemi`); process.exit(1); }
-  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, tetto del giorno)');
+  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, tetto del giorno, prezzi di Google Play)');
 });

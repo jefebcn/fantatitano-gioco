@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
+  Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
+  purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la
+  chiave nel segreto `GOOGLE_PLAY_CHIAVE`) e solo allora apre la cassa; poi il telefono consuma l'acquisto, così la
+  cassa si ricompra. Pagamenti rimasti a metà: consegnati al prossimo ingresso. Fuori dall'app Android niente tasto
+  «Compra». Manca: la chiave JSON nei segreti di Supabase (Alex) e una prova vera da un tester di licenza.
 - **Personaggi alla misura del genere (Alex, 18/12, con un video di una partita del genere):** misurati in caselle,
   i personaggi di taglia umana (arcieri) sono alti sullo schermo 1,65 caselle, i grandi corazzati 3,5; la barra della
   vita è larga circa una casella più il bollino. I nostri con la statura 3,2 erano alti 2 caselle: ora
