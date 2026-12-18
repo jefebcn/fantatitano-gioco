@@ -1,6 +1,20 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Acquisti con l'App Store per l'app iOS 1.3 (Alex, 18/12):**
+  - Nel gioco: il ponte `src/casa/nuova/negozio-apple.js` usa il plugin `AcquistiApple` del guscio iOS (StoreKit 2,
+    PR nel repository dell'app). Su iPhone c'è solo l'App Store e il prezzo sul tasto è il `displayPrice`, con
+    2,39 / 5,99 / 11,99 € come riserva.
+  - Sul server: `verificaApple` controlla la transazione con l'App Store Server API prima di consegnare (prima
+    produzione, poi sandbox) e accetta solo app giusta, prodotto giusto, consumabile, non rimborsato. Lo stesso ID di
+    transazione si consegna una volta sola (`tretorri_acquisti`, unico per piattaforma e transazione). Dopo la
+    consegna il telefono chiama `finish()`, così la cassa si ricompra.
+  - Messaggi in italiano per acquisto annullato, in attesa («Chiedi di acquistare») e fallito. Un acquisto approvato
+    più tardi lo avvisa StoreKit e la home lo manda subito al server.
+  - Niente «Ripristina acquisti»: per i consumabili non serve, e le transazioni non chiuse si riprendono da sole a
+    ogni ingresso.
+  - Segreti da mettere in Supabase (Alex): `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_CHIAVE`. Prove:
+    `scripts/prove/apple.mjs` (anche in CI) e il caso iOS in `negozio.cjs`.
 - **Casse: si ricomprano, si aprono come casse, prezzi nuovi (Alex, 18/12, dopo il primo acquisto vero dell'amico
   con la build 3):**
   - Perché non si ricompravano: nell'app le chiamate della Digital Goods API (prezzi, consumo, acquisti aperti)

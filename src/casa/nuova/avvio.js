@@ -17,6 +17,7 @@ import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
 import { ponteGoogle } from './negozio-google.js';
+import { ponteApple } from './negozio-apple.js';
 import { avviaSquadra } from './squadra.js';
 import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
@@ -1212,7 +1213,9 @@ const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && 
 // le probabilità vengono dal server, che sa quali carte sono vendibili; senza server, quelle delle sole carte senza persone
 const probabilitaDi = (nome) => (negozio && negozio.casse[nome] ? negozio.casse[nome].probabilita : N.probabilita(S, nome, H.negozio.carteBase));
 // nell'app Android il ponte con Google Play si prepara subito; il negozio lo aspetta prima di disegnare i tasti
-const googlePronto = ponteGoogle().catch(() => false);
+/* nell'app iOS il ponte con l'App Store (StoreKit), nell'app Android quello con Google Play: si preparano subito e il
+   negozio li aspetta prima di disegnare i tasti. Su iPhone c'è solo l'App Store. */
+const googlePronto = ponteApple().catch(() => false).then((si) => si || ponteGoogle().catch(() => false));
 async function caricaNegozio() {
   await googlePronto;
   if (puoUfficiale()) {
@@ -1265,7 +1268,8 @@ function insieme(cassa) {
    se non l'aveva ancora fatto e poi la consuma: così una cassa pagata arriva sempre, anche se la rete cade, e la stessa
    cassa si può ricomprare (Alex 18/12). Restano al massimo H.negozio.ricevute.massimo, per H.negozio.ricevute.tieni. */
 const CHIAVE_RICEVUTE = 'tretorri.ricevute', RV = H.negozio.ricevute;
-const chiaveDi = (a) => `${a.piattaforma}:${a.ricevuta && a.ricevuta.token}`;
+// Google la riconosce dal token, Apple dall'ID della transazione
+const chiaveDi = (a) => `${a.piattaforma}:${a.ricevuta && (a.ricevuta.token || a.ricevuta.transazione)}`;
 function ricevute() {
   try { const l = JSON.parse(localStorage.getItem(CHIAVE_RICEVUTE)); return Array.isArray(l) ? l.filter((x) => x && x.ricevuta && Date.now() - x.quando < RV.tieni) : []; } catch { return []; }
 }
@@ -1294,7 +1298,10 @@ async function compraCassa(nome) {
   inAcquisto = true; disegnaPremi();
   try {
     const a = await p.compra(H.casse[nome].prodotto);
-    if (!a) return;
+    // annullato da chi compra: niente addebito, lo si dice e basta
+    if (!a) { apriFinestra(`<h2>${T.acquistoAnnullato}</h2><p>${T.acquistoAnnullatoTesto}</p>${chiudi}`); return; }
+    // in attesa di un'approvazione (per esempio «Chiedi di acquistare»): la cassa arriva quando lo store la conferma
+    if (a.stato === 'attesa') { P.evento('cassa_comprata', { cassa: nome, fase: 'attesa' }); apriFinestra(`<h2>${T.acquistoAttesa}</h2><p>${T.acquistoAttesaTesto}</p>${chiudi}`); return; }
     // pagato: la ricevuta resta nel telefono finché l'acquisto non è consegnato e consumato
     tieniRicevuta(a);
     const r = await consegnaAcquisto(a, true);
@@ -1306,13 +1313,15 @@ async function compraCassa(nome) {
        perché): l'errore dello store va nelle misure della beta e si legge sotto il messaggio. */
     const msg = `${(e && e.name) || 'errore'}: ${(e && e.message) || e}`.slice(0, 160);
     P.evento('cassa_errore', { cassa: nome, msg });
-    nonRiuscito(msg);
+    apriFinestra(`<h2>${T.acquistoFallito}</h2><p>${T.acquistoFallitoTesto}</p><p class="nota">${msg.replace(/[&<>"']/g, '')}</p>${chiudi}`);
   } finally { inAcquisto = false; disegnaPremi(); }
 }
 /* Gli acquisti pagati e non ancora consumati (rete caduta dopo il pagamento, consumo non riuscito): quelli che lo store
    dice ancora aperti e le ricevute tenute nel telefono, una volta sola ciascuno, al server uno per volta. Una cassa
    che arriva adesso per la prima volta si apre. */
 let recuperando = false;
+// lo store avvisa di un acquisto arrivato più tardi (approvato dopo l'attesa): lo si manda subito al server
+window.addEventListener('negozio:sospesi', () => recuperaSospesi());
 async function recuperaSospesi() {
   const p = ponte();
   if (!p || !puoUfficiale() || recuperando) return;

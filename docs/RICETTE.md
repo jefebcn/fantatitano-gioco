@@ -146,8 +146,17 @@ l'acquisto non è consumato e la rimanda a ogni ingresso; i prezzi mostrati sono
 `HOME_NUOVA.casse`. Il segreto in
 Supabase (Edge Functions → Secrets) si chiama **`GOOGLE_PLAY_CHIAVE`** e contiene tutto il JSON della chiave,
 incollato così com'è. Senza il segreto nessuna cassa si consegna (il pagamento resta nei sospesi e arriva quando il
-segreto c'è). Prova: `scripts/prove/google-play.mjs`. **App Store**: prima dei prodotti serve il contratto «Paid Apps» con banca e dati fiscali, che
-fa Alex.
+segreto c'è). Prova: `scripts/prove/google-play.mjs`. **App Store** (versione 1.3 dell'app iOS, 18/12): stessi ID di Google Play
+(`tretorri.cassa.piccola` / `media` / `grande`, consumabili, 2,39 / 5,99 / 11,99 €). Il telefono compra con StoreKit 2
+dal plugin `AcquistiApple` del guscio (repository dell'app, `ios/App/App/AcquistiApple.swift`); il ponte del gioco è
+`src/casa/nuova/negozio-apple.js`. Su iPhone c'è solo l'App Store. Il server controlla ogni transazione con l'App Store
+Server API (`supabase/funzioni/tretorri-partita/apple.js`, Get Transaction Info: prima produzione, poi sandbox), poi il
+telefono chiude la transazione con `finish()`. I segreti in Supabase (Edge Functions → Secrets), messi da Alex:
+**`APPLE_IAP_ISSUER_ID`** (l'Issuer ID in App Store Connect → Utenti e accessi → Integrazioni → Acquisti in-app),
+**`APPLE_IAP_KEY_ID`** (il Key ID della chiave) e **`APPLE_IAP_CHIAVE`** (tutto il testo del file .p8, con le righe
+BEGIN ed END). Senza i segreti nessuna cassa Apple si consegna (la transazione resta aperta e arriva quando ci sono).
+Prova: `scripts/prove/apple.mjs`. La revisione di Apple compra in sandbox: all'account demo per il revisore serve
+l'accesso alla beta del gioco.
 
 ## Amici e notifica della sfida
 Gli amici e le sfide dal gioco stanno nel database (`supabase/012-tretorri-amici.sql`, prova

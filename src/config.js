@@ -117,6 +117,16 @@ export const HOME_NUOVA = {
       api: 'https://androidpublisher.googleapis.com/androidpublisher/v3', tokenUri: 'https://oauth2.googleapis.com/token',
       scope: 'https://www.googleapis.com/auth/androidpublisher',
     },
+    /* apple (Alex 18/12, versione 1.3 dell'app iOS): acquisti con StoreKit 2 dal guscio nativo (plugin AcquistiApple
+       nel repository dell'app). Il server controlla ogni transazione con l'App Store Server API prima di consegnare:
+       bundle dell'app, api e sandbox (prima si chiede alla produzione, se Apple non conosce la transazione alla
+       sandbox, dove comprano i tester e la revisione), aud e durata (secondi, Apple vuole al massimo un'ora) del permesso firmato. Le chiavi (Issuer ID, Key ID e il
+       file .p8 della chiave «Acquisti in-app») stanno solo nei segreti di Supabase: APPLE_IAP_ISSUER_ID,
+       APPLE_IAP_KEY_ID e APPLE_IAP_CHIAVE. */
+    apple: {
+      bundle: 'site.fantatitano.app', api: 'https://api.storekit.itunes.apple.com', sandbox: 'https://api.storekit-sandbox.itunes.apple.com',
+      aud: 'appstoreconnect-v1', durata: 1200,
+    },
   },
   perArena: .15,
   diamantiOra: 10,
