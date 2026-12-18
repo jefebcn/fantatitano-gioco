@@ -5,7 +5,9 @@
    - la ricerca per nome mostra i giocatori trovati con «Aggiungi», e la richiesta parte;
    - «Sfida» crea la stanza, la manda al database con la funzione della notifica ed entra ad aspettare;
    - una sfida che arriva si vede da sola («Bruno ti sfida!»), «Gioca» la accetta ed entra nella stanza come ospite;
-     ricaricando non si rivede.
+     ricaricando non si rivede; si vede anche con l'elenco degli amici aperto;
+   - la notifica della sfida si aspetta prima di cambiare pagina (se no la richiesta si perde);
+   - due amici che si sfidano a vicenda finiscono nella stessa stanza.
    Uso: npm run build && node scripts/prove/amici.cjs */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -34,7 +36,7 @@ srv.listen(0, async () => {
       cercaAmici: async (t) => { window.__cercato = t; return [{ id: 't4', nome: 'Toto', stato: null }, { id: 't1', nome: 'Tommaso', stato: 'amici' }]; },
       chiediAmico: async (id) => { window.__chiesto = id; return 'chiesta'; },
       rispondiAmico: async (id, si) => { window.__risposto = [id, si]; return true; },
-      sfidaAmico: async (id, codice, funzione) => { window.__sfidato = { id, codice, funzione }; return 7; },
+      sfidaAmico: async (id, codice, funzione, aspetta) => { window.__sfidato = { id, codice, funzione, aspetta }; return 7; },
       sfidePerMe: async () => window.__sfide || [],
       rispondiSfida: async (id, si) => { window.__accettata = [id, si]; return si ? 'zz99' : null; },
     };` }));
@@ -71,7 +73,7 @@ srv.listen(0, async () => {
     // 4. la sfida a un amico
     await a.pg.tap('#mieiAmici [data-fa="sfida"]'); await a.pg.waitForTimeout(600);
     const sf = await a.pg.evaluate(() => window.__sfidato), r1 = await richiesta(a.pg);
-    ok(sf && sf.id === 't1' && sf.funzione === 'tretorri-avvisa' && /^[a-z0-9]{12}$/.test(sf.codice), `sfida mandata: ${JSON.stringify(sf)}`);
+    ok(sf && sf.id === 't1' && sf.funzione === 'tretorri-avvisa' && sf.aspetta > 0 && /^[a-z0-9]{12}$/.test(sf.codice), `sfida mandata (la notifica va aspettata): ${JSON.stringify(sf)}`);
     ok(r1 && r1.diretta && r1.diretta.amico && r1.diretta.stanza === sf.codice && !r1.diretta.ospite && /Tommaso/.test(r1.avversario.nome), `si entra nella stanza: ${JSON.stringify(r1 && r1.diretta)}`);
     await a.ctx.close();
     // 5. una sfida che arriva
@@ -85,8 +87,26 @@ srv.listen(0, async () => {
     await b.pg.waitForTimeout(10000);
     ok(!/Bruno ti sfida/.test(await finestra(b.pg)), 'la sfida accettata si rivede');
     await b.ctx.close();
+    // 6. una sfida che arriva mentre è aperto l'elenco degli amici (Alex, 18/12: lì non arrivava)
+    const c = await pagina([]);
+    await c.pg.tap('#p-gioca [data-fa="amico"]');
+    await c.pg.waitForSelector('#mieiAmici', { timeout: 5000 });
+    await c.pg.evaluate(() => { window.__sfide = [{ id: 8, da: 'b', nome: 'Bruno', codice: 'yy77' }]; });
+    await c.pg.waitForFunction(() => /Bruno ti sfida/.test((document.querySelector('#finestraN h2') || {}).textContent || ''), null, { timeout: 15000 })
+      .catch(() => guai.push('con l\'elenco degli amici aperto la sfida che arriva non si vede'));
+    await c.ctx.close();
+    // 7. ci si sfida a vicenda: chi sfida dopo entra nella stanza dell'altro invece di aprirne una sua
+    const d = await pagina([]);
+    await d.pg.tap('#p-gioca [data-fa="amico"]');
+    await d.pg.waitForSelector('#mieiAmici', { timeout: 5000 });
+    await d.pg.evaluate(() => { window.__sfide = [{ id: 9, da: 't1', nome: 'Tommaso', codice: 'xx55' }]; });
+    await d.pg.tap('#mieiAmici [data-fa="sfida"]'); await d.pg.waitForTimeout(600);
+    const r3 = await richiesta(d.pg);
+    ok(!(await d.pg.evaluate(() => window.__sfidato)) && JSON.stringify(await d.pg.evaluate(() => window.__accettata)) === '[9,true]' && r3 && r3.diretta && r3.diretta.stanza === 'zz99' && r3.diretta.ospite,
+      `sfida incrociata: ${JSON.stringify(r3 && r3.diretta)}`);
+    await d.ctx.close();
   } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
   await br.close(); srv.close();
   if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`amici: ${guai.length} problemi`); process.exit(1); }
-  console.log('amici: tutto a posto (elenco, ricerca e richiesta, accetta, sfida a un amico, sfida che arriva)');
+  console.log('amici: tutto a posto (elenco, ricerca e richiesta, accetta, sfida a un amico, sfida che arriva, sopra l\'elenco, sfida incrociata)');
 });
