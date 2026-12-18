@@ -228,7 +228,7 @@ srv.listen(0, async () => {
     ok(S.attivo === 1 && S.mazzi[1][0] !== fuori, `${M}: il secondo mazzo non si sceglie`);
     await pg.tap('#p-mazzo [data-mazzo="0"]');
 
-    // scorrendo col dito si arriva a Premi; Squadra ed Eventi in costruzione
+    // scorrendo col dito si arriva a Premi; Eventi in costruzione, Squadra senza accesso chiede di entrare
     await pg.evaluate(() => document.querySelector('#pagine').scrollTo({ left: 0, behavior: 'instant' })); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'premi', `${M}: scorrendo non si arriva a Premi`);
     for (const s of ['#p-premi', '#p-squadra', '#p-eventi']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);

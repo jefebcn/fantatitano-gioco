@@ -202,6 +202,18 @@ export const HOME_NUOVA = {
      quanti millesimi al massimo si aspetta che la notifica parta prima di entrare nella stanza (indirizzo di
      `inviti`). */
   amici: { ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avvisoAttesa: 3000, avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
+  /* squadra: i gruppi di giocatori del genere, col nome Squadra (Alex 18/12, supabase/013). massimo giocatori per
+     squadra; nome (lettere minime e massime) e frase (massime) di chi la crea; coppe: le scelte per le coppe minime
+     per entrare; forme e colori dello stemma (disegnati da noi, niente stemmi veri). Questi numeri valgono anche nel
+     database (013): se cambiano qui vanno cambiati anche lì, e scripts/prove/squadra-numeri.mjs lo controlla.
+     online: per quanti millesimi dall'ultima volta un compagno si dice «online»; la ricerca parte da `minimo`
+     lettere, `attesa` millesimi dopo l'ultima battuta. */
+  squadra: {
+    massimo: 30, nome: [3, 20], frase: 80, coppe: [0, 100, 300, 600, 1000, 2000, 4000],
+    forme: ['scudo', 'tondo', 'rombo', 'esagono', 'stella', 'torre'],
+    colori: ['#E53935', '#1E88E5', '#43A047', '#FDD835', '#8E24AA', '#FB8C00', '#00ACC1', '#ECEFF1'],
+    online: 10 * 60000, minimo: 2, attesa: 350,
+  },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   // versione: il nome della versione del gioco, che parte con le segnalazioni dei tester (fase 5)
   versione: '0.5-beta',

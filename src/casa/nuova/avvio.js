@@ -17,11 +17,14 @@ import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
 import { ponteGoogle } from './negozio-google.js';
+import { avviaSquadra } from './squadra.js';
 import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
 const CHIAVE = 'ftg-nuova';
 const SEZIONI = ['premi', 'mazzo', 'gioca', 'squadra', 'eventi'];
+// la scheda Squadra di squadra.js si avvia più giù, quando ci sono le finestre: fino ad allora non fa niente
+let squadra = { mostra() {} };
 const IL = (n) => `img/illustrazioni/${n}@2x.webp`;
 const IC = (n) => `img/nuova/${n}.svg`;
 // «?fps» nell'indirizzo della home accende (e «?fps=0» spegne) il contatore dei fotogrammi nella partita (passo 2.8)
@@ -164,7 +167,11 @@ function vaiA(k, liscio = true) {
 }
 // il plastico si disegna solo con Gioca aperta
 function fermaVetrina() { if (vetrina && vetrina.ferma) vetrina.ferma(attuale !== 'gioca'); }
-function segna(k) { attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); disegnaSegni(); }
+function segna(k) {
+  attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); disegnaSegni();
+  // la scheda Squadra si aggiorna quando la si apre
+  if (k === 'squadra') squadra.mostra();
+}
 /* Le frecce ai lati della scheda attiva portano alla sezione vicina, come scorrere col dito; toccando un'altra
    scheda si va lì. */
 $('.giu').addEventListener('click', (e) => {
@@ -418,6 +425,7 @@ async function inviaCoda(a = window.__account) {
 function contoFatto(come) {
   statoConto = come;
   if (classificaAperta) apriClassifica();
+  squadra.mostra(true);
 }
 
 /* ---------- la classifica della lega (passo 4.3) ----------
@@ -824,19 +832,7 @@ function disegnaAmici(elenco, nota = '') {
     if (fa === 'link') return apriAmicoLink();
     const id = b.dataset.id, nome = b.dataset.nome || T.unAmico;
     b.disabled = true;
-    if (fa === 'sfida') {
-      /* se l'amico mi ha appena sfidato (ci si sfida a vicenda nello stesso momento) si entra nella sua stanza invece
-         di aprirne un'altra, se no ognuno aspetterebbe l'altro nella sua */
-      const sue = await a.sfidePerMe(), sua = Array.isArray(sue) ? sue.find((x) => x && x.da === id && P.CODICE_STANZA.test(x.codice || '')) : null;
-      if (sua) {
-        const suo = await a.rispondiSfida(sua.id, true);
-        if (suo && P.CODICE_STANZA.test(suo)) { P.evento('sfida_aperta', { come: 'amico' }); return vaiInSfida(suo, nome, true); }
-      }
-      const codice = nuovoCodice();
-      if (!(await a.sfidaAmico(id, codice, AM.funzione, AM.avvisoAttesa))) return nonRiuscito();
-      P.evento('sfida_mandata', { come: 'amico' });
-      return vaiInSfida(codice, nome);
-    }
+    if (fa === 'sfida') return sfidaGiocatore(id, nome, 'amico');
     let detto = '';
     if (fa === 'si' || fa === 'no') { if ((await a.rispondiAmico(id, fa === 'si')) === null) return nonRiuscito(); if (fa === 'si') detto = T.amiciFatto; }
     if (fa === 'aggiungi') {
@@ -861,6 +857,23 @@ function disegnaAmici(elenco, nota = '') {
       trovati.innerHTML = Array.isArray(l) && l.length ? l.map((x) => rigaAmico(x, true)).join('') : `<li><small>${l === null ? T.classificaRete : T.amiciNessunTrovato}</small></li>`;
     }, AM.attesa);
   });
+}
+
+/* La sfida a un amico o a un compagno di squadra: crea la stanza, la scrive nel database (che la fa arrivare
+   all'altro, nel gioco e con la notifica) ed entra ad aspettarlo. Se l'altro mi ha appena sfidato (ci si sfida a
+   vicenda nello stesso momento) si entra nella sua stanza invece di aprirne un'altra, se no ognuno aspetterebbe
+   l'altro nella sua. come: 'amico' o 'squadra', per le misure. */
+async function sfidaGiocatore(id, nome, come) {
+  const a = window.__account;
+  const sue = await a.sfidePerMe(), sua = Array.isArray(sue) ? sue.find((x) => x && x.da === id && P.CODICE_STANZA.test(x.codice || '')) : null;
+  if (sua) {
+    const suo = await a.rispondiSfida(sua.id, true);
+    if (suo && P.CODICE_STANZA.test(suo)) { P.evento('sfida_aperta', { come }); return vaiInSfida(suo, nome, true); }
+  }
+  const codice = nuovoCodice();
+  if (!(await a.sfidaAmico(id, codice, AM.funzione, AM.avvisoAttesa))) return nonRiuscito();
+  P.evento('sfida_mandata', { come });
+  return vaiInSfida(codice, nome);
 }
 
 /* Le sfide degli amici che arrivano: ogni AM.ogni millesimi, con la pagina in vista e nessuna finestra aperta (o
@@ -1354,8 +1367,16 @@ async function apriMisure() {
   if (!ol.children.length) ol.append(Object.assign(document.createElement('li'), { textContent: T.misure.nessuna }));
 }
 
+// ---------- Squadra: i gruppi di giocatori (squadra.js, supabase/013) ----------
+squadra = avviaSquadra({
+  pannello: $('#p-squadra'), apriFinestra, chiudiFinestra, chiudi, IC, IL,
+  conto: () => ({ stato: statoConto, ammesso: ammessoSi }), mieCoppe: () => S.coppe,
+  sfida: (id, nome) => sfidaGiocatore(id, nome, 'squadra'), nonRiuscito: () => nonRiuscito(),
+});
+if (attuale === 'squadra') squadra.mostra();
+
 // ---------- le sezioni ancora da fare ----------
-for (const k of ['squadra', 'eventi']) {
+for (const k of ['eventi']) {
   $(`#p-${k}`).innerHTML = `<div class="cantiere pannello"><img src="${IC(k)}" alt=""><h2 class="titolo-gioco">${T.sezioni[k]}</h2><span class="etichetta">${T.costruzione}</span><ul>${T[k].map((r) => `<li>${r}</li>`).join('')}</ul></div>`;
 }
 
