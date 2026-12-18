@@ -27,12 +27,40 @@ const { lato: L, piedi: PIEDI, centro: CENTRO } = FIGURINE;
 const S = FIGURINE.sorgente;
 
 // Toglie lo sfondo di una cella (RGBA, larga w e alta h) e restituisce i pezzi del disegno rimasti.
-function pulisci(px, w, h, ultima, aste, maglia, sbava = false) {
+/* Attorno a un buco (i primi «quanti» indici di «pix») c'è l'energia? Nella fascia larga S.energia.fascia pixel
+   fuori dal buco si contano i pixel azzurri (blu sopra il rosso di almeno S.energia.azzurro): se sono più della parte
+   S.energia.quanti è il bagliore della sfera o del raggio, se no è il corpo (maglia, pelle, contorni). Si legge dai
+   pixel originali, che pulisci tiene in «pxAttuali». */
+let pxAttuali = null;
+function attornoLuce(pix, quanti, w, h, fondo) {
+  const E = S.energia, dentro = new Uint8Array(w * h);
+  for (let k = 0; k < quanti; k++) dentro[pix[k]] = 1;
+  const visti = new Set();
+  let azzurri = 0, tanti = 0;
+  for (let k = 0; k < quanti; k++) {
+    const i = pix[k], x = i % w, y = (i / w) | 0;
+    for (let dy = -E.fascia; dy <= E.fascia; dy++) for (let dx = -E.fascia; dx <= E.fascia; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const j = yy * w + xx;
+      if (dentro[j] || fondo[j] || visti.has(j)) continue;
+      visti.add(j); tanti++;
+      if (pxAttuali[j * 4 + 2] - pxAttuali[j * 4] >= E.azzurro) azzurri++;
+    }
+  }
+  return tanti > 0 && azzurri > tanti * E.quanti;
+}
+
+function pulisci(px, w, h, ultima, aste, maglia, sbava = false, nuvola = false) {
+  pxAttuali = px;
   const n = w * h, fondo = new Uint8Array(n), coda = new Int32Array(n);
   const chiaro = (i) => px[i * 4 + 3] < 16 || Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) >= S.soglia;
   // Tra corde e cavi sottili il bianco del JPEG si sporca di grigio: lì un buco si riconosce con una soglia più bassa.
   const sogliaBuco = aste ? S.sogliaAste : S.soglia;
-  const chiaroBuco = (i) => px[i * 4 + 3] < 16 || Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) >= sogliaBuco;
+  /* Nei disegni con la nuvola (S.nuvola, Nanni) il bianco della nuvola tira all'azzurro: un buco è solo il bianco
+     puro, quello dello sfondo (tra rosso, verde e blu al massimo S.neutro di differenza). */
+  const neutro = (i) => Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) - Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) <= S.neutro;
+  const chiaroBuco = (i) => px[i * 4 + 3] < 16 || (Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) >= sogliaBuco && (!nuvola || neutro(i)));
   let testa = 0, fine = 0;
   // Lo sfondo parte dal bordo della cella e si allarga ai vicini chiari (4 direzioni).
   for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (!fondo[i] && chiaro(i)) { fondo[i] = 1; coda[fine++] = i; } }
@@ -64,7 +92,10 @@ function pulisci(px, w, h, ultima, aste, maglia, sbava = false) {
         if (!visto[j] && !fondo[j] && chiaroBuco(j)) { visto[j] = 1; coda[fine++] = j; }
       }
     }
-    if (fine >= S.buco && !maglia) { buchi++; for (let k = 0; k < fine; k++) fondo[coda[k]] = 1; }
+    // con la nuvola anche i buchi piccoli di bianco puro sono fondo, come sotto le ascelle (Alex 18/12): occhi e denti sono più piccoli
+    // con la nuvola il cuore bianco della sfera e del raggio d'energia resta: lì attorno c'è solo luce, non il corpo
+    if (nuvola && fine >= S.bucoNuvola && attornoLuce(coda, fine, w, h, fondo)) continue;
+    if (fine >= (nuvola ? S.bucoNuvola : S.buco) && !maglia) { buchi++; for (let k = 0; k < fine; k++) fondo[coda[k]] = 1; }
     else if (aste && fine >= S.briciola) piccoli.push(coda.slice(0, fine));
   }
   /* Nei disegni con cavi e corde (S.aste) anche i buchi piccoli sono fondo, tranne gli spicchi bianchi del pallone: lì
@@ -188,7 +219,7 @@ for (const nomeFile of file) {
     const x0 = Math.round(c * W / C), x1 = Math.round((c + 1) * W / C), y0 = Math.round(rr * H / R), y1 = Math.round((rr + 1) * H / R);
     const w = x1 - x0, h = y1 - y0, px = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) data.copy(px, y * w * 4, ((y0 + y) * W + x0) * 4, ((y0 + y) * W + x1) * 4);
-    const p = pulisci(px, w, h, rr === R - 1 && c === C - 1, S.aste.includes(carta), S.maglia.includes(carta), S.sbavature.includes(carta));
+    const p = pulisci(px, w, h, rr === R - 1 && c === C - 1, S.aste.includes(carta), S.maglia.includes(carta), S.sbavature.includes(carta), S.nuvola.includes(carta));
     tolti += p.tolti; buchi += p.buchi; firma ||= p.firma;
     if (!p.tenuti.length) { celle.push({ r, c, w, h, px, vuota: true }); continue; }
     const corpo = p.tenuti.reduce((a, b) => (b.area > a.area ? b : a));
