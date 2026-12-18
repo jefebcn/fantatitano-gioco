@@ -1198,7 +1198,6 @@ const ponte = () => (window.__negozio && typeof window.__negozio.compra === 'fun
 const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /^android-app:/.test(document.referrer || '');
 // le probabilità vengono dal server, che sa quali carte sono vendibili; senza server, quelle delle sole carte senza persone
 const probabilitaDi = (nome) => (negozio && negozio.casse[nome] ? negozio.casse[nome].probabilita : N.probabilita(S, nome, H.negozio.carteBase));
-const pienoOggi = () => !!negozio && negozio.oggi >= negozio.limite;
 // nell'app Android il ponte con Google Play si prepara subito; il negozio lo aspetta prima di disegnare i tasti
 const googlePronto = ponteGoogle().catch(() => false);
 async function caricaNegozio() {
@@ -1219,10 +1218,10 @@ async function caricaNegozio() {
   recuperaSospesi();
 }
 function negozioHtml() {
-  const p = ponte(), puo = p && puoUfficiale() && !pienoOggi() && !inAcquisto;
-  const nota = !p ? (inApp() ? T.negozioPresto : T.negozioApp) : !puoUfficiale() ? T.negozioAccedi : pienoOggi() ? T.negozioPieno(negozio.limite) : '';
+  const p = ponte(), puo = p && puoUfficiale() && !inAcquisto;
+  const nota = !p ? (inApp() ? T.negozioPresto : T.negozioApp) : !puoUfficiale() ? T.negozioAccedi : '';
   return `<div class="riquadro pannello negozio"><h2 class="titolo-gioco">${T.negozioTitolo}</h2><p class="nota">${T.negozioTesto}</p>
-    <div class="casse">${Object.entries(H.casse).map(([n, c]) => `<div class="cassa" data-cassa="${n}"><img src="${IL(c.figura)}" alt="">
+    <div class="casse">${Object.entries(H.casse).map(([n, c]) => `<div class="cassa" data-cassa="${n}"><img src="${IL(c.chiusa)}" alt="">
       <div class="cassa-testo"><b>${T.casse[n]}</b><span>${T.dentroCassa[n]}</span>
         <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}><span>${T.compra}</span><b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
         <button class="quote" data-fa="probabilita" data-cassa="${n}">${T.probabilitaTasto}</button></div></div></div>`).join('')}</div>
@@ -1237,34 +1236,58 @@ function apriProbabilita(nome) {
     <table class="probabilita">${pr.rarita.map((r) => `<tr><th>${T.rarita[r.rarita]}</th><td>${T.quotaRarita(r.percento)}</td><td>${r.carte.map((k) => carta(k).nome).join(', ')}</td></tr>`).join('')}</table>
     <p><b>${T.almenoEpica(pr.almenoEpica, !!C.epica)}</b></p>${chiuse.map((t) => `<p class="nota">${t}</p>`).join('')}${chiudi}`);
 }
+// la cassa per l'apertura del premio: chiusa, aperta e le buste che ne escono (premio.js)
+function cassaDaAprire(c) {
+  const C = H.casse[c.cassa];
+  return C ? { chiusa: C.chiusa, aperta: C.figura, buste: C.buste.map((b) => H.buste[b].figura) } : null;
+}
 // le buste di una cassa messe insieme, per una sola apertura del premio
 function insieme(cassa) {
   const d = { monete: 0, diamanti: 0, carte: {} };
   for (const b of cassa.buste) { d.monete += b.monete; d.diamanti += b.diamanti; for (const [k, n] of Object.entries(b.carte || {})) d.carte[k] = (d.carte[k] || 0) + n; }
   return d;
 }
-// manda un acquisto al server: consegnato, o già consegnato prima, si chiude con lo store; senza rete resta in sospeso
+/* Le ricevute degli acquisti pagati e non ancora consumati, nel telefono: si scrivono appena lo store ha preso il
+   pagamento e si tolgono quando l'acquisto è consumato. A ogni ingresso si rimandano al server, che consegna la cassa
+   se non l'aveva ancora fatto e poi la consuma: così una cassa pagata arriva sempre, anche se la rete cade, e la stessa
+   cassa si può ricomprare (Alex 18/12). Restano al massimo H.negozio.ricevute.massimo, per H.negozio.ricevute.tieni. */
+const CHIAVE_RICEVUTE = 'tretorri.ricevute', RV = H.negozio.ricevute;
+const chiaveDi = (a) => `${a.piattaforma}:${a.ricevuta && a.ricevuta.token}`;
+function ricevute() {
+  try { const l = JSON.parse(localStorage.getItem(CHIAVE_RICEVUTE)); return Array.isArray(l) ? l.filter((x) => x && x.ricevuta && Date.now() - x.quando < RV.tieni) : []; } catch { return []; }
+}
+function scriviRicevute(l) { try { localStorage.setItem(CHIAVE_RICEVUTE, JSON.stringify(l.slice(-RV.massimo))); } catch { /* senza memoria resta lo store */ } }
+const tieniRicevuta = (a) => scriviRicevute([...ricevute().filter((x) => chiaveDi(x) !== chiaveDi(a)), { piattaforma: a.piattaforma, ricevuta: a.ricevuta, quando: Date.now() }]);
+const togliRicevuta = (a) => scriviRicevute(ricevute().filter((x) => chiaveDi(x) !== chiaveDi(a)));
+/* Manda un acquisto al server: consegnato (o già consegnato prima) e consumato dal server, la ricevuta si butta; se il
+   server non l'ha consumato lo chiude il telefono con lo store. Senza rete, o con lo store che non risponde, la
+   ricevuta resta e si riprova al prossimo ingresso. */
 async function consegnaAcquisto(a, mostra) {
   const r = await window.__account.partita({ azione: 'compra', piattaforma: a.piattaforma, ricevuta: a.ricevuta }, CG.funzione);
-  if (r && (r.finisci || r.cassa)) { try { await ponte().finisci(a.ricevuta); } catch { /* lo store la ridà ai prossimi sospesi */ } }
+  if (r && r.consumato) togliRicevuta(a);
+  else if (r && (r.finisci || r.cassa)) {
+    try { await ponte().finisci(a.ricevuta); togliRicevuta(a); } catch { /* resta: il server ci riprova al prossimo ingresso */ }
+  }
   if (r && r.progresso) adotta(r.progresso);
   if (r && r.cassa && mostra) {
     A.suona('busta');
-    apriPremio({ titolo: T.cassaAperta(T.casse[r.cassa.cassa]), busta: H.buste.oro.apertura, fatto: disegnaTutto, premi: premiDi(insieme(r.cassa)) });
+    apriPremio({ titolo: T.cassaAperta(T.casse[r.cassa.cassa]), busta: H.buste.oro.apertura, fatto: disegnaTutto, premi: premiDi(insieme(r.cassa)), cassa: cassaDaAprire(r.cassa) });
   }
   return r;
 }
 async function compraCassa(nome) {
   const p = ponte();
-  if (!p || inAcquisto || pienoOggi() || !puoUfficiale()) return;
+  if (!p || inAcquisto || !puoUfficiale()) return;
   inAcquisto = true; disegnaPremi();
   try {
     const a = await p.compra(H.casse[nome].prodotto);
     if (!a) return;
-    P.evento('cassa_comprata', { cassa: nome, piattaforma: a.piattaforma });
+    // pagato: la ricevuta resta nel telefono finché l'acquisto non è consegnato e consumato
+    tieniRicevuta(a);
     const r = await consegnaAcquisto(a, true);
     if (!r || !r.cassa) apriFinestra(`<h2>${T.casse[nome]}</h2><p>${T.pagamentoSospeso}</p>${chiudi}`);
-    if (negozio && r && r.cassa && !r.gia) negozio.oggi++;
+    // come è finito l'acquisto, per le misure della beta: consumato dal server, o da chiudere ancora
+    P.evento('cassa_comprata', { cassa: nome, fase: r && r.cassa ? (r.consumato ? 'consumata' : 'consegnata') : 'sospesa' });
   } catch (e) {
     /* Il pagamento non è partito (Alex, 18/12: la finestra di Google si chiudeva con «Non è andata» e non si sapeva
        perché): l'errore dello store va nelle misure della beta e si legge sotto il messaggio. */
@@ -1273,13 +1296,23 @@ async function compraCassa(nome) {
     nonRiuscito(msg);
   } finally { inAcquisto = false; disegnaPremi(); }
 }
-// gli acquisti pagati e non ancora consegnati (rete caduta dopo il pagamento): al server, uno per volta
+/* Gli acquisti pagati e non ancora consumati (rete caduta dopo il pagamento, consumo non riuscito): quelli che lo store
+   dice ancora aperti e le ricevute tenute nel telefono, una volta sola ciascuno, al server uno per volta. Una cassa
+   che arriva adesso per la prima volta si apre. */
+let recuperando = false;
 async function recuperaSospesi() {
   const p = ponte();
-  if (!p || typeof p.sospesi !== 'function' || !puoUfficiale()) return;
-  let lista = [];
-  try { lista = (await p.sospesi()) || []; } catch { lista = []; }
-  for (const a of lista) await consegnaAcquisto(a, true);
+  if (!p || !puoUfficiale() || recuperando) return;
+  recuperando = true;
+  try {
+    let lista = [];
+    if (typeof p.sospesi === 'function') { try { lista = (await p.sospesi()) || []; } catch { lista = []; } }
+    const viste = new Set(lista.map(chiaveDi));
+    for (const a of [...lista, ...ricevute().filter((x) => !viste.has(chiaveDi(x)))]) {
+      const r = await consegnaAcquisto(a, false);
+      if (r && r.cassa && !r.gia) { A.suona('busta'); apriPremio({ titolo: T.cassaAperta(T.casse[r.cassa.cassa]), busta: H.buste.oro.apertura, fatto: disegnaTutto, premi: premiDi(insieme(r.cassa)), cassa: cassaDaAprire(r.cassa) }); }
+    }
+  } finally { recuperando = false; }
 }
 
 // ---------- Premi: il percorso delle arene ----------

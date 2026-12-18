@@ -22,6 +22,12 @@
 // misure: altezza della busta, lato di un premio nell'elenco e lato del premio grande, in centesimi dell'altezza dello
 //   schermo. Con più di `molti` premi (una busta piena di carte, Alex 17/12) l'elenco li mostra piccoli, di lato
 //   `piccolo`.
+// cassa (Alex 18/12): l'apertura di una cassa del negozio. Entra e si scuote come una busta (coi tempi della breve o
+//   della lunga), poi il coperchio si apre: in `apre` la cassa chiusa lascia il posto a quella aperta, che si gonfia
+//   di `gonfia`; poi le buste escono una dopo l'altra, a `tra` millesimi l'una dall'altra, salgono in `volo` fino a `alto` parti
+//   dell'altezza dello schermo, a ventaglio largo `largo` parti della larghezza, girando fino a `gira` gradi, e
+//   spariscono; la cassa va via in `via`. lato: quanto è grande la cassa, in centesimi dell'altezza dello schermo;
+//   busta: quanto è alta una busta che esce, in centesimi dell'altezza.
 export const PREMIO = {
   breve: { entra: 420, onde: [[70, 4], [70, -4], [70, 5], [70, -5], [60, 3], [60, 0]], alone: .75, cresce: .05, pausa: 0, strappo: 220, lampo: 320, via: 200, scintille: 16 },
   lunga: { entra: 620, onde: [[300, 3], [300, -3], [220, 0], [240, 6], [220, -6], [190, 8], [170, -9], [160, 10], [130, -11], [120, 12], [100, -13], [100, 14], [90, -14], [140, 15]], alone: 1, cresce: .12, pausa: 280, strappo: 260, lampo: 480, via: 220, scintille: 34, uno: { sale: 460, resta: 950, via: 200 } },
@@ -29,6 +35,7 @@ export const PREMIO = {
   raggi: 16000, riposo: .34,
   sale: 420, tra: 150, riflesso: 620, guardia: 500, attesa: 1200,
   misure: { busta: 56, premio: 25, uno: 44, piccolo: 10, molti: 4 },
+  cassa: { apre: 260, gonfia: .12, tra: 120, volo: 720, alto: .3, largo: .55, gira: 24, via: 280, lato: 46, busta: 16 },
 };
 
 // ---------- La home di Fantatitano Tre Torri (src/casa/nuova, docs/nuovo-gioco/home.md, Alex 12/12) ----------
@@ -84,22 +91,27 @@ export const HOME_NUOVA = {
   },
   rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },
   /* Le casse del negozio (Alex, 17/12), a pagamento con Apple e Google: ognuna è un gruppo di buste aperte subito.
-     prodotto: l'ID del prodotto consumabile, uguale su App Store e Google Play; prezzo: solo per mostrarlo dove lo
-     store non dà il suo (il prezzo vero, nella valuta di chi compra, lo dice lo store); epica: almeno un'epica (o
-     meglio) sicura. Dentro ci sono solo le carte vendibili: carteBase (le carte senza persone) più i giocatori veri
+     prodotto: l'ID del prodotto consumabile, uguale su App Store e Google Play; prezzo: quello italiano, mostrato solo
+     se lo store non risponde (il prezzo vero, nella valuta e con le tasse di chi compra, lo dice lo store; Alex 18/12:
+     2,39 / 5,99 / 11,99 € in Italia, 1,99 / 4,99 / 9,99 € a San Marino); epica: almeno un'epica (o meglio) sicura.
+     figura: la cassa aperta (nel negozio); chiusa: la stessa cassa chiusa, che nell'apertura si scuote e si apre. Dentro ci sono solo le carte vendibili: carteBase (le carte senza persone) più i giocatori veri
      col consenso commerciale, letti dal server (supabase/010); mai le carte ancora chiuse dal cammino.
-     limiteGiorno: casse al giorno per account; arrivato lì il tasto «Compra» si spegne prima del pagamento (un
-     pagamento già fatto si consegna sempre).
+     Le casse a pagamento non hanno un tetto al giorno (Alex 18/12): si comprano quante si vuole, anche la stessa di fila.
      google (PR 3c, Alex 18/12): l'app Android (TWA fatta con PWABuilder, Google Play Billing attivo dalla versione
      2): pacchetto; metodo: quello della Digital Goods API e della Payment Request nell'app; api, tokenUri e scope:
      dove il server chiede a Google se l'acquisto è pagato (Play Developer API, con l'account di servizio). */
   casse: {
-    piccola: { prodotto: 'tretorri.cassa.piccola', prezzo: '0,99 €', buste: ['argento', 'argento', 'argento'], figura: 'cassa-piccola' },
-    media: { prodotto: 'tretorri.cassa.media', prezzo: '1,99 €', buste: ['oro', 'oro', 'argento', 'argento'], figura: 'cassa-media' },
-    grande: { prodotto: 'tretorri.cassa.grande', prezzo: '2,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande' },
+    piccola: { prodotto: 'tretorri.cassa.piccola', prezzo: '2,39 €', buste: ['argento', 'argento', 'argento'], figura: 'cassa-piccola', chiusa: 'cassa-piccola-chiusa' },
+    media: { prodotto: 'tretorri.cassa.media', prezzo: '5,99 €', buste: ['oro', 'oro', 'argento', 'argento'], figura: 'cassa-media', chiusa: 'cassa-media-chiusa' },
+    grande: { prodotto: 'tretorri.cassa.grande', prezzo: '11,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande', chiusa: 'cassa-grande-chiusa' },
   },
   negozio: {
-    limiteGiorno: 10, carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'],
+    carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'],
+    /* prezzi: quante volte si chiedono i prezzi allo store se non risponde, e quanti millesimi tra una volta e l'altra.
+       ricevute: per quanti millesimi il telefono tiene la ricevuta di un acquisto non ancora consumato, per rimandarla
+       al server a ogni ingresso, e quante al massimo (Alex 18/12: dopo una cassa non se ne poteva comprare un'altra). */
+    prezzi: { tentativi: 3, attesa: 1500 },
+    ricevute: { tieni: 7 * 86400000, massimo: 10 },
     google: {
       pacchetto: 'app.fantatitano.site', metodo: 'https://play.google.com/billing',
       api: 'https://androidpublisher.googleapis.com/androidpublisher/v3', tokenUri: 'https://oauth2.googleapis.com/token',

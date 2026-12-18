@@ -83,7 +83,8 @@ async function partita(corpo, funzione) {
   try {
     const { data, error } = await entro(sb.functions.invoke(funzione, { body: corpo }));
     if (!error) return data || null;
-    try { const j = await error.context.json(); return j && j.errore ? { errore: String(j.errore) } : null; } catch { return null; }
+    // con l'errore passano anche finisci e consumato (l'acquisto di un altro account: si chiude lo stesso)
+    try { const j = await error.context.json(); return j && j.errore ? { errore: String(j.errore), ...(j.finisci ? { finisci: true } : {}), ...(j.consumato ? { consumato: true } : {}) } : null; } catch { return null; }
   } catch { return null; }
 }
 

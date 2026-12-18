@@ -140,7 +140,7 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
 - **Dopo la beta, prima del 24 gennaio (Alex, 17/12)**, in quest'ordine: 1) classifica generale con le coppe scritte
   dal server (fatta il 17/12); 2) livelli dei personaggi (carte + monete; Alex 17/12: +6% vita e danno a livello,
   massimo 9 al lancio, bot per arena 1-2 / 3-5 / 5-7, amichevoli tutte al livello 1), buste con le carte (2a: progressi,
-  collezione e buste sul server, fatta il 17/12; 2b: i livelli in partita, fatta il 17/12), casse a pagamento da 0,99 / 1,99 / 2,99 € con le probabilità mostrate (App Store e Google Play), tutto
+  collezione e buste sul server, fatta il 17/12; 2b: i livelli in partita, fatta il 17/12), casse a pagamento da 2,39 / 5,99 / 11,99 € (Italia, dal 18/12) con le probabilità mostrate (App Store e Google Play), tutto
   sul server; 3) clan senza chat libera (se il tempo manca, dopo il lancio). Personaggi nuovi dopo il lancio, uno alla
   volta, solo con consenso commerciale.
 - **Negozio (Alex, 17/12):** 3a fatta il 17/12 (casse, probabilità, server, 010); 3b acquisti Apple nell'app iOS

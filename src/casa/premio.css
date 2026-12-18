@@ -16,6 +16,12 @@
 .pBusta img{position:absolute;inset:0;width:100%;height:100%}
 .pCorpo{clip-path:inset(8.6% 0 0 0)}
 .pStrappo{clip-path:inset(0 0 91.4% 0)}
+/* la cassa del negozio al posto della busta: quadrata, la chiusa sopra e l'aperta sotto, invisibile finché si apre */
+.pBusta.pCassa{height:calc(var(--vh)*var(--cassa));aspect-ratio:1}
+.pBusta .pAperta{opacity:0}
+/* le buste che escono dalla cassa: partono dal centro, le fa volare premio.js */
+.pVolo{position:relative;width:0;height:0;pointer-events:none}
+.pVolo img{position:absolute;height:calc(var(--vh)*var(--volo));width:auto;aspect-ratio:139/222;left:calc(var(--vh)*var(--volo)*-.313);top:calc(var(--vh)*var(--volo)*-.5);opacity:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .pScintille{position:relative;width:0;height:0;pointer-events:none}
 .pScintille i{position:absolute;left:0;top:0;margin:-3px;border-radius:50%;background:#FFE9A6;box-shadow:0 0 6px 1px rgba(255,214,102,.85);opacity:0}
 .pScintille .rombo{border-radius:1px;background:#fff;rotate:45deg}

@@ -66,3 +66,24 @@ export async function verificaGoogle(ricevuta, env, fetchFn) {
   const transazione = typeof a.orderId === 'string' && a.orderId ? a.orderId : `token:${await impronta(ricevuta.token)}`;
   return { transazione, prodotto: ricevuta.prodotto };
 }
+
+/* Consuma un acquisto consegnato (Alex, 18/12: dopo la prima cassa non se ne poteva comprare un'altra). Lo fa il
+   server con la Play Developer API (purchases.products.consume), non il telefono: nell'app la Digital Goods API
+   rispondeva «clientAppError» e l'acquisto restava di chi l'aveva fatto, così Google non lo lasciava ricomprare.
+   Consumato, lo stesso prodotto si può comprare ancora. Torna true se Google l'ha consumato (o lo era già). */
+export async function consumaGoogle(ricevuta, env, fetchFn) {
+  if (!ricevuta || typeof ricevuta.prodotto !== 'string' || typeof ricevuta.token !== 'string') return false;
+  if (!/^[a-z0-9._]{1,100}$/.test(ricevuta.prodotto) || ricevuta.token.length < 10 || ricevuta.token.length > 2000) return false;
+  let chiave;
+  try { chiave = JSON.parse(env.GOOGLE_PLAY_CHIAVE || ''); } catch { return false; }
+  if (!chiave || !chiave.client_email || !chiave.private_key) return false;
+  const token = await accessoGoogle(chiave, fetchFn);
+  const base = `${G.api}/applications/${encodeURIComponent(G.pacchetto)}/purchases/products/${encodeURIComponent(ricevuta.prodotto)}/tokens/${encodeURIComponent(ricevuta.token)}`;
+  const r = await fetchFn(`${base}:consume`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  if (r.ok) return true;
+  // Google dice di no (per esempio è già consumato): si guarda com'è l'acquisto adesso
+  const g = await fetchFn(base, { headers: { Authorization: `Bearer ${token}` } });
+  if (!g.ok) return false;
+  const a = await g.json();
+  return !!a && a.consumptionState === 1;
+}

@@ -60,6 +60,9 @@ const SEGRETO = 'chiave-della-diretta-di-prova-0123456789';
 /* lo store finto: una ricevuta «buona:<transazione>:<prodotto>» è un acquisto pagato, il resto no (come uno store
    che non conferma) */
 const STORE = { prova: async (r) => { const m = /^buona:([\w-]+):([\w.]+)$/.exec(String(r || '')); return m ? { transazione: m[1], prodotto: m[2] } : null; } };
+// il consumo finto: si segna; le transazioni che cominciano con «nc» lo store non le consuma, come Google che non risponde
+const consumati = [];
+const CONSUMA = { prova: async (r) => { consumati.push(r); return !/^buona:nc/.test(String(r)); } };
 const ENV = { SUPABASE_URL: 'https://finto', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_finto"}', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_finto"}' };
 async function finto(url, o) {
   const nome = url.split('/rpc/')[1], h = o.headers;
@@ -72,7 +75,7 @@ async function finto(url, o) {
 const chiama = async (chi, corpo, segreto = null) => {
   const h = chi ? { Authorization: `Bearer ${chi}` } : {};
   if (segreto) h['x-segreto'] = segreto;
-  const r = await gestisci(new Request('https://f/', { method: 'POST', headers: h, body: JSON.stringify(corpo) }), ENV, finto, STORE);
+  const r = await gestisci(new Request('https://f/', { method: 'POST', headers: h, body: JSON.stringify(corpo) }), ENV, finto, STORE, CONSUMA);
   return { stato: r.status, ...(await r.json()) };
 };
 
@@ -213,7 +216,7 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
   const neg = await chiama('t1', { azione: 'negozio' });
   const pr = neg.casse && neg.casse.piccola && neg.casse.piccola.probabilita;
   const somma = pr ? pr.rarita.reduce((n, r) => n + r.percento, 0) : 0;
-  ok(neg.limite === H.negozio.limiteGiorno && neg.oggi === 0 && neg.casse.grande.prodotto === 'tretorri.cassa.grande', `negozio: ${JSON.stringify(neg).slice(0, 150)}`);
+  ok(!('limite' in neg) && neg.oggi === 0 && neg.casse.grande.prodotto === 'tretorri.cassa.grande', `negozio: ${JSON.stringify(neg).slice(0, 150)}`);
   ok(pr && Math.abs(somma - 100) < 0.2 && pr.carte === 45, `probabilità che non fanno 100: ${somma} ${JSON.stringify(pr)}`);
   // Tito è ancora chiuso: la leggendaria non c'è e le altre fanno 100; aperto, c'è all'1%
   ok(t.dati.chiuse.includes('tito') ? !pr.rarita.some((r) => r.rarita === 'leggendaria') : pr.rarita.some((r) => r.rarita === 'leggendaria' && r.percento === 1), `Tito nelle probabilità: ${JSON.stringify(pr.rarita)}`);
@@ -231,20 +234,28 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
   const prima = structuredClone(riga('t1').dati), copie = (d) => Object.values(d.collezione).reduce((n, c) => n + c.copie, 0);
   const c1 = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' });
   const dopo = riga('t1').dati;
-  ok(c1.stato === 200 && c1.finisci && c1.cassa && c1.cassa.buste.length === 5 && copie(dopo) - copie(prima) === 5 * H.buste.oro.carte && dopo.monete > prima.monete,
+  ok(c1.stato === 200 && c1.finisci && c1.consumato === true && consumati.at(-1) === 'buona:tx1:tretorri.cassa.grande' && c1.cassa && c1.cassa.buste.length === 5 && copie(dopo) - copie(prima) === 5 * H.buste.oro.carte && dopo.monete > prima.monete,
     `cassa grande: ${JSON.stringify(c1).slice(0, 160)}`);
   ok(c1.cassa.buste.some((b) => Object.keys(b.carte).some((k) => ['epica', 'leggendaria'].includes(MAZZO_RARITA(k)))), 'la cassa grande senza epica');
   ok(c1.cassa.buste.every((b) => Object.keys(b.carte).every((k) => !prima.chiuse.includes(k))), 'una carta chiusa dalla cassa');
   // la stessa transazione due volte: niente doppio, stessa cassa
   const c2 = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' });
-  ok(c2.gia && c2.finisci && JSON.stringify(c2.cassa) === JSON.stringify(c1.cassa) && copie(riga('t1').dati) === copie(dopo) && db.acquisti.length === 1, `la stessa cassa due volte: ${JSON.stringify(c2).slice(0, 120)}`);
+  ok(c2.gia && c2.finisci && c2.consumato === true && JSON.stringify(c2.cassa) === JSON.stringify(c1.cassa) && copie(riga('t1').dati) === copie(dopo) && db.acquisti.length === 1, `la stessa cassa due volte: ${JSON.stringify(c2).slice(0, 120)}`);
   // un altro account con la stessa transazione: niente
   ok((await chiama('t2', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' })).errore === 'altro', 'la cassa di un altro');
-  // il tetto del giorno: il negozio lo dice, ma un pagamento fatto si consegna sempre
-  for (let i = 2; i <= H.negozio.limiteGiorno + 1; i++) await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: `buona:tx${i}:tretorri.cassa.piccola` });
-  const pieno = await chiama('t1', { azione: 'negozio' });
-  ok(pieno.oggi === H.negozio.limiteGiorno + 1 && db.acquisti.filter((a) => a.user === 't1').length === H.negozio.limiteGiorno + 1, `un pagamento oltre il tetto non consegnato: ${pieno.oggi}`);
+  // la stessa cassa comprata tante volte di fila (Alex 18/12): ogni acquisto nuovo si consegna e si consuma, nessun tetto
+  const tante = [];
+  for (let i = 2; i <= 16; i++) tante.push(await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: `buona:tx${i}:tretorri.cassa.piccola` }));
+  const dopoTante = await chiama('t1', { azione: 'negozio' });
+  ok(tante.every((x) => x.stato === 200 && x.cassa && !x.gia && x.consumato === true) && dopoTante.oggi === 16 && db.acquisti.filter((a) => a.user === 't1').length === 16, `la stessa cassa più volte: ${JSON.stringify(tante.map((x) => x.errore || (x.gia ? 'gia' : x.consumato)))}`);
+  // lo store che non consuma: la cassa arriva lo stesso e il telefono sa che deve chiuderla lui; rimandata, non si raddoppia
+  const nc = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:nc1:tretorri.cassa.media' });
+  const nc2 = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:nc1:tretorri.cassa.media' });
+  ok(nc.cassa && nc.consumato === false && nc.finisci && nc2.gia && nc2.consumato === false && db.acquisti.length === 17, `consumo non riuscito: ${JSON.stringify([nc.consumato, nc2.gia])}`);
+  // l'acquisto di un altro account: niente cassa, ma si consuma (così non resta bloccato)
+  const al = await chiama('t2', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx3:tretorri.cassa.piccola' });
+  ok(al.errore === 'altro' && al.finisci && al.consumato === true, `un acquisto di un altro: ${JSON.stringify(al)}`);
 }
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
-console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse)`);
+console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse comprate più volte e consumate)`);

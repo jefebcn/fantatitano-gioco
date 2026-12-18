@@ -23,10 +23,11 @@ const premio = (p, lato) => `<span class="pPremio"><span class="pFig" style="--i
 // sta prima del tabellone della partita. Nella home nuova, src/casa/nuova, che non ce l'ha, in fondo alla pagina
 const PRIMA = document.getElementById('vs');
 (PRIMA || document.body).insertAdjacentHTML(PRIMA ? 'beforebegin' : 'beforeend', `<div id="premio" class="nas" role="dialog" aria-modal="true">
-  <i class="pRaggi" aria-hidden="true"></i><i class="pAlone" aria-hidden="true"></i><span class="pBusta"></span><i class="pLampo" aria-hidden="true"></i><span class="pScintille" aria-hidden="true"></span><div class="pUno nas"></div>
+  <i class="pRaggi" aria-hidden="true"></i><i class="pAlone" aria-hidden="true"></i><span class="pBusta"></span><span class="pVolo" aria-hidden="true"></span><i class="pLampo" aria-hidden="true"></i><span class="pScintille" aria-hidden="true"></span><div class="pUno nas"></div>
   <div class="pDentro nas"><h3 id="prT"></h3><p id="prS"></p><div class="pLista" id="prL"></div><button class="bottone" id="prOk">${t('dopo.continua')}</button></div></div>`);
 const radice = document.getElementById('premio'), el = (s) => radice.querySelector(s), FORMA = ILLUSTRAZIONI['busta-giorno'];
 // le misure dello stile vengono da qui, così stanno in un posto solo
+radice.style.setProperty('--cassa', PREMIO.cassa.lato); radice.style.setProperty('--volo', PREMIO.cassa.busta);
 radice.style.setProperty('--busta', M.busta); radice.style.setProperty('--fig', M.premio); radice.style.setProperty('--uno', M.uno); radice.style.setProperty('--piccolo', M.piccolo); radice.style.setProperty('--forma', `${FORMA[0]}/${FORMA[1]}`);
 
 // corsa: cambia a ogni apertura e a ogni salto, così un'apertura interrotta smette di andare avanti. vive: le animazioni
@@ -40,7 +41,7 @@ function va(cosa, fotogrammi, durata, curva = 'ease-in-out', ritardo = 0, lista 
   const a = cosa.animate(fotogrammi, { duration: durata, delay: ritardo, easing: curva, fill: 'both' }); lista.push(a);
   return a.finished.catch(() => {});
 }
-function spegni() { for (const a of vive.concat(scie)) a.cancel(); if (giro) giro.cancel(); vive = []; scie = []; giro = null; avanti = null; el('.pScintille').textContent = ''; }
+function spegni() { for (const a of vive.concat(scie)) a.cancel(); if (giro) giro.cancel(); vive = []; scie = []; giro = null; avanti = null; el('.pScintille').textContent = ''; el('.pVolo').textContent = ''; }
 // una pausa che un tocco può far finire prima
 const pausa = (ms) => new Promise((si) => { const fine = () => { if (avanti === fine) avanti = null; si(); }; avanti = fine; setTimeout(fine, ms); });
 // aspetta che le immagini dentro `dove` siano pronte da disegnare, ma non più di PREMIO.attesa
@@ -79,6 +80,38 @@ async function busta(mia, T) {
   va(alone, [{ opacity: T.alone, transform: 'scale(1)' }, { opacity: PREMIO.riposo, transform: 'scale(1)' }], T.strappo + T.via, 'ease-out');
   await va(b, [{ opacity: 1, transform: `translateY(0) scale(${piena})` }, { opacity: 0, transform: `translateY(9%) scale(${piena * .92})` }], T.via, 'ease-in', T.strappo * .5);
 }
+/* La cassa del negozio (Alex 18/12): entra chiusa e si scuote come una busta, poi il coperchio si apre col lampo e
+   le scintille (la cassa chiusa lascia il posto a quella aperta, che si gonfia un poco), e dalla cassa escono le buste
+   che c'erano dentro: salgono a ventaglio girando e spariscono. Poi la cassa va via e si vedono i premi. */
+async function cassa(mia, T, buste) {
+  const b = el('.pBusta'), alone = el('.pAlone'), C = PREMIO.cassa, n = T.onde.length, piena = 1 + T.cresce; let prima = 0;
+  await pronte(b); if (mia !== corsa) return;
+  await va(b, [{ opacity: 0, transform: 'translateY(75%) scale(.6)' }, { opacity: 1, transform: 'translateY(-7%) scale(1.06)', offset: .5 }, { opacity: 1, transform: 'translateY(3%) scale(.97)', offset: .76 }, { opacity: 1, transform: 'translateY(0) scale(1)' }], T.entra, 'ease-out'); if (mia !== corsa) return;
+  for (let i = 0; i < n; i++) {
+    const [ms, gradi] = T.onde[i], a0 = i / n, a1 = (i + 1) / n;
+    va(alone, [{ opacity: a0 * T.alone, transform: `scale(${.5 + a0 * .5})` }, { opacity: a1 * T.alone, transform: `scale(${.5 + a1 * .5})` }], ms, 'linear');
+    await va(b, [{ transform: `rotate(${prima}deg) scale(${1 + a0 * T.cresce})` }, { transform: `rotate(${gradi}deg) scale(${1 + a1 * T.cresce})` }], ms); if (mia !== corsa) return; prima = gradi;
+  }
+  if (T.pausa) { await va(b, [{ transform: `rotate(${prima}deg) scale(${piena})` }, { transform: `rotate(0deg) scale(${piena})` }], T.pausa); if (mia !== corsa) return; }
+  // il coperchio si apre: la cassa aperta prende il posto di quella chiusa, col lampo e le scintille
+  va(b, [{ transform: `rotate(0deg) scale(${piena})` }, { transform: `rotate(0deg) scale(${piena * (1 + C.gonfia)})`, offset: .45 }, { transform: `rotate(0deg) scale(${piena})` }], C.apre * 2, 'ease-out');
+  va(el('.pChiusa'), [{ opacity: 1 }, { opacity: 0 }], C.apre, 'ease-out');
+  va(el('.pAperta'), [{ opacity: 0 }, { opacity: 1 }], C.apre, 'ease-out');
+  va(el('.pLampo'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 0, transform: 'scale(1.5)' }], T.lampo, 'ease-out', 0, scie);
+  scintille(T.scintille);
+  await pausa(C.apre); if (mia !== corsa) return;
+  // le buste escono dalla cassa, una dopo l'altra, a ventaglio
+  const volo = el('.pVolo'), alto = window.innerHeight, largo = window.innerWidth;
+  volo.innerHTML = buste.map((f) => figura(f, C.busta * FORMA[0] / FORMA[1])).join('');
+  const tutte = [...volo.children], q = tutte.length;
+  await Promise.all(tutte.map((im, i) => {
+    const x = q > 1 ? (i / (q - 1) - .5) * C.largo * largo : 0, y = -C.alto * alto * (1 - Math.abs(q > 1 ? i / (q - 1) - .5 : 0) * .5), gira = q > 1 ? (i / (q - 1) - .5) * 2 * C.gira : 0;
+    return va(im, [{ opacity: 0, transform: 'translate(0,0) scale(.3) rotate(0deg)' }, { opacity: 1, transform: `translate(${x * .55}px,${y * .7}px) scale(1) rotate(${gira * .6}deg)`, offset: .35 },
+      { opacity: 1, transform: `translate(${x}px,${y}px) scale(1.05) rotate(${gira}deg)`, offset: .75 }, { opacity: 0, transform: `translate(${x}px,${y * 1.08}px) scale(.85) rotate(${gira}deg)` }], C.volo, 'ease-out', i * C.tra);
+  })); if (mia !== corsa) return;
+  va(alone, [{ opacity: T.alone, transform: 'scale(1)' }, { opacity: PREMIO.riposo, transform: 'scale(1)' }], C.via, 'ease-out');
+  await va(b, [{ opacity: 1, transform: `scale(${piena})` }, { opacity: 0, transform: `translateY(9%) scale(${piena * .92})` }], C.via, 'ease-in');
+}
 // i premi uno alla volta, grandi al centro: ognuno sale col suo riflesso, resta, va via verso l'alto
 async function unoAllaVolta(mia) {
   const U = PREMIO.lunga.uno, dove = el('.pUno');
@@ -92,7 +125,7 @@ async function unoAllaVolta(mia) {
 
 // si vede l'elenco dei premi: la busta non c'è più, resta la luce dorata e i premi salgono uno dopo l'altro
 function mostra(conMoto) {
-  avanti = null; dalle = performance.now(); el('.pBusta').classList.add('nas'); el('.pUno').classList.add('nas'); el('.pDentro').classList.remove('nas'); radice.classList.add('aperto');
+  avanti = null; dalle = performance.now(); el('.pVolo').textContent = ''; el('.pBusta').classList.add('nas'); el('.pUno').classList.add('nas'); el('.pDentro').classList.remove('nas'); radice.classList.add('aperto');
   el('.pAlone').style.opacity = PREMIO.riposo;
   if (conMoto) [...el('#prL').children].forEach((p, i) => sale(p, PREMIO.sale, i * PREMIO.tra));
 }
@@ -113,9 +146,11 @@ export const premiDa = ({ monete = 0, gemme = 0, allenatori = 0, rarita = 'raro'
 /**
  * Apre un premio. titolo e sotto: le due scritte in cima all'elenco; premi: elenco di { figura, quanti, nota }, con
  * `figura` il nome di un'illustrazione e `nota` scritta sotto il numero (per esempio «allenatore raro»); busta:
- * 'giorno' (blu), 'percorso' (argento) o 'stagione' (oro, con l'apertura lunga); fatto: cosa fare quando si chiude.
+ * 'giorno' (blu), 'percorso' (argento) o 'stagione' (oro, con l'apertura lunga); fatto: cosa fare quando si chiude;
+ * cassa: { chiusa, aperta, buste } per una cassa del negozio al posto della busta: le illustrazioni della cassa chiusa e
+ * aperta e quelle delle buste che ne escono.
  */
-export function apriPremio({ titolo, sotto = '', premi, busta: quale = 'giorno', fatto = null }) {
+export function apriPremio({ titolo, sotto = '', premi, busta: quale = 'giorno', fatto = null, cassa: daCassa = null }) {
   const mia = ++corsa, lungo = quale === 'stagione', largo = M.busta * FORMA[0] / FORMA[1]; spegni(); quando = fatto;
   elenco = premi.filter((p) => p && p.quanti > 0);
   el('#prT').textContent = titolo; el('#prS').textContent = sotto; el('#prS').classList.toggle('nas', !sotto);
@@ -123,11 +158,14 @@ export function apriPremio({ titolo, sotto = '', premi, busta: quale = 'giorno',
   // tanti premi (una busta piena di carte): l'elenco li mostra piccoli, così stanno tutti nello schermo
   el('#prL').classList.toggle('pMolti', elenco.length > M.molti);
   // la busta è la stessa immagine due volte: il corpo, e il bordo in alto che si strappa
-  el('.pBusta').innerHTML = figura(`busta-${quale}`, largo, 'pCorpo') + figura(`busta-${quale}`, largo, 'pStrappo');
+  // con una cassa al posto della busta: la cassa chiusa e, sotto, la stessa aperta (premio.js, cassa)
+  el('.pBusta').classList.toggle('pCassa', !!daCassa);
+  el('.pBusta').innerHTML = daCassa ? figura(daCassa.chiusa, PREMIO.cassa.lato, 'pChiusa') + figura(daCassa.aperta, PREMIO.cassa.lato, 'pAperta')
+    : figura(`busta-${quale}`, largo, 'pCorpo') + figura(`busta-${quale}`, largo, 'pStrappo');
   radice.classList.remove('nas', 'aperto'); radice.classList.toggle('breve', !lungo); radice.classList.toggle('raggi', lungo);
   el('.pBusta').classList.remove('nas'); el('.pDentro').classList.add('nas'); el('.pUno').classList.add('nas'); el('.pAlone').style.opacity = '';
   // senza movimento (chi lo ha chiesto al telefono, o le prove automatiche) si vede subito il premio
   if (window.__fermo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return mostra(false);
   if (lungo) giro = el('.pRaggi').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: PREMIO.raggi, iterations: Infinity });
-  busta(mia, lungo ? PREMIO.lunga : PREMIO.breve).then(() => (mia === corsa && lungo && elenco.length > 1 ? unoAllaVolta(mia) : null)).then(() => { if (mia === corsa) mostra(true); });
+  (daCassa ? cassa(mia, lungo ? PREMIO.lunga : PREMIO.breve, daCassa.buste) : busta(mia, lungo ? PREMIO.lunga : PREMIO.breve)).then(() => (mia === corsa && lungo && elenco.length > 1 ? unoAllaVolta(mia) : null)).then(() => { if (mia === corsa) mostra(true); });
 }

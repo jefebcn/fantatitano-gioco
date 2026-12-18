@@ -6,7 +6,9 @@
    - nell'app con lo store (window.__negozio finto): prezzi dello store, un acquisto rimasto in sospeso consegnato
      entrando e chiuso con lo store, una cassa grande comprata: carte nella collezione, premio aperto, transazione
      chiusa; la stessa ricevuta due volte non dà due casse;
-   - arrivati al tetto del giorno il tasto «Compra» è spento prima del pagamento;
+   - la stessa cassa comprata più volte di fila: ogni volta arriva e il tasto resta acceso (niente tetto, Alex 18/12);
+     consumata dal server, il telefono non la chiude e non tiene la ricevuta; si apre la cassa chiusa, non la busta;
+   - la rete che cade dopo il pagamento: la ricevuta resta nel telefono e la cassa arriva al rientro;
    - nell'app Android (Google Play finto nella pagina) i tasti «Compra» coi prezzi di Google.
    Uso: npm run build && node scripts/prove/negozio.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
@@ -20,7 +22,8 @@ const srv = http.createServer((q, r) => {
 const ACCOUNT = `window.__account = {
   avvia: async () => ({ id: 't1', nome: 'Alex' }), carica: async () => null, salva: async () => ({ ok: true }), fantasy: async () => [],
   classifica: async () => [], classificaGenerale: async () => [], proprietario: async () => true, ammesso: async () => true, segna: async () => true,
-  partita: async (corpo) => window.__server(corpo),
+  // window.__rotto: la prossima consegna di una cassa non arriva al server (rete caduta dopo il pagamento)
+  partita: async (corpo) => { if (window.__rotto && corpo.azione === 'compra') { window.__rotto = false; return null; } return window.__server(corpo); },
 };`;
 // lo store finto nella pagina: prezzi suoi, una cassa pagata e rimasta in sospeso, le transazioni chiuse
 const STORE_PAGINA = `window.__negozio = {
@@ -31,7 +34,7 @@ const STORE_PAGINA = `window.__negozio = {
 };`;
 // Google Play finto nella pagina, come nell'app Android (PR 3c): la Digital Goods API e la Payment Request
 const GOOGLE_PAGINA = `window.getDigitalGoodsService = async (m) => m === 'https://play.google.com/billing' ? {
-  getDetails: async (ids) => ids.map((id, i) => ({ itemId: id, price: { currency: 'EUR', value: ['1.19', '2.39', '3.69'][i] } })),
+  getDetails: async (ids) => ids.map((id, i) => ({ itemId: id, price: { currency: 'EUR', value: ['2.39', '5.99', '11.99'][i] } })),
   consume: async () => {}, listPurchases: async () => [],
 } : null;
 window.PaymentRequest = window.PaymentRequest || class {};`;
@@ -65,6 +68,8 @@ srv.listen(0, async () => {
   const finto = async (url, o) => new Response(JSON.stringify(RPC[url.split('/rpc/')[1]](JSON.parse(o.body))), { status: 200 });
   const ENV = { SUPABASE_URL: 'https://finto', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_finto"}', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_finto"}' };
   const STORE = { prova: async (r) => { const m = /^buona:([\w-]+):([\w.]+)$/.exec(String(r || '')); return m ? { transazione: m[1], prodotto: m[2] } : null; } };
+  // il consumo dal server: tutto tranne la prima cassa (tx1) e il sospeso, che chiude il telefono come prima
+  const CONSUMA = { prova: async (r) => !/:(tx1|sospesa):/.test(String(r)) };
 
   const br = await chromium.launch(), guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
   // conStore: true lo store finto «prova», o il testo di uno script da mettere nella pagina
@@ -73,9 +78,9 @@ srv.listen(0, async () => {
     await ctx.addInitScript((s) => { window.__nuovaServer = 'ws://127.0.0.1:9'; localStorage.setItem('sb-nskgzpbcssnpfuxmbepa-auth-token', '{"finto":true}'); if (s) (0, eval)(s); }, conStore === true ? STORE_PAGINA : conStore || null);
     await ctx.route('**/nuova/account.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: ACCOUNT }));
     await ctx.exposeFunction('__server', async (corpo) => {
-      const r = await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: JSON.stringify(corpo) }), ENV, finto, STORE);
+      const r = await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: JSON.stringify(corpo) }), ENV, finto, STORE, CONSUMA);
       const j = await r.json();
-      return r.ok ? j : { errore: j.errore, ...(j.finisci ? { finisci: true } : {}) };
+      return r.ok ? j : { errore: j.errore, ...(j.finisci ? { finisci: true } : {}), ...(j.consumato ? { consumato: true } : {}) };
     });
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => guai.push(`errore nella pagina: ${e.message}`));
@@ -117,25 +122,41 @@ srv.listen(0, async () => {
     const r2 = await b.pg.evaluate(() => window.__server({ azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:tx1:tretorri.cassa.grande' }));
     ok(r2.gia && acquisti.length === 2 && copie(riga.dati) - prima === 5 * H.buste.oro.carte, 'la stessa ricevuta dà due casse');
 
-    // 3. il tetto del giorno: il tasto si spegne prima del pagamento
-    while (acquisti.length < H.negozio.limiteGiorno) acquisti.push({ transazione: `vecchia${acquisti.length}`, prodotto: 'tretorri.cassa.piccola' });
-    await b.pg.evaluate(() => window.__nuova.rientro()); await b.pg.waitForTimeout(1500);
-    const pieno = await b.pg.evaluate(() => ({ spenti: [...document.querySelectorAll('#p-premi [data-fa="compra"]')].every((t) => t.disabled), nota: (document.querySelector('#p-premi .negozio-nota') || {}).innerText || '', comprate: window.__comprate }));
-    await b.pg.tap('#p-premi [data-fa="compra"][data-cassa="piccola"]', { force: true, timeout: 2000 }).catch(() => {});
-    await b.pg.waitForTimeout(500);
-    const ancora = await b.pg.evaluate(() => window.__comprate);
-    ok(pieno.spenti && /al massimo 10 casse/.test(pieno.nota) && ancora === pieno.comprate, `tetto del giorno: ${JSON.stringify(pieno)} comprate dopo ${ancora}`);
-    await foto(b.pg, '5-tetto');
+    // 3. la stessa cassa più volte di fila (Alex 18/12): niente tetto, ogni acquisto arriva e si consuma sul server
+    ok(await b.pg.evaluate(() => [...document.querySelectorAll('#p-premi .cassa > img')].every((i) => /-chiusa@/.test(i.src))), 'nel negozio non si vede la cassa chiusa');
+    for (let k = 0; k < 3; k++) {
+      await b.pg.tap('#p-premi [data-fa="compra"][data-cassa="piccola"]');
+      await b.pg.waitForSelector('#premio:not(.nas)', { timeout: 15000 });
+      if (k === 0) {
+        const vista = await b.pg.evaluate(() => ({ chiusa: (document.querySelector('#premio .pChiusa') || {}).src || '', aperta: (document.querySelector('#premio .pAperta') || {}).src || '', busta: !!document.querySelector('#premio .pCorpo') }));
+        ok(/cassa-piccola-chiusa@/.test(vista.chiusa) && /cassa-piccola@/.test(vista.aperta) && !vista.busta, `l'apertura non è una cassa: ${JSON.stringify(vista)}`);
+        // con la cartella delle foto, alcuni momenti dell'apertura: si scuote chiusa, si apre, escono le buste
+        if (out) for (const [ms, n] of [[1600, 'a-chiusa'], [2000, 'b-aperta'], [400, 'c-buste'], [300, 'd-buste']]) { await b.pg.waitForTimeout(ms); await foto(b.pg, `5-cassa-${n}`); }
+      }
+      await chiudiPremi(b.pg);
+    }
+    const ripetute = await b.pg.evaluate(() => ({ comprate: window.__comprate, finite: window.__finite, ricevute: localStorage.getItem('tretorri.ricevute'), accesi: [...document.querySelectorAll('#p-premi [data-fa="compra"]')].every((t) => !t.disabled) }));
+    ok(acquisti.length === 5 && ripetute.comprate === 4 && ripetute.accesi && !ripetute.finite.some((f) => /tx[234]/.test(f)) && ripetute.ricevute === '[]', `la stessa cassa più volte: ${acquisti.length} ${JSON.stringify(ripetute)}`);
+    // 4. la rete cade dopo il pagamento: la ricevuta resta nel telefono e la cassa arriva al rientro
+    await b.pg.evaluate(() => { window.__rotto = true; });
+    await b.pg.tap('#p-premi [data-fa="compra"][data-cassa="media"]'); await b.pg.waitForTimeout(800);
+    const tenuta = await b.pg.evaluate(() => JSON.parse(localStorage.getItem('tretorri.ricevute') || '[]'));
+    ok(acquisti.length === 5 && tenuta.length === 1 && tenuta[0].ricevuta === 'buona:tx5:tretorri.cassa.media', `la ricevuta non è tenuta: ${JSON.stringify(tenuta)}`);
+    await chiudiPremi(b.pg);
+    await b.pg.evaluate(() => window.__nuova.rientro());
+    await b.pg.waitForFunction(() => localStorage.getItem('tretorri.ricevute') === '[]', null, { timeout: 15000 }).catch(() => guai.push('la ricevuta tenuta non arriva al rientro'));
+    ok(acquisti.length === 6 && acquisti[5].transazione === 'tx5', `dopo il rientro: ${JSON.stringify(acquisti.map((x) => x.transazione))}`);
+    await chiudiPremi(b.pg);
     await b.ctx.close();
 
     // 4. nell'app Android: il ponte con Google Play mette i tasti coi prezzi di Google (PR 3c)
     const c = await nuova(GOOGLE_PAGINA);
     await c.pg.tap('[data-va="premi"]'); await c.pg.waitForTimeout(1200); await foto(c.pg, '6-google');
     const tg = await c.pg.evaluate(() => [...document.querySelectorAll('#p-premi [data-fa="compra"]')].map((t) => t.innerText));
-    ok(tg.length === 3 && /1,19\s?€/.test(tg[0]) && /3,69\s?€/.test(tg[2]), `tasti con Google Play: ${JSON.stringify(tg)}`);
+    ok(tg.length === 3 && /2,39\s?€/.test(tg[0]) && /5,99\s?€/.test(tg[1]) && /11,99\s?€/.test(tg[2]), `tasti con Google Play: ${JSON.stringify(tg)}`);
     await c.ctx.close();
   } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
   await br.close(); srv.close();
   if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`negozio: ${guai.length} problemi`); process.exit(1); }
-  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, tetto del giorno, prezzi di Google Play)');
+  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, la stessa cassa più volte, cassa che si apre, ricevuta tenuta, prezzi di Google Play)');
 });
