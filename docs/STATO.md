@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Personaggi alla misura del genere (Alex, 18/12, con un video di una partita del genere):** misurati in caselle,
+  i personaggi di taglia umana (arcieri) sono alti sullo schermo 1,65 caselle, i grandi corazzati 3,5; la barra della
+  vita è larga circa una casella più il bollino. I nostri con la statura 3,2 erano alti 2 caselle: ora
+  `VISTA.statura` è 2,6 (1,65 caselle, 34 punti su un iPhone da 390) e `sopraUnita` 3,2. Nel plastico della home i
+  giocatori restano grandi come prima (`HOME_NUOVA.plastico.grandezza`). Solo grafica: la simulazione non cambia.
 - **Mappa della partita con le misure della foto del genere (Alex, 18/12: «prendi le proporzioni in modo
   millimetrico», «lati decorati ma tutto molto pulito»):** misurata la sua foto (iPhone 1179 × 2556). La griglia era
   già la stessa (18 × 32 caselle, corsie a 3,5 caselle dal bordo, fiume a metà); cambiavano l'inquadratura e

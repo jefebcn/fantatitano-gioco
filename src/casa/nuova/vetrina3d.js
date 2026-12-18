@@ -220,6 +220,8 @@ async function giocatori(carte) {
     const [x, z] = V.posti[i];
     // Tito, la mascotte, vola: il modello 3D sta appena sopra il prato, la figurina in volo si alza da sola
     f.radice.position.set(x, CARTE[f.carta].classe === 'mascotte' && f.tipo === 'modello' ? V.titoSu : 0, z);
+    // nel plastico i giocatori restano grandi come prima che in partita la statura scendesse a 2,6 (V.grandezza)
+    f.radice.scale.setScalar(V.grandezza);
     gruppo.add(f.radice);
     if (f.tipo === 'figurina') {
       // ognuna parte da un punto diverso della sua pausa, così non si muovono tutte insieme
