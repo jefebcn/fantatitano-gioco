@@ -991,9 +991,11 @@ async function alServer(corpo) {
   return null;
 }
 // il server non ha risposto o ha detto di no: si riallinea e lo si dice
-function nonRiuscito() {
+// dettaglio (facoltativo): la causa vera in piccolo, per esempio l'errore dello store, che i tester ci possono mandare
+function nonRiuscito(dettaglio = '') {
   sincronizzaCoppe();
-  apriFinestra(`<h2>${T.nonRiuscito}</h2><p>${T.controllaRete}</p>${chiudi}`);
+  const d = String(dettaglio || '').replace(/[<>&"']/g, '').slice(0, 160);
+  apriFinestra(`<h2>${T.nonRiuscito}</h2><p>${T.controllaRete}</p>${d ? `<p class="nota">${d}</p>` : ''}${chiudi}`);
 }
 
 // ---------- Fine partita: l'esito lasciato dalla partita, letto una volta sola ----------
@@ -1206,7 +1208,13 @@ async function caricaNegozio() {
     if (r && r.casse) negozio = r;
   }
   const p = ponte();
-  if (p && typeof p.prezzi === 'function') { try { prezzi = (await p.prezzi(Object.values(H.casse).map((c) => c.prodotto))) || {}; } catch { prezzi = {}; } }
+  if (p && typeof p.prezzi === 'function') {
+    // quanti prezzi ha dato lo store (0: si vedono quelli scritti in HOME_NUOVA.casse), e l'errore se non risponde
+    try { prezzi = (await p.prezzi(Object.values(H.casse).map((c) => c.prodotto))) || {}; P.evento('negozio_prezzi', { dallo_store: Object.keys(prezzi).length }); } catch (e) {
+      prezzi = {};
+      P.evento('prezzi_errore', { msg: `${(e && e.name) || 'errore'}: ${(e && e.message) || e}`.slice(0, 160) });
+    }
+  }
   disegnaPremi();
   recuperaSospesi();
 }
@@ -1257,7 +1265,13 @@ async function compraCassa(nome) {
     const r = await consegnaAcquisto(a, true);
     if (!r || !r.cassa) apriFinestra(`<h2>${T.casse[nome]}</h2><p>${T.pagamentoSospeso}</p>${chiudi}`);
     if (negozio && r && r.cassa && !r.gia) negozio.oggi++;
-  } catch { nonRiuscito(); } finally { inAcquisto = false; disegnaPremi(); }
+  } catch (e) {
+    /* Il pagamento non è partito (Alex, 18/12: la finestra di Google si chiudeva con «Non è andata» e non si sapeva
+       perché): l'errore dello store va nelle misure della beta e si legge sotto il messaggio. */
+    const msg = `${(e && e.name) || 'errore'}: ${(e && e.message) || e}`.slice(0, 160);
+    P.evento('cassa_errore', { cassa: nome, msg });
+    nonRiuscito(msg);
+  } finally { inAcquisto = false; disegnaPremi(); }
 }
 // gli acquisti pagati e non ancora consegnati (rete caduta dopo il pagamento): al server, uno per volta
 async function recuperaSospesi() {
