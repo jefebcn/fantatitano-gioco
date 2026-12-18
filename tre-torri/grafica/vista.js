@@ -61,6 +61,17 @@ export function creaVista(tela) {
     effetti.push({ m, da: ora, durata });
   };
 
+  /* L'area di una carta azione (VISTA.aree): disco pieno e bordo acceso, grande quanto l'area vera. «resta» si può dare
+     a parte (il punto della Rovesciata resta finché il pallone non arriva). */
+  const AR = VISTA.aree, aree = [];
+  const area = (A, colore, r, x, z, ora, resta = A.resta) => {
+    const g = new T.Group();
+    const vedi = (o) => new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: o, depthWrite: false });
+    const disco = new T.Mesh(new T.CircleGeometry(r, 48), vedi(A.disco)), bordo = new T.Mesh(new T.RingGeometry(r * (1 - AR.bordoLargo), r, 48), vedi(A.bordo));
+    g.add(disco, bordo); g.rotation.x = -Math.PI / 2; g.position.set(x, 0.07, z); scena.add(g);
+    aree.push({ g, disco, bordo, A, da: ora, resta });
+  };
+
   /* Le scintille dell'impatto: pochi pezzetti chiari che schizzano dal punto colpito e ricadono. Sono sempre gli
      stessi, rimessi in giro a ogni colpo; le direzioni vengono da un generatore suo, che non tocca la partita. */
   const SC = VISTA.scintille, scintille = [], ferme = [], casoScintille = semi(5519);
@@ -359,9 +370,9 @@ export function creaVista(tela) {
           const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.casa); m.userData.macerie = true; scena.add(m);
           anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.casa.x, v.casa.z, ora);
         }
-      } else if (e.t === 'rovesciata') anello('#FFFFFF', AZIONI.rovesciata.area / 1000, 0.6, X(e.x), Z(e.y), ora);
-      else if (e.t === 'fallo') anello('#FFD23F', AZIONI.fallo.area / 1000, 0.6, X(e.x), Z(e.y), ora);
-      else if (e.t === 'contropiede') anello(COLORI[e.lato], AZIONI.contropiede.raggio / 1000, 0.9, X(e.x), Z(e.y), ora);
+      } else if (e.t === 'rovesciata') area(AR.rovesciata, AR.rovesciata.colore, AZIONI.rovesciata.area / 1000, X(e.x), Z(e.y), ora);
+      else if (e.t === 'fallo') area(AR.fallo, AR.fallo.colore, AZIONI.fallo.area / 1000, X(e.x), Z(e.y), ora);
+      else if (e.t === 'contropiede') area(AR.contropiede, COLORI[e.lato], AZIONI.contropiede.raggio / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'cura') { const f = figure.get(e.id); if (f) anello('#5BE37A', 1.4, 0.5, f.radice.position.x, f.radice.position.z, ora); }
     }
     for (let i = lampi.length - 1; i >= 0; i--) {
@@ -391,6 +402,8 @@ export function creaVista(tela) {
       const resta = (a.scatta - s.passo) / PASSI_SECONDO;
       const b = new T.Vector3(X(a.x), 0.2, Z(a.y)), da = b.clone().add(new T.Vector3(0, 9, 3));
       calcia(da, b, ora, Math.max(0.1, resta), 0);
+      // il punto dove cadrà, grande quanto l'area, finché il pallone non arriva
+      area(AR.attesa, AR.attesa.colore, AZIONI.rovesciata.area / 1000, b.x, b.z, ora, Math.max(0, resta - AR.attesa.cresce));
       cadute.set(a.id, true);
     }
     for (let i = palloni.length - 1; i >= 0; i--) {
@@ -398,6 +411,15 @@ export function creaVista(tela) {
       if (k >= 1) { b.p.visible = false; deposito.push(b.p); palloni.splice(i, 1); continue; }
       b.p.position.lerpVectors(b.a, b.b, k); b.p.position.y += Math.sin(k * Math.PI) * b.alto;
       b.p.rotation.x += dt * 14;
+    }
+    for (let i = aree.length - 1; i >= 0; i--) {
+      const a = aree[i], A = a.A, t = ora - a.da, fine = A.cresce + a.resta + A.svanisce;
+      if (t >= fine) { scena.remove(a.g); for (const m of [a.disco, a.bordo]) { m.geometry.dispose(); m.material.dispose(); } aree.splice(i, 1); continue; }
+      // si allarga rallentando verso la fine, poi resta, poi sparisce
+      const k = A.cresce > 0 ? Math.min(1, t / A.cresce) : 1, via = t > A.cresce + a.resta ? 1 - (t - A.cresce - a.resta) / A.svanisce : 1;
+      const pulsa = A.pulsa ? 0.7 + 0.3 * Math.sin(t * A.pulsa * Math.PI * 2) : 1;
+      a.g.scale.setScalar(Math.max(0.01, 1 - (1 - k) * (1 - k)));
+      a.disco.material.opacity = A.disco * via; a.bordo.material.opacity = A.bordo * via * pulsa;
     }
     for (let i = effetti.length - 1; i >= 0; i--) {
       const e = effetti[i], k = (ora - e.da) / e.durata;
@@ -456,6 +478,8 @@ export function creaVista(tela) {
     for (const f of figure.values()) { scena.remove(f.radice); scena.remove(f.anello); if (f.ombra) scena.remove(f.ombra); if (f.piedistallo) scena.remove(f.piedistallo); }
     figure.clear();
     if (fantasma) { scena.remove(fantasma.f.radice); lascia(fantasma.f); fantasma = null; }
+    for (const a of aree) scena.remove(a.g);
+    aree.length = 0;
     for (const c of uscite) scena.remove(c.f.radice);
     uscite.length = 0;
     for (const t of torri.values()) scena.remove(t.gruppo);
