@@ -174,7 +174,8 @@ srv.listen(0, async () => {
   let giocate = 0;
   for (let i = 0; i < 16 && !giocate; i++) {
     await pg.touchscreen.tap(carte[i % 4], 790); await pg.waitForTimeout(200);
-    await pg.touchscreen.tap(i % 2 ? 300 : 95, 540); await pg.waitForTimeout(900);
+    // a metà tra il fiume e le nostre torri laterali (con l'inquadratura del 18/12 a 540 punti ci sono le torri)
+    await pg.touchscreen.tap(i % 2 ? 300 : 95, 470); await pg.waitForTimeout(900);
     giocate = await pg.evaluate(() => window.treTorri.stato().giocatori[0].giocate);
   }
   ok(giocate > 0, 'toccando una carta e poi il campo non si gioca nessuna carta');
