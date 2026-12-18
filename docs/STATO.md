@@ -1,6 +1,21 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Squadra, passo 1 (Alex, 18/12: «una cosa tipo i gruppi del genere ma col nome Squadra»):** la scheda Squadra
+  non è più «in costruzione».
+  - Senza squadra: «Crea squadra», le richieste mandate (si annullano), la ricerca per nome e le squadre consigliate
+    (non chiuse, con posto, prima le più forti).
+  - Creare: nome unico (3–20 lettere), frase, stemma fatto di forma e colore disegnati da noi, chi può entrare
+    (aperta, su richiesta, chiusa) e le coppe minime. Al massimo 30 giocatori.
+  - Con la squadra: stemma, nome, frase, coppe di tutti, regole; le richieste da accettare (capitano e vice); i
+    compagni per coppe con ruolo, arena e «online» o «visto … fa». Toccando un compagno: «Sfida» (come per gli amici:
+    i compagni si sfidano anche senza essere amici), e secondo il ruolo nomina o togli vice, passa la fascia,
+    allontana. Capitano e vice cambiano frase, stemma e regole. «Esci dalla squadra»: il capitano lascia la fascia al
+    vice entrato prima, l'ultimo chiude la squadra.
+  - File: `supabase/013-tretorri-squadre.sql` (da applicare al database), `src/casa/nuova/squadra.js`,
+    `HOME_NUOVA.squadra`. I numeri sono sia nella config sia nel database: `scripts/prove/squadra-numeri.mjs` controlla
+    che siano gli stessi. Prove: `supabase/prove/013-squadre-prova.sql`, `scripts/prove/squadra.cjs` (anche in CI).
+  - Prossimi passi: la chat libera della squadra (con segnala, blocca e filtro), poi chiedere e regalare carte.
 - **Schieramento come nel genere (Alex, 18/12):** toccando o lasciando il dito oltre la linea del limite, il
   giocatore va sulla linea nella stessa colonna (sul fiume fuori dai ponti sulla riva, sopra una torre appena
   fuori): `puntoValido` in `tre-torri/sim/partita.js`, usato solo dal telefono (la regola resta `zonaValida`, la
