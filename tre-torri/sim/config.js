@@ -297,8 +297,10 @@ export const VISTA = {
   // Anello sotto le unità: viola le mie, arancio quelle dell'avversario.
   mio: '#7B4DFF',
   suo: '#FF4B2B',
-  // Altezza dei personaggi in caselle. A che quota sta chi vola lo dice la sua posa (posaVolo).
-  statura: 3.2,
+  /* Altezza dei personaggi in caselle. A che quota sta chi vola lo dice la sua posa (posaVolo). Alex, 18/12, col video
+     del genere: lì i personaggi di taglia umana (gli arcieri) sono alti sullo schermo 1,65 caselle, i nostri con 3,2
+     erano 2 caselle; con 2,6 sono 1,65 (34 punti su un iPhone da 390). */
+  statura: 2.6,
   // La macchia d'ombra a terra sotto chi vola: larga e profonda in stature, e quanto è scura.
   ombraVolo: { larga: 0.8, fonda: 0.6, scura: 0.42 },
   /* Chi vola non cammina in aria. Ci sono due pose, scelte dalla classe della carta (diClasse, le altre «disteso»):
@@ -393,7 +395,8 @@ export const VISTA = {
   vitaTorri: { livello: 11, corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31, staccoCorona: 0.26,
     bordo: 0.04, luce: 0.5, cifre: 0.41, largheCifre: 1.29, dentro: 0.16, contorno: 0.05, tinta: 0.15, mia: 0.5,
     oro: '#FCE13A', oroScuro: '#D99A12', bordoOro: '#4C2800' },
-  sopraUnita: 3.8,
+  // la barra di chi vola o non ha la testa: 0,6 caselle sopra la statura
+  sopraUnita: 3.2,
   /* La barra di chi sta a terra disegnato con la figurina: sopra la testa, a tante stature dai piedi contate lungo il
      verso «in su» dello schermo (la figurina sta dritta verso la telecamera, non verso il cielo). */
   sopraTesta: 1.16,
