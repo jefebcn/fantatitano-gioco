@@ -33,6 +33,8 @@ jobs:
         run: node tre-torri/strumenti/verifica.mjs
       - name: Funzione delle coppe (classifica generale) col database finto
         run: node scripts/prove/coppe-server.mjs
+      - name: Acquisti con Google Play (controllo sul server e ponte nell'app Android, Google finto)
+        run: node scripts/prove/google-play.mjs
       - name: Partita in diretta (stanza del server e due telefoni finti)
         run: npm run diretta
       - name: Tre Torri - stesso seed e stesse giocate danno lo stesso stato finale

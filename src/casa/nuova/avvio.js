@@ -16,6 +16,7 @@ import { CARTE, carta, figuraDi, ruoloDi, schedaDi, fiatoDi } from './carte.js';
 import * as N from './stato.js';
 import * as P from '../../ponte-tre-torri.js';
 import { apriPremio } from '../premio.js';
+import { ponteGoogle } from './negozio-google.js';
 import { inizia, avanza, fine } from './caricamento.js';
 import { seguiAltezza, toccaPerMisure } from './altezza.js';
 
@@ -1184,7 +1185,10 @@ const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && 
 // le probabilità vengono dal server, che sa quali carte sono vendibili; senza server, quelle delle sole carte senza persone
 const probabilitaDi = (nome) => (negozio && negozio.casse[nome] ? negozio.casse[nome].probabilita : N.probabilita(S, nome, H.negozio.carteBase));
 const pienoOggi = () => !!negozio && negozio.oggi >= negozio.limite;
+// nell'app Android il ponte con Google Play si prepara subito; il negozio lo aspetta prima di disegnare i tasti
+const googlePronto = ponteGoogle().catch(() => false);
 async function caricaNegozio() {
+  await googlePronto;
   if (puoUfficiale()) {
     const r = await window.__account.partita({ azione: 'negozio' }, CG.funzione);
     if (r && r.casse) negozio = r;

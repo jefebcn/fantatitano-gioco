@@ -89,13 +89,23 @@ export const HOME_NUOVA = {
      meglio) sicura. Dentro ci sono solo le carte vendibili: carteBase (le carte senza persone) più i giocatori veri
      col consenso commerciale, letti dal server (supabase/010); mai le carte ancora chiuse dal cammino.
      limiteGiorno: casse al giorno per account; arrivato lì il tasto «Compra» si spegne prima del pagamento (un
-     pagamento già fatto si consegna sempre). */
+     pagamento già fatto si consegna sempre).
+     google (PR 3c, Alex 18/12): l'app Android (TWA fatta con PWABuilder, Google Play Billing attivo dalla versione
+     2): pacchetto; metodo: quello della Digital Goods API e della Payment Request nell'app; api, tokenUri e scope:
+     dove il server chiede a Google se l'acquisto è pagato (Play Developer API, con l'account di servizio). */
   casse: {
     piccola: { prodotto: 'tretorri.cassa.piccola', prezzo: '0,99 €', buste: ['argento', 'argento', 'argento'], figura: 'cassa-piccola' },
     media: { prodotto: 'tretorri.cassa.media', prezzo: '1,99 €', buste: ['oro', 'oro', 'argento', 'argento'], figura: 'cassa-media' },
     grande: { prodotto: 'tretorri.cassa.grande', prezzo: '2,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande' },
   },
-  negozio: { limiteGiorno: 10, carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'] },
+  negozio: {
+    limiteGiorno: 10, carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'],
+    google: {
+      pacchetto: 'app.fantatitano.site', metodo: 'https://play.google.com/billing',
+      api: 'https://androidpublisher.googleapis.com/androidpublisher/v3', tokenUri: 'https://oauth2.googleapis.com/token',
+      scope: 'https://www.googleapis.com/auth/androidpublisher',
+    },
+  },
   perArena: .15,
   diamantiOra: 10,
   mazzi: 3,

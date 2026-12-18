@@ -18,6 +18,7 @@
    lo scrive con la chiave del server (tretorri_srv_stato e tretorri_srv_scrivi, solo service_role). Le regole sono in
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
 import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, cassaDi, statoDa, datiDa } from './regole.js';
+import { verificaGoogle } from './google.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -96,9 +97,9 @@ async function livelliDiretta(K, fetchFn, ids) {
 }
 
 /* Gli store che sanno dire se un acquisto è vero e pagato: per piattaforma una funzione (ricevuta, env, fetchFn) che
-   torna { transazione, prodotto } o null. In 3a non ce n'è ancora nessuno: Apple arriva con 3b, Google con 3c (le
-   chiavi solo nei segreti di Supabase). Le prove ne passano uno finto. */
-export const VERIFICATORI = {};
+   torna { transazione, prodotto } o null. Google dalla 3c (google.js, la chiave solo nei segreti di Supabase:
+   GOOGLE_PLAY_CHIAVE); Apple arriva con la 3b. Le prove ne passano uno finto. */
+export const VERIFICATORI = { google: verificaGoogle };
 
 /* Consegna una cassa pagata: lo store la conferma, poi progresso e acquisto si scrivono insieme. Lo stesso acquisto
    mandato due volte (rete caduta, due telefoni) si consegna una volta sola; il tetto del giorno qui non conta. */

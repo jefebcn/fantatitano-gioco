@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 18/12/2026
+- **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
+  Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
+  purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la
+  chiave nel segreto `GOOGLE_PLAY_CHIAVE`) e solo allora apre la cassa; poi il telefono consuma l'acquisto, così la
+  cassa si ricompra. Pagamenti rimasti a metà: consegnati al prossimo ingresso. Fuori dall'app Android niente tasto
+  «Compra». Manca: la chiave JSON nei segreti di Supabase (Alex) e una prova vera da un tester di licenza.
 - **Mappa della partita con le misure della foto del genere (Alex, 18/12: «prendi le proporzioni in modo
   millimetrico», «lati decorati ma tutto molto pulito»):** misurata la sua foto (iPhone 1179 × 2556). La griglia era
   già la stessa (18 × 32 caselle, corsie a 3,5 caselle dal bordo, fiume a metà); cambiavano l'inquadratura e

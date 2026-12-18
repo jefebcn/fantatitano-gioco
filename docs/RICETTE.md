@@ -133,8 +133,14 @@ Console solo per Fantatitano con «Visualizzazione di informazioni sull'app (sol
 le informazioni sulla qualità che aggiunge da sola), «Visualizzazione di dati finanziari» e «Gestione di ordini e
 abbonamenti». La sua chiave JSON la crea Alex e sta solo nei segreti di Supabase, mai nel repository. I tester di
 licenza sono nella lista «Titan Deck - tester acquisti», con RESPOND_NORMALLY: l'impostazione vale per tutte le app
-dell'account (anche SANDER). Prima delle tre casse (gli ID di `HOME_NUOVA.casse`, consumabili) serve il profilo
-pagamenti, che fa Alex. **App Store**: prima dei prodotti serve il contratto «Paid Apps» con banca e dati fiscali, che
+dell'account (anche SANDER). Profilo pagamenti «Alex Conti, Italia» collegato; la build con Google Play Billing è la
+versione 2 (1.0.0.1, PWABuilder, nel test interno) e le tre casse sono attive (prezzi base 0,99 / 1,99 / 2,99 € + IVA).
+Acquisti nell'app (PR 3c): il ponte è `src/casa/nuova/negozio-google.js` (Digital Goods API e Payment Request con
+`https://play.google.com/billing`, solo dentro l'app Android), il controllo sul server `supabase/funzioni/
+tretorri-partita/google.js` (purchases.products.get; dopo la consegna il telefono consuma l'acquisto). Il segreto in
+Supabase (Edge Functions → Secrets) si chiama **`GOOGLE_PLAY_CHIAVE`** e contiene tutto il JSON della chiave,
+incollato così com'è. Senza il segreto nessuna cassa si consegna (il pagamento resta nei sospesi e arriva quando il
+segreto c'è). Prova: `scripts/prove/google-play.mjs`. **App Store**: prima dei prodotti serve il contratto «Paid Apps» con banca e dati fiscali, che
 fa Alex.
 
 ## Amici e notifica della sfida
