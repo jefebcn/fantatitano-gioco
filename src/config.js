@@ -198,9 +198,10 @@ export const HOME_NUOVA = {
   /* amici: sfidare un amico dal gioco, senza link (Alex, 17/12, supabase/012). La home chiede ogni `ogni` millesimi
      se c'è una sfida per me (solo con la pagina in vista); la ricerca parte da `minimo` lettere, `attesa` millesimi
      dopo l'ultima battuta. funzione: quella che manda la notifica all'amico (supabase/funzioni/tretorri-avvisa), col
-     testo `avviso` ({nome} è chi sfida) e il link della sfida, lo stesso del link mandato a mano (indirizzo di
+     testo `avviso` ({nome} è chi sfida) e il link della sfida, lo stesso del link mandato a mano; avvisoAttesa: per
+     quanti millesimi al massimo si aspetta che la notifica parta prima di entrare nella stanza (indirizzo di
      `inviti`). */
-  amici: { ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
+  amici: { ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avvisoAttesa: 3000, avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
   fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
   // versione: il nome della versione del gioco, che parte con le segnalazioni dei tester (fase 5)
   versione: '0.5-beta',

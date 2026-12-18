@@ -9,6 +9,12 @@
   puro, tolto già da piccolo (sotto le ascelle), tranne il cuore dell'energia (attorno c'è azzurro). I file vecchi
   (`nanni_v1.webp`, il toro) restano nel bucket finché Alex non dice di toglierli; `giocatori/domagnano_9.webp` è
   dell'app e non si tocca.
+- **La sfida a un amico non arrivava (Alex, 18/12):** nei registri di Supabase la funzione della notifica
+  (`tretorri-avvisa`) non era mai stata chiamata e nessun telefono aveva chiesto le sfide. Tre cause: la home chiedeva
+  la notifica senza aspettarla e cambiava subito pagina, così la richiesta si perdeva (ora `sfidaAmico` la aspetta,
+  al massimo `HOME_NUOVA.amici.avvisoAttesa`); le sfide in arrivo si guardavano solo senza finestre aperte, e chi
+  sfida sta di solito nell'elenco degli amici (ora si mostrano anche lì); due amici che si sfidavano a vicenda
+  aspettavano ognuno nella sua stanza (ora chi sfida dopo entra in quella dell'altro). Prova: `amici.cjs`.
 - **Acquisti con Google Play nell'app Android (PR 3c, Alex 18/12):** dentro l'app (TWA, versione 2 con Google Play
   Billing) la home prende i prezzi da Google (Digital Goods API) e compra con la Payment Request di Google Play; il
   purchaseToken va al server, che lo controlla con la Play Developer API (`google.js`, account di servizio con la
