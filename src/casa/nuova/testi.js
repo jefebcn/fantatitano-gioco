@@ -142,7 +142,7 @@ export const T = {
   // i consigli di Tito: uno per carta del mazzo, più quelli che valgono sempre
   consigli: {
     tordella: 'Tordella attira chi arriva a terra: posalo davanti alla torre quando corre verso di te un\'ala.',
-    nanni: 'Nanni carica col toro: il suo primo colpo vale doppio. Mandalo contro l\'unità più forte.',
+    nanni: 'Nanni carica dalla nuvola: il suo primo colpo vale doppio. Mandalo contro l\'unità più forte.',
     pasolini: 'Pasolini con la ruspa prende meno colpi: mettilo davanti, gli altri passano dietro di lui.',
     azzurro: 'Azzurro vola col deltaplano sopra il fossato: lo fermano solo torri, tiri da lontano e unità in volo.',
     fusco: 'Fusco col cappello da mago rallenta chi gli sta vicino al primo colpo.',
@@ -202,7 +202,7 @@ export const T = {
   caselle: (n) => `${dec(n)} caselle`, secondi: (n) => `${dec(n)} secondi`,
   tratto: 'Tratto',
   // i temi dei personaggi (gli oggetti del pacchetto 3D di Alex) e cosa fa ogni tratto
-  temi: { nanni: 'Toro', pasolini: 'Ruspa', azzurro: 'Deltaplano', fusco: 'Cappello da mago', ulizio: 'Cappello da chef', bernardi: 'Arco', babboni: 'Moto', prandelli: 'Due pistole' },
+  temi: { nanni: 'Nuvola', pasolini: 'Ruspa', azzurro: 'Deltaplano', fusco: 'Cappello da mago', ulizio: 'Cappello da chef', bernardi: 'Arco', babboni: 'Moto', prandelli: 'Due pistole' },
   tratti: {
     corazza: { nome: 'Corazza', fa: 'Prende un quarto dei colpi in meno, ma va col passo lento.' },
     carica: { nome: 'Carica', fa: 'Scatta sul primo bersaglio e il primo colpo vale doppio.' },
