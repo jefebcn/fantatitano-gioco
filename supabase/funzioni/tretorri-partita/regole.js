@@ -42,8 +42,8 @@ const piano = (S, chiudi, apri, risposta) => ({ valori: valori(S), dati: datiDa(
 function chiudiAperte(S, aperte) {
   return aperte.map((p) => ({ id: p.id, stato: 'abbandonata', esito: 'sconfitta', coppe: N.registra(S, 'sconfitta').coppe, motivo: 'abbandono' }));
 }
-// un mazzo che si può giocare: fatto bene e senza carte ancora chiuse dal cammino
-const giocabile = (S, mazzo) => mazzoValido(mazzo) && !mazzo.some((k) => S.chiuse.includes(k));
+// un mazzo che si può giocare: fatto bene, senza carte ancora chiuse dal cammino né da trovare ancora mai trovate
+const giocabile = (S, mazzo) => mazzoValido(mazzo) && !mazzo.some((k) => N.bloccata(S, k));
 
 /** Una partita nuova. Contro il bot (tipo 'bot') il seme è un intero da 1 a 2^31-2 tirato dal server e il bot lo
     sceglie il server; in diretta (tipo 'diretta') seme e avversario li dà la stanza, e il risultato lo manda lei. */

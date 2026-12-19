@@ -184,6 +184,10 @@ export const CARTE = {
   prandelli: { nome: 'Prandelli', ruolo: 'A', classe: 'regista', tratto: 'raffica', modello: 'trefiori_24', ritratto: 'giocatori/trefiori_24.webp', rarita: 'epica' },
   babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1, rarita: 'rara' },
   tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true, rarita: 'leggendaria' },
+  /* Liverani (Alex, 19/12): la leggenda sul bolide, ala con la carica come Babboni e coi suoi numeri. Il modello è il
+     suo player_id nelle adesioni (leggenda_liverani), così il server lo mette nelle casse col consenso commerciale.
+     Si trova solo nelle casse e nelle buste, non nel cammino delle coppe. */
+  liverani: { nome: 'Liverani', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'leggenda_liverani', ritratto: 'figurine/liverani_carta_v1.webp', piuCosto: 1, rarita: 'leggendaria' },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata', rarita: 'epica' },
   fallo: { nome: 'Fallo tattico', azione: 'fallo', rarita: 'comune' },
   contropiede: { nome: 'Contropiede', azione: 'contropiede', rarita: 'rara' },
@@ -709,7 +713,7 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203 },
+  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -735,12 +739,15 @@ export const FIGURINE = {
     bernardi: { colonne: 5, righe: 6, gesti: { giu: 0, colpoGiu: 1, colpoGiuBis: 2, su: 3, colpoSu: 4, fermoSu: 5 } },
     // Pasolini sulla ruspa (Alex, 17/12), 5 × 4: 0 avanza di fronte, 1 colpo con la chiave di fronte, 2 e 3 di schiena
     pasolini: { colonne: 5, righe: 4, gesti: { giu: 0, colpoGiu: 1, su: 2, colpoSu: 3 } },
+    /* Liverani sul bolide (Alex, 19/12), 6 × 5: 0 avanza di fronte, 1 lancia il panino di fronte, 2 di schiena dritto
+       (non serve, il primo foglio ce l'ha), 3 avanza di schiena, 4 lancia il panino di schiena */
+    liverani: { colonne: 6, righe: 5, gesti: { giu: 0, colpoGiu: 1, su: 3, colpoSu: 4 } },
   },
   obliquo: 0.38,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato; Nanni sulla nuvola (18/12) nello stesso ordine. */
-  ordine: { prandelli: [1, 0, 2, 4, 3], nanni: [1, 0, 2, 4, 3] },
+  ordine: { prandelli: [1, 0, 2, 4, 3], nanni: [1, 0, 2, 4, 3], liverani: [1, 0, 2, 4, 3] },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,

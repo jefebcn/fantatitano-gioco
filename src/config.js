@@ -142,6 +142,9 @@ export const HOME_NUOVA = {
   perArena: .15,
   diamantiOra: 10,
   mazzi: 3,
+  /* daTrovare (Alex, 19/12): le carte che si usano solo dopo averne trovata almeno una copia in una cassa o in una
+     busta; finché non c'è si vedono col lucchetto. Non sono nel cammino delle coppe. Liverani, la leggenda sul bolide. */
+  daTrovare: ['liverani'],
   ricerca: { attesa: [3000, 5000], vs: 1800, massimo: 8000, scarto: 40 },
   /* Il plastico 3D al centro di Gioca (src/casa/nuova/vetrina3d.js): l'arena della partita in piccolo, su uno
      zoccolo, vista dall'alto come nelle schermate che Alex ha mandato il 13/12.

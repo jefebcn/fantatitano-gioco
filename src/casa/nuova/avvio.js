@@ -1145,6 +1145,8 @@ function livelloHtml(k) {
 function cartaFuori(k) {
   // una carta chiusa è grigia, col lucchetto e le coppe del premio che la apre: toccandola si vede solo la scheda
   if (N.chiusa(S, k)) return `<div class="tiene chiusa">${cartaHtml(k)}<span class="lucchetto">${LUCCHETTO}<b>${T.apreA(N.coppeDi(k))}</b></span></div>`;
+  // una carta da trovare (Liverani) ancora mai trovata: col lucchetto, si trova nelle casse e nelle buste
+  if (N.daTrovare(S, k)) return `<div class="tiene chiusa">${cartaHtml(k)}<span class="lucchetto">${LUCCHETTO}<b>${T.daTrovareBreve}</b></span></div>`;
   return `<div class="tiene">${cartaHtml(k)}${k === aperta ? `<div class="bolla"><button class="tasto primo" data-usa="${k}">${T.usaBreve}</button><button class="tasto" data-info="${k}">${T.info}</button></div>` : ''}</div>`;
 }
 function disegnaMazzo() {
@@ -1157,13 +1159,13 @@ function disegnaMazzo() {
     ${cambio ? `<div class="cambiata" role="status"><b>${T.entra(carta(cambio.entra).nome, carta(cambio.esce).nome)}</b><small>${T.fiatoDaA(T.dec(cambio.prima), T.dec(cambio.dopo))}</small></div>` : ''}
     <div class="carte mazzo pannello">${m.map((k, i) => cartaHtml(k, i, segni(i))).join('')}</div>
     <div class="sotto"><span class="goccia"><img src="${IC('fiato')}" alt=""><span>${T.fiatoMedio}</span><b>${T.dec(N.fiatoMedio(m))}</b></span><span class="nota">${T.salvato}</span></div>
-    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${[...N.fuori(S).filter((k) => !N.chiusa(S, k)), ...N.fuori(S).filter((k) => N.chiusa(S, k))].map(cartaFuori).join('')}</div></div>`;
+    <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${[...N.fuori(S).filter((k) => !N.bloccata(S, k)), ...N.fuori(S).filter((k) => N.bloccata(S, k))].map(cartaFuori).join('')}</div></div>`;
   // il segno «Consigliata» sulla carta del mazzo da togliere
   if (guida) $(`#p-mazzo [data-posto="${guida.posto}"]`).insertAdjacentHTML('beforeend', `<span class="consigliata">${T.consigliata}</span>`);
 }
 // comincia la sostituzione: la carta k sta per entrare, si torna in cima al mazzo
 function scegli(k) {
-  if (N.chiusa(S, k)) return;
+  if (N.bloccata(S, k)) return;
   scelta = k; aperta = null; cambio = null; disegnaMazzo();
   $('#p-mazzo').scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1188,7 +1190,7 @@ $('#p-mazzo').addEventListener('click', (e) => {
     return;
   }
   // una carta fuori apre il suo menu, o lo chiude se era aperto, e annulla una sostituzione in corso
-  if (posto === undefined && N.chiusa(S, c.dataset.carta)) { aperta = scelta = null; disegnaMazzo(); return schedaCarta(c.dataset.carta); }
+  if (posto === undefined && N.bloccata(S, c.dataset.carta)) { aperta = scelta = null; disegnaMazzo(); return schedaCarta(c.dataset.carta); }
   if (posto === undefined) { const t = c.dataset.carta; aperta = aperta === t ? null : t; scelta = null; cambio = null; return disegnaMazzo(); }
   aperta = null;
   schedaCarta(c.dataset.carta);
@@ -1211,7 +1213,7 @@ function schedaCarta(k) {
     ${sc.tratto ? `<div class="tratto"><small>${T.tratto}</small><b>${sc.tratto.nome}</b><p>${sc.tratto.fa}</p></div>` : ''}
     <p>${sc.fa}</p>
     ${livelloScheda(k)}
-    <div class="tasti">${N.chiusa(S, k) ? `<p class="nota">${T.chiusaFino(N.coppeDi(k))}</p>` : nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, async (fa, b) => {
+    <div class="tasti">${N.chiusa(S, k) ? `<p class="nota">${T.chiusaFino(N.coppeDi(k))}</p>` : N.daTrovare(S, k) ? `<p class="nota">${T.daTrovare}</p>` : nelMazzo ? `<p class="nota">${T.nelMazzo}</p>` : `<button class="tasto primo" data-fa="usa">${T.usa}</button>`}${chiudi}</div>`, async (fa, b) => {
     if (fa === 'usa') { chiudiFinestra(); scegli(k); }
     if (fa === 'sali') {
       b.disabled = true;

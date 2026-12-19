@@ -65,13 +65,15 @@ export function leggi(testo) {
     const preso = (k) => premi.includes(H.cammino.premi.find((p) => p.carta === k).coppe);
     const chiuse = Array.isArray(s.chiuse) ? CHIUSE.filter((k) => (note.includes(k) ? s.chiuse.includes(k) : !preso(k))) : [];
     const record = Math.max(Number(s.record) || 0, Number(s.coppe) || 0);
-    const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) && !s.mazzi[i].some((k) => chiuse.includes(k)) ? s.mazzi[i] : m));
+    // e i mazzi con una carta da trovare non ancora trovata (HOME_NUOVA.daTrovare)
+    const collezione = collezioneDa(s.collezione), manca = (k) => daTrovare({ collezione }, k);
+    const mazzi = n.mazzi.map((m, i) => (Array.isArray(s.mazzi) && mazzoValido(s.mazzi[i]) && !s.mazzi[i].some((k) => chiuse.includes(k) || manca(k)) ? s.mazzi[i] : m));
     const attivo = s.attivo >= 0 && s.attivo < H.mazzi ? s.attivo : 0;
     /* Dal 15/12 il livello del bot non si sceglie più dalla home (Alex: il bot non si dichiara): una scelta salvata prima
        non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
     const livelloBot = null;
     return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record,
-      collezione: collezioneDa(s.collezione) };
+      collezione };
   } catch { return nuovo(); }
 }
 
@@ -370,6 +372,14 @@ export function prendiPremio(S, coppe, caso = Math.random) {
 }
 /** La carta è ancora chiusa? */
 export const chiusa = (S, k) => S.chiuse.includes(k);
+/** Una carta da trovare (HOME_NUOVA.daTrovare) ancora mai trovata: nessuna copia e mai salita di livello. Esce dalle
+    casse e dalle buste come le altre, ma nel mazzo entra solo dopo. */
+export function daTrovare(S, k) {
+  const c = S.collezione && S.collezione[k];
+  return H.daTrovare.includes(k) && !(c && (c.copie > 0 || c.livello > 1));
+}
+/** La carta non si può mettere nel mazzo: chiusa dal cammino o ancora da trovare. */
+export const bloccata = (S, k) => chiusa(S, k) || daTrovare(S, k);
 /** A quante coppe si apre una carta chiusa (il suo premio del cammino). */
 export const coppeDi = (k) => (H.cammino.premi.find((p) => p.carta === k) || {}).coppe;
 
