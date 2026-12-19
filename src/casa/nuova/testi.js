@@ -99,6 +99,8 @@ export const T = {
   entraDopo: (nome, coppe) => `${nome} entra nelle casse dopo le ${coppe} coppe.`,
   cassaAperta: (nome) => `${nome} aperta!`,
   pagamentoSospeso: 'Il pagamento è fatto: la cassa arriva appena torna la rete.',
+  // solo per il proprietario, sotto le casse: da dove vengono i prezzi sul tasto
+  prezziDa: (store, info) => (store ? `Prezzi dallo store${info && info.paese ? ` · negozio ${info.paese}` : ''}${info && info.valuta ? ` · ${info.valuta}` : ''}` : 'Prezzi di riserva: lo store non ha risposto'),
   acquistoAnnullato: 'Acquisto annullato', acquistoAnnullatoTesto: 'Non ti è stato addebitato nulla.',
   acquistoAttesa: 'Acquisto in attesa', acquistoAttesaTesto: 'Il pagamento aspetta un\'approvazione (per esempio di un genitore con «Chiedi di acquistare»). Appena è approvato, la cassa arriva da sola.',
   acquistoFallito: 'Acquisto non riuscito', acquistoFallitoTesto: 'Lo store non ha completato il pagamento e non ti è stato addebitato nulla. Riprova tra poco.',

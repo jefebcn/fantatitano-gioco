@@ -620,3 +620,4 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .fin .sq-errore:empty{display:none}
 .fin .sq-domanda{font-size:16px;font-weight:700}
 .sq-tu{font:800 10px/1 var(--testi);font-style:normal;text-transform:uppercase;letter-spacing:.5px;padding:3px 6px;border-radius:6px;color:#2B1700;background:var(--oro);vertical-align:2px}
+.negozio .negozio-fonte{margin-top:6px;text-align:center;font-size:12px;opacity:.8}
