@@ -63,23 +63,23 @@ ok((await verificaApple({ prodotto: 'tretorri.cassa.media', transazione: '12/../
 // ---------- il ponte nel telefono ----------
 ok((await ponteApple({})) === false, 'un ponte senza il plugin (browser)');
 ok((await ponteApple({ Capacitor: { getPlatform: () => 'android', Plugins: { AcquistiApple: {} } } })) === false, 'un ponte dell\'App Store su Android');
-let esito = 'fatto', avvisa = null;
+let esito = 'fatto', avvisa = null, cambiaNegozio = null;
 const finite = [];
 const plugin = {
-  prodotti: async ({ ids }) => ({ prezzi: Object.fromEntries(ids.map((id, i) => [id, ['2,39 €', '5,99 €', '11,99 €'][i]])) }),
+  prodotti: async ({ ids }) => ({ prezzi: Object.fromEntries(ids.map((id, i) => [id, ['2,39 €', '5,99 €', '11,99 €'][i]])), paese: 'ITA', valuta: 'EUR' }),
   compra: async ({ prodotto }) => {
     if (esito === 'errore') throw new Error('Il pagamento non è andato');
     return esito === 'fatto' ? { stato: 'fatto', prodotto, transazione: '2000000123' } : { stato: esito };
   },
   finisci: async ({ transazione }) => { finite.push(transazione); return { finita: transazione === '2000000123' }; },
   sospesi: async () => ({ acquisti: [{ prodotto: 'tretorri.cassa.piccola', transazione: '2000000456' }, { prodotto: '', transazione: '1' }] }),
-  addListener: async (nome, f) => { if (nome === 'transazione') avvisa = f; return { remove() {} }; },
+  addListener: async (nome, f) => { if (nome === 'transazione') avvisa = f; if (nome === 'negozio') cambiaNegozio = f; return { remove() {} }; },
 };
 const eventi = [];
 const win = { Capacitor: { getPlatform: () => 'ios', Plugins: { AcquistiApple: plugin } }, Event: class { constructor(t) { this.type = t; } }, dispatchEvent: (e) => eventi.push(e.type) };
 ok((await ponteApple(win)) === true && win.__negozio, 'il ponte nell\'app iOS');
 const prezzi = await win.__negozio.prezzi(['tretorri.cassa.piccola', 'tretorri.cassa.media', 'tretorri.cassa.grande']);
-ok(prezzi['tretorri.cassa.piccola'] === '2,39 €' && prezzi['tretorri.cassa.grande'] === '11,99 €', `i prezzi di StoreKit: ${JSON.stringify(prezzi)}`);
+ok(prezzi['tretorri.cassa.piccola'] === '2,39 €' && prezzi['tretorri.cassa.grande'] === '11,99 €' && win.__negozio.ultimo.paese === 'ITA' && win.__negozio.ultimo.valuta === 'EUR', `i prezzi di StoreKit: ${JSON.stringify(prezzi)} ${JSON.stringify(win.__negozio.ultimo)}`);
 const a = await win.__negozio.compra('tretorri.cassa.media');
 ok(a && a.piattaforma === 'apple' && a.ricevuta.prodotto === 'tretorri.cassa.media' && a.ricevuta.transazione === '2000000123', `l'acquisto: ${JSON.stringify(a)}`);
 esito = 'annullato';
@@ -99,7 +99,9 @@ const sosp = await win.__negozio.sospesi();
 ok(sosp.length === 1 && sosp[0].piattaforma === 'apple' && sosp[0].ricevuta.transazione === '2000000456', `i sospesi: ${JSON.stringify(sosp)}`);
 avvisa && avvisa({ prodotto: 'tretorri.cassa.piccola', transazione: '2000000789' });
 ok(eventi.includes('negozio:sospesi'), 'una transazione arrivata più tardi non avvisa la home');
+cambiaNegozio && cambiaNegozio({ paese: 'USA' });
+ok(eventi.includes('negozio:prezzi'), 'il negozio dell\'App Store cambiato non fa richiedere i prezzi');
 ok((await ponteApple(win)) === false, 'un secondo ponte sopra il primo');
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`app store: ${guai.length} problemi`); process.exit(1); }
-console.log('app store: tutto a posto (permesso ES256, consumabile pagato, sandbox, rimborsato, altra app, altro prodotto, non consumabile, senza segreti; ponte, prezzi, acquisto fatto, annullato, in attesa, fallito, chiusura, sospesi, avviso)');
+console.log('app store: tutto a posto (permesso ES256, consumabile pagato, sandbox, rimborsato, altra app, altro prodotto, non consumabile, senza segreti; ponte, prezzi, acquisto fatto, annullato, in attesa, fallito, chiusura, sospesi, avviso, negozio cambiato)');

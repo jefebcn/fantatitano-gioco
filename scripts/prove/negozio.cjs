@@ -42,7 +42,10 @@ const GOOGLE_PAGINA = `window.getDigitalGoodsService = async (m) => m === 'https
 window.PaymentRequest = window.PaymentRequest || class {};`;
 // l'App Store finto nella pagina, come nell'app iOS 1.3: il plugin AcquistiApple del guscio (StoreKit 2)
 const APPLE_PAGINA = `window.Capacitor = { getPlatform: () => 'ios', isNativePlatform: () => true, Plugins: { AcquistiApple: {
-  prodotti: async ({ ids }) => ({ prezzi: Object.fromEntries(ids.map((id, i) => [id, ['2,39 €', '5,99 €', '11,99 €'][i]])) }),
+  prodotti: async ({ ids }) => (window.__dollari ? { prezzi: Object.fromEntries(ids.map((id, i) => [id, ['$1.99', '$4.99', '$9.99'][i]])), paese: 'USA', valuta: 'USD', lingua: 'it_IT',
+      dettagli: Object.fromEntries(ids.map((id, i) => [id, { displayPrice: ['$1.99', '$4.99', '$9.99'][i], valuta: 'USD', prezzo: ['1.99', '4.99', '9.99'][i], locale: 'en_US' }])) }
+    : { prezzi: Object.fromEntries(ids.map((id, i) => [id, ['2,39 €', '5,99 €', '11,99 €'][i]])), paese: 'ITA', valuta: 'EUR', lingua: 'it_IT',
+      dettagli: Object.fromEntries(ids.map((id, i) => [id, { displayPrice: ['2,39 €', '5,99 €', '11,99 €'][i], valuta: 'EUR', prezzo: ['2.39', '5.99', '11.99'][i], locale: 'it_IT' }])) }),
   compra: async ({ prodotto }) => { const e = window.__esito || 'fatto'; if (e === 'errore') throw new Error('pagamento rifiutato'); return e === 'fatto' ? { stato: 'fatto', prodotto, transazione: '2000000' + (window.__n = (window.__n || 0) + 1) } : { stato: e }; },
   finisci: async ({ transazione }) => { (window.__finite ||= []).push(transazione); return { finita: true }; },
   sospesi: async () => ({ acquisti: [] }),
@@ -173,6 +176,14 @@ srv.listen(0, async () => {
     await d.pg.tap('[data-va="premi"]'); await d.pg.waitForTimeout(1200);
     const ta = await d.pg.evaluate(() => [...document.querySelectorAll('#p-premi [data-fa="compra"]')].map((t) => t.innerText));
     ok(ta.length === 3 && /11,99 €/.test(ta[2]), `tasti con l'App Store: ${JSON.stringify(ta)}`);
+    ok(/negozio ITA · EUR/.test(await d.pg.evaluate(() => (document.querySelector('#p-premi .negozio-fonte') || {}).innerText || '')), 'il proprietario non vede da dove vengono i prezzi');
+    const controllo = await d.pg.evaluate(() => (document.querySelector('#p-premi .negozio-controllo') || {}).innerText || '');
+    ok(/negozio ITA · lingua it_IT/.test(controllo) && /Cassa grande: «11,99 €» · EUR · 11\.99 · it_IT/.test(controllo), `il controllo dei prezzi di StoreKit: ${controllo}`);
+    // il negozio dell'App Store cambia (Alex 19/12: $1.99 sul tasto, 2,39 € da Apple): i prezzi si richiedono e cambiano
+    await d.pg.evaluate(() => { window.__dollari = true; window.dispatchEvent(new Event('negozio:prezzi')); }); await d.pg.waitForTimeout(500);
+    const tu = await d.pg.evaluate(() => [...document.querySelectorAll('#p-premi [data-fa="compra"]')].map((t) => t.innerText).join(' ') + ' | ' + document.querySelector('#p-premi .negozio-fonte').innerText);
+    ok(/\$9\.99/.test(tu) && /USA · USD/.test(tu) && /«\$9\.99» · USD · 9\.99 · en_US/.test(await d.pg.evaluate(() => document.querySelector('#p-premi .negozio-controllo').innerText)), `prezzi dopo il cambio di negozio: ${tu}`);
+    await d.pg.evaluate(() => { window.__dollari = false; window.dispatchEvent(new Event('negozio:prezzi')); }); await d.pg.waitForTimeout(500);
     const prova = async (esito) => {
       await d.pg.evaluate((e) => { window.__esito = e; }, esito);
       await d.pg.tap('#p-premi [data-fa="compra"][data-cassa="media"]'); await d.pg.waitForTimeout(600);

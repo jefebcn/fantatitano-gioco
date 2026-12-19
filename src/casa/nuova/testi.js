@@ -99,6 +99,12 @@ export const T = {
   entraDopo: (nome, coppe) => `${nome} entra nelle casse dopo le ${coppe} coppe.`,
   cassaAperta: (nome) => `${nome} aperta!`,
   pagamentoSospeso: 'Il pagamento è fatto: la cassa arriva appena torna la rete.',
+  // solo per il proprietario, sotto le casse: da dove vengono i prezzi sul tasto
+  prezziDa: (store, info) => (store ? `Prezzi dallo store${info && info.paese ? ` · negozio ${info.paese}` : ''}${info && info.valuta ? ` · ${info.valuta}` : ''}` : 'Prezzi di riserva: lo store non ha risposto'),
+  /* il controllo completo dei prezzi dell'App Store (Alex 19/12: $1.99 sul tasto, 2,39 € da Apple): negozio, lingua del
+     telefono e, per ogni cassa, displayPrice grezzo, valuta, prezzo numerico e lingua del formato di StoreKit */
+  prezziControllo: (i, nomi) => [`StoreKit · negozio ${i.paese || '? (serve la build 5)'} · lingua ${i.lingua || '?'}`,
+    ...nomi.map(([n, id]) => { const d = (i.dettagli && i.dettagli[id]) || {}; return `${n}: «${(i.grezzi && i.grezzi[id]) || d.displayPrice || '-'}» · ${d.valuta || '?'} · ${d.prezzo || '?'} · ${d.locale || '?'}`; })],
   acquistoAnnullato: 'Acquisto annullato', acquistoAnnullatoTesto: 'Non ti è stato addebitato nulla.',
   acquistoAttesa: 'Acquisto in attesa', acquistoAttesaTesto: 'Il pagamento aspetta un\'approvazione (per esempio di un genitore con «Chiedi di acquistare»). Appena è approvato, la cassa arriva da sola.',
   acquistoFallito: 'Acquisto non riuscito', acquistoFallitoTesto: 'Lo store non ha completato il pagamento e non ti è stato addebitato nulla. Riprova tra poco.',

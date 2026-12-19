@@ -1222,17 +1222,32 @@ async function caricaNegozio() {
     const r = await window.__account.partita({ azione: 'negozio' }, CG.funzione);
     if (r && r.casse) negozio = r;
   }
+  await caricaPrezzi();
+  recuperaSospesi();
+}
+/* I prezzi sul tasto vengono dallo store (App Store: displayPrice; Google Play: Digital Goods API), nella valuta e col
+   negozio di chi compra; quelli di HOME_NUOVA.casse solo se lo store non risponde. Si richiedono a ogni ingresso, quando
+   si torna nell'app e quando lo store avvisa che è cambiato il negozio (Alex 19/12: su iPhone il tasto diceva $1.99 e
+   la finestra di Apple 2,39 €). Il negozio e la valuta dello store li vede il proprietario sotto le casse. */
+let infoPrezzi = null;
+async function caricaPrezzi() {
   const p = ponte();
   if (p && typeof p.prezzi === 'function') {
     // quanti prezzi ha dato lo store (0: si vedono quelli scritti in HOME_NUOVA.casse), e l'errore se non risponde
-    try { prezzi = (await p.prezzi(Object.values(H.casse).map((c) => c.prodotto))) || {}; P.evento('negozio_prezzi', { dallo_store: Object.keys(prezzi).length }); } catch (e) {
-      prezzi = {};
+    try {
+      prezzi = (await p.prezzi(Object.values(H.casse).map((c) => c.prodotto))) || {};
+      infoPrezzi = p.ultimo && typeof p.ultimo === 'object' ? p.ultimo : null;
+      P.evento('negozio_prezzi', { dallo_store: Object.keys(prezzi).length, ...(infoPrezzi ? { paese: String(infoPrezzi.paese || '').slice(0, 8), valuta: String(infoPrezzi.valuta || '').slice(0, 8) } : {}) });
+    } catch (e) {
+      prezzi = {}; infoPrezzi = null;
       P.evento('prezzi_errore', { msg: `${(e && e.name) || 'errore'}: ${(e && e.message) || e}`.slice(0, 160) });
     }
   }
   disegnaPremi();
-  recuperaSospesi();
 }
+// lo store avvisa che è cambiato il negozio, o l'account: si richiedono i prezzi, e così quando si torna nell'app
+window.addEventListener('negozio:prezzi', () => caricaPrezzi());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ponte()) caricaPrezzi(); });
 function negozioHtml() {
   const p = ponte(), puo = p && puoUfficiale() && !inAcquisto;
   const nota = !p ? (inApp() ? T.negozioPresto : T.negozioApp) : !puoUfficiale() ? T.negozioAccedi : '';
@@ -1241,7 +1256,9 @@ function negozioHtml() {
       <div class="cassa-testo"><b>${T.casse[n]}</b><span>${T.dentroCassa[n]}</span>
         <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}><span>${T.compra}</span><b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
         <button class="quote" data-fa="probabilita" data-cassa="${n}">${T.probabilitaTasto}</button></div></div></div>`).join('')}</div>
-    ${nota ? `<p class="nota negozio-nota">${nota}</p>` : ''}</div>`;
+    ${nota ? `<p class="nota negozio-nota">${nota}</p>` : ''}
+    ${p && proprietarioSi ? `<p class="nota negozio-fonte">${T.prezziDa(Object.keys(prezzi).length > 0, infoPrezzi).replace(/[<>&"']/g, '')}</p>` : ''}
+    ${p && proprietarioSi && infoPrezzi && infoPrezzi.grezzi ? `<p class="nota negozio-fonte negozio-controllo">${T.prezziControllo(infoPrezzi, Object.entries(H.casse).map(([n, c]) => [T.casse[n], c.prodotto])).map((r) => r.replace(/[<>&"']/g, '')).join('<br>')}</p>` : ''}</div>`;
 }
 function apriProbabilita(nome) {
   const pr = probabilitaDi(nome), C = H.casse[nome];
