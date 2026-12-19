@@ -1,10 +1,10 @@
 # Stato — Fantatitano Tre Torri
 
 ## 19/12/2026
-- **Carta leggendaria Liverani (Alex, 19/12):** la leggenda sul bolide, ala con la carica e coi numeri di Babboni
+- **Carta leggendaria Liverani (Alex, 19/12):** la leggenda sul bolide, centrocampista; in campo ala con la carica e coi numeri di Babboni
   (`CARTE.liverani`, modello `leggenda_liverani`, il suo player_id: consenso p4 con la casella delle casse, verificato).
   Due fogli nel bucket (`figurine/liverani_v1.webp`, `figurine/liverani_diag_v1.webp`, righe del primo riordinate con
-  `FIGURINE.ordine`) e il ritratto `figurine/liverani_carta_v1.webp`; dai disegni è tolto lo stemma della marca d'auto
+  `FIGURINE.ordine`) e il ritratto `figurine/liverani_carta_v2.webp` (la card mandata da Alex; la v1, non usata, resta nel bucket); dai disegni è tolto lo stemma della marca d'auto
   (il cofano e il retro coperti col rosso intorno). Regola nuova `HOME_NUOVA.daTrovare`: la carta esce da casse e buste
   ma entra nel mazzo solo dopo averne trovata una copia (`N.daTrovare`, `N.bloccata`, anche sul server). Simulatore,
   1000 partite: Liverani 47,4%, nessuna anomalia; Tito passa da 53,7% a 55,3% (due ali con la carica rendono le

@@ -184,10 +184,11 @@ export const CARTE = {
   prandelli: { nome: 'Prandelli', ruolo: 'A', classe: 'regista', tratto: 'raffica', modello: 'trefiori_24', ritratto: 'giocatori/trefiori_24.webp', rarita: 'epica' },
   babboni: { nome: 'Babboni', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'domagnano_23', ritratto: 'giocatori/domagnano_23.webp', piuCosto: 1, rarita: 'rara' },
   tito: { nome: 'Tito', ruolo: 'L', classe: 'mascotte', tratto: null, modello: 'tito', leggendaria: true, rarita: 'leggendaria' },
-  /* Liverani (Alex, 19/12): la leggenda sul bolide, ala con la carica come Babboni e coi suoi numeri. Il modello è il
+  /* Liverani (Alex, 19/12): la leggenda sul bolide, centrocampista; in campo ala con la carica come Babboni e coi suoi
+     numeri (il ruolo è solo la scritta sulla carta). Il ritratto è quello della card che ha mandato Alex. Il modello è il
      suo player_id nelle adesioni (leggenda_liverani), così il server lo mette nelle casse col consenso commerciale.
      Si trova solo nelle casse e nelle buste, non nel cammino delle coppe. */
-  liverani: { nome: 'Liverani', ruolo: 'A', classe: 'ala', tratto: 'carica', modello: 'leggenda_liverani', ritratto: 'figurine/liverani_carta_v1.webp', piuCosto: 1, rarita: 'leggendaria' },
+  liverani: { nome: 'Liverani', ruolo: 'C', classe: 'ala', tratto: 'carica', modello: 'leggenda_liverani', ritratto: 'figurine/liverani_carta_v2.webp', piuCosto: 1, rarita: 'leggendaria' },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata', rarita: 'epica' },
   fallo: { nome: 'Fallo tattico', azione: 'fallo', rarita: 'comune' },
   contropiede: { nome: 'Contropiede', azione: 'contropiede', rarita: 'rara' },
