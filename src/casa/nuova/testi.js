@@ -50,7 +50,7 @@ export const T = {
   amiciOppure: 'Non è nella beta? Mandagli il link.',
   amichevole: 'Amichevole: coppe e premi non cambiano', rivincita: 'Rivincita',
   classificaTitolo: 'Classifica',
-  segnala: 'Segnala un problema',
+  segnala: 'Segnala un problema', tornaCasa: 'Torna a Fantatitano',
   segnalaTesto: 'Cosa è successo? Una riga basta: per video e commenti lunghi c\'è il gruppo WhatsApp dei tester.',
   segnalaEsempio: 'Per esempio: il ponte di sinistra sparisce quando giro il telefono',
   segnalaTecnici: 'Con la segnalazione partono anche telefono, schermo, versione del gioco e sezione.',

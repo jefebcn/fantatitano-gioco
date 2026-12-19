@@ -65,7 +65,9 @@ const pagine = $('#pagine');
 // ---------- barra in alto: livello, nome e coppe; monete e diamanti ----------
 function disegnaSu() {
   const liv = N.livelloGiocatore(S.esperienza);
-  $('.su').innerHTML = `<div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small><img src="${IC('trofeo')}" alt="">${T.nCoppe(S.coppe)}</small></div></div>
+  // la casetta riporta alla home di Fantatitano (Alex, 19/12: dal gioco non c'era un modo per tornare)
+  $('.su').innerHTML = `<a class="segnala casa" href="${H.fantasy.casa}" aria-label="${T.tornaCasa}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a>
+    <div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small><img src="${IC('trofeo')}" alt="">${T.nCoppe(S.coppe)}</small></div></div>
     <span class="saldo" aria-label="${T.monete}"><img src="${IL('icona-monete')}" alt="">${T.num(S.monete)}</span>
     <span class="saldo" aria-label="${T.diamanti}"><img src="${IL('icona-diamanti')}" alt="">${T.num(S.diamanti)}</span>
     ${ammessoSi ? `<button class="segnala" data-segnala aria-label="${T.segnala}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l1 2h5v9h-7l-1-2H7v8z"/></svg></button>` : ''}
@@ -226,7 +228,7 @@ function disegnaGioca() {
   $('#p-gioca .arena-su').innerHTML = `<span class="etichetta-arena">${T.arenaCorta(i + 1)}</span><h1 class="titolo-gioco">${A.nome}</h1>`;
   $('#p-gioca .arena-giu').innerHTML = `<div class="strada"><span>${dopo ? T.prossima(dopo.nome) : T.ultima}</span>
       <div class="barra-coppe"><img src="${IC('trofeo')}" alt=""><span class="riga"><i style="width:${Math.round(quota * 100)}%"></i></span><small>${dopo ? T.conto(S.coppe, dopo.da) : T.nCoppe(S.coppe)}</small></div></div>
-    <a class="fantasy" target="_blank" rel="noopener" hidden></a>`;
+    <a class="fantasy" hidden></a>`;
   disegnaFantasy();
   $('#p-gioca .posti').innerHTML = S.buste.map((b, k) => posto(b, k)).join('');
   // il pulsante del mazzo mostra il primo giocatore del mazzo in uso
@@ -506,7 +508,8 @@ function apriGenerale() {
 function apriLega() {
   const C = H.classifica;
   classificaAperta = true;
-  const link = (href, nome) => `<a class="tasto primo" href="${href}" target="_blank" rel="noopener">${nome}</a>`;
+  // nella stessa finestra: una finestra nuova, nell'app Android, si apre in Chrome
+  const link = (href, nome) => `<a class="tasto primo" href="${href}">${nome}</a>`;
   if (statoConto === 'no') return cornice(avviso('icona-accesso', T.classificaAccediTitolo, T.classificaAccedi, link(C.accedi, T.classificaEntra)));
   // mentre arriva: righe grigie al posto delle vere, così il pannello non salta
   const attesa = `<ol class="classifica attesa" aria-label="${T.classificaCarico}">${'<li><i></i><i></i><i></i><i></i></li>'.repeat(5)}</ol>`;
