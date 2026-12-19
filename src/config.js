@@ -127,6 +127,17 @@ export const HOME_NUOVA = {
       bundle: 'site.fantatitano.app', api: 'https://api.storekit.itunes.apple.com', sandbox: 'https://api.storekit-sandbox.itunes.apple.com',
       aud: 'appstoreconnect-v1', durata: 1200,
     },
+    /* incassi (Alex, 19/12): quota è la parte di ogni acquisto vero che va ai giocatori e all'Associazione
+       Sammarinese Calciatori, in percentuale del prezzo pagato da chi compra. Il server la scrive su ogni acquisto
+       al momento della consegna, così cambiarla non tocca gli acquisti già fatti. listino: il prezzo in centesimi
+       per paese, solo per Google, che non dice quanto è stato pagato; Apple lo dice e si usa quello. */
+    incassi: {
+      quota: 10,
+      listino: {
+        IT: { valuta: 'EUR', piccola: 239, media: 599, grande: 1199 },
+        SM: { valuta: 'EUR', piccola: 199, media: 499, grande: 999 },
+      },
+    },
   },
   perArena: .15,
   diamantiOra: 10,

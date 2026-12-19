@@ -236,6 +236,8 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
   const dopo = riga('t1').dati;
   ok(c1.stato === 200 && c1.finisci && c1.consumato === true && consumati.at(-1) === 'buona:tx1:tretorri.cassa.grande' && c1.cassa && c1.cassa.buste.length === 5 && copie(dopo) - copie(prima) === 5 * H.buste.oro.carte && dopo.monete > prima.monete,
     `cassa grande: ${JSON.stringify(c1).slice(0, 160)}`);
+  // con l'acquisto si scrive la parte dei giocatori di oggi; senza prezzo dallo store resta vuoto, e non è una prova
+  ok(db.acquisti[0].quota === H.negozio.incassi.quota && db.acquisti[0].prezzo === null && db.acquisti[0].prova === false, `quota sull'acquisto: ${JSON.stringify(db.acquisti[0]).slice(0, 200)}`);
   ok(c1.cassa.buste.some((b) => Object.keys(b.carte).some((k) => ['epica', 'leggendaria'].includes(MAZZO_RARITA(k)))), 'la cassa grande senza epica');
   ok(c1.cassa.buste.every((b) => Object.keys(b.carte).every((k) => !prima.chiuse.includes(k))), 'una carta chiusa dalla cassa');
   // la stessa transazione due volte: niente doppio, stessa cassa

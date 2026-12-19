@@ -33,6 +33,13 @@ create table if not exists public.tretorri_acquisti (
   unique (piattaforma, transazione)
 );
 create index if not exists tretorri_acquisti_utente on public.tretorri_acquisti (user_id, creato_at);
+-- per gli incassi (Alex, 19/12, vedi la 014): se era una prova degli store, quanto ha pagato in centesimi, valuta,
+-- paese e la parte per i giocatori in percentuale, scritta al momento dell'acquisto
+alter table public.tretorri_acquisti add column if not exists prova boolean not null default false;
+alter table public.tretorri_acquisti add column if not exists prezzo integer check (prezzo >= 0);
+alter table public.tretorri_acquisti add column if not exists valuta text check (length(valuta) <= 3);
+alter table public.tretorri_acquisti add column if not exists paese text check (length(paese) <= 3);
+alter table public.tretorri_acquisti add column if not exists quota integer check (quota between 0 and 100);
 alter table public.tretorri_acquisti enable row level security;
 revoke all on public.tretorri_acquisti from public, anon, authenticated;
 
@@ -68,8 +75,12 @@ begin
    where user_id = p_user and versione = p_versione;
   if not found then return null; end if;
   -- due richieste insieme con la stessa transazione: la seconda si ferma qui (unique) e non scrive niente
-  insert into public.tretorri_acquisti (user_id, piattaforma, transazione, prodotto, contenuto)
-  values (p_user, p_acquisto->>'piattaforma', p_acquisto->>'transazione', p_acquisto->>'prodotto', p_acquisto->'contenuto');
+  insert into public.tretorri_acquisti (user_id, piattaforma, transazione, prodotto, contenuto, prova, prezzo, valuta, paese, quota)
+  values (p_user, p_acquisto->>'piattaforma', p_acquisto->>'transazione', p_acquisto->>'prodotto', p_acquisto->'contenuto',
+    coalesce(p_acquisto->'prova' = 'true'::jsonb, false),
+    case when p_acquisto->>'prezzo' ~ '^[0-9]{1,7}$' then (p_acquisto->>'prezzo')::integer end,
+    left(p_acquisto->>'valuta', 3), left(p_acquisto->>'paese', 3),
+    case when p_acquisto->>'quota' ~ '^[0-9]{1,3}$' then least((p_acquisto->>'quota')::integer, 100) end);
   return jsonb_build_object('versione', p_versione + 1);
 end $$;
 

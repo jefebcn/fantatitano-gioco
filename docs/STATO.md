@@ -1,6 +1,11 @@
 # Stato — Fantatitano Tre Torri
 
 ## 19/12/2026
+- **Incassi di Titan Deck e parte per i giocatori (Alex, 19/12):** ogni acquisto ora salva se è una prova degli store
+  (TestFlight, sandbox, tester delle licenze Google), il prezzo pagato, valuta, paese e la quota per i giocatori e
+  l'Associazione Sammarinese Calciatori: per ora il 10% del prezzo pagato (`HOME_NUOVA.negozio.incassi`). Gli 11
+  acquisti fatti fino al 19/12 erano tutti prove e sono segnati così. `tretorri_admin()` (014) dà all'admin dell'app
+  giocatori, partite, squadre, acquisti, totali divisi e quante volte ogni giocatore vero è uscito nelle casse.
 - **Casse: il consenso commerciale vale solo dal testo p3 (Alex, 19/12):** `tretorri_srv_negozio`
   (`supabase/010-tretorri-negozio.sql`) mette nelle casse solo i giocatori la cui ultima adesione è p3, p4 o
   successiva, registrata in `consensi_testi`, con la casella spuntata. Prima bastava `sponsor`, che c'era anche sui

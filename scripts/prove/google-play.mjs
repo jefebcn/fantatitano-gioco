@@ -27,11 +27,15 @@ const env = { GOOGLE_PLAY_CHIAVE: JSON.stringify({ type: 'service_account', clie
 
 // Google finto: il permesso e gli acquisti, per token
 const acquisti = {
-  pagato: { purchaseState: 0, orderId: 'GPA.1234-5678', productId: 'tretorri.cassa.grande' },
+  pagato: { purchaseState: 0, orderId: 'GPA.1234-5678', productId: 'tretorri.cassa.grande', regionCode: 'IT' },
   senzaOrdine: { purchaseState: 0 },
   annullato: { purchaseState: 1, orderId: 'GPA.0000' },
   attesa: { purchaseState: 2, orderId: 'GPA.0001' },
   altro: { purchaseState: 0, orderId: 'GPA.0002', productId: 'tretorri.cassa.piccola' },
+  tester: { purchaseState: 0, orderId: 'GPA.0003', purchaseType: 0, regionCode: 'IT' },
+  sammarinese: { purchaseState: 0, orderId: 'GPA.0004', regionCode: 'SM' },
+  promo: { purchaseState: 0, orderId: 'GPA.0005', purchaseType: 1, regionCode: 'IT' },
+  lontano: { purchaseState: 0, orderId: 'GPA.0006', regionCode: 'US' },
 };
 const chiamate = [];
 const da64 = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
@@ -63,6 +67,17 @@ async function fetchFinto(url, o = {}) {
 const ric = (t, prodotto = 'tretorri.cassa.grande') => ({ prodotto, token: `token-${t}` });
 const v1 = await verificaGoogle(ric('pagato'), env, fetchFinto);
 ok(v1 && v1.transazione === 'GPA.1234-5678' && v1.prodotto === 'tretorri.cassa.grande', `acquisto pagato: ${JSON.stringify(v1)}`);
+// il prezzo dal listino del paese; i tester delle licenze sono prove; un codice promozionale vale zero
+const L = H.negozio.incassi.listino;
+ok(v1.prova === false && v1.prezzo === L.IT.grande && v1.valuta === 'EUR' && v1.paese === 'IT', `prezzo italiano: ${JSON.stringify(v1)}`);
+const vt = await verificaGoogle(ric('tester'), env, fetchFinto);
+ok(vt && vt.prova === true && vt.prezzo === L.IT.grande, `il tester: ${JSON.stringify(vt)}`);
+const vs = await verificaGoogle(ric('sammarinese', 'tretorri.cassa.piccola'), env, fetchFinto);
+ok(vs && vs.prova === false && vs.prezzo === L.SM.piccola && vs.paese === 'SM', `San Marino: ${JSON.stringify(vs)}`);
+const vp = await verificaGoogle(ric('promo'), env, fetchFinto);
+ok(vp && vp.prezzo === 0 && vp.prova === false, `codice promozionale: ${JSON.stringify(vp)}`);
+const vl = await verificaGoogle(ric('lontano'), env, fetchFinto);
+ok(vl && vl.prezzo === null && vl.valuta === null && vl.paese === 'US', `paese senza listino: ${JSON.stringify(vl)}`);
 const v2 = await verificaGoogle(ric('senzaOrdine'), env, fetchFinto);
 ok(v2 && /^token:[A-Za-z0-9_-]{43}$/.test(v2.transazione), `senza numero d'ordine: ${JSON.stringify(v2)}`);
 ok(chiamate.filter((c) => c.url === G.tokenUri).length === 1, 'il permesso di Google chiesto a ogni acquisto invece di riusarlo');
