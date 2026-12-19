@@ -131,6 +131,7 @@ export const T = {
   cartaAperta: (nome) => `Ora puoi mettere ${nome} nel mazzo.`,
   apreA: (n) => `A ${num(n)} coppe`,
   chiusaFino: (n) => `Si apre a ${num(n)} coppe, col suo premio del cammino delle coppe.`,
+  daTrovareBreve: 'Nelle casse', daTrovare: 'Si trova solo nelle casse e nelle buste: alla prima copia entra nel mazzo.',
   avanti: 'Sezione dopo',
   pronta: 'Apri', siApre: 'si apre', ore: (h) => (h === 1 ? '1 ora' : `${h} ore`),
   tempo: (ms) => {

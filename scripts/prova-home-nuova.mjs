@@ -17,7 +17,7 @@ const seme = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ORA = 3600e3;
 
 // ---------- le carte: quelle della partita, senza copiarne i numeri ----------
-ok(CARTE.length === 13, `13 carte nella home (${CARTE.length})`);
+ok(CARTE.length === 14, `14 carte nella home (${CARTE.length})`);
 ok(CARTE.every((k) => TUTTE[k] && !TUTTE[k].soloBot), 'le carte della home sono quelle della partita, senza quelle solo del bot');
 ok(CARTE.every((k) => fiatoDi(k) === costo(k)), 'il fiato è quello che calcola la partita');
 for (const k of CARTE) {
@@ -36,7 +36,19 @@ ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8 && MAZZO_IN
 let S = N.nuovo();
 ok(S.mazzi.length === H.mazzi && S.mazzi.every(N.mazzoValido), 'tre mazzi validi all\'inizio');
 const fuori = N.fuori(S);
-ok(fuori.length === 5, 'cinque carte fuori dal mazzo');
+ok(fuori.length === 6, 'sei carte fuori dal mazzo');
+// Liverani (Alex, 19/12): da trovare. Chi comincia non lo può mettere nel mazzo, nelle buste e nelle casse esce,
+// alla prima copia entra; un salvataggio con Liverani nel mazzo senza averlo trovato torna al mazzo iniziale
+ok(N.daTrovare(S, 'liverani') && N.bloccata(S, 'liverani') && !N.chiusa(S, 'liverani') && N.aperte(S).includes('liverani'), 'Liverani da trovare, ma nelle buste');
+ok(N.daCassa(S, ['liverani', 'tito']).includes('liverani'), 'Liverani nelle casse');
+{
+  const t = N.nuovo(); t.collezione.liverani.copie = 1;
+  ok(!N.daTrovare(t, 'liverani') && !N.bloccata(t, 'liverani'), 'Liverani trovato si usa');
+  const furbo = { ...N.nuovo(), mazzi: [['liverani', ...MAZZO_INIZIALE.slice(1)], MAZZO_INIZIALE, MAZZO_INIZIALE] };
+  ok(!N.leggi(JSON.stringify(furbo)).mazzi[0].includes('liverani'), 'un mazzo con Liverani non trovato non vale');
+  const trovato = { ...furbo, collezione: { ...furbo.collezione, liverani: { livello: 1, copie: 2 } } };
+  ok(N.leggi(JSON.stringify(trovato)).mazzi[0].includes('liverani'), 'un mazzo con Liverani trovato resta');
+}
 ok(JSON.stringify(S.chiuse) === JSON.stringify(N.CHIUSE) && N.CHIUSE.join() === 'fusco,prandelli,tito', 'chi comincia ha chiuse Fusco, Prandelli e Tito');
 // Prandelli (17/12) in un salvataggio di prima: chiuso, ma aperto per chi ha già preso il premio delle 700 coppe
 {
