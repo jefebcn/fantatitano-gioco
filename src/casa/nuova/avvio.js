@@ -812,24 +812,60 @@ function vaiInSfida(codice, nome, ospite = false) {
    riceve ancora il link (apriAmicoLink). I nomi arrivano da altri giocatori: solo come testo pulito. */
 const AM = H.amici;
 const conAmici = () => ammessoSi && !!(window.__account && window.__account.elencoAmici);
+/* il numerino rosso sul tasto Amico: quante richieste di amicizia aspettano una risposta (Alex, 19/12). Si aggiorna
+   quando si apre l'elenco e, con la home in vista, ogni AM.segno millesimi insieme al giro delle sfide */
+let ultimoSegno = 0;
+function segnaRichieste(elenco) {
+  const b = $('#p-gioca [data-fa="amico"]');
+  if (!b || !Array.isArray(elenco)) return;
+  const n = elenco.filter((x) => x && x.stato === 'ricevuta').length, disco = b.querySelector('.disco');
+  const vecchio = disco.querySelector('.segno'); if (vecchio) vecchio.remove();
+  if (n) disco.insertAdjacentHTML('beforeend', `<b class="segno">${n}</b>`);
+  b.setAttribute('aria-label', n ? `${T.sfidaAmico}, ${T.amiciNuove(n)}` : T.sfidaAmico);
+}
+async function controllaRichieste() {
+  if (!conAmici() || Date.now() - ultimoSegno < AM.segno) return;
+  ultimoSegno = Date.now();
+  segnaRichieste(await window.__account.elencoAmici());
+}
 async function apriAmico() {
   if (!conAmici()) return apriAmicoLink();
   apriFinestra(`<h2>${T.amicoTitolo}</h2><p>${T.classificaCarico}</p>${chiudi}`);
   disegnaAmici(await window.__account.elencoAmici());
 }
-// una riga dell'elenco: il nome e, secondo com'è il rapporto, i tasti
+/* una riga dell'elenco (Alex, 19/12: più chiara): la figurina del primo giocatore del suo mazzo, il nome, coppe e
+   livello; per gli amici anche se è in gioco ora o quando è passato; poi i tasti secondo com'è il rapporto */
 function rigaAmico(x, trovato = false) {
   const id = testoPulito(x.id), nome = testoPulito(x.nome) || T.unAmico, dati = `data-id="${id}" data-nome="${nome}"`;
   const tasti = x.stato === 'amici' ? (trovato ? `<small>${T.amiciGia}</small>` : `<button class="tasto primo" data-fa="sfida" ${dati}>${T.amiciSfida}</button>`)
     : x.stato === 'ricevuta' ? `<span class="tasti-amico"><button class="tasto primo" data-fa="si" ${dati}>${T.amiciSi}</button><button class="tasto" data-fa="no" ${dati}>${T.amiciNo}</button></span>`
       : x.stato === 'mandata' ? `<small>${T.amiciMandata}</small>` : `<button class="tasto" data-fa="aggiungi" ${dati}>${T.amiciAggiungiTasto}</button>`;
-  return `<li><span class="chi"><b>${nome}</b>${!trovato && x.stato === 'ricevuta' ? `<small>${T.amiciRicevuta}</small>` : ''}</span>${tasti}</li>`;
+  const primo = Array.isArray(x.mazzo) ? x.mazzo.find((k) => typeof k === 'string' && CARTE.includes(k) && !carta(k).azione) : null;
+  const faccia = `<span class="faccia-amico${primo ? '' : ' vuota'}">${primo ? `<img src="${figuraDi(primo)}" alt="">` : ''}</span>`;
+  const conti = Number.isFinite(x.coppe) ? `<span class="conti"><img src="${IC('trofeo')}" alt="">${T.num(x.coppe)} · ${T.amiciLiv(N.livelloGiocatore(Number(x.esperienza) || 0))}</span>` : '';
+  const quando = x.visto ? Date.now() - Date.parse(x.visto) : NaN;
+  const ora = x.stato === 'amici' && quando < AM.presente;
+  const sotto = trovato ? '' : x.stato === 'ricevuta' ? `<small>${T.amiciRicevuta}</small>`
+    : x.stato === 'amici' ? `<small class="${ora ? 'ora' : ''}">${ora ? T.amiciOra : Number.isFinite(quando) ? T.amiciVisto(quando) : T.amiciMai}</small>` : '';
+  return `<li class="${x.stato || 'nuovo'}${ora ? ' presente' : ''}">${faccia}<span class="chi"><b>${nome}</b>${conti}${sotto}</span>${tasti}</li>`;
+}
+/* l'elenco a gruppi: prima chi vuole essere mio amico, poi gli amici (chi è in gioco ora in cima, poi chi è passato
+   da meno tempo), in fondo le richieste che ho mandato */
+function elencoAmici(elenco) {
+  const tempo = (x) => (x.visto ? Date.parse(x.visto) || 0 : 0);
+  const gruppi = [
+    [T.amiciGruppoRichieste, elenco.filter((x) => x.stato === 'ricevuta')],
+    [T.amiciGruppoAmici(elenco.filter((x) => x.stato === 'amici').length), elenco.filter((x) => x.stato === 'amici').sort((a, b) => tempo(b) - tempo(a))],
+    [T.amiciGruppoMandate, elenco.filter((x) => x.stato === 'mandata')],
+  ].filter(([, l]) => l.length);
+  return `<ul class="amici" id="mieiAmici">${gruppi.map(([titolo, l]) => `<li class="gruppo">${titolo}</li>${l.map((x) => rigaAmico(x)).join('')}`).join('')}</ul>`;
 }
 function disegnaAmici(elenco, nota = '') {
   const a = window.__account;
+  segnaRichieste(elenco);
   apriFinestra(`<img class="testata" src="${IL('modo-amico')}" alt=""><h2>${T.amicoTitolo}</h2><p>${T.amiciTesto}</p>
     ${nota ? `<p class="nota">${nota}</p>` : ''}
-    ${elenco === null ? `<p>${T.classificaRete}</p>` : elenco.length ? `<ul class="amici" id="mieiAmici">${elenco.map((x) => rigaAmico(x)).join('')}</ul>` : `<p>${T.amiciNessuno}</p>`}
+    ${elenco === null ? `<p>${T.classificaRete}</p>` : elenco.length ? elencoAmici(elenco) : `<p>${T.amiciNessuno}</p>`}
     <h3>${T.amiciAggiungi}</h3><label class="campo-testo"><span>${T.amiciCerca}</span><input id="cercaAmico" maxlength="40" autocomplete="off" enterkeyhint="search"></label>
     <ul class="amici" id="trovati"></ul><p class="nota">${T.amiciOppure}</p>
     <div class="tasti"><button class="tasto" data-fa="link">${T.mandaLink}</button>${chiudi}</div>`, async (fa, b) => {
@@ -891,6 +927,7 @@ let guardaInCorso = false;
 const finestraLibera = () => fin.classList.contains('nas') || fin.dataset.amici === '1';
 async function guardaSfide() {
   if (guardaInCorso || document.hidden || !conAmici() || !finestraLibera()) return;
+  controllaRichieste();
   guardaInCorso = true;
   try {
     const l = await window.__account.sfidePerMe(), viste = sfideViste();

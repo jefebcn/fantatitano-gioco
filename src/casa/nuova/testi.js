@@ -48,6 +48,11 @@ export const T = {
   amiciAggiungiTasto: 'Aggiungi', amiciGia: 'già amici', amiciNessunTrovato: 'Nessun giocatore della beta con questo nome.',
   amiciChiesta: 'Richiesta mandata: quando la accetta, siete amici.', amiciFatto: 'Ora siete amici!', amiciTroppi: 'Hai raggiunto il massimo di amici o di richieste.',
   amiciOppure: 'Non è nella beta? Mandagli il link.',
+  amiciGruppoRichieste: 'Vogliono essere tuoi amici', amiciGruppoAmici: (n) => `I tuoi amici · ${n}`, amiciGruppoMandate: 'Richieste mandate',
+  amiciOra: 'in gioco ora', amiciMai: 'non ancora passato', amiciLiv: (n) => `Liv. ${n}`,
+  amiciVisto: (ms) => { const m = Math.round(ms / 60000), h = Math.round(ms / 3600000), g = Math.round(ms / 86400000);
+    return m < 60 ? `visto ${m} min fa` : h < 24 ? `visto ${h} h fa` : g === 1 ? 'visto ieri' : `visto ${g} giorni fa`; },
+  amiciNuove: (n) => (n === 1 ? '1 richiesta di amicizia' : `${n} richieste di amicizia`),
   amichevole: 'Amichevole: coppe e premi non cambiano', rivincita: 'Rivincita',
   classificaTitolo: 'Classifica',
   segnala: 'Segnala un problema', tornaCasa: 'Torna a Fantatitano',

@@ -235,8 +235,9 @@ export const HOME_NUOVA = {
      dopo l'ultima battuta. funzione: quella che manda la notifica all'amico (supabase/funzioni/tretorri-avvisa), col
      testo `avviso` ({nome} è chi sfida) e il link della sfida, lo stesso del link mandato a mano; avvisoAttesa: per
      quanti millesimi al massimo si aspetta che la notifica parta prima di entrare nella stanza (indirizzo di
-     `inviti`). */
-  amici: { ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avvisoAttesa: 3000, avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
+     `inviti`). presente: entro quanti millesimi dall'ultimo passaggio un amico è «in gioco ora»; segno: ogni quanti
+     millesimi la home riguarda le richieste ricevute, per il numerino sul tasto Amico (Alex, 19/12). */
+  amici: { presente: 5 * 60000, segno: 60000, ogni: 8000, minimo: 2, attesa: 350, funzione: 'tretorri-avvisa', avvisoAttesa: 3000, avviso: { titolo: 'Titan Deck', corpo: '{nome} ti sfida! Tocca per giocare' } },
   /* squadra: i gruppi di giocatori del genere, col nome Squadra (Alex 18/12, supabase/013). massimo giocatori per
      squadra; nome (lettere minime e massime) e frase (massime) di chi la crea; coppe: le scelte per le coppe minime
      per entrare; forme e colori dello stemma (disegnati da noi, niente stemmi veri). Questi numeri valgono anche nel

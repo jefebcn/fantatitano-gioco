@@ -1,6 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
 ## 19/12/2026
+- **Amici più chiari (Alex, 19/12):** la finestra degli amici è a gruppi: in cima le richieste ricevute in un riquadro
+  dorato, poi gli amici (chi è in gioco ora in cima, col punto verde), in fondo le richieste mandate. Ogni riga ha la
+  figurina del primo giocatore del suo mazzo, coppe e livello, e per gli amici quando sono passati. Sul tasto Amico un
+  numerino rosso dice quante richieste aspettano. Il database dà questi dati con la nuova `tretorri_amici()`
+  (`supabase/015-tretorri-amici-elenco.sql`, prova `supabase/prove/015-amici-elenco-prova.sql` dopo 006 e 012); i
+  tempi sono in `HOME_NUOVA.amici` (`presente`, `segno`).
 - **Tornare a Fantatitano dal gioco (Alex, 19/12):** in alto a sinistra c'è una casetta che porta alla home di
   Fantatitano (`HOME_NUOVA.fantasy.casa`). Il tocco sulla formazione da fare, sulla lega e su «Accedi» della
   classifica si apre nella stessa finestra: con `target="_blank"` l'app Android apriva Chrome invece di restare
