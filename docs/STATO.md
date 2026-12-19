@@ -1,6 +1,10 @@
 # Stato — Fantatitano Tre Torri
 
 ## 19/12/2026
+- **Tornare a Fantatitano dal gioco (Alex, 19/12):** in alto a sinistra c'è una casetta che porta alla home di
+  Fantatitano (`HOME_NUOVA.fantasy.casa`). Il tocco sulla formazione da fare, sulla lega e su «Accedi» della
+  classifica si apre nella stessa finestra: con `target="_blank"` l'app Android apriva Chrome invece di restare
+  nell'app. Il nome nella barra resta su una riga; sotto i 380 px la barra ha meno spazio fra le cose.
 - **Incassi di Titan Deck e parte per i giocatori (Alex, 19/12):** ogni acquisto ora salva se è una prova degli store
   (TestFlight, sandbox, tester delle licenze Google), il prezzo pagato, valuta, paese e la quota per i giocatori e
   l'Associazione Sammarinese Calciatori: per ora il 10% del prezzo pagato (`HOME_NUOVA.negozio.incassi`). Gli 11

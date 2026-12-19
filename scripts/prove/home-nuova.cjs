@@ -94,7 +94,11 @@ srv.listen(0, async () => {
     await pg.evaluate(() => window.__nuova.fantasy([{ lega: '<b>Titano</b>', attiva: true, giornata: 14, scade_at: new Date(Date.now() + 5 * 3600000 + 60000).toISOString(), fatta: false }]));
     const fs1 = await pg.evaluate(() => { const e = document.querySelector('#p-gioca .fantasy'), a = document.querySelector('#p-gioca .arena').getBoundingClientRect(), b = e.getBoundingClientRect();
       return { testo: e.innerText.replace(/\s+/g, ' '), href: e.href, fuori: e.target, dentro: b.bottom <= a.bottom + 1 && b.top >= a.top, bold: !!e.querySelector('b b') }; });
-    ok(fs1.testo === 'Formazione da fare scade tra 5 h' && /fantatitano\.site\/#\/rosa\/formazione$/.test(fs1.href) && fs1.fuori === '_blank' && fs1.dentro, `${M}: striscia da fare ${JSON.stringify(fs1)}`);
+    ok(fs1.testo === 'Formazione da fare scade tra 5 h' && /fantatitano\.site\/#\/rosa\/formazione$/.test(fs1.href) && fs1.fuori === '' && fs1.dentro, `${M}: striscia da fare, nella stessa finestra ${JSON.stringify(fs1)}`);
+    // la casetta in alto a sinistra torna alla home di Fantatitano, nella stessa finestra, e la barra non sborda
+    const casa = await pg.evaluate(() => { const c = document.querySelector('.su .casa'), su = document.querySelector('.su'), r = c && c.getBoundingClientRect();
+      return c && { href: c.href, fuori: c.target, primo: su.firstElementChild === c, visibile: r.width >= 30 && r.left >= 0, larga: su.scrollWidth <= su.clientWidth + 1 }; });
+    ok(casa && /^https:\/\/fantatitano\.site\/#\/$/.test(casa.href) && casa.fuori === '' && casa.primo && casa.visibile && casa.larga, `${M}: la casetta per Fantatitano ${JSON.stringify(casa)}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-fantasy-${M}.png` });
     await pg.evaluate(() => window.__nuova.fantasy([{ lega: '<b>Titano</b>', attiva: true, giornata: 14, scade_at: new Date(Date.now() + 5 * 3600000).toISOString(), fatta: true }]));
     const fs2 = await pg.evaluate(() => { const e = document.querySelector('#p-gioca .fantasy'); return { testo: e.innerText.replace(/\s+/g, ' '), href: e.href, html: !!e.querySelector('b b') }; });

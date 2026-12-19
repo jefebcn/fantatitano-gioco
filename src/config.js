@@ -216,7 +216,9 @@ export const HOME_NUOVA = {
   //   attesa: millesimi oltre i quali si lascia perdere l'account e si gioca con la copia del telefono.
   //   nome: quante lettere del nome dell'account si mostrano al massimo.
   /* fantasy: la striscia del fantasy in Gioca (passo 4.2, supabase/004-tretorri-fantasy.sql), solo con l'accesso
-     dell'app. formazione e lega: dove porta il tocco su fantatitano.site (si apre fuori dal gioco, che resta com'è);
+     dell'app. formazione e lega: dove porta il tocco su fantatitano.site, nella stessa finestra (Alex, 19/12: con una
+     finestra nuova l'app Android apriva Chrome invece di restare in Fantatitano); casa: dove porta il tasto con la
+     casetta in alto a sinistra, la home di Fantatitano;
      imminente: millesimi prima della scadenza da cui la formazione da fare si mostra in evidenza (prima resta la
      versione discreta col nome della lega); nome: lettere massime del nome della lega. */
   /* riservato: dentro Fantatitano (indirizzi sotto «percorso», cioè fantatitano.site/gioco/) il gioco lo apre solo il
@@ -247,7 +249,7 @@ export const HOME_NUOVA = {
     colori: ['#E53935', '#1E88E5', '#43A047', '#FDD835', '#8E24AA', '#FB8C00', '#00ACC1', '#ECEFF1'],
     online: 10 * 60000, minimo: 2, attesa: 350,
   },
-  fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', imminente: 72 * 3600000, nome: 16 },
+  fantasy: { formazione: 'https://fantatitano.site/#/rosa/formazione', lega: 'https://fantatitano.site/#/lega', casa: 'https://fantatitano.site/#/', imminente: 72 * 3600000, nome: 16 },
   // versione: il nome della versione del gioco, che parte con le segnalazioni dei tester (fase 5)
   versione: '0.5-beta',
   /* avvisi: gli avvisi dentro il gioco (passo 4.5, parte A). dura: quanti millesimi resta l'avviso breve in alto
