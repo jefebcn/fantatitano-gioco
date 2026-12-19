@@ -1,5 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
+## 19/12/2026
+- **Casse: il consenso commerciale vale solo dal testo p3 (Alex, 19/12):** `tretorri_srv_negozio`
+  (`supabase/010-tretorri-negozio.sql`) mette nelle casse solo i giocatori la cui ultima adesione è p3, p4 o
+  successiva, registrata in `consensi_testi`, con la casella spuntata. Prima bastava `sponsor`, che c'era anche sui
+  «sì» v1 di ottobre (sponsor e premi, non casse): così uscivano due giocatori senza il consenso giusto. Prova in
+  `supabase/prove/010-negozio-prova.sql`.
+
 ## 18/12/2026
 - **Acquisti con l'App Store per l'app iOS 1.3 (Alex, 18/12):**
   - Nel gioco: il ponte `src/casa/nuova/negozio-apple.js` usa il plugin `AcquistiApple` del guscio iOS (StoreKit 2,

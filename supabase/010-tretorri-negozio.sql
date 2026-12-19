@@ -14,6 +14,8 @@
 --     consegnare due volte, nessun dato della persona (trigger su profiles, vedi sotto).
 --  2. tretorri_srv_negozio(user): le carte vendibili (player_id dei giocatori veri con l'ultima adesione «aderisco»,
 --     consenso commerciale, maggiorenni, verificati, non ritirati) e quante casse ha preso nelle ultime 24 ore.
+--     Il consenso commerciale vale solo dal testo p3 in poi (Alex, 19/12): la casella `sponsor` c'era già sulle
+--     adesioni v1 di ottobre, ma lì voleva dire sponsor e premi, non casse a pagamento (app, migrazione 111).
 --  3. tretorri_srv_compra(...): scrive insieme il progresso nuovo e l'acquisto; se quella transazione c'è già non
 --     scrive niente e dice cosa era stato consegnato. Solo service_role.
 -- Niente accesso diretto: RLS accesa senza regole, solo la chiave del server.
@@ -39,10 +41,14 @@ returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'vendibili', coalesce((select jsonb_agg(a.player_id) from (
-        select distinct on (g.player_id) g.player_id, g.scelta, g.sponsor, g.maggiorenne, g.stato, g.verificato_at, g.ritirato_at
+        select distinct on (g.player_id) g.player_id, g.scelta, g.sponsor, g.maggiorenne, g.stato, g.verificato_at, g.ritirato_at,
+               g.versione
           from public.adesioni_giocatori g where g.player_id is not null order by g.player_id, g.created_at desc) a
       where a.scelta = 'aderisco' and a.sponsor is true and a.maggiorenne is true and a.stato = 'verificato'
-        and a.verificato_at is not null and a.ritirato_at is null), '[]'::jsonb),
+        and a.verificato_at is not null and a.ritirato_at is null
+        -- testo p3, p4 o successivo, e registrato fra i testi dei consensi
+        and a.versione ~ '^p([3-9]|[1-9][0-9]+) · '
+        and exists (select 1 from public.consensi_testi t where t.versione = a.versione)), '[]'::jsonb),
     'oggi', (select count(*) from public.tretorri_acquisti c where c.user_id = p_user and c.creato_at > now() - interval '24 hours'));
 $$;
 
