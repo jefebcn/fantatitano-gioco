@@ -32,7 +32,7 @@ srv.listen(0, async () => {
     await ctx.route('**/nuova/account.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: `window.__account = {
       avvia: async () => ({ id: 'alex', nome: 'Alex' }), carica: async () => null, salva: async () => ({ ok: true }), fantasy: async () => [],
       proprietario: async () => true, ammesso: async () => true, partita: async () => null,
-      elencoAmici: async () => [{ id: 't2', nome: 'Tonio', stato: 'ricevuta' }, { id: 't1', nome: 'Tommaso <i>x</i>', stato: 'amici' }, { id: 't3', nome: 'Tea', stato: 'mandata' }],
+      elencoAmici: async () => [{ id: 't2', nome: 'Tonio', stato: 'ricevuta', coppe: 120, esperienza: 0 }, { id: 't1', nome: 'Tommaso <i>x</i>', stato: 'amici', coppe: 1240, esperienza: 0, mazzo: ['fallo', 'tordella'], visto: new Date(Date.now() - 60000).toISOString() }, { id: 't3', nome: 'Tea', stato: 'mandata' }],
       cercaAmici: async (t) => { window.__cercato = t; return [{ id: 't4', nome: 'Toto', stato: null }, { id: 't1', nome: 'Tommaso', stato: 'amici' }]; },
       chiediAmico: async (id) => { window.__chiesto = id; return 'chiesta'; },
       rispondiAmico: async (id, si) => { window.__risposto = [id, si]; return true; },
@@ -57,6 +57,14 @@ srv.listen(0, async () => {
     const html = await a.pg.evaluate(() => document.getElementById('mieiAmici').innerHTML), testo = await finestra(a.pg);
     ok(!/<i>x<\/i>/.test(html) && /Tommaso/.test(testo), `il nome non è solo testo: ${html}`);
     ok(/\[data-fa="sfida"\]|data-fa="sfida"/.test(html) && /vuole essere tuo amico/.test(testo) && /richiesta mandata/.test(testo), `elenco: ${testo}`);
+    // la grafica (Alex, 19/12): gruppi, figurina del primo giocatore del mazzo, coppe e livello, chi è in gioco ora
+    const g = await a.pg.evaluate(() => ({ gruppi: [...document.querySelectorAll('#mieiAmici li.gruppo')].map((x) => x.textContent),
+      faccia: document.querySelector('#mieiAmici li.amici .faccia-amico img')?.getAttribute('src') || '', presente: !!document.querySelector('#mieiAmici li.amici.presente'),
+      conti: document.querySelector('#mieiAmici li.amici .conti')?.textContent || '', ora: document.querySelector('#mieiAmici li.amici small.ora')?.textContent || '' }));
+    ok(g.gruppi.length === 3 && /Vogliono/.test(g.gruppi[0]) && /I tuoi amici · 1/.test(g.gruppi[1]) && /mandate/.test(g.gruppi[2]), `gruppi: ${JSON.stringify(g.gruppi)}`);
+    ok(g.faccia.length > 0 && g.presente && /1240 · Liv\. 1/.test(g.conti) && g.ora === 'in gioco ora', `riga dell'amico: ${JSON.stringify(g)}`);
+    // il numerino sul tasto Amico: una richiesta ricevuta
+    ok(await a.pg.evaluate(() => document.querySelector('#p-gioca [data-fa="amico"] .segno')?.textContent) === '1', 'il numerino delle richieste sul tasto Amico');
     // tasti da toccare grandi abbastanza
     const tasti = await a.pg.evaluate(() => [...document.querySelectorAll('#mieiAmici .tasto')].map((b) => Math.round(b.getBoundingClientRect().height)));
     ok(tasti.length === 3 && tasti.every((h) => h >= 44), `tasti dell'elenco troppo piccoli: ${tasti}`);
