@@ -1257,7 +1257,8 @@ function negozioHtml() {
         <div class="cassa-tasti">${p ? `<button class="tasto oro" data-fa="compra" data-cassa="${n}"${puo ? '' : ' disabled'}><span>${T.compra}</span><b class="prezzo">${String(prezzi[c.prodotto] || c.prezzo).replace(/[<>&"']/g, '')}</b></button>` : ''}
         <button class="quote" data-fa="probabilita" data-cassa="${n}">${T.probabilitaTasto}</button></div></div></div>`).join('')}</div>
     ${nota ? `<p class="nota negozio-nota">${nota}</p>` : ''}
-    ${p && proprietarioSi ? `<p class="nota negozio-fonte">${T.prezziDa(Object.keys(prezzi).length > 0, infoPrezzi).replace(/[<>&"']/g, '')}</p>` : ''}</div>`;
+    ${p && proprietarioSi ? `<p class="nota negozio-fonte">${T.prezziDa(Object.keys(prezzi).length > 0, infoPrezzi).replace(/[<>&"']/g, '')}</p>` : ''}
+    ${p && proprietarioSi && infoPrezzi && infoPrezzi.grezzi ? `<p class="nota negozio-fonte negozio-controllo">${T.prezziControllo(infoPrezzi, Object.entries(H.casse).map(([n, c]) => [T.casse[n], c.prodotto])).map((r) => r.replace(/[<>&"']/g, '')).join('<br>')}</p>` : ''}</div>`;
 }
 function apriProbabilita(nome) {
   const pr = probabilitaDi(nome), C = H.casse[nome];

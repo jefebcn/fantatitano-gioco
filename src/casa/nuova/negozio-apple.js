@@ -17,7 +17,7 @@ export async function ponteApple(win = window) {
     async prezzi(prodotti) {
       const r = await P.prodotti({ ids: prodotti });
       // il negozio (paese) e la valuta dell'App Store per questi prezzi: li legge la home per il proprietario
-      win.__negozio.ultimo = { paese: (r && r.paese) || '', valuta: (r && r.valuta) || '' };
+      win.__negozio.ultimo = { paese: (r && r.paese) || '', valuta: (r && r.valuta) || '', lingua: (r && r.lingua) || '', dettagli: (r && r.dettagli) || null, grezzi: (r && r.prezzi) || {} };
       return Object.fromEntries(Object.entries((r && r.prezzi) || {}).filter(([, p]) => typeof p === 'string' && p));
     },
     /* L'acquisto: { piattaforma, ricevuta } se è pagato, null se chi compra ha annullato, { stato: 'attesa' } se aspetta
