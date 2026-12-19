@@ -21,6 +21,7 @@
 import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, cassaDi, statoDa, datiDa } from './regole.js';
 import { verificaGoogle, consumaGoogle } from './google.js';
 import { verificaApple } from './apple.js';
+import { HOME_NUOVA as H } from '../../../src/config.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -125,7 +126,12 @@ async function consegnaCassa(K, fetchFn, chi, d, env, verificatori) {
   let a = null;
   try { a = await verifica(d.ricevuta, env, fetchFn); } catch { a = null; }
   if (!a || typeof a.transazione !== 'string' || !a.transazione || !cassaDi(a.prodotto)) return { errore: 'ricevuta' };
-  const acquisto = { piattaforma: d.piattaforma, transazione: a.transazione.slice(0, 200), prodotto: a.prodotto };
+  // con l'acquisto si scrive anche la parte per i giocatori valida oggi (HOME_NUOVA.negozio.incassi.quota)
+  const acquisto = {
+    piattaforma: d.piattaforma, transazione: a.transazione.slice(0, 200), prodotto: a.prodotto, prova: a.prova === true,
+    prezzo: Number.isInteger(a.prezzo) ? a.prezzo : null, valuta: a.valuta || null, paese: a.paese || null,
+    quota: H.negozio.incassi.quota,
+  };
   const neg = await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi });
   for (let giro = 0; giro < 3; giro++) {
     const st = await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: chi });

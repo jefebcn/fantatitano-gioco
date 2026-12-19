@@ -47,7 +47,9 @@ async function impronta(testo) {
   return b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo))).slice(0, 43);
 }
 
-/** Controlla con Google un acquisto: { transazione, prodotto } se è pagato, se no null. */
+/** Controlla con Google un acquisto: { transazione, prodotto, prova, prezzo, valuta, paese } se è pagato, se no null.
+ *  prova: un acquisto dei tester delle licenze, che non paga. Google non dice il prezzo: si prende dal listino del
+ *  paese (HOME_NUOVA.negozio.incassi); un codice promozionale vale zero. */
 export async function verificaGoogle(ricevuta, env, fetchFn) {
   if (!ricevuta || typeof ricevuta.prodotto !== 'string' || typeof ricevuta.token !== 'string') return null;
   if (!/^[a-z0-9._]{1,100}$/.test(ricevuta.prodotto) || ricevuta.token.length < 10 || ricevuta.token.length > 2000) return null;
@@ -64,7 +66,12 @@ export async function verificaGoogle(ricevuta, env, fetchFn) {
   // se Google dice il prodotto, deve essere quello della ricevuta
   if (a.productId && a.productId !== ricevuta.prodotto) return null;
   const transazione = typeof a.orderId === 'string' && a.orderId ? a.orderId : `token:${await impronta(ricevuta.token)}`;
-  return { transazione, prodotto: ricevuta.prodotto };
+  // purchaseType: 0 prova dei tester, 1 codice promozionale, assente un acquisto normale
+  const paese = typeof a.regionCode === 'string' ? a.regionCode.slice(0, 3) : null;
+  const listino = (H.negozio.incassi.listino || {})[paese];
+  const cassa = Object.keys(H.casse).find((k) => H.casse[k].prodotto === ricevuta.prodotto);
+  const prezzo = a.purchaseType === 1 ? 0 : listino && Number.isInteger(listino[cassa]) ? listino[cassa] : null;
+  return { transazione, prodotto: ricevuta.prodotto, prova: a.purchaseType === 0, prezzo, valuta: listino ? listino.valuta : null, paese };
 }
 
 /* Consuma un acquisto consegnato (Alex, 18/12: dopo la prima cassa non se ne poteva comprare un'altra). Lo fa il

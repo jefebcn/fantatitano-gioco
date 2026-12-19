@@ -28,7 +28,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jws = (t) => `${b64({ alg: 'ES256', x5c: [] })}.${b64(t)}.firma`;
 const tr = (id, altro = {}) => ({ transactionId: id, originalTransactionId: id, bundleId: A.bundle, productId: 'tretorri.cassa.media', type: 'Consumable', ...altro });
 // Apple finto: in produzione e in sandbox, per ID della transazione
-const produzione = { 2000000001: tr('2000000001'), 2000000002: tr('2000000002', { revocationDate: 1797600000000 }), 2000000003: tr('2000000003', { bundleId: 'altra.app' }),
+const produzione = { 2000000001: tr('2000000001', { environment: 'Production', price: 5990, currency: 'EUR', storefront: 'ITA' }), 2000000002: tr('2000000002', { revocationDate: 1797600000000 }), 2000000003: tr('2000000003', { bundleId: 'altra.app' }),
   2000000004: tr('2000000004', { type: 'Non-Consumable' }) };
 const sandbox = { 2000000009: tr('2000000009', { productId: 'tretorri.cassa.grande', environment: 'Sandbox' }) };
 const chiamate = [];
@@ -51,6 +51,9 @@ const v1 = await verificaApple(ric('2000000001'), env, fetchFinto);
 ok(v1 && v1.transazione === '2000000001' && v1.prodotto === 'tretorri.cassa.media', `consumabile pagato: ${JSON.stringify(v1)}`);
 ok(chiamate.length === 1 && chiamate[0] === `${A.api}/inApps/v1/transactions/2000000001`, `la domanda ad Apple: ${chiamate}`);
 const v9 = await verificaApple(ric('2000000009', 'tretorri.cassa.grande'), env, fetchFinto);
+// il prezzo, da millesimi a centesimi, la valuta, il paese; la produzione non è una prova, la sandbox sì
+ok(v1.prova === false && v1.prezzo === 599 && v1.valuta === 'EUR' && v1.paese === 'ITA', `prezzo e paese: ${JSON.stringify(v1)}`);
+ok(v9 && v9.prova === true && v9.prezzo === null, `la sandbox è una prova: ${JSON.stringify(v9)}`);
 ok(v9 && v9.transazione === '2000000009' && chiamate.slice(-2).join() === `${A.api}/inApps/v1/transactions/2000000009,${A.sandbox}/inApps/v1/transactions/2000000009`, `dalla sandbox: ${JSON.stringify(v9)} ${chiamate.slice(-2)}`);
 ok((await verificaApple(ric('2000000002'), env, fetchFinto)) === null, 'un acquisto rimborsato apre la cassa');
 ok((await verificaApple(ric('2000000003'), env, fetchFinto)) === null, 'un acquisto di un\'altra app apre la cassa');

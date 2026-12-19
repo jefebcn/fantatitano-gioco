@@ -46,7 +46,9 @@ export async function permessoApple(env, ora = Date.now()) {
   return permesso.token;
 }
 
-/** Controlla con Apple un acquisto: { transazione, prodotto } se è vero, pagato e non rimborsato, se no null. */
+/** Controlla con Apple un acquisto: { transazione, prodotto, prova, prezzo, valuta, paese } se è vero, pagato e non
+ *  rimborsato, se no null. prova: comprato nella sandbox, cioè TestFlight, tester o revisione. prezzo: quello pagato,
+ *  in centesimi; Apple lo dà in millesimi della valuta. paese: il negozio, in tre lettere come lo scrive Apple. */
 export async function verificaApple(ricevuta, env, fetchFn) {
   if (!ricevuta || typeof ricevuta.prodotto !== 'string' || typeof ricevuta.transazione !== 'string') return null;
   if (!/^[a-z0-9._]{1,100}$/.test(ricevuta.prodotto) || !/^\d{1,30}$/.test(ricevuta.transazione)) return null;
@@ -63,7 +65,12 @@ export async function verificaApple(ricevuta, env, fetchFn) {
     if (!t || String(t.transactionId) !== ricevuta.transazione || t.bundleId !== A.bundle || t.productId !== ricevuta.prodotto) return null;
     // solo consumabili, e non rimborsati o revocati
     if (t.type !== 'Consumable' || t.revocationDate) return null;
-    return { transazione: String(t.transactionId), prodotto: t.productId };
+    const prezzo = Number.isInteger(t.price) && t.price >= 0 ? Math.round(t.price / 10) : null;
+    return {
+      transazione: String(t.transactionId), prodotto: t.productId, prova: t.environment !== 'Production', prezzo,
+      valuta: typeof t.currency === 'string' ? t.currency.slice(0, 3) : null,
+      paese: typeof t.storefront === 'string' ? t.storefront.slice(0, 3) : null,
+    };
   }
   return null;
 }

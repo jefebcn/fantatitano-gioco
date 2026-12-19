@@ -125,7 +125,13 @@ controlli dello store in `VERIFICATORI`: Apple con 3b, Google con 3c, le chiavi 
 in `supabase/010-tretorri-negozio.sql` (prova `supabase/prove/010-negozio-prova.sql` dopo 007, 008 e 009). Il ponte
 con lo store che l'app deve mettere nella pagina è descritto in `avvio.js` sopra `ponte()`. Prove: `coppe-server.mjs` e
 `scripts/prove/negozio.cjs`. Un giocatore entra nelle casse da solo quando la sua ultima adesione ha il consenso
-commerciale: niente da cambiare nel codice.
+commerciale, con il testo p3 o successivo: niente da cambiare nel codice.
+Incassi (Alex, 19/12): ogni acquisto salva se è una prova degli store, il prezzo pagato in centesimi (Apple lo dice,
+per Google si prende `HOME_NUOVA.negozio.incassi.listino` del paese), valuta, paese e la parte per i giocatori e
+l'Associazione Sammarinese Calciatori (`incassi.quota`, 10% del prezzo pagato). Per cambiare la percentuale basta
+quel numero: vale dagli acquisti seguenti, quelli fatti restano col loro. Il riassunto per l'admin dell'app è
+`tretorri_admin()` in `supabase/014-tretorri-admin.sql` (prova `supabase/prove/014-admin-prova.sql` dopo la catena
+della 010), letto dalla linguetta «Titan Deck» dell'admin nel repository dell'app.
 Gli store (stato al 18/12): **Google Play**: app `app.fantatitano.site` (in produzione). Il controllo degli acquisti
 dal server userà l'account di servizio `titan-deck-acquisti@fantatitano-play.iam.gserviceaccount.com` (progetto Google
 Cloud «fantatitano-play», Google Play Android Developer API accesa, nessun ruolo nel progetto), invitato nella Play
