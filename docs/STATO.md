@@ -1,5 +1,12 @@
 # Stato — Fantatitano Tre Torri
 
+## 20/12/2026
+- **Liverani senza buchi (Alex, 20/12):** nelle prime tavole la maglietta bianca e il fumo erano trasparenti (lo
+  script li prendeva per fondo chiuso dentro al disegno). Liverani è ora in `FIGURINE.sorgente.maglia` come Tordella;
+  tavole rifatte e caricate come `figurine/liverani_v2.webp` e `figurine/liverani_diag_v2.webp`
+  (`FIGURINE.versioni`). Controllo su fondo verde e conto automatico: nessun buco chiuso, nessun bianco del fondo;
+  l'unica nuvoletta di fumo rimasta vuota è stata riempita di bianco. Le v1 restano nel bucket, non usate.
+
 ## 19/12/2026
 - **Carta leggendaria Liverani (Alex, 19/12):** la leggenda sul bolide, centrocampista; in campo ala con la carica e coi numeri di Babboni
   (`CARTE.liverani`, modello `leggenda_liverani`, il suo player_id: consenso p4 con la casella delle casse, verificato).
