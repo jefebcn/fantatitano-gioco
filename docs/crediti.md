@@ -35,6 +35,13 @@ per memoria: quel codice è stato tolto il 15/12 (`docs/archivio-partita-3d.md`)
     nostro, di suo c'è l'idea e la distanza di 10,5 m tra compagni.
 - Lo studio completo, con cosa è stato provato e scartato, era in `docs/studio-ia.md` (nel commit d'archivio).
 
+### Video intro (`intro/`, `public/intro/`)
+- Il calciatore, i capelli e la pelle sono quelli del vecchio calcio 3D (MakeHuman, CC0); la trama del prato è
+  «Grass 005» di ambientCG (CC0). I movimenti (`clip.json`) sono i nostri già adattati allo scheletro: non sono i file di partenza.
+- Lettere: contorni del carattere Anton (SIL Open Font License), lo stesso del gioco.
+- Pietra, cielo, nuvole, stadio, folla, carte e bandiere sono disegnati dal codice. Musica e rumori calcolati da
+  `scripts/intro/musica.py`, nessun campione di altri. Giocatori inventati, nessuna persona vera.
+
 ## Musica
 
 ### «Desde la Calle», la prima musica della home

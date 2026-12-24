@@ -13,7 +13,7 @@ const commento = (l) => {
   return null;
 };
 // Tutti i file di codice del gioco: la partita, la home, il server e gli script.
-const cartelle = ['src', 'tre-torri', 'server/src', 'scripts'];
+const cartelle = ['src', 'tre-torri', 'intro', 'server/src', 'scripts'];
 const tutti = (d) => readdirSync(new URL('../' + d, import.meta.url), { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? tutti(d + '/' + e.name) : /\.(m|c)?js$/.test(e.name) ? [d + '/' + e.name] : []));
 let trovati = 0;

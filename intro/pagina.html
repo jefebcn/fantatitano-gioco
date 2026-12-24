@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Titan Deck, il video intro</title>
+<style>
+@font-face{font-family:Anton;src:url(../font/anton-400-latin.woff2) format('woff2');font-display:block}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Anton,Impact,sans-serif;color:#f4f1ea}
+#palco{position:fixed;inset:0;display:grid;place-items:center}
+canvas{display:block;max-width:100vw;max-height:100dvh;width:min(100vw,calc(100dvh*1920/888));height:auto;aspect-ratio:1920/888}
+#porta{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 50% 60%,#2a1530,#07060d 70%);transition:opacity .6s}
+#porta.via{opacity:0;pointer-events:none}
+#porta h1{margin:0;font-weight:400;font-size:clamp(40px,9vw,110px);letter-spacing:.04em;color:#f0c25a}
+#porta button{font:inherit;font-size:22px;letter-spacing:.08em;color:#1b1206;background:#f0c25a;border:0;padding:14px 34px;border-radius:4px;cursor:pointer}
+#porta button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#porta button[disabled]{background:#5b5344;color:#d9d0bb;cursor:default}
+</style></head><body><div id="palco"><canvas id="tela" width="1920" height="888"></canvas></div>
+<div id="porta"><h1>TITAN DECK</h1><button id="via" disabled>PREPARO LE SCENE</button></div>
+<script src="app.js"></script></body></html>

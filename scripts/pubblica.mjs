@@ -25,6 +25,9 @@ writeFileSync(join(P, 'nuova', 'index.html'), readFileSync('src/casa/nuova/pagin
   .replace('content="nuova/vetrina.js"', `content="nuova/vetrina.js?v=${versioneDi(VETRINA)}"`)
   .replace('content="nuova/account.js"', `content="nuova/account.js?v=${versioneDi(ACCOUNT)}"`));
 
+// il video intro dal vivo (intro/): la sua pagina, con la versione nell'indirizzo dello script
+writeFileSync(join(P, 'intro', 'index.html'), readFileSync('intro/pagina.html', 'utf8').replace('src="app.js"', `src="app.js?v=${versioneDi(join(P, 'intro', 'app.js'))}"`));
+
 // l'indirizzo principale: passa subito alla home, portandosi dietro quello che c'è dopo «?» e «#»
 writeFileSync(join(P, 'index.html'), `<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
