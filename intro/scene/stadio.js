@@ -78,5 +78,5 @@ export async function crea(regia) {
     corre(A.nove, 34.2, 27.4, 1.42, 3.5, 'aereo', .2); corre(A.sette, 31.0, 25.2, 1.40, 3.5, 'run', .5); A.sette.clip('vittoria', t + 1.6, { ciclo: true, solo: ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'] }); corre(A.dieci, 30.4, 29.0, 1.50, 3.6, 'run', .1); corre(A.quattro, 27.5, 26.6, 1.42, 3.7, 'aereo', 1.3);
     palla.position.set(60, -5, 0); gira(cam, [[0, [42.2, .80, 24.4, 35.3, 1.45, 28.0, 36]], [72, [49.0, 1.0, 24.6, 42.6, 1.45, 28.4, 36]]], f, .014, 29); S.prato.userData.segui(cam.position.x - 5, 26.6); illumina(39, 27, 9.5, [.5, .75, -.55]); L.apre = 6; L.sfocaMax = 6; L.fuoco = Math.hypot(cam.position.x - A.nove.g.position.x, cam.position.z - A.nove.g.position.z); L.lampo = 0; L.densita = .0026; return { scena, cam, L };
   };
-  return { scena, posa: (f, nome) => (nome === 'arrivo' ? arrivo(f) : nome === 'azione' ? azione(f) : festa(f)) };
+  return { scena, stacchi: { azione: [50, 133] }, posa: (f, nome) => (nome === 'arrivo' ? arrivo(f) : nome === 'azione' ? azione(f) : festa(f)) };
 }

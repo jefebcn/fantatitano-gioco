@@ -17,7 +17,10 @@ export class Regia {
     f = chiudi(f, 0, TOTALE - 1); const t = this.taglio(f), s = await this.scena(t.nome), M = this.motore; let L, cam;
     const n = istanti;
     for (let k = 0; k < n; k++) {
-      const q = f - t.da + (n > 1 ? ((k + .5) / n - .5) * posa : 0), r = s.posa(chiudi(q, 0, t.n - 1 + .49), t.nome); ({ L, cam } = r); cam.aspect = M.w / M.h;
+      let q = f - t.da + (n > 1 ? ((k + .5) / n - .5) * posa : 0);
+      // la scia di un fotogramma non passa mai da un'inquadratura all'altra
+      for (const c of s.stacchi?.[t.nome] || []) q = f - t.da >= c ? Math.max(q, c) : Math.min(q, c - .01);
+      const r = s.posa(chiudi(q, 0, t.n - 1 + .49), t.nome); ({ L, cam } = r); cam.aspect = M.w / M.h;
       if (n > 1) { const a = [[.125, .375], [-.375, .125], [.375, -.125], [-.125, -.375], [.45, .45], [-.45, -.45], [.02, .02], [-.3, .45]][k % 8]; cam.setViewOffset(M.w, M.h, a[0], a[1], M.w, M.h); } else cam.clearViewOffset();
       cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); M.r.shadowMap.needsUpdate = k === 0 && !(r.ombreFerme && this.ombreDi === t.nome); this.ombreDi = t.nome; M.istante(r.scena, cam, L, 1 / n, k);
     }
