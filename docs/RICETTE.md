@@ -175,3 +175,15 @@ apre il link della sfida; sull'iPhone il tocco lo segue l'app (`src/notifiche.js
 link). Nella home la finestra «Sfida un amico» (`apriAmico` in `src/casa/nuova/avvio.js`), le sfide in arrivo con
 `guardaSfide`; prova nel browser `node scripts/prove/amici.cjs`. Valori in `HOME_NUOVA.amici`.
 
+
+## Video intro: cambiare una scena, rifare il file
+Tempi e testi in `intro/config.js`; ogni scena è un file in `intro/scene/` con `posa(f)` che dispone tutto al fotogramma
+`f` (niente tempo del browser: lo stesso fotogramma viene sempre uguale). Provare un pezzo in un minuto: `npm run intro --
+--piccolo --istanti 1 --da 0 --a 135 --passo 8 --solofoto`, poi guardare `video-intro/foto-piccole/`. Il file finale:
+`npm run intro` (cartella `video-intro/`, fuori dal repository). I fotogrammi già fatti si tengono: dopo una modifica
+aggiungere `--rifai --da X --a Y` per il pezzo cambiato. Senza scheda video servono circa tre ore; su un computer con la
+scheda aggiungere `--angle metal` (Mac) o `--angle d3d11` (Windows). Solo audio: `npm run intro -- --monta --musica
+file.mp3`. `--istanti` è quante volte si rende ogni fotogramma per i bordi puliti e la scia dei movimenti.
+Musica: `python3 scripts/intro/musica.py` (serve numpy); se cambiano i tempi in `config.js` vanno cambiati anche lì.
+Trappole: texture con anisotropia alta rallentano molto senza scheda video; le ombre ferme si calcolano una volta sola
+(`ombreFerme`).

@@ -8,6 +8,11 @@ public/nuova/vetrina.js
 public/nuova/account.js
 public/nuova/index.html
 
+# Il video intro: la pagina e lo script li fa la build, i fotogrammi e il video restano sul computer
+public/intro/app.js
+public/intro/index.html
+video-intro/
+
 # Python
 __pycache__/
 

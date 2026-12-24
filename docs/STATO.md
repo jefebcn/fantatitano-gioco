@@ -1,5 +1,13 @@
 # Stato — Fantatitano Tre Torri
 
+## 24/12/2026
+- **Video intro rifatto in three.js (Alex, 24/12):** stessa storia, tagli, testi e carte del trailer approvato il 17/12
+  (43 secondi, 1920×888, 24 fotogrammi al secondo), ora tutto in `intro/`: niente Blender, niente scaricato da fuori.
+  La pagina `/intro/` lo mostra dal vivo (nessun pulsante ci porta, noindex); il file mp4 si fa con `npm run intro`.
+  Musica nuova calcolata da `scripts/intro/musica.py`, a 92 battiti sugli stessi tagli.
+- **Da decidere con Alex:** se tenere la musica nuova o rimettere la sua (è sul suo Mac): `npm run intro -- --monta
+  --musica file.mp3` cambia solo l'audio, senza rifare i fotogrammi. Il video non va nel repository.
+
 ## 20/12/2026
 - **Liverani senza buchi (Alex, 20/12):** nelle prime tavole la maglietta bianca e il fumo erano trasparenti (lo
   script li prendeva per fondo chiuso dentro al disegno). Liverani è ora in `FIGURINE.sorgente.maglia` come Tordella;

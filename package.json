@@ -5,9 +5,10 @@
   "license": "UNLICENSED",
   "description": "Fantatitano Tre Torri: gioco di carte e strategia nel browser (three.js), home in src/casa/nuova, partita in tre-torri/",
   "scripts": {
-    "build": "esbuild src/casa/nuova/avvio.js --bundle --minify --format=iife --loader:.css=text --outfile=public/nuova/app.js && esbuild src/casa/nuova/vetrina3d.js --bundle --minify --format=iife --outfile=public/nuova/vetrina.js && esbuild src/casa/nuova/account.js --bundle --minify --format=iife --outfile=public/nuova/account.js && esbuild tre-torri/app/avvio.js --bundle --minify --format=iife --outfile=public/tre-torri/app.js && node scripts/pubblica.mjs",
+    "build": "esbuild src/casa/nuova/avvio.js --bundle --minify --format=iife --loader:.css=text --outfile=public/nuova/app.js && esbuild src/casa/nuova/vetrina3d.js --bundle --minify --format=iife --outfile=public/nuova/vetrina.js && esbuild src/casa/nuova/account.js --bundle --minify --format=iife --outfile=public/nuova/account.js && esbuild tre-torri/app/avvio.js --bundle --minify --format=iife --outfile=public/tre-torri/app.js && esbuild intro/avvio.js --bundle --minify --format=iife --outfile=public/intro/app.js && node scripts/pubblica.mjs",
     "prova": "node scripts/prova-home-nuova.mjs",
     "diretta": "node scripts/prova-diretta.mjs",
+    "intro": "node scripts/intro/rendi.mjs",
     "controlla": "node scripts/controlla-commenti.mjs",
     "sim": "node tre-torri/strumenti/sim.mjs",
     "replay": "node tre-torri/strumenti/replay.mjs"
