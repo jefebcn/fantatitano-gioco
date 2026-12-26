@@ -19,8 +19,8 @@
    Livelli delle carte (PR 2b): chi entra col numero di una partita ufficiale gioca coi livelli che il server delle
    coppe ha salvato all'inizio; il Durable Object (index.js) glieli chiede e li passa con livelliArrivati(). Finché
    non arrivano (al massimo DIRETTA.livelli millesimi) non si parte. Chi non ha il numero (la sfida a un amico, chi non
-   è collegato all'account) gioca con tutte le carte a LIVELLI_CARTE.amichevole. */
-import { DIRETTA, CARTE, MAZZO, PASSO_MS, LIVELLI_CARTE } from '../../tre-torri/sim/config.js';
+   è collegato all'account) gioca con carte e torri al livello «amichevole» di LIVELLI_CARTE e LIVELLI_TORRI. */
+import { DIRETTA, CARTE, MAZZO, PASSO_MS, LIVELLI_CARTE, LIVELLI_TORRI } from '../../tre-torri/sim/config.js';
 import { nuovaPartita, passo, controlla, arrenditi, improntaStato } from '../../tre-torri/sim/partita.js';
 
 // le carte che un telefono può mettere nel mazzo: tutte tranne quelle che usa solo il bot
@@ -73,8 +73,8 @@ export function entra(st, msg, ora) {
 function parti(st, ora) {
   const g = st.giocatori;
   if (st.s || g.length < 2 || g.some((x) => x.assente !== null || x.chiedi)) return null;
-  // i livelli di ognuno: quelli dal server delle coppe, o tutte le carte al livello delle amichevoli
-  const livelli = g.map((x) => x.livelli || Object.fromEntries(x.mazzo.map((c) => [c, LIVELLI_CARTE.amichevole])));
+  // i livelli di ognuno: quelli dal server delle coppe, o carte e torri al livello delle amichevoli
+  const livelli = g.map((x) => x.livelli || ({ ...Object.fromEntries(x.mazzo.map((c) => [c, LIVELLI_CARTE.amichevole])), torri: LIVELLI_TORRI.amichevole }));
   st.s = nuovaPartita(1 + Math.floor(st.caso() * 0x7ffffffe), [g[0].mazzo, g[1].mazzo], livelli);
   st.inizio = ora;
   return [via(st, 0), via(st, 1)];

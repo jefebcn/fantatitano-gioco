@@ -2,7 +2,7 @@
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
 import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
-import { fiato, costo, statistiche, livelloIn } from '../sim/partita.js';
+import { fiato, costo, statistiche, livelloIn, livelloTorri } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
 export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
@@ -104,9 +104,9 @@ function salita(g) {
 /* La vita di una torre copiata dalla foto del genere (VISTA.vitaTorri): corona a sinistra, barra a destra con la
    metà alta più chiara e il bordo scuro, cifre bianche tinte del colore della squadra sopra (avversario) o a cavallo
    sotto (le proprie). x, y è il centro della barra, k i punti di una casella. */
-function vitaTorre(g, x, y, k, t, colore) {
+function vitaTorre(g, x, y, k, t, colore, livello) {
   const V = VISTA.vitaTorri, cw = V.corona[0] * k, ch = V.corona[1] * k;
-  if (t.principale && t.vita >= t.vitaMax) { stemma(g, x, y, cw * V.coronaSola, ch * V.coronaSola, V.livello); return; }
+  if (t.principale && t.vita >= t.vitaMax) { stemma(g, x, y, cw * V.coronaSola, ch * V.coronaSola, livello); return; }
   const lunga = (t.principale ? V.principale : V.barra) * k, alta = Math.max(5, V.alta * k), bordo = Math.max(1.5, V.bordo * k);
   const sx = x - (cw + lunga) / 2 + cw, sy = y - alta / 2, scuro = tono(colore, -0.62);
   // la barra: bordo scuro, vuoto scuro, poi la parte piena in due toni (alta chiara, bassa del colore)
@@ -129,7 +129,7 @@ function vitaTorre(g, x, y, k, t, colore) {
   g.strokeText(testo, nx, ny);
   g.fillStyle = tono(colore, 1 - V.tinta); g.fillText(testo, nx, ny);
   g.letterSpacing = '0px';
-  stemma(g, sx - cw / 2 - (t.principale ? 0 : V.staccoCorona * k), y, cw, ch, V.livello);
+  stemma(g, sx - cw / 2 - (t.principale ? 0 : V.staccoCorona * k), y, cw, ch, livello);
 }
 
 /* Il cerchio della gittata di una struttura mentre la si trascina: tratteggiato, con un velo chiaro dentro, disegnato
@@ -370,7 +370,7 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
     const col = t.lato === 0 ? COLORI.mio : COLORI.suo;
     const quota = t.lato === 0 ? vista.cimaTorre(t.id) * VISTA.vitaTorri.mia : vista.cimaTorre(t.id) + VISTA.sopraTorre;
     const [x, y] = vista.proietta(t.x, t.y, quota);
-    vitaTorre(g, x, y, k, t, t.attiva ? col : COLORI.grigio);
+    vitaTorre(g, x, y, k, t, t.attiva ? col : COLORI.grigio, livelloTorri(s, t.lato));
   }
   for (const e of scritte) {
     const p = (ora - e.da) / e.dura;

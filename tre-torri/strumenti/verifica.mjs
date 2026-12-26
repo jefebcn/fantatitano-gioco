@@ -7,7 +7,7 @@
    Uso: node tre-torri/strumenti/verifica.mjs */
 import { CARTE, MAZZO } from '../sim/config.js';
 import { nuovaPartita, passo, arrenditi, improntaStato } from '../sim/partita.js';
-import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliConBot } from '../sim/bot.js';
 import { mescola } from '../sim/casuale.js';
 import { verificaBot, semeBot } from '../sim/verifica.js';
 
@@ -22,7 +22,7 @@ const esiti = {};
 function giocaComeIlTelefono(seme, livello, resaA = null, livelli = null) {
   const mazzo = mescola(giocabili, seme + 11).slice(0, MAZZO.carte);
   const L = typeof livelli === 'function' ? livelli(mazzo) : livelli;
-  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], L ? [L, livelliBot(livello, seme)] : null);
+  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], L ? livelliConBot(L, livello, seme) : null);
   const io = nuovoBot(0, LIVELLI[(seme >> 3) % 4], seme + 3), lui = nuovoBot(1, livello, semeBot(seme));
   const giocate = [];
   let resa = null;
@@ -59,10 +59,10 @@ for (let k = 0; k < 6; k++) {
   if (v.errore || v.esito !== 'sconfitta' || v.motivo !== 'resa' || v.impronta !== vera.impronta) male(`resa al passo ${vera.dati.resa}: ${JSON.stringify(v)}`);
 }
 
-// i livelli delle carte: coi livelli giusti la stessa partita; senza livelli o con un livello in più, un'altra
+// i livelli delle carte e, una volta sì e una no, anche delle torri, come le partite di prima. Coi livelli giusti la stessa partita; senza livelli o con un livello in più, un'altra
 for (let k = 0; k < 12; k++) {
   const seme = 31337 + k * 7919, livello = LIVELLI[1 + (k % 3)];
-  const vera = giocaComeIlTelefono(seme, livello, null, (m) => Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i) % 9)])));
+  const vera = giocaComeIlTelefono(seme, livello, null, (m) => ({ ...Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i) % 9)])), ...(k % 2 ? { torri: 2 + k % 8 } : {}) }));
   const v = verificaBot(vera.dati);
   provate++;
   if (v.errore || v.esito !== vera.esito || v.impronta !== vera.impronta) { male(`livelli, seme ${seme}: il server trova ${JSON.stringify(v).slice(0, 80)}, il telefono ${vera.esito}`); continue; }

@@ -14,7 +14,7 @@ Si aggiorna a ogni passo chiuso: la riga passa da «da fare» a «fatto» con la
 - Telefono in verticale prima di tutto; sul computer deve funzionare ma non decide le scelte.
 - Meccaniche generiche del genere, ma nomi, grafica, carte e testi nostri. Il gioco a cui ci si ispira non si nomina mai.
 - Nei testi del gioco mai «Campionato Sammarinese»: si scrive «fantacalcio del Titano» o «del Titano».
-- Niente si vince pagando: monete e diamanti servono a progressione e collezione.
+- Chi compra le casse diventa forte più in fretta, ed è voluto (Alex, 26/12); tutto si trova anche giocando.
 - Ogni schermata risponde a una domanda sola: gioco, miglioro il mazzo, invito un amico, torno al fantasy.
 - Una funzione non pronta al rilascio **si nasconde**: niente «in costruzione».
 - Finché il giro completo non funziona: niente arene nuove, niente carte nuove, niente sistemi complessi.
@@ -139,16 +139,17 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   la versione, privacy e termini letti dentro il gioco.
 - **Dopo la beta, prima del 24 gennaio (Alex, 17/12)**, in quest'ordine: 1) classifica generale con le coppe scritte
   dal server (fatta il 17/12); 2) livelli dei personaggi (carte + monete; Alex 17/12: +6% vita e danno a livello,
-  massimo 9 al lancio, bot per arena 1-2 / 3-5 / 5-7, amichevoli tutte al livello 1), buste con le carte (2a: progressi,
+  carte da 1 a 14 e torri da 1 a 10 con l'esperienza dal 26/12, bot per arena 1-2 / 3-5 / 5-7, amichevoli tutte al livello 1), buste con le carte (2a: progressi,
   collezione e buste sul server, fatta il 17/12; 2b: i livelli in partita, fatta il 17/12), casse a pagamento da 2,39 / 5,99 / 11,99 € (Italia, dal 18/12) con le probabilità mostrate (App Store e Google Play), tutto
   sul server; 3) clan senza chat libera (se il tempo manca, dopo il lancio). Personaggi nuovi dopo il lancio, uno alla
   volta, solo con consenso commerciale.
 - **Negozio (Alex, 17/12):** 3a fatta il 17/12 (casse, probabilità, server, 010); 3b acquisti Apple nell'app iOS
   (plugin, controllo con Apple, recupero dei sospesi, build di Alex); 3c Google Play nella TWA (Play Billing, controllo
   con Google, pacchetto nuovo). Prima di 3b/3c la riga sugli acquisti nella privacy dell'app.
-- **Da guardare in beta (Alex, 17/12):** ai livelli alti (6-9) le torri, che non crescono, potrebbero cadere troppo in
-  fretta rispetto al danno delle carte. Ricerca in diretta per ora senza guardare i livelli: un filtro morbido sui
-  livelli quando ci saranno più giocatori online.
+- **Torri e ricerca (Alex, 26/12):** fatti il 26/12 i livelli delle torri con l'esperienza e la ricerca che parte da
+  giocatori simili e si allarga. Poi, in ordine: missioni del giorno e della settimana, un nuovo resoconto su cosa
+  manca, giocatori nuovi fino ad almeno 20 personaggi e 3-4 azioni per l'apertura a tutti.
+- **Da guardare:** il bot difficile ha carte al livello 5-7: per chi arriva oltre l'8 sarà facile.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
 - **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il

@@ -527,9 +527,15 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .carta .livello{position:absolute;z-index:3;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 7px;border-radius:8px;font:800 12px/1.2 var(--testi);color:#fff;background:rgba(20,12,44,.92);box-shadow:inset 0 0 0 1.5px var(--cornice);white-space:nowrap}
 .carta .livello.sale{background:var(--oro);color:#2a1a00;box-shadow:0 0 8px rgba(255,200,60,.8)}
 .fin .livello-scheda{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);text-align:left}
-.fin .barra-copie{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.12);overflow:hidden}
-.fin .barra-copie i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#5BE37A,#2FB457)}
-.fin .barra-copie small{position:relative;display:block;text-align:center;font:800 12px/22px var(--testi)}
+.barra-copie{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.12);overflow:hidden}
+.barra-copie i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#5BE37A,#2FB457)}
+.barra-copie small{position:relative;display:block;text-align:center;font:800 12px/22px var(--testi)}
+/* le torri sotto il mazzo (Alex, 26/12): stessa barra della scheda della carta */
+.torri-riga{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:10px 0}
+.torri-riga>img{width:38px;height:38px;flex:none}
+.torri-riga>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.torri-riga b{font:800 16px/1.2 var(--testi)}
+.torri-riga>div>small{font:600 13px/1.3 var(--testi);opacity:.8}
 .fin .livello-scheda .tasto img{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
 /* il negozio (PR 3a): una cassa per riga, immagine grande a sinistra e a destra nome, cosa c'è dentro e i due tasti
    affiancati con spazio tra loro; la cassa grande ha la cornice d'oro. Scritte mai sotto i 13px */

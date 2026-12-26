@@ -8,7 +8,7 @@
      lo sceglie il server (botDi); il seme lo tira il server; i livelli delle carte li legge il server.
    - chiudi: la partita si rigioca (verificaBot); se la registrazione non torna, conta come persa.
    - livelli in partita (PR 2b): a inizia il server salva i livelli delle carte del mazzo ({ mio, partita: true }) e li
-     manda al telefono, che gioca con quelli; il bot ha i suoi, dal seme (livelliBot). Le partite aperte prima dei
+     manda al telefono, che gioca con quelli; il bot ha i suoi, dal seme (livelliConBot). Le partite aperte prima dei
      livelli (senza «partita») si rigiocano tutte al primo livello, com'erano state giocate.
    - livelliDiretta: i livelli di chi gioca in diretta, per la stanza del server della diretta (con la sua chiave).
    - negozio e consegna (PR 3a): le casse con le probabilità per questo giocatore, e la consegna di una cassa pagata

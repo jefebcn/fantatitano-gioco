@@ -3,6 +3,7 @@
    Con --contro il bot in alto gioca a quel livello: così si misura quanto un livello è più forte di un altro.
    Con --principiante in basso gioca il giocatore di prova (chi è nuovo) al posto del bot: si misura quanto è
    difficile ogni livello per chi comincia, con il mazzo iniziale.
+   Livelli: --liv e --livContro delle carte, --torri e --torriContro delle torri, --livBot quelli veri del bot.
    Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, il ritmo (torri cadute
    entro 30 e 60 s, rimonte di chi perde la prima torre, durate fino a 2 minuti, da 2 a 3 e oltre) e controlla che
    nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
@@ -15,10 +16,12 @@ import { nuovoPrincipiante, pensaPrincipiante } from './principiante.mjs';
 const arg = (nome, base) => { const i = process.argv.indexOf('--' + nome); return i > 0 ? process.argv[i + 1] : base; };
 const N = Number(arg('partite', 200)), livello = arg('livello', 'medio'), contro = arg('contro', livello), seme0 = Number(arg('seme', 1));
 const nuovo = process.argv.includes('--principiante');
+// i livelli delle torri: --torri in basso, --torriContro in alto
+const torri = Number(arg('torri', 1)), torriContro = Number(arg('torriContro', 1));
 const liv = Number(arg('liv', 1)), livContro = Number(arg('livContro', 1)), livBot = process.argv.includes('--livBot');
 // i livelli dei due mazzi per una partita, o null se è tutto al primo livello (la partita di sempre)
-const tutti = (m, n) => Object.fromEntries(m.map((c) => [c, n]));
-const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || livBot ? [tutti(mazzi[0], liv), livBot ? livelliBot(contro, seme) : tutti(mazzi[1], livContro)] : null);
+const tutti = (m, n, t) => ({ ...Object.fromEntries(m.map((c) => [c, n])), torri: t });
+const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || torri > 1 || torriContro > 1 || livBot ? [tutti(mazzi[0], liv, torri), livBot ? livelliBot(contro, seme) : tutti(mazzi[1], livContro, torriContro)] : null);
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
 const conta = Object.fromEntries(Object.keys(CARTE).map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};

@@ -107,6 +107,7 @@ quelle regole (buste, cammino, livelli, prezzi) va ripubblicato anche qui**. Pro
 un database finto: `node scripts/prove/progressi.cjs`.
 I livelli delle carte in partita: `statistiche(carta, livello)` e `nuovaPartita(seme, mazzi, livelli)` in
 `tre-torri/sim/partita.js`, i livelli del bot in `livelliBot` (`tre-torri/sim/bot.js`), i numeri in `LIVELLI_CARTE`.
+Quello delle torri viaggia insieme, alla voce `torri` (`LIVELLI_TORRI`, nel simulatore `--torri` e `--torriContro`).
 Si misurano col simulatore: `npm run sim -- --principiante --contro medio --liv 3 --livBot` (chi è nuovo al livello 3
 contro il bot medio coi suoi livelli) o `--liv 2 --livContro 1` (bot contro bot). In diretta i livelli li chiede la
 stanza alla funzione (`{ azione: 'livelli', ids }` con la chiave): un cambio va ripubblicato su funzione **e** server

@@ -47,7 +47,8 @@ export const PREMIO = {
 // arene: nome, coppe da cui comincia, livello del bot che si incontra, figura dello sfondo dietro il plastico,
 //   banner l'illustrazione dell'arena per Premi, cammino e modalità (fatta con Higgsfield il 16/12). I nomi sono quelli del
 //   documento di progetto, paragrafo 10. Le soglie sono una prima prova.
-// esperienza: i punti di ogni partita per esito e quanti punti servono per ogni livello del giocatore.
+// esperienza: i punti di ogni partita per esito e quanti punti servono per ogni livello del giocatore. Il livello delle
+//   torri in partita è quello del giocatore, fino a LIVELLI_TORRI.massimo (Alex, 26/12: le torri salgono con gli XP).
 // posti: quante buste si tengono in attesa. giro: l'ordine fisso delle buste vinte, che poi ricomincia.
 // buste: le ore per aprirla, le monete e i diamanti dal minimo al massimo (le monete crescono con l'arena di perArena,
 //   0,15 vuol dire il 15% in più a ogni arena). figura: l'illustrazione; apertura: quella del premio di
@@ -84,10 +85,10 @@ export const HOME_NUOVA = {
   },
   /* La collezione (Alex, 17/12): ogni carta ha un livello e le copie trovate nelle buste. Per salire al livello n+1
      servono carte[n-1] copie e monete[n-1] monete (il primo valore porta dal livello 1 al 2). Il tetto è
-     LIVELLI_CARTE.massimo (tre-torri/sim/config.js). rarita: quanto spesso esce ogni rarità in una busta (pesi). */
+     LIVELLI_CARTE.massimo (tre-torri/sim/config.js): 13 passi, dal livello 1 al 14 (Alex, 26/12). rarita: quanto spesso esce ogni rarità in una busta (pesi). */
   livelli: {
-    carte: [2, 4, 8, 15, 25, 40, 60, 90, 130, 180, 250],
-    monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000],
+    carte: [2, 4, 8, 15, 25, 40, 60, 90, 130, 180, 250, 350, 500],
+    monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000, 12000, 20000],
   },
   rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },
   /* Le casse del negozio (Alex, 17/12), a pagamento con Apple e Google: ognuna è un gruppo di buste aperte subito.

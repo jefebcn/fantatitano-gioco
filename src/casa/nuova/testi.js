@@ -86,8 +86,11 @@ export const T = {
   classificaAltri: (n) => (n === 1 ? 'Un altro compagno non gioca ancora a Titan Deck.' : `Altri ${n} compagni non giocano ancora a Titan Deck.`),
   classificaTu: 'Tu',
   // collezione e livelli (Alex, 17/12)
-  livCorto: (n) => `Liv. ${n}`, livelloCarta: (n) => `Livello ${n}`, livelloMassimo: 'È al livello più alto, per ora.',
+  livCorto: (n) => `Liv. ${n}`, livelloCarta: (n) => `Livello ${n}`, livelloMassimo: 'È al livello più alto.',
   copieVerso: (c, n, l) => `${c} carte su ${n} per il livello ${l}`, saliA: (l, m) => `Sali al livello ${l} · ${m}`,
+  torriLivello: (n) => `Le tue torri · Livello ${n}`, torriXp: (a, b) => `${num(a)} / ${num(b)} esperienza`,
+  torriVerso: (a, b, l) => `${num(a)} di ${num(b)} punti esperienza per il livello ${l}`,
+  torriNota: 'Salgono giocando: ogni partita dà esperienza.', torriMassimo: 'Sono al livello più alto.',
   servonoCopie: (n) => (n === 1 ? 'Manca ancora una carta: si trovano nelle buste.' : `Mancano ancora ${n} carte: si trovano nelle buste.`),
   servonoMonete: (n) => `Mancano ${n} monete.`,
   // il negozio (PR 3a): casse a pagamento nelle app, con le probabilità prima di comprare
@@ -183,6 +186,7 @@ export const T = {
   rPieni: 'I posti delle buste sono pieni: questa volta niente busta.',
   // sotto i riquadri dei premi a fine partita
   pXp: 'Esperienza', pPosto: (n) => `posto ${n}`,
+  rTorri: (n) => `Le tue torri salgono al livello ${n}!`,
   rArena: (nome) => `Nuova arena: ${nome}!`,
   rigioca: 'Rigioca', tornaHome: 'Home', rivedi: 'Rivedi',
   ultimaPartita: (nome) => `Ultima partita: contro ${nome}`,
