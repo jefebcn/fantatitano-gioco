@@ -252,9 +252,16 @@ export const T = {
   percorsoTesto: 'Le arene si sbloccano con le coppe. Sotto l\'arena raggiunta non si scende più.',
   daCoppe: (n) => `da ${num(n)} coppe`, seiQui: 'Sei qui', raggiunta: 'Raggiunta',
   statistiche: (v, s, p) => `Vittorie ${num(v)} · Sconfitte ${num(s)} · Pareggi ${num(p)}`,
-  // sezioni ancora da fare
-  costruzione: 'In costruzione',
-  eventi: ['Sfide a tempo con regole speciali', 'La forma della settimana: il migliore di giornata con la carta dorata', 'Arriva con la fase 3'],
+  // Eventi: le missioni (Alex, 26/12)
+  missioni: { giorno: 'Missioni del giorno', settimana: 'Missioni della settimana' },
+  missione: {
+    partite: (n) => `Finisci ${n} partite`, vittorie: (n) => (n === 1 ? 'Vinci una partita' : `Vinci ${n} partite`),
+    corone: (n) => `Conquista ${n} corone`, buste: (n) => (n === 1 ? 'Apri una busta' : `Apri ${n} buste`),
+    livelli: (n) => (n === 1 ? 'Fai salire una carta di livello' : `Fai salire le carte di ${n} livelli`),
+  },
+  nuoveTra: (ms) => (ms >= 48 * 3600e3 ? `nuove tra ${Math.floor(ms / (24 * 3600e3))} giorni` : ms >= 3600e3 ? `nuove tra ${Math.floor(ms / 3600e3)} h` : `nuove tra ${Math.max(1, Math.ceil(ms / 60e3))} min`),
+  missioniTutte: 'Tutte e tre', missioniBusta: (tipo) => `${BUSTE[tipo]}, si apre subito`,
+  missioniNota: 'Le partite contro gli amici e quelle in cui ti arrendi non contano. Prendi i premi prima che le missioni cambino.',
 
   // Squadra: i gruppi di giocatori (Alex 18/12, supabase/013)
   sq: {

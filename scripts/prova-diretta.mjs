@@ -97,7 +97,7 @@ for (const n of [1, 2, 3, 4, 5]) {
   if (n === 1) console.log(`partita 1: ${st.giocate.length} giocate, esito ${JSON.stringify(st.s.esito)}`);
   // il risultato per il server delle coppe: solo per chi ha il numero di partita, giusto, e una volta sola
   const r = risultati(st), atteso = st.s.esito.vince === -1 ? 'pareggio' : st.s.esito.vince === 0 ? 'vittoria' : 'sconfitta';
-  if (n % 2 === 0) ok(r.length === 1 && r[0].id.endsWith(String(n)) && r[0].esito === atteso, `partita ${n}: risultato ${JSON.stringify(r)} (atteso ${atteso})`);
+  if (n % 2 === 0) ok(r.length === 1 && r[0].id.endsWith(String(n)) && r[0].esito === atteso && Number.isInteger(r[0].corone) && r[0].corone === st.s.esito.corone[Number(r[0].id.endsWith(String(n)) ? st.giocatori.findIndex((g) => g.partita === r[0].id) : 0)] && r[0].arreso === false, `partita ${n}: risultato ${JSON.stringify(r)} (atteso ${atteso})`);
   else ok(r.length === 0, `partita ${n}: risultato senza numero di partita`);
   ok(risultati(st).length === 0, `partita ${n}: il risultato parte due volte`);
 }

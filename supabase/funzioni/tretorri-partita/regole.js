@@ -14,7 +14,9 @@
    - negozio e consegna (PR 3a): le casse con le probabilità per questo giocatore, e la consegna di una cassa pagata
      (l'acquisto l'ha già controllato index.js con lo store; qui niente tetto del giorno: un pagamento fatto si
      consegna sempre, il tetto spegne il tasto prima del pagamento).
-   - azione: buste (avvia, subito, apri), premi del cammino, salire di livello, mazzi. */
+   - azione: buste (avvia, subito, apri), premi del cammino, salire di livello, mazzi, premi delle missioni.
+   - missioni (Alex, 26/12): le conta il server con la sua ora; una partita rifiutata, abbandonata o in cui ci si è
+     arresi non conta. */
 import * as N from '../../../src/casa/nuova/stato.js';
 import { verificaBot, mazzoValido } from '../../../tre-torri/sim/verifica.js';
 import { CLASSIFICA_GENERALE as C, HOME_NUOVA as H } from '../../../src/config.js';
@@ -59,12 +61,13 @@ export function inizia(st, mazzo, seme, tipo = 'bot') {
   return piano(S, chiudi, { tipo, seme, livello, mazzo, livelli: salvati }, { seme, livello, coppe: S.coppe, livelli });
 }
 
-/** Il risultato di una partita in diretta, mandato dal server della diretta: esito dal lato di questo giocatore. */
-export function chiudiDiretta(st, id, esito) {
+/** Il risultato di una partita in diretta, mandato dal server della diretta, dal lato di questo giocatore: esito e, per
+    le missioni, corone prese e se si è arreso. */
+export function chiudiDiretta(st, id, esito, { corone = 0, arreso = false } = {}, ora = Date.now()) {
   const p = st.aperte.find((a) => a.id === id && a.tipo === 'diretta');
   if (!p || !['vittoria', 'sconfitta', 'pareggio'].includes(esito)) return { errore: 'partita' };
   const S = statoDa(st);
-  const dato = N.registra(S, esito);
+  const dato = N.registra(S, esito, arreso ? null : { ora, corone });
   return piano(S, [{ id, stato: 'chiusa', esito, coppe: dato.coppe, motivo: 'diretta' }], null, { esito, coppe: dato.coppe, dato });
 }
 
@@ -72,13 +75,14 @@ export function chiudiDiretta(st, id, esito) {
 export const livelliGiocati = (p) => (p && p.livelli && p.livelli.partita && p.livelli.mio && typeof p.livelli.mio === 'object' ? p.livelli.mio : null);
 
 /** La fine di una partita col bot: id della partita, giocate del giocatore, passo della resa (o null). */
-export function chiudi(st, id, giocate, resa) {
+export function chiudi(st, id, giocate, resa, ora = Date.now()) {
   const p = st.aperte.find((a) => a.id === id && a.tipo === 'bot');
   if (!p) return { errore: 'partita' };
   const S = statoDa(st);
   const v = verificaBot({ seme: p.seme, livello: p.livello, mazzo: p.mazzo, giocate, resa: resa ?? null, livelli: livelliGiocati(p) });
   const esito = v.errore ? 'sconfitta' : v.esito;
-  const dato = N.registra(S, esito);
+  const arreso = v.motivo === 'resa' && esito === 'sconfitta';
+  const dato = N.registra(S, esito, v.errore || arreso ? null : { ora, corone: v.corone[0] });
   const riga = { id, stato: v.errore ? 'rifiutata' : 'chiusa', esito, coppe: dato.coppe, motivo: v.errore ? `errore:${v.errore}` : v.motivo };
   return piano(S, [riga], null, { valida: !v.errore, esito, coppe: dato.coppe, totale: S.coppe, record: S.record, arenaMax: S.arenaMax, dato });
 }
@@ -110,7 +114,8 @@ export function consegna(st, acquisto, neg, caso) {
 
 /**
  * Un'azione sul progresso, con l'ora (millesimi) e il caso del server:
- * avvia, subito, apri (indice della busta), premio (coppe del premio), sali (carta), mazzo ({ mazzi, attivo }), stato.
+ * avvia, subito, apri (indice della busta), premio (coppe del premio), sali (carta), mazzo ({ mazzi, attivo }),
+ * missione ({ periodo, quale }), stato.
  */
 export function azione(st, nome, arg, ora, caso) {
   const S = statoDa(st);
@@ -126,8 +131,12 @@ export function azione(st, nome, arg, ora, caso) {
     const d = Number.isInteger(arg) ? N.prendiPremio(S, arg, caso) : null;
     return d ? piano(S, [], null, { premio: d }) : { errore: 'premio' };
   }
+  if (nome === 'missione') {
+    const d = arg ? N.prendiMissione(S, arg.periodo, arg.quale, ora, caso) : null;
+    return d ? piano(S, [], null, { missione: d }) : { errore: 'missione' };
+  }
   if (nome === 'sali') {
-    const livello = typeof arg === 'string' ? N.sali(S, arg) : 0;
+    const livello = typeof arg === 'string' ? N.sali(S, arg, ora) : 0;
     return livello ? piano(S, [], null, { carta: arg, livello }) : { errore: 'livello' };
   }
   if (nome === 'mazzo') {

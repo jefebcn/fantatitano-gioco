@@ -232,11 +232,19 @@ srv.listen(0, async () => {
     ok(S.attivo === 1 && S.mazzi[1][0] !== fuori, `${M}: il secondo mazzo non si sceglie`);
     await pg.tap('#p-mazzo [data-mazzo="0"]');
 
-    // scorrendo col dito si arriva a Premi; Eventi in costruzione, Squadra senza accesso chiede di entrare
+    // scorrendo col dito si arriva a Premi; Eventi ha le missioni, Squadra senza accesso chiede di entrare
     await pg.evaluate(() => document.querySelector('#pagine').scrollTo({ left: 0, behavior: 'instant' })); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'premi', `${M}: scorrendo non si arriva a Premi`);
     for (const s of ['#p-premi', '#p-squadra', '#p-eventi']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
     if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-premi-${M}.png` });
+    // le missioni (Alex, 26/12). Sei righe più le due buste, e quella fatta si prende con «Prendi» una volta sola
+    const primaMi = await pg.evaluate(() => { const S = window.__nuova.stato(); S.missioni.giorno.fatte = { partite: 9 }; return S.monete; });
+    await pg.evaluate(() => window.__nuova.avanti(0));
+    ok(await pg.evaluate(() => document.querySelectorAll('#p-eventi .missione').length === 8 && document.querySelectorAll('#p-eventi [data-missione]').length === 1 && document.querySelector('.tab[data-va="eventi"] .segno')?.textContent === '1'), `${M}: missioni o numerino sbagliati`);
+    await pg.tap('.tab[data-va="eventi"]'); await pg.waitForTimeout(700);
+    await pg.tap('#p-eventi [data-missione]'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate((p) => window.__nuova.stato().monete > p && !document.querySelector('#p-eventi [data-missione]') && !!document.querySelector('.mi-preso'), primaMi), `${M}: il premio della missione non si prende`);
+    for (const g of await pg.evaluate(misura, '#p-eventi')) guai.push(`${M} #p-eventi: ${g}`);
 
     // riaprendo la pagina lo stato c'è ancora
     await pg.reload({ waitUntil: 'load' }); await pg.waitForSelector('#p-gioca .gioca');

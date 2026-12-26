@@ -147,7 +147,8 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   (plugin, controllo con Apple, recupero dei sospesi, build di Alex); 3c Google Play nella TWA (Play Billing, controllo
   con Google, pacchetto nuovo). Prima di 3b/3c la riga sugli acquisti nella privacy dell'app.
 - **Torri e ricerca (Alex, 26/12):** fatti il 26/12 i livelli delle torri con l'esperienza e la ricerca che parte da
-  giocatori simili e si allarga. Poi, in ordine: missioni del giorno e della settimana, un nuovo resoconto su cosa
+  giocatori simili e si allarga. Fatte lo stesso giorno le missioni del
+  giorno e della settimana. Poi, in ordine: un nuovo resoconto su cosa
   manca, giocatori nuovi fino ad almeno 20 personaggi e 3-4 azioni per l'apertura a tutti.
 - **Da guardare:** il bot difficile ha carte al livello 5-7: per chi arriva oltre l'8 sarà facile.
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,

@@ -10,6 +10,13 @@
   livello 1 a 105 s con le carte al 14; con le torri che crescono è 175-178 s a tutti i livelli (carte 5, 9, 14 con
   torri 4, 7, 10). Al livello 1 la partita è identica a prima. Un livello di torri in più vale il 56% di vittorie, tre
   livelli il 70%. Anche il bot ha le sue torri (facile 1-2, medio 2-4, difficile 4-6): chi è nuovo vince quanto prima.
+- **Missioni del giorno e della settimana (Alex, 26/12):** nella sezione Eventi, tre al giorno (mezzanotte italiana) e
+  tre alla settimana (dal lunedì), uguali per tutti e a giro (`HOME_NUOVA.missioni.giri`): finire partite, vincere,
+  corone, buste aperte, carte salite di livello. Premi: 40 monete e 10 XP al giorno, 200 monete, 5 diamanti e 40 XP
+  alla settimana; chi le fa tutte e tre apre subito una busta blu o d'oro. Gli XP fanno salire anche le torri. Le conta
+  e le paga il server (`azione: 'missione'`), dentro il progresso di sempre: niente SQL nuovo. Non contano
+  amichevoli, partite abbandonate o in cui ci si arrende, casse comprate. Un premio non preso scade con le sue missioni.
+  Per le corone in diretta serve il server delle partite ripubblicato (`risultati` ora manda corone e resa).
 - **Ricerca dell'avversario per zone (Alex, 26/12):** prima due giocatori simili per coppe e forza (il livello medio di
   carte e torri), poi la zona si allarga a 1,5 e a 3 secondi, da 5 secondi va bene chiunque (`DIRETTA.zone`,
   `server/src/sala.js`). Chi in coda è solo va col bot dopo 4 secondi, come prima.

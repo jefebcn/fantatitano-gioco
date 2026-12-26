@@ -171,6 +171,7 @@ function vaiA(k, liscio = true) {
 // il plastico si disegna solo con Gioca aperta
 function fermaVetrina() { if (vetrina && vetrina.ferma) vetrina.ferma(attuale !== 'gioca'); }
 function segna(k) {
+  if (k !== 'eventi' && presoOra) { presoOra = ''; disegnaEventi(); }
   attuale = k; for (const b of document.querySelectorAll('.tab')) b.classList.toggle('si', b.dataset.va === k); disegnaSegni();
   // la scheda Squadra si aggiorna quando la si apre
   if (k === 'squadra') squadra.mostra();
@@ -1029,7 +1030,7 @@ async function sincronizzaCoppe() {
 /* Il progresso del server al posto di quello del telefono (Alex, 17/12): coppe, monete, diamanti, buste, collezione,
    mazzi e premi li decide il server. Restano del telefono solo nome, account e le cose della pagina. Il progresso
    passa da N.leggi come un salvataggio, così quello che arriva è sempre in ordine. */
-const DEL_SERVER = ['v', 'monete', 'diamanti', 'coppe', 'record', 'arenaMax', 'buste', 'giro', 'partite', 'esperienza', 'premi', 'chiuse', 'chiuseNote', 'collezione', 'mazzi', 'attivo'];
+const DEL_SERVER = ['v', 'monete', 'diamanti', 'coppe', 'record', 'arenaMax', 'buste', 'giro', 'partite', 'esperienza', 'premi', 'chiuse', 'chiuseNote', 'collezione', 'mazzi', 'attivo', 'missioni'];
 function adotta(pr) {
   if (!pr || typeof pr !== 'object') return;
   const L = N.leggi(JSON.stringify({ ...S, ...Object.fromEntries(DEL_SERVER.filter((k) => k in pr).map((k) => [k, pr[k]])) }));
@@ -1071,7 +1072,7 @@ function rivedi() { location.assign(`${H.partita.indirizzo}?${P.RIVEDI}`); }
 function finePartita({ x, r, foto }) {
   // l'amichevole con un amico non cambia niente: né coppe né premi né statistiche
   const amico = !!(r && r.diretta && r.diretta.amico);
-  const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null, torri: null } : N.registra(S, x.esito);
+  const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null, torri: null } : N.registra(S, x.esito, x.motivo === 'resa' && x.esito === 'sconfitta' ? null : { ora: ora(), corone: x.corone[0] });
   // la classifica generale: la partita col bot va al server con le giocate; quella in diretta la manda la stanza
   if (r && r.ufficiale) mandaUfficiale(r.ufficiale, x.seed);
   else if (r && r.diretta && r.diretta.partita) setTimeout(sincronizzaCoppe, 2500);
@@ -1228,7 +1229,7 @@ function schedaCarta(k) {
       b.disabled = true;
       const r = await alServer({ azione: 'sali', carta: k });
       if (r === null) return nonRiuscito();
-      if (r === undefined && !N.sali(S, k)) return;
+      if (r === undefined && !N.sali(S, k, ora())) return;
       if (r === undefined) salva();
       A.suona('busta');
       disegnaTutto(); schedaCarta(k);
@@ -1485,12 +1486,42 @@ squadra = avviaSquadra({
 });
 if (attuale === 'squadra') squadra.mostra();
 
-// ---------- le sezioni ancora da fare ----------
-for (const k of ['eventi']) {
-  $(`#p-${k}`).innerHTML = `<div class="cantiere pannello"><img src="${IC(k)}" alt=""><h2 class="titolo-gioco">${T.sezioni[k]}</h2><span class="etichetta">${T.costruzione}</span><ul>${T[k].map((r) => `<li>${r}</li>`).join('')}</ul></div>`;
+// ---------- Eventi: le missioni del giorno e della settimana (Alex, 26/12) ----------
+/* Due riquadri, il giorno e la settimana, con quanto manca alle prossime; per ogni missione cosa fare, la barra e il
+   premio, che diventa «Prendi» quando è fatta; in fondo la busta di chi le fa tutte e tre, che si apre subito.
+   presoOra: la riga che dice cosa si è appena preso, finché non si cambia sezione. */
+let presoOra = '';
+const statoMissione = (stato, periodo, quale, premio) => (stato === 'pronta' ? `<button class="tasto oro" data-missione="${periodo}" data-quale="${quale}">${T.prendi}</button>`
+  : stato === 'presa' ? `<small class="fatta">${T.preso}</small>` : premio);
+function disegnaEventi() {
+  const M = N.missioni(S, ora());
+  const premioDi = (p) => `<span class="mi-premio"><span><img src="${IL('icona-monete')}" alt="${T.monete}">${T.num(p.monete)}</span>${p.diamanti ? `<span><img src="${IL('icona-diamanti')}" alt="${T.diamanti}">${p.diamanti}</span>` : ''}<span>+${p.xp} XP</span></span>`;
+  $('#p-eventi').innerHTML = `${presoOra ? `<p class="mi-preso" role="status">${presoOra}</p>` : ''}${N.PERIODI.map((p) => {
+    const m = M[p];
+    return `<div class="missioni pannello"><div class="mi-capo"><h2 class="titolo-gioco">${T.missioni[p]}</h2><small>${T.nuoveTra(m.resta)}</small></div>
+      ${m.lista.map((x, i) => `<div class="missione ${x.stato}"><div><b>${T.missione[x.cosa](x.quante)}</b>
+        <div class="barra-copie"><i style="width:${Math.round(x.fatte / x.quante * 100)}%"></i><small>${x.fatte} / ${x.quante}</small></div></div>${statoMissione(x.stato, p, i, premioDi(m.premio))}</div>`).join('')}
+      <div class="missione tutte ${m.tutte}"><img src="${IL(H.buste[m.busta].figura)}" alt=""><div><b>${T.missioniTutte}</b><small>${T.missioniBusta(m.busta)}</small></div>${statoMissione(m.tutte, p, N.TUTTE, `<small class="fatta">${m.lista.filter((x) => x.stato !== 'aperta').length} / ${m.lista.length}</small>`)}</div></div>`;
+  }).join('')}<p class="nota">${T.missioniNota}</p>`;
 }
+$('#p-eventi').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-missione]'); if (!b || b.disabled) return;
+  b.disabled = true;
+  const periodo = b.dataset.missione, quale = b.dataset.quale === N.TUTTE ? N.TUTTE : Number(b.dataset.quale);
+  const r = await alServer({ azione: 'missione', periodo, quale });
+  if (r === null) return nonRiuscito();
+  const d = r ? r.missione : N.prendiMissione(S, periodo, quale, ora());
+  if (!d) return disegnaTutto();
+  if (r === undefined) salva();
+  A.suona('busta');
+  if (d.busta) return apriPremio({ titolo: T.missioniTutte, busta: H.buste[d.busta.tipo].apertura, fatto: disegnaTutto, premi: premiDi(d.busta) });
+  presoOra = [T.rMonete(d.monete), d.diamanti ? `+${d.diamanti} ${T.premioDiamanti(d.diamanti)}` : '', T.rXp(d.xp), d.torri ? T.rTorri(d.torri) : ''].filter(Boolean).join(' · ');
+  disegnaTutto();
+});
+// il conto alla rovescia, e le missioni nuove quando scatta il giorno
+setInterval(() => { if (!document.hidden) { disegnaEventi(); disegnaSegni(); } }, H.missioni.ogni);
 
-function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPremi(); disegnaSegni(); }
+function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPremi(); disegnaEventi(); disegnaSegni(); }
 
 /* ---------- gli avvisi dentro il gioco (passo 4.5, parte A) ----------
    Sulla barra in basso, il pallino rosso col numero come quello della coppa delle modalità: su Gioca le buste
@@ -1500,7 +1531,7 @@ function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPr
    striscia del fantasy, che è giù accanto al cammino), si chiude da solo, con la X o toccandolo, e fuori dal suo
    riquadro non ferma i tocchi. */
 function disegnaSegni() {
-  const conta = { gioca: N.bustePronte(S, ora()).length, premi: N.premiPronti(S) };
+  const conta = { gioca: N.bustePronte(S, ora()).length, premi: N.premiPronti(S), eventi: N.missioniPronte(S, ora()) };
   for (const [k, n] of Object.entries(conta)) {
     const ico = document.querySelector(`.tab[data-va="${k}"] .ico`);
     if (!ico) continue;
