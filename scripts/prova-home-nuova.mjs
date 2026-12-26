@@ -3,7 +3,7 @@
 // Uso: node scripts/prova-home-nuova.mjs
 import { HOME_NUOVA as H } from '../src/config.js';
 import { CARTE, MAZZO_INIZIALE, carta, figuraDi, schedaDi, fiatoDi, ruoloDi } from '../src/casa/nuova/carte.js';
-import { CARTE as TUTTE, LIVELLI_CARTE } from '../tre-torri/sim/config.js';
+import { CARTE as TUTTE, LIVELLI_CARTE, LIVELLI_TORRI } from '../tre-torri/sim/config.js';
 import { costo } from '../tre-torri/sim/partita.js';
 import * as N from '../src/casa/nuova/stato.js';
 import * as P from '../src/ponte-tre-torri.js';
@@ -272,7 +272,18 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(N.prossimo(C, k) === null && N.sali(C, k) === 0, 'si sale oltre il tetto');
   C.collezione.fusco = { livello: 1, copie: 100 };
   ok(N.sali(C, 'fusco') === 0, 'sale di livello una carta chiusa dal cammino');
-  ok(JSON.stringify(N.livelliDi(C, ['nanni', 'tordella'])) === `{"nanni":${LIVELLI_CARTE.massimo},"tordella":1}`, 'livelli del mazzo per la partita');
+  ok(JSON.stringify(N.livelliDi(C, ['nanni', 'tordella'])) === `{"nanni":${LIVELLI_CARTE.massimo},"tordella":1,"torri":1}`, 'livelli del mazzo e delle torri per la partita');
+  ok(H.livelli.carte.length === LIVELLI_CARTE.massimo - 1 && H.livelli.monete.length === LIVELLI_CARTE.massimo - 1, 'i costi non arrivano fino al livello più alto delle carte');
+  // le torri (Alex, 26/12): salgono con l'esperienza, fino al loro massimo, e la fine partita lo dice
+  const X = N.nuovo(), soglie = H.esperienza.livelli;
+  ok(soglie.length >= LIVELLI_TORRI.massimo, 'l\'esperienza non arriva fino al livello più alto delle torri');
+  ok(N.livelloTorri(X) === 1 && N.versoTorri(X).servono === soglie[1], 'torri nuove: non al livello 1');
+  X.esperienza = soglie[1] - 1;
+  ok(N.registra(X, 'sconfitta').torri === 2 && N.livelloTorri(X) === 2 && N.livelliDi(X, ['nanni']).torri === 2, 'le torri non salgono con l\'esperienza');
+  ok(N.registra(X, 'sconfitta').torri === null, 'le torri salgono senza cambiare livello');
+  X.esperienza = 1e6;
+  ok(N.livelloTorri(X) === LIVELLI_TORRI.massimo && N.versoTorri(X) === null, 'le torri vanno oltre il massimo');
+  ok(N.forza(X, ['nanni', 'tordella', 'fallo']) === Math.round((3 + LIVELLI_TORRI.massimo) / 4 * 10) / 10, 'forza del mazzo');
   // un salvataggio con collezione strana si mette in ordine; uno di prima ne riceve una nuova
   const strano = N.leggi(JSON.stringify({ ...N.nuovo(), collezione: { nanni: { livello: 99, copie: -4 }, inventata: { livello: 3, copie: 3 } } }));
   ok(strano.collezione.nanni.livello === LIVELLI_CARTE.massimo && strano.collezione.nanni.copie === 0 && !strano.collezione.inventata && strano.collezione.tordella.livello === 1, 'collezione salvata non messa in ordine');

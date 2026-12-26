@@ -78,13 +78,24 @@ export const FIATO = {
 export const MAZZO = { carte: 8, mano: 4 };
 
 /* I livelli delle carte in partita (Alex, 17/12). crescita: vita e danno crescono di tanto per cento a ogni livello
-   sopra il primo; massimo: il livello più alto per ora (al lancio 9, poi 12); amichevole: il livello di tutte le carte
+   sopra il primo; massimo: il livello più alto (Alex, 26/12: da 1 a 14); amichevole: il livello di tutte le carte
    di tutti e due nelle sfide con un amico; bot: i livelli delle carte del bot, da a (compresi), per ogni bot. */
 export const LIVELLI_CARTE = {
   crescita: 6,
-  massimo: 9,
+  massimo: 14,
   amichevole: 1,
   bot: { primo: [1, 1], facile: [1, 2], medio: [3, 5], difficile: [5, 7] },
+};
+
+/* I livelli delle torri (Alex, 26/12: da 1 a 10, e salgono con l'esperienza, non con le carte). Valgono per tutte e tre
+   le torri di un giocatore. crescita: vita e danno crescono di tanto per cento a ogni livello sopra il primo, più delle
+   carte perché i livelli sono di meno: così torri al 10 e carte al 14 stanno come torri e carte al primo. massimo: il
+   livello più alto; amichevole: quello delle sfide con un amico; bot: i livelli delle torri del bot, come le carte. */
+export const LIVELLI_TORRI = {
+  crescita: 8,
+  massimo: 10,
+  amichevole: 1,
+  bot: { primo: [1, 1], facile: [1, 2], medio: [2, 4], difficile: [4, 6] },
 };
 
 // Dopo essere posata, un'unità impiega mezzo secondo a entrare in gioco (Alex, 17/12: era 1 s, «c'è un po' di attesa»).
@@ -103,17 +114,22 @@ export const RITARDO_GIOCATA = 0;
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
    17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
-   le regole vecchie andrebbe fuori passo). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
    (pagina nascosta, telefono lento) li fa tutti in una volta; partenza: millesimi in cui la pagina aspetta l'avversario
    trovato dalla sala prima di rinunciare.
-   La sala (server/src/sala.js), dove si cerca l'avversario: cerca: millesimi dopo i quali, se nessuno è arrivato, la
-   sala risponde «nessuno» e si gioca col bot (simile all'attesa della ricerca di oggi, HOME_NUOVA.ricerca); cifre:
-   lettere del codice della stanza che la sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 3, livelli: 5000,
-  indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12 };
+   La sala (server/src/sala.js), dove si cerca l'avversario: cerca: millesimi dopo i quali, se in coda non c'è nessun
+   altro, la sala risponde «nessuno» e si gioca col bot (simile all'attesa della ricerca di oggi, HOME_NUOVA.ricerca);
+   zone: quanto può essere diverso l'avversario (Alex, 26/12: prima due giocatori simili, poi la zona si allarga, poi
+   chiunque). Ogni zona vale da «da» millesimi di attesa: coppe è la differenza massima di coppe, forza quella del
+   livello medio di carte e torri; l'ultima, senza numeri, accetta tutti e deve arrivare ben prima di
+   HOME_NUOVA.ricerca.massimo, se no il telefono è già andato col bot. cifre: lettere del codice della stanza che la
+   sala crea per due giocatori. */
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 4, livelli: 5000,
+  indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12,
+  zone: [{ da: 0, coppe: 150, forza: 1 }, { da: 1500, coppe: 400, forza: 2 }, { da: 3000, coppe: 1000, forza: 4 }, { da: 5000 }] };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
 export const VISIONE = 5500;
@@ -395,10 +411,10 @@ export const VISTA = {
      squadra. Le cifre dell'avversario poggiano sul bordo alto della barra, le proprie partono da metà barra e
      scendono sotto. La Guaita intatta mostra solo la corona (coronaSola volte più grande); la barra appare quando
      la colpiscono. Le barre delle proprie torri stanno a metà torre (mia, parte dell'altezza), quelle
-     dell'avversario sopra. livello: il numero nella corona (la vita è quella del livello 11 dei tornei).
+     dell'avversario sopra. Il numero nella corona è il livello delle torri (LIVELLI_TORRI).
      staccoCorona: sulle torri laterali la corona si sposta di tanto a sinistra, per non toccare le cifre (Alex, 15/12:
      5-6 punti sullo schermo del telefono). */
-  vitaTorri: { livello: 11, corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31, staccoCorona: 0.26,
+  vitaTorri: { corona: [0.64, 0.59], coronaSola: 1.5, barra: 2.18, principale: 2.6, alta: 0.31, staccoCorona: 0.26,
     bordo: 0.04, luce: 0.5, cifre: 0.41, largheCifre: 1.29, dentro: 0.16, contorno: 0.05, tinta: 0.15, mia: 0.5,
     oro: '#FCE13A', oroScuro: '#D99A12', bordoOro: '#4C2800' },
   // la barra di chi vola o non ha la testa: 0,6 caselle sopra la statura

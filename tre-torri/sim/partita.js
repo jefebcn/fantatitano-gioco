@@ -3,7 +3,7 @@
    Stesso seed e stesse giocate danno sempre la stessa partita, su ogni dispositivo (documento di Alex, §6).
    Ingresso: le giocate { passo, giocatore, idCard, x, y }. Uscita: lo stato, con gli eventi dell'ultimo passo
    per la grafica (entra, colpo, morto, torre, rovesciata, fallo, contropiede, cura). */
-import { CAMPO, TORRI, TEMPO, FIATO, MAZZO, ENTRATA, RITARDO_GIOCATA, VISIONE, VELOCITA, CORPO, CLASSI, TRATTI, CARTE, AZIONI, LIVELLI_CARTE } from './config.js';
+import { CAMPO, TORRI, TEMPO, FIATO, MAZZO, ENTRATA, RITARDO_GIOCATA, VISIONE, VELOCITA, CORPO, CLASSI, TRATTI, CARTE, AZIONI, LIVELLI_CARTE, LIVELLI_TORRI } from './config.js';
 import { mescola, impronta } from './casuale.js';
 
 // Radice quadrata intera esatta (la parte intera), uguale su ogni dispositivo.
@@ -25,6 +25,10 @@ export const corsia = (x) => (x < CAMPO.largo / 2 ? 0 : 1);
 export const perLivello = (livello) => 100 + LIVELLI_CARTE.crescita * (livello - 1);
 // un livello come lo accetta la partita: intero da 1 al massimo, se no 1
 export const livelloGiusto = (n) => (Number.isInteger(n) && n >= 1 ? Math.min(n, LIVELLI_CARTE.massimo) : 1);
+
+// lo stesso per le torri, coi numeri di LIVELLI_TORRI
+const torreGiusta = (n) => (Number.isInteger(n) && n >= 1 ? Math.min(n, LIVELLI_TORRI.massimo) : 1);
+const crescitaTorre = (valore, livello) => Math.trunc(valore * (100 + LIVELLI_TORRI.crescita * (livello - 1)) / 100);
 
 /* I numeri veri di una carta: classe più tratto, poi il livello (vita e danno crescono di perLivello). Restituisce null
    per le azioni. */
@@ -49,18 +53,24 @@ export function statistiche(idCard, livello = 1) {
 // Quanto costa giocare una carta.
 export const costo = (idCard) => (CARTE[idCard].azione ? AZIONI[CARTE[idCard].azione].costo : statistiche(idCard).costo);
 
-/* I livelli delle carte dei due mazzi: [{ carta: livello }, { ... }], ognuno ripulito (solo le carte del mazzo, livelli
-   giusti). Null se sono tutte al primo livello: allora lo stato della partita resta quello di sempre (stesse impronte
+/* I livelli dei due giocatori: [{ carta: livello, torri: livello }, { ... }], ognuno ripulito (solo le carte del mazzo
+   e le torri, livelli giusti). Null se è tutto al primo livello: allora lo stato della partita resta quello di sempre (stesse impronte
    delle partite di prima dei livelli). */
 function livelliPartita(mazzi, livelli) {
   if (!Array.isArray(livelli)) return null;
-  const L = [0, 1].map((l) => Object.fromEntries(mazzi[l].map((c) => [c, livelloGiusto(livelli[l] && livelli[l][c])]).filter(([, n]) => n > 1)));
+  const L = [0, 1].map((l) => {
+    const suoi = livelli[l] || {};
+    return Object.fromEntries([...mazzi[l].map((c) => [c, livelloGiusto(suoi[c])]), ['torri', torreGiusta(suoi.torri)]].filter(([, n]) => n > 1));
+  });
   return L.some((x) => Object.keys(x).length) ? L : null;
 }
 // il livello di una carta di un giocatore in questa partita
 export const livelloIn = (s, lato, idCard) => (s.livelli && s.livelli[lato][idCard]) || 1;
+// il livello delle torri di un giocatore in questa partita
+export const livelloTorri = (s, lato) => livelloIn(s, lato, 'torri');
 
-/* Una partita nuova. livelli (facoltativo): i livelli delle carte dei due giocatori, [{ carta: livello }, { ... }]. */
+/* Una partita nuova. livelli (facoltativo): i livelli delle carte e delle torri dei due giocatori,
+   [{ carta: livello, torri: livello }, { ... }]. */
 export function nuovaPartita(seme, mazzi, livelli = null) {
   const s = { passo: 0, fase: 'gioco', seme: seme | 0, prossimoId: 1, giocatori: [], torri: [], unita: [], attese: [], giocate: [], eventi: [], esito: null };
   const L = livelliPartita(mazzi, livelli);
@@ -69,8 +79,9 @@ export function nuovaPartita(seme, mazzi, livelli = null) {
     const ordine = mescola(mazzi[lato], (seme ^ (lato ? 0x51ed27 : 0x2a4f1d)) | 0);
     s.giocatori.push({ gocce: FIATO.inizio * FIATO.goccePerPunto, mano: ordine.slice(0, MAZZO.mano), coda: ordine.slice(MAZZO.mano), corone: 0, giocate: 0, carte: {} });
     for (const [nome, t] of Object.entries(TORRI)) {
-      s.torri.push({ id: s.prossimoId++, lato, nome, x: t.x, y: specchio(lato, t.y), raggio: t.raggio, base: t.base, vita: t.vita, vitaMax: t.vita,
-        danno: t.danno, colpoOgni: t.colpoOgni, gittata: t.gittata, corone: t.corone, principale: !!t.principale,
+      const liv = livelloTorri(s, lato), vita = crescitaTorre(t.vita, liv);
+      s.torri.push({ id: s.prossimoId++, lato, nome, x: t.x, y: specchio(lato, t.y), raggio: t.raggio, base: t.base, vita, vitaMax: vita,
+        danno: crescitaTorre(t.danno, liv), colpoOgni: t.colpoOgni, gittata: t.gittata, corone: t.corone, principale: !!t.principale,
         attiva: !t.principale, carica: t.colpoOgni, bersaglio: 0, viva: true });
     }
   }

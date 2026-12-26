@@ -2,7 +2,7 @@
    mazzi e giocate; poi la si rigioca solo da quei dati e l'impronta dello stato finale deve essere identica.
    Si prova anche che un seed diverso dia una partita diversa, e che una partita rigiocata a metà coincida. */
 import { readFileSync } from 'node:fs';
-import { CARTE, MAZZO, VISTA } from '../sim/config.js';
+import { CARTE, MAZZO, VISTA, LIVELLI_CARTE, LIVELLI_TORRI } from '../sim/config.js';
 import { nuovaPartita, passo, improntaStato, rigioca } from '../sim/partita.js';
 import { nuovoBot, pensa } from '../sim/bot.js';
 import { mescola } from '../sim/casuale.js';
@@ -36,7 +36,7 @@ if (impronte.size < provate) { errori++; console.log('due seed diversi hanno dat
 for (let k = 0; k < 10; k++) {
   const seme = 5000 + k * 3331;
   const mazzi = [0, 1].map((l) => mescola(giocabili, seme + l).slice(0, MAZZO.carte));
-  const liv = mazzi.map((m, l) => Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i + l * 4) % 9)])));
+  const liv = mazzi.map((m, l) => ({ ...Object.fromEntries(m.map((c, i) => [c, 1 + ((k + i + l * 4) % LIVELLI_CARTE.massimo)])), torri: 1 + ((k + l * 3) % LIVELLI_TORRI.massimo) }));
   const s = nuovaPartita(seme, mazzi, liv);
   const bot = [nuovoBot(0, livelli[k % 3], seme + 1), nuovoBot(1, livelli[(k + 2) % 3], seme + 2)];
   const registro = [];

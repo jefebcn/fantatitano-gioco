@@ -2,7 +2,7 @@
    vede le carte in mano all'avversario. Tre livelli: facile, medio, difficile. Ha un suo generatore con seed, così
    due partite con lo stesso seed e lo stesso avversario sono uguali.
    Ordine delle priorità: difesa, contrattacco, azioni, attacco. */
-import { CAMPO, BOT, CARTE, AZIONI, LIVELLI_CARTE } from './config.js';
+import { CAMPO, BOT, CARTE, AZIONI, LIVELLI_CARTE, LIVELLI_TORRI } from './config.js';
 import { generatore } from './casuale.js';
 import { giocata, fiato, costo, zonaValida, specchio, corsia, statistiche, radice } from './partita.js';
 
@@ -16,13 +16,21 @@ export function mazzoBot(livello, seme) {
   return m[generatore(seme ^ 0x3c1f).intero(m.length)].slice();
 }
 
-/* I livelli delle carte del bot (Alex, 17/12): un livello per tutto il mazzo, tra i due di LIVELLI_CARTE.bot del suo
-   livello, scelto dal seme della partita. Così il server, che rigioca la partita, lo ritrova uguale senza salvarlo, e
+/* I livelli del bot (Alex, 17/12): un livello per tutto il mazzo, tra i due di LIVELLI_CARTE.bot del suo livello, e uno
+   per le torri (Alex, 26/12), tra i due di LIVELLI_TORRI.bot, scelti dal seme della partita. Così il server, che rigioca la partita, lo ritrova uguale senza salvarlo, e
    nessuno lo può cambiare. */
 export function livelliBot(livello, seme) {
   const [da, a] = LIVELLI_CARTE.bot[livello];
   const n = da + generatore(seme ^ 0x6b43a9).intero(a - da + 1);
-  return Object.fromEntries(mazzoBot(livello, seme).map((c) => [c, n]));
+  const [daT, aT] = LIVELLI_TORRI.bot[livello];
+  return { ...Object.fromEntries(mazzoBot(livello, seme).map((c) => [c, n])), torri: daT + generatore(seme ^ 0x2f81d5).intero(aT - daT + 1) };
+}
+/** I livelli dei due in una partita col bot: miei sono quelli di chi gioca. Se non dicono il livello delle torri (una
+    partita cominciata prima che le torri salissero) anche quelle del bot restano al primo, com'era stata giocata. */
+export function livelliConBot(miei, livello, seme) {
+  const suoi = livelliBot(livello, seme);
+  if (!('torri' in miei)) delete suoi.torri;
+  return [miei, suoi];
 }
 
 const dist = (ax, ay, bx, by) => radice((ax - bx) * (ax - bx) + (ay - by) * (ay - by));

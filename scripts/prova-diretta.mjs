@@ -11,7 +11,8 @@ import * as Sala from '../server/src/sala.js';
 import { segui, turno, avanzaFino } from '../tre-torri/sim/segui.js';
 import { nuovoBot, pensa } from '../tre-torri/sim/bot.js';
 import { improntaStato } from '../tre-torri/sim/partita.js';
-import { DIRETTA, MAZZO_INIZIALE, PASSO_MS, LIVELLI_CARTE } from '../tre-torri/sim/config.js';
+import { DIRETTA, MAZZO_INIZIALE, PASSO_MS, LIVELLI_CARTE, LIVELLI_TORRI, TORRI } from '../tre-torri/sim/config.js';
+import { HOME_NUOVA } from '../src/config.js';
 
 let errori = 0;
 const ok = (cond, cosa) => { if (!cond) { errori++; console.log('✗ ' + cosa); } };
@@ -77,7 +78,7 @@ function partita(n, piano = {}) {
     }
     while (chieste.length && chieste[0].quando <= ora) {
       const c = chieste.shift(), n = piano.livelli ?? LIVELLO_FINTO;
-      dalServer(livelliArrivati(st, c.lato, Object.fromEntries(st.giocatori[c.lato].mazzo.map((k) => [k, n])), ora));
+      dalServer(livelliArrivati(st, c.lato, Object.fromEntries([...st.giocatori[c.lato].mazzo, 'torri'].map((k) => [k, n])), ora));
     }
     dalServer(avanza(st, ora));
     if (st.chiusa || (st.finita && tel.every((t) => !t.dentro || t.fine))) break;
@@ -106,13 +107,16 @@ for (const n of [1, 2, 3, 4, 5]) {
   ok(st.s.livelli && Object.values(st.s.livelli[0]).every((n) => n === LIVELLO_FINTO) && Object.keys(st.s.livelli[1]).length === 0,
     `livelli: ${JSON.stringify(st.s.livelli)}`);
   ok(tel.every((t) => improntaStato(t.f.s) === improntaStato(st.s) && JSON.stringify(t.f.s.livelli) === JSON.stringify(st.s.livelli)), 'livelli: i telefoni non hanno gli stessi livelli');
+  // anche le torri (Alex, 26/12): più vita solo per chi le ha più alte, uguale sui telefoni
+  const vita = (s, lato) => s.torri.find((x) => x.lato === lato && x.nome === 'guaita').vitaMax;
+  ok(st.s.livelli[0].torri === LIVELLO_FINTO && vita(st.s, 0) > TORRI.guaita.vita && vita(st.s, 1) === TORRI.guaita.vita && tel.every((t) => vita(t.f.s, 0) === vita(st.s, 0)), 'torri: il livello non arriva in partita');
   // il server delle coppe non risponde: si parte dopo DIRETTA.livelli, tutto al primo livello
   const muto = partita(4, { muto: true });
   ok(!muto.st.s.livelli && muto.st.inizio === DIRETTA.livelli + PASSO_MS / 2, `livelli che non arrivano: via a ${muto.st.inizio} ms, livelli ${JSON.stringify(muto.st.s.livelli)}`);
   ok(muto.tel.every((t) => improntaStato(t.f.s) === improntaStato(muto.st.s)), 'livelli che non arrivano: partite diverse');
   // un livello oltre il massimo vale il massimo
   const alto = partita(2, { livelli: 99 });
-  ok(Object.values(alto.st.s.livelli[0]).every((n) => n === LIVELLI_CARTE.massimo), `livello oltre il massimo: ${JSON.stringify(alto.st.s.livelli[0])}`);
+  ok(Object.entries(alto.st.s.livelli[0]).every(([k, n]) => n === (k === 'torri' ? LIVELLI_TORRI : LIVELLI_CARTE).massimo), `livello oltre il massimo: ${JSON.stringify(alto.st.s.livelli[0])}`);
 }
 // 2. la resa: il lato 1 si arrende a 40 secondi, vince il lato 0 per 3 corone, uguale ovunque
 {
@@ -194,6 +198,32 @@ for (const n of [1, 2, 3, 4, 5]) {
   ok(cerca(5, 'Elena', 0, 9200).length === 0 && sala.coda.length === 1, 'sala: chi cerca due volte è in coda due volte');
   ok(cerca(6, 'F', 0, 9300, ['tordella'])[0].m.perche === 'mazzo' && sala.coda.length === 1, 'sala: mazzo sbagliato accettato');
   ok(Sala.cerca(sala, 7, { t: 'cerca', v: 99, mazzo: MAZZO_INIZIALE }, 9400)[0].m.perche === 'versione', 'sala: versione sbagliata accettata');
+  // la zona si allarga (Alex, 26/12): simili subito, meno simili dopo, e all'ultima zona chiunque
+  const Z = DIRETTA.zone, fine = Z[Z.length - 1];
+  const chi = (s2, id, coppe, forza, ora) => Sala.cerca(s2, id, { t: 'cerca', v: DIRETTA.versione, nome: `G${id}`, mazzo: MAZZO_INIZIALE, coppe, livello: 1, forza }, ora);
+  ok(fine.coppe === undefined && fine.da + 2000 <= HOME_NUOVA.ricerca.massimo, 'zone: l\'ultima non accetta tutti, o arriva quando il telefono è già col bot');
+  for (const [cosa, coppe, forza] of [['coppe', Z[1].coppe, 1], ['forza', 0, 1 + Z[1].forza]]) {
+    const s2 = Sala.nuovaSala(seme(50));
+    chi(s2, 1, 0, 1, 0);
+    ok(chi(s2, 2, coppe, forza, 0).length === 0, `zone (${cosa}): due diversi si trovano subito`);
+    ok(Sala.avanza(s2, Z[1].da - 1).length === 0 && Sala.avanza(s2, Z[1].da).length === 2 && !s2.coda.length, `zone (${cosa}): la seconda zona non li mette insieme`);
+  }
+  {
+    const s2 = Sala.nuovaSala(seme(51));
+    chi(s2, 1, 0, 1, 0); chi(s2, 2, 9000, 14, 1000);
+    ok(Sala.avanza(s2, fine.da - 1).length === 0, 'zone: chi non è solo riceve «nessuno», o troppo diversi insieme');
+    const u = Sala.avanza(s2, fine.da);
+    ok(u.length === 2 && u.every((x) => x.m.t === 'trovato') && u[0].m.stanza === u[1].m.stanza, 'zone: all\'ultima non va bene chiunque');
+  }
+  {
+    // tra più avversari possibili il più simile, non il primo arrivato
+    const s2 = Sala.nuovaSala(seme(52));
+    chi(s2, 1, 0, 1, 0); chi(s2, 2, Z[0].coppe * 1.5, 1, 0);
+    const u = chi(s2, 3, Z[0].coppe, 1, 0);
+    ok(u.length === 2 && u[0].id === 2 && s2.coda.length === 1 && s2.coda[0].id === 1, `zone: non si sceglie il più simile (${JSON.stringify(u.map((x) => x.id))})`);
+    // chi resta solo dopo che gli altri si sono trovati va col bot, senza aspettare all'infinito
+    ok(Sala.avanza(s2, DIRETTA.cerca)[0].m.t === 'nessuno' && !s2.coda.length, 'zone: chi resta solo non riceve «nessuno»');
+  }
   // ogni coppia ha una stanza sua: i codici non si ripetono
   const codici = new Set();
   for (let i = 0; i < 200; i++) { const s2 = Sala.nuovaSala(seme(100 + i)); Sala.cerca(s2, 1, { t: 'cerca', v: DIRETTA.versione, mazzo: MAZZO_INIZIALE }, 0); codici.add(Sala.cerca(s2, 2, { t: 'cerca', v: DIRETTA.versione, mazzo: ALTRO }, 0)[0].m.stanza); }

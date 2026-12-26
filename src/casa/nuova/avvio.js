@@ -770,7 +770,7 @@ function ricerca() {
   try {
     const ws = new WebSocket(`${SERVER()}/cerca`);
     sala = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'cerca', v: DIRETTA.versione, nome: S.nome, mazzo: m, coppe: S.coppe, livello: liv }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'cerca', v: DIRETTA.versione, nome: S.nome, mazzo: m, coppe: S.coppe, livello: liv, forza: N.forza(S, m) }));
     ws.onmessage = (e) => {
       let x = null;
       try { x = JSON.parse(e.data); } catch { x = null; }
@@ -1071,7 +1071,7 @@ function rivedi() { location.assign(`${H.partita.indirizzo}?${P.RIVEDI}`); }
 function finePartita({ x, r, foto }) {
   // l'amichevole con un amico non cambia niente: né coppe né premi né statistiche
   const amico = !!(r && r.diretta && r.diretta.amico);
-  const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null } : N.registra(S, x.esito);
+  const dato = amico ? { coppe: 0, monete: 0, xp: 0, busta: null, posto: -1, pieni: false, arena: null, torri: null } : N.registra(S, x.esito);
   // la classifica generale: la partita col bot va al server con le giocate; quella in diretta la manda la stanza
   if (r && r.ufficiale) mandaUfficiale(r.ufficiale, x.seed);
   else if (r && r.diretta && r.diretta.partita) setTimeout(sincronizzaCoppe, 2500);
@@ -1090,7 +1090,8 @@ function finePartita({ x, r, foto }) {
     dato.xp ? premio(IC('premi'), `+${T.num(dato.xp)}`, T.pXp) : '',
     dato.busta ? premio(IL(H.buste[dato.busta].figura), T.buste[dato.busta], T.pPosto(dato.posto + 1)) : ''].join('');
   const righe = [dato.pieni ? `<div>${T.rPieni}</div>` : '',
-    dato.arena !== null ? `<div class="qui"><img src="${IL(H.arene[dato.arena].figura)}" alt=""><span>${T.rArena(H.arene[dato.arena].nome)}</span></div>` : ''].join('');
+    dato.arena !== null ? `<div class="qui"><img src="${IL(H.arene[dato.arena].figura)}" alt=""><span>${T.rArena(H.arene[dato.arena].nome)}</span></div>` : '',
+    dato.torri ? `<div class="qui torri"><img src="${IC('corona')}" alt=""><span>${T.rTorri(dato.torri)}</span></div>` : ''].join('');
   schermo.innerHTML = `<div class="fine ${x.esito}">${foto ? '<div class="fondo-foto"></div>' : ''}
     <p class="esito titolo-gioco">${T.esiti[x.esito]}</p>
     <div class="sfida">
@@ -1118,6 +1119,13 @@ function finePartita({ x, r, foto }) {
 }
 
 // ---------- Mazzo ----------
+// le torri sotto il mazzo (Alex, 26/12): livello, quanta esperienza manca al prossimo e come si guadagna
+function torriHtml() {
+  const v = N.versoTorri(S), n = N.livelloTorri(S);
+  return `<div class="torri-riga pannello"><img src="${IC('corona')}" alt=""><div><b>${T.torriLivello(n)}</b>
+    ${v ? `<div class="barra-copie" role="img" aria-label="${T.torriVerso(v.fatti, v.servono, v.livello)}"><i style="width:${Math.round(v.fatti / v.servono * 100)}%"></i><small>${T.torriXp(v.fatti, v.servono)}</small></div>` : ''}
+    <small>${v ? T.torriNota : T.torriMassimo}</small></div></div>`;
+}
 // In cima i tre mazzi, poi le 8 carte (fiato, ruolo, cognome), il fiato medio e sotto le altre carte.
 /* La sostituzione guidata (passo 3.6). Il mazzo è sempre pieno: toccando una carta fuori si apre sopra di lei
    «Usa» e «Info». Con «Usa» le carte del mazzo tremano, in cima la carta scelta chiede chi deve uscire e una carta
@@ -1159,6 +1167,7 @@ function disegnaMazzo() {
     ${cambio ? `<div class="cambiata" role="status"><b>${T.entra(carta(cambio.entra).nome, carta(cambio.esce).nome)}</b><small>${T.fiatoDaA(T.dec(cambio.prima), T.dec(cambio.dopo))}</small></div>` : ''}
     <div class="carte mazzo pannello">${m.map((k, i) => cartaHtml(k, i, segni(i))).join('')}</div>
     <div class="sotto"><span class="goccia"><img src="${IC('fiato')}" alt=""><span>${T.fiatoMedio}</span><b>${T.dec(N.fiatoMedio(m))}</b></span><span class="nota">${T.salvato}</span></div>
+    ${torriHtml()}
     <div class="riquadro pannello"><h2>${T.altre}</h2><p class="nota">${T.altreNota}</p><div class="carte">${[...N.fuori(S).filter((k) => !N.bloccata(S, k)), ...N.fuori(S).filter((k) => N.bloccata(S, k))].map(cartaFuori).join('')}</div></div>`;
   // il segno «Consigliata» sulla carta del mazzo da togliere
   if (guida) $(`#p-mazzo [data-posto="${guida.posto}"]`).insertAdjacentHTML('beforeend', `<span class="consigliata">${T.consigliata}</span>`);

@@ -4,7 +4,7 @@
    Lo stato sta sul telefono (localStorage) e, dentro Fantatitano, anche sull'account (account.js, regola in scegli). */
 import { HOME_NUOVA as H } from '../../config.js';
 import { CARTE, QUANTE, MAZZO_INIZIALE, fiatoDi, ruoloDi, carta } from './carte.js';
-import { LIVELLI_CARTE } from '../../../tre-torri/sim/config.js';
+import { LIVELLI_CARTE, LIVELLI_TORRI } from '../../../tre-torri/sim/config.js';
 
 const ORA = 3600e3;
 /** Le carte che danno i premi del cammino: chi comincia non le ha. */
@@ -102,6 +102,13 @@ export const nomeMostrato = (n) => String(n || '').replace(/[<>&"'`]/g, '').trim
 export const arenaDi = (coppe) => H.arene.reduce((k, a, i) => (coppe >= a.da ? i : k), 0);
 /** Il livello del giocatore dai punti esperienza (da 1). */
 export const livelloGiocatore = (xp) => H.esperienza.livelli.reduce((k, soglia, i) => (xp >= soglia ? i + 1 : k), 1);
+/** Il livello delle torri (Alex, 26/12): quello del giocatore, quindi sale con l'esperienza, fino a LIVELLI_TORRI.massimo. */
+export const livelloTorri = (S) => Math.min(livelloGiocatore(S.esperienza), LIVELLI_TORRI.massimo);
+/** L'esperienza verso il prossimo livello delle torri: { livello, fatti, servono }, o null se sono al massimo. */
+export function versoTorri(S) {
+  const n = livelloTorri(S);
+  return n >= LIVELLI_TORRI.massimo ? null : { livello: n + 1, fatti: S.esperienza, servono: H.esperienza.livelli[n] };
+}
 /** Le prime partite di chi comincia, finché non vince la prima volta: contro il bot gentile (H.primo). */
 export const primePartite = (S) => S.partite.vittorie === 0 && S.partite.sconfitte + S.partite.pareggi < H.primo.partite;
 /** Il tutorial dentro la partita (passo 3.2): solo alla primissima partita, se si gioca col bot gentile. */
@@ -116,10 +123,10 @@ export function cambiaBot(S) { S.livelloBot = LIVELLI[(LIVELLI.indexOf(botDi(S))
 /**
  * Registra l'esito di una partita (vittoria, sconfitta o pareggio). Torna cosa è cambiato, per mostrarlo:
  * coppe (col segno), monete, esperienza, busta vinta (o null) e il suo posto (da 0, -1 se nessuno), posti pieni,
- * nuova arena (o null).
+ * nuova arena (o null), nuovo livello delle torri (o null).
  */
 export function registra(S, esito) {
-  const prima = S.arenaMax;
+  const prima = S.arenaMax, torri = livelloTorri(S);
   let busta = null, pieni = false, posto = -1;
   if (esito === 'vittoria') {
     const libero = S.buste.indexOf(null);
@@ -129,7 +136,7 @@ export function registra(S, esito) {
   const coppe = contaCoppe(S, esito);
   const monete = H.monete[esito] || 0, xp = H.esperienza[esito] || 0;
   S.monete += monete; S.esperienza += xp;
-  return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null };
+  return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null, torri: livelloTorri(S) > torri ? livelloTorri(S) : null };
 }
 
 /**
@@ -347,8 +354,13 @@ export function sali(S, k) {
   S.collezione[k].copie -= p.carte; S.monete -= p.monete; S.collezione[k].livello = p.livello;
   return p.livello;
 }
-/** I livelli delle carte di un mazzo, per la partita: { carta: livello }. */
-export const livelliDi = (S, m) => Object.fromEntries(m.map((k) => [k, (S.collezione[k] || { livello: 1 }).livello]));
+/** I livelli delle carte di un mazzo e delle torri, per la partita: { carta: livello, torri: livello }. */
+export const livelliDi = (S, m) => ({ ...Object.fromEntries(m.map((k) => [k, (S.collezione[k] || { livello: 1 }).livello])), torri: livelloTorri(S) });
+/** La forza con cui si cerca l'avversario: il livello medio di carte del mazzo e torri, con un decimale. */
+export function forza(S, m) {
+  const L = Object.values(livelliDi(S, m));
+  return Math.round(L.reduce((a, b) => a + b, 0) / L.length * 10) / 10;
+}
 
 // ---------- i premi del cammino ----------
 /** Un premio del cammino: 'preso', 'pronto' (le coppe più alte mai fatte ci arrivano) o 'lontano'. */

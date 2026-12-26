@@ -1,5 +1,22 @@
 # Stato — Fantatitano Tre Torri
 
+## 26/12/2026
+- **Carte dal livello 1 al 14, torri dall'1 al 10 (Alex, 26/12).** Le carte salgono con copie e monete come prima; i
+  due passi in più costano 350 e 500 copie, 12.000 e 20.000 monete (`HOME_NUOVA.livelli`). Le torri salgono con
+  l'esperienza: il loro livello è quello del giocatore, fino a 10 (`N.livelloTorri`), e valgono +8% di vita e danno a
+  livello (`LIVELLI_TORRI`). Si vedono sotto il mazzo (livello e barra), nella corona sopra le torri in partita (prima
+  c'era sempre scritto 11) e a fine partita quando salgono. Nelle amichevoli torri e carte stanno al livello 1.
+- Perché l'8% (simulatore, 500 partite, tutti e due uguali): con le torri ferme la durata media scendeva da 175 s al
+  livello 1 a 105 s con le carte al 14; con le torri che crescono è 175-178 s a tutti i livelli (carte 5, 9, 14 con
+  torri 4, 7, 10). Al livello 1 la partita è identica a prima. Un livello di torri in più vale il 56% di vittorie, tre
+  livelli il 70%. Anche il bot ha le sue torri (facile 1-2, medio 2-4, difficile 4-6): chi è nuovo vince quanto prima.
+- **Ricerca dell'avversario per zone (Alex, 26/12):** prima due giocatori simili per coppe e forza (il livello medio di
+  carte e torri), poi la zona si allarga a 1,5 e a 3 secondi, da 5 secondi va bene chiunque (`DIRETTA.zone`,
+  `server/src/sala.js`). Chi in coda è solo va col bot dopo 4 secondi, come prima.
+- **Casse e forza (Alex, 26/12):** che chi compra diventi forte più in fretta è voluto; niente tetti al vantaggio.
+- Il messaggio della diretta è alla versione 4: dopo il merge vanno ripubblicati **insieme** la funzione
+  `tretorri-partita` e il server delle partite (`server/`).
+
 ## 20/12/2026
 - **Liverani senza buchi (Alex, 20/12):** nelle prime tavole la maglietta bianca e il fumo erano trasparenti (lo
   script li prendeva per fondo chiuso dentro al disegno). Liverani è ora in `FIGURINE.sorgente.maglia` come Tordella;

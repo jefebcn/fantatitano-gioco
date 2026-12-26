@@ -6,7 +6,7 @@ import { CARTE, PASSO_MS, MAZZO, MAZZO_INIZIALE, VISTA, CAMPO, PASSI_SECONDO, DI
 import { nuovaPartita, passo, giocata, controlla, arrenditi, costo, zonaValida, puntoValido, fiato, improntaStato } from '../sim/partita.js';
 import { segui, turno, avanzaFino, ritardo } from '../sim/segui.js';
 import { girato, giraEvento, giraPosizioni, giraY } from './girato.js';
-import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliConBot } from '../sim/bot.js';
 import { generatore } from '../sim/casuale.js';
 import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
@@ -158,7 +158,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   const mazzi = dati ? dati.mazzi : [mazzo || mazzoSalvato(), mazzoBot(livello, seme)];
   /* i livelli delle carte (PR 2b): nel replay quelli della partita; contro il bot quelli della richiesta (il server li
      ha dati alla home) e per il bot i suoi, dal seme, come li calcola il server quando rigioca la partita */
-  const livelli = dati ? dati.livelli || null : richiesta && richiesta.livelli ? [richiesta.livelli, livelliBot(livello, seme)] : null;
+  const livelli = dati ? dati.livelli || null : richiesta && richiesta.livelli ? livelliConBot(richiesta.livelli, livello, seme) : null;
   await precarica([...mazzi[0], ...mazzi[1]]);
   s = nuovaPartita(seme, mazzi, livelli);
   bot = dati ? null : nuovoBot(1, livello, seme ^ 0x5bd1e995);

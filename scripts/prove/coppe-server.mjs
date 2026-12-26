@@ -12,7 +12,7 @@ import { HOME_NUOVA as H, CLASSIFICA_GENERALE as C } from '../../src/config.js';
 import { MAZZO_INIZIALE, CARTE } from '../../tre-torri/sim/config.js';
 const MAZZO_RARITA = (k) => CARTE[k].rarita;
 import { nuovaPartita, passo } from '../../tre-torri/sim/partita.js';
-import { nuovoBot, pensa, mazzoBot, livelliBot } from '../../tre-torri/sim/bot.js';
+import { nuovoBot, pensa, mazzoBot, livelliConBot } from '../../tre-torri/sim/bot.js';
 import { semeBot } from '../../tre-torri/sim/verifica.js';
 
 const guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
@@ -82,7 +82,7 @@ const chiama = async (chi, corpo, segreto = null) => {
 /* una partita come sul telefono, contro il bot che il server ha scelto: torna le giocate del giocatore. livelli: quelli
    delle carte dati dal server con la partita (il bot ha i suoi, dal seme); null: tutto al primo livello */
 function gioca(seme, livello, mazzo, forza, livelli = null) {
-  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], livelli ? [livelli, livelliBot(livello, seme)] : null);
+  const s = nuovaPartita(seme, [mazzo, mazzoBot(livello, seme)], livelli ? livelliConBot(livelli, livello, seme) : null);
   const io = nuovoBot(0, forza, seme + 3), lui = nuovoBot(1, livello, semeBot(seme)), giocate = [];
   while (s.fase !== 'fine') { const g = pensa(s, io); if (g) giocate.push(g); pensa(s, lui); passo(s); }
   return { giocate, vinta: s.esito.vince === 0, persa: s.esito.vince === 1 };
