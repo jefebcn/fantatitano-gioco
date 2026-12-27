@@ -9,6 +9,10 @@
   - Grafica: tavole `public/tre-torri/figurine/curva.webp` e `pullman.webp` (`FIGURINE.locali`), carte
     `public/img/nuova/carta-*.webp`, fatte con Higgsfield. Il pullman si vede di schiena da chi l'ha messo; la porta si
     apre a ogni discesa (`FIGURINE.porta`) e i tifosi crescono uscendo (`FIGURINE.scende`).
+  - Rifiniture dopo il primo video (Alex, 27/12): la squadra avversaria ha tifosi e pullman rosso-arancio
+    (`FIGURINE.divisa`, nello shader, niente seconda tavola); chi scende esce dalla porta e gira attorno al pullman
+    (`FIGURINE.porta.esce`, `scende.strada`: si sposta solo il disegno); i passi sono sfalsati; foglio nuovo
+    `curva_extra` con colpo di schiena, esultanza e caduta.
   - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le
     altre carte si spostano di 1-2 punti. Il bot parcheggia il pullman (`BOT.parcheggio`) e lo usa nel mazzo difficile.
   - Busta d'oro: i premi si vedono uno alla volta solo per i primi 8 (`PREMIO.lunga.uno.quanti`: monete, diamanti e le

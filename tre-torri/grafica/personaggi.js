@@ -210,13 +210,13 @@ export async function precarica(carte, base = '') {
 
 /* Una figura per una carta: { radice, mixer, azioni, tipo } da muovere con anima(). colore = quello della squadra.
    inVolo: la figura sta in aria in partita e prende la posa di volo (nella vetrina della home resta in piedi).
-   fisso: una struttura, che non si muove (il portiere). */
+   fisso: una struttura, che non si muove (il portiere). avversario: sta dall'altra parte (cambia la divisa dei tifosi). */
 // conOggetto: false nella vetrina della home, dove il deltaplano o il cappello coprirebbero gli altri.
-export function creaFigura(idCard, colore, inVolo = false, conOggetto = true, fisso = false) {
+export function creaFigura(idCard, colore, inVolo = false, conOggetto = true, fisso = false, avversario = false) {
   const c = CARTE[idCard];
   /* Chi ha la figurina disegnata usa sempre quella, in partita e nella home, anche se la tavola non è ancora arrivata
      (si mostra appena arriva): il vecchio modello 3D di quel giocatore non compare mai (Alex, 15/12). */
-  if (haTavola(idCard)) return creaFigurina(idCard, c.classe === 'mascotte' || c.tratto === 'vola', fisso);
+  if (haTavola(idCard)) return creaFigurina(idCard, c.classe === 'mascotte' || c.tratto === 'vola', fisso, avversario);
   const radice = new T.Group(), corpo = new T.Group();
   radice.add(corpo);
   const m = c.modello ? pronti.get(c.modello) : null;

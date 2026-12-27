@@ -752,9 +752,13 @@ export const FIGURINE = {
   cartelleProva: ['personaggi/figurine/'],
   /* locali: le tavole che stanno nel sito (public/tre-torri/figurine), perché non sono di giocatori veri (Alex, 27/12: i
      tifosi e il pullman, disegni nostri fatti con Higgsfield). */
-  locali: ['curva', 'pullman'],
+  locali: ['curva', 'curva_extra', 'pullman'],
+  /* divisa: per chi sta dalla parte dell'avversario il blu di queste tavole diventa rosso-arancio, il colore della sua
+     squadra, così in mischia si capisce di chi sono (27/12). verde: quanto verde resta, soglia: da quanto blu in più del
+     rosso si cambia, così pelle, barba e giallo restano. */
+  divisa: { carte: ['curva', 'pullman'], verde: 0.42, soglia: 0.015 },
   cartellaLocali: 'figurine/',
-  alto: { curva: 216, pullman: 213, azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
+  alto: { curva: 216, curva_extra: 213, pullman: 213, azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -763,6 +767,8 @@ export const FIGURINE = {
      partita e a GIOCA nella home) e quando esce dal campo gioca ko a fpsKo, poi resta sull'ultimo fotogramma.
      La struttura (Tordella) di schiena, cioè messa da chi guarda, sta su fermoSu; di fronte resta sul primo foglio. */
   extra: {
+    // I tifosi (27/12), 6 × 3: 0 colpo verso l'alto di schiena, 1 esultanza, 2 KO
+    curva: { colonne: 6, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     bernardi: { colonne: 6, righe: 5, gesti: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 } },
     // Prandelli (Alex, 17/12), 5 × 3: 0 sparo verso l'alto di schiena, 1 esultanza, 2 KO
     prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
@@ -793,10 +799,14 @@ export const FIGURINE = {
      si apre e si richiude: da fermo si vede il primo fotogramma, e quando scende qualcuno la riga si gioca una volta,
      a fps fotogrammi al secondo (la porta aperta resta per «aperta» secondi in più). giu: di quante caselle il
      disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra; cerchio:
-     quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. scende: chi esce dalla porta cresce da «da» alla
-     sua misura in «dura» secondi, invece di cadere dal cielo. */
-  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.8, cerchio: 1.75, barra: 1 },
-  scende: { da: 0.35, dura: 0.28 },
+     quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. esce: dove sta la porta, in caselle a destra e in basso rispetto al centro, vista di schiena (su) e
+     di fronte (giu): chi scende parte da lì e raggiunge il suo posto; di schiena passa largo, se no la fiancata lo
+     copre. fila: quanto stanno uno dietro l'altro alla porta, in caselle. scende: chi esce dalla porta cresce da «da» alla
+     sua misura in «dura» secondi, invece di cadere dal cielo, e in «strada» secondi va dalla porta al suo posto. Per la parte «largo» di quel
+     tempo resta di lato, poi rientra. */
+  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.8, cerchio: 1.75, barra: 1,
+    esce: { su: [2, 1.15], giu: [-0.35, 1.5] }, fila: 0.55 },
+  scende: { da: 0.35, dura: 0.28, strada: 1.5, largo: 0.62 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -816,7 +826,7 @@ export const FIGURINE = {
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   respiro: { ampio: 0.018, ritmo: 0.45 },
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani', 'curva'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani', 'curva', 'curva_extra'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

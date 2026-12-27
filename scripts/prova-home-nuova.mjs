@@ -3,7 +3,7 @@
 // Uso: node scripts/prova-home-nuova.mjs
 import { HOME_NUOVA as H } from '../src/config.js';
 import { CARTE, MAZZO_INIZIALE, carta, figuraDi, schedaDi, fiatoDi, ruoloDi } from '../src/casa/nuova/carte.js';
-import { CARTE as TUTTE, LIVELLI_CARTE, LIVELLI_TORRI, CLASSI, ENTRATA } from '../tre-torri/sim/config.js';
+import { CARTE as TUTTE, LIVELLI_CARTE, LIVELLI_TORRI, CLASSI, ENTRATA, FIGURINE } from '../tre-torri/sim/config.js';
 import { costo, nuovaPartita, giocata, passo } from '../tre-torri/sim/partita.js';
 import * as N from '../src/casa/nuova/stato.js';
 import * as P from '../src/ponte-tre-torri.js';
@@ -297,6 +297,7 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
 // ---------- la Curva e il Pullman (Alex, 27/12) ----------
 {
   ok(['curva', 'pullman'].every((k) => CARTE.includes(k) && ruoloDi(k) === 'T' && existsSync(new URL(`../public/${figuraDi(k)}`, import.meta.url)) && existsSync(new URL(`../public/tre-torri/figurine/${k}.webp`, import.meta.url))), 'tifosi: manca la carta, il disegno o la tavola');
+  ok(FIGURINE.locali.every((k) => FIGURINE.alto[k] && existsSync(new URL(`../public/tre-torri/figurine/${k}.webp`, import.meta.url))), 'tifosi: una tavola locale manca o non ha la misura');
   ok(['curva', 'pullman'].every((k) => !carta(k).modello && H.negozio.carteBase.includes(k) && !N.bloccata(N.nuovo(), k)), 'tifosi: non sono persone vere, escono nelle casse e si usano da subito');
   const sp = schedaDi('pullman'), m = CLASSI.pullman.manda;
   const s = nuovaPartita(3, [['pullman', ...MAZZO_INIZIALE.slice(1)], MAZZO_INIZIALE]);

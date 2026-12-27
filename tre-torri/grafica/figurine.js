@@ -89,19 +89,32 @@ function colonna(materiale) {
   };
   materiale.customProgramCacheKey = () => 'figurina-dritta';
 }
+/* La divisa dell'avversario (FIGURINE.divisa): dove il disegno è blu il rosso e il blu si scambiano, e un po' di verde
+   se ne va. Sta nello shader, quindi non serve una seconda tavola. */
+function divisa(materiale) {
+  const D = F.divisa, prima = materiale.onBeforeCompile;
+  materiale.onBeforeCompile = (sh, r) => {
+    prima(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float blu = smoothstep( 0.0, ${D.soglia.toFixed(3)}, diffuseColor.b - diffuseColor.r );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( diffuseColor.b, diffuseColor.g * ${D.verde.toFixed(2)}, diffuseColor.r ), blu );`);
+  };
+  materiale.customProgramCacheKey = () => 'figurina-divisa';
+}
 
 /* La figura: una radice da mettere in campo, con dentro l'immagine. A terra il punto d'appoggio sono i piedi, in volo
    il centro del corpo. Ogni figura ha la sua copia della tavola (stessa immagine, fotogramma suo) e il suo materiale,
    così può accendersi da sola quando prende un colpo. Chi sta a terra ha sotto i piedi il suo ovale d'ombra; chi è su
    un mezzo è un po' più grande (peso). fisso: una struttura (il portiere), che non cammina: sta di fronte e respira.
    Se la tavola non è ancora arrivata la figura resta invisibile e si mostra appena arriva. */
-export function creaFigurina(idCard, inVolo, fisso = false) {
+export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) {
   const c = CARTE[idCard];
   const pronta = fogli.get(idCard) instanceof T.Texture;
   const mappa = pronta ? fogli.get(idCard).clone() : new T.Texture();
   mappa.repeat.set(1 / F.colonne, 1 / F.righe);
   const materiale = new T.SpriteMaterial({ map: mappa, transparent: true, alphaTest: 0.1, depthWrite: true });
   colonna(materiale);
+  if (avversario && F.divisa.carte.includes(idCard)) divisa(materiale);
   materiale.color.setScalar(F.luce);
   const immagine = new T.Sprite(materiale);
   immagine.visible = pronta;
@@ -129,7 +142,7 @@ export function creaFigurina(idCard, inVolo, fisso = false) {
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
-    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null,
+    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, via: null,
     extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
@@ -260,12 +273,13 @@ function polvere(f, dt) {
 // Scende qualcuno: la porta si apre, il pullman sobbalza e ai lati escono due sbuffi.
 export function apriPorta(f) {
   if (f.porta == null) return;
-  f.porta = 0;
+  f.porta = 1 / F.porta.fps;
   spintaFigurina(f, 1);
   sbuffo(f); sbuffo(f);
 }
-// Chi è appena sceso cresce fino alla sua misura.
-export function natoFigurina(f) { f.nato = 0; f.corpo.scale.setScalar(F.scende.da); }
+/* Chi è appena sceso cresce fino alla sua misura e va dalla porta del pullman al suo posto. dx e dz: dov'è la porta
+   rispetto a lui, in caselle. Si sposta solo il disegno (f.via, che la vista somma alla posizione), non l'unità. */
+export function natoFigurina(f, dx, dz) { f.nato = 0; f.porta0 = [dx, dz]; f.via = [dx, dz]; f.corpo.scale.setScalar(F.scende.da); }
 
 // Quando la figura esce di scena, i suoi sbuffi se ne vanno con lei.
 export function lasciaFigurina(f) {
@@ -287,7 +301,10 @@ export function animaFigurina(f, v, dt) {
     f.nato += dt;
     const k = Math.min(1, f.nato / F.scende.dura);
     f.corpo.scale.setScalar(F.scende.da + (1 - F.scende.da) * k);
-    if (k === 1) f.nato = null;
+    // prima avanza lungo il fianco del pullman, poi rientra in fila
+    const s = Math.min(1, f.nato / F.scende.strada), g = F.scende.largo, rientra = Math.max(0, (s - g) / (1 - g));
+    f.via = [f.porta0[0] * (1 - rientra * rientra * (3 - 2 * rientra)), f.porta0[1] * Math.max(0, 1 - s / g)];
+    if (s === 1) { f.nato = null; f.via = null; }
   }
   if (f.lampo > 0) {
     f.lampo = Math.max(0, f.lampo - dt);

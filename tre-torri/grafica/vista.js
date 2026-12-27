@@ -246,7 +246,7 @@ export function creaVista(tela) {
 
   function nuovaFigura(u) {
     const fisso = u.tipo === 'struttura';
-    const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria', true, fisso);
+    const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria', true, fisso, u.lato === 1);
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
     // L'anello sotto l'unità, del colore della squadra.
     const r = u.raggio / 1000 * (f.porta != null ? FIGURINE.porta.cerchio : 1);
@@ -301,8 +301,12 @@ export function creaVista(tela) {
     for (const u of s.unita) {
       visti.add(u.id);
       let f = figure.get(u.id);
-      const sceso = !f && u.entraA < s.passo && s.unita.some((w) => w.prossimaDiscesa && w.lato === u.lato);
-      if (!f) { f = nuovaFigura(u); if (sceso && f.tipo === 'figurina') natoFigurina(f); figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+      // chi scende dal pullman (entra e parte subito): di quale, per farlo uscire dalla sua porta
+      const bus = !f && u.entraA < s.passo ? s.unita.filter((w) => w.prossimaDiscesa && w.lato === u.lato).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] : null;
+      if (!f) { f = nuovaFigura(u); 
+        // i passi delle gambe partono sfalsati, se no tifosi uguali sembrano cloni
+        if (f.tipo === 'figurina') f.fase = (u.id * 2.3) % 6;
+        if (bus && f.tipo === 'figurina') { const [px, pz] = FIGURINE.porta.esce[u.lato === 0 ? 'su' : 'giu']; natoFigurina(f, (bus.x - u.x) / 1000 + px, (bus.y - u.y) / 1000 + pz + (u.id % 2) * FIGURINE.porta.fila); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
       const [x, y] = pos.get(u.id) || [u.x, u.y];
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
@@ -311,12 +315,13 @@ export function creaVista(tela) {
          sta già sul suo piedistallo. */
       const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
-      f.radice.position.set(X(x), quota, Z(y) + (f.porta != null ? FIGURINE.porta.giu : 0));
+      const via = f.via || [0, f.porta != null ? FIGURINE.porta.giu : 0];
+      f.radice.position.set(X(x) + via[0], quota, Z(y) + via[1]);
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
       // Quando tocca terra dopo la caduta d'entrata si schiaccia un attimo.
       if (f.cade && entra === 0) atterra(f);
       f.cade = entra > 0;
-      f.anello.position.set(X(x), 0.05, Z(y));
+      f.anello.position.set(X(x) + (f.via ? via[0] : 0), 0.05, Z(y) + (f.via ? via[1] : 0));
       if (f.ombra) f.ombra.position.set(X(x), 0.04, Z(y));
       const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
       if (v > 0.2) guarda(f.radice, dx, dy, Math.min(1, dt * 10));
