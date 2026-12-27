@@ -8,6 +8,7 @@ import { costo, nuovaPartita, giocata, passo } from '../tre-torri/sim/partita.js
 import * as N from '../src/casa/nuova/stato.js';
 import * as P from '../src/ponte-tre-torri.js';
 import { T } from '../src/casa/nuova/testi.js';
+import { creaFigurina, animaFigurina, inseguiPosto, natoFigurina } from '../tre-torri/grafica/figurine.js';
 import { existsSync } from 'node:fs';
 
 let errori = 0;
@@ -344,6 +345,23 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   // un salvataggio rovinato si mette in ordine, uno buono resta
   const rotto = N.leggi(JSON.stringify({ ...N.nuovo(), missioni: { giorno: { n: 5, fatte: { partite: 'tante', corone: 2, altro: 4 }, prese: [0, 7, 'tutte', 0] }, settimana: 'x' } }));
   ok(JSON.stringify(rotto.missioni) === '{"giorno":{"n":5,"fatte":{"corone":2},"prese":[0,"tutte"]},"settimana":{"n":0,"fatte":{},"prese":[]}}', `missioni salvate: ${JSON.stringify(rotto.missioni)}`);
+}
+
+// ---------- le figurine guardano dove vanno (Alex, 27/12: tifosi verso sinistra che guardavano a destra) ----------
+for (const [giro, sinistra] of [[-Math.PI / 2, true], [Math.PI / 2, false]]) {
+  const f = creaFigurina('curva', false);
+  f.radice.rotation.y = giro; animaFigurina(f, 1.5, 0.05);
+  // lo specchio sta nella texture: three.js ignora il segno della scala delle immagini piatte
+  ok(f.riga === FIGURINE.gesti.lato && (f.mappa.repeat.x < 0) === sinistra && f.immagine.scale.x > 0, `figurina: di lato verso ${sinistra ? 'sinistra' : 'destra'}`);
+  ok(f.mappa.offset.x >= 0 && f.mappa.offset.x + f.mappa.repeat.x >= -1e-9, 'figurina: il fotogramma specchiato resta nella tavola');
+}
+{
+  // chi scende dal pullman non corre mai più di «svelto» volte la sua velocità
+  const f = creaFigurina('curva', false);
+  natoFigurina(f, 2, 1, -1.8, 1);
+  let svelto = 0, qui = [2, 1];
+  for (let i = 0; i < 100 && f.esce; i++) { inseguiPosto(f, 0, -1.8 - i * 0.075, 1.5, 0.05, []); const ora = f.via ? [f.via[0], f.via[1] - 1.8 - i * 0.075] : qui; svelto = Math.max(svelto, Math.hypot(ora[0] - qui[0], ora[1] - qui[1]) / 0.05); qui = ora; }
+  ok(svelto > 1 && svelto <= 1.5 * FIGURINE.scende.svelto + 0.01, `tifosi che scendono: ${svelto.toFixed(2)} caselle al secondo`);
 }
 
 if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }

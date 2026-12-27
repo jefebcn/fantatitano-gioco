@@ -18,6 +18,9 @@
     stanno fermi mentre scendono (`scesa`). Prima i personaggi stavano sul pullman il 4,4% del tempo, ora 8 passi su 2,7 milioni; lo misura
     `npm run sim` («dentro le strutture») e oltre uno su mille è un'anomalia. 1200 partite: Pullman 46,4%, Curva 46,3%.
     Regole cambiate: `DIRETTA.versione` 6, dopo il merge si ripubblicano funzione e sala delle partite.
+  - **Le figurine guardano dove vanno (Alex, 27/12):** lo specchio era una scala negativa, che three.js ignora sulle
+    immagini piatte: fino al 27/12 nessuna carta si girava a sinistra, e Bernardi, Pasolini e Liverani in diagonale non
+    si giravano a destra. Ora si specchia la texture; `FIGURINE.stabile` evita lo sfarfallio in diagonale.
   - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le
     altre carte si spostano di 1-2 punti. Il bot parcheggia il pullman (`BOT.parcheggio`) e lo usa nel mazzo difficile.
   - Busta d'oro: i premi si vedono uno alla volta solo per i primi 8 (`PREMIO.lunga.uno.quanti`: monete, diamanti e le

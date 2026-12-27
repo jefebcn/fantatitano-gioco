@@ -315,6 +315,7 @@ export function creaVista(tela) {
          sta già sul suo piedistallo. */
       const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
+      const prima = f.esce ? [f.esce.x, f.esce.z] : null;
       const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt, s.unita.filter((w) => w.tipo === 'struttura' && w.id !== f.esce.bus).map((w) => [X(w.x), Z(w.y), (w.raggio + u.raggio) / 1000])) : v;
       const via = f.via || [0, f.porta != null ? FIGURINE.porta.giu : 0];
       f.radice.position.set(X(x) + via[0], quota, Z(y) + via[1]);
@@ -325,7 +326,9 @@ export function creaVista(tela) {
       f.anello.position.set(X(x) + (f.via ? via[0] : 0), 0.05, Z(y) + (f.via ? via[1] : 0));
       if (f.ombra) f.ombra.position.set(X(x) + (f.via ? via[0] : 0), 0.04, Z(y) + (f.via ? via[1] : 0));
       const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
-      if (v > 0.2) guarda(f.radice, dx, dy, Math.min(1, dt * 10));
+      // guarda dove si muove il disegno: chi esce dal pullman gli gira attorno, l'unità intanto va da un'altra parte
+      const [gx, gz] = prima ? [f.radice.position.x - prima[0], f.radice.position.z - prima[1]] : [dx, dy];
+      if (corre > 0.2) guarda(f.radice, gx, gz, Math.min(1, dt * 10));
       else if (b) guarda(f.radice, (b.x - x) / 1000, (b.y - y) / 1000, Math.min(1, dt * 8));
       /* La preparazione: chi è a tiro e sta per colpire comincia il suo gesto un attimo prima, quanto gli serve per
          arrivare al contatto insieme al colpo. Scivolata e tuffo partono sul colpo, come prima. */

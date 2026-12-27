@@ -142,7 +142,7 @@ export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) 
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
-    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, esce: null, via: null,
+    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, esce: null, via: null, diLato: false,
     extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
@@ -196,7 +196,9 @@ function verso(f, colpo) {
     const bis = D.colpoGiuBis != null && f.colpiDiag++ % 2;
     return [colpo ? (bis ? D.colpoGiuBis : D.colpoGiu) : D.giu, x > 0, 'diag'];
   }
-  if (Math.abs(x) > Math.abs(z)) return [colpo ? G.colpoLato : G.lato, x < 0];
+  // chi è di lato ci resta finché non gira di molto (F.stabile), e così chi va su e giù: in diagonale non sfarfalla
+  f.diLato = Math.abs(x) * (f.diLato ? F.stabile : 1 / F.stabile) > Math.abs(z);
+  if (f.diLato) return [colpo ? G.colpoLato : G.lato, x < 0];
   // verso l'alto chi ha il secondo foglio tira di schiena (terzo valore: la riga è del secondo foglio)
   if (z < 0 && colpo && f.extra && f.extra.gesti.colpoSu != null) return [f.extra.gesti.colpoSu, false, true];
   if (z < 0) return [colpo ? G.colpoLato : G.su, colpo ? x < 0 : false];
@@ -210,19 +212,21 @@ const colonneDi = (f, quale) => (foglio(f, quale) || F).colonne;
 
 /* Mette in vista il fotogramma n della riga r, del secondo foglio se extra (o di quello in diagonale se 'diag'). La
    tavola ha la riga 0 in alto, la texture conta dal basso. Lo schiaccia e allunga cambia la forma dell'immagine
-   attorno ai piedi: più larga e più bassa, o il contrario. */
+   attorno ai piedi: più larga e più bassa, o il contrario. Lo specchio gira la texture, non la larghezza: three.js
+   sulle immagini piatte ignora il segno della scala (fino al 27/12 nessuno si girava davvero). */
 function fotogramma(f, r, n, extra = false) {
   const usa = foglio(f, extra);
   const mappa = usa ? usa.mappa : f.mappa, lato = usa ? usa.lato : f.lato;
   const colonne = usa ? usa.colonne : F.colonne, righe = usa ? usa.righe : F.righe;
   if (f.materiale.map !== mappa) { f.materiale.map = mappa; f.materiale.needsUpdate = true; }
-  mappa.offset.set(n / colonne, 1 - (r + 1) / righe);
+  mappa.repeat.x = (f.specchio ? -1 : 1) / colonne;
+  mappa.offset.set((f.specchio ? n + 1 : n) / colonne, 1 - (r + 1) / righe);
   let largo = 1, alto = 1;
   if (f.molla) {
     const k = Math.max(0, 1 - f.molla.t / F.molla.dura), d = F.molla.forza * k * k * f.molla.verso;
     largo = 1 + d; alto = 1 - d;
   }
-  f.immagine.scale.set((f.specchio ? -lato : lato) * largo, lato * alto * f.respiro, 1);
+  f.immagine.scale.set(lato * largo, lato * alto * f.respiro, 1);
 }
 
 /* Fa partire lo schiaccia e allunga: verso 1 si allarga e si abbassa (tocca terra), -1 si stringe e si allunga

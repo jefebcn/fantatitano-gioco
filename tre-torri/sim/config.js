@@ -795,6 +795,9 @@ export const FIGURINE = {
     liverani: { colonne: 6, righe: 5, gesti: { giu: 0, colpoGiu: 1, su: 3, colpoSu: 4 } },
   },
   obliquo: 0.38,
+  /* stabile: di quante volte deve prevalere l'altra direzione prima di passare dal disegno di lato a quello di fronte
+     o di schiena, e viceversa (Alex, 27/12: tifosi che andavano a sinistra e guardavano a destra). */
+  stabile: 1.4,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato; Nanni sulla nuvola (18/12) nello stesso ordine. */
