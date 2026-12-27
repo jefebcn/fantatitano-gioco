@@ -2,10 +2,10 @@
    due passi (pos), gli eventi dei passi appena fatti fanno partire animazioni ed effetti.
    Il giocatore che guarda è sempre il lato 0, in basso. */
 import * as T from 'three';
-import { CAMPO, TORRI, VISTA, CARTE, AZIONI, PASSI_SECONDO, ENTRATA } from '../sim/config.js';
+import { CAMPO, TORRI, VISTA, CARTE, AZIONI, FIGURINE, PASSI_SECONDO, ENTRATA } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, crepe, X, Z } from './arena.js';
 import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
-import { tondoSfumato, svanisciFigurina } from './figurine.js';
+import { tondoSfumato, svanisciFigurina, apriPorta, natoFigurina } from './figurine.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -185,7 +185,7 @@ export function creaVista(tela) {
     const f = figure.get(id);
     if (!f || f.tipo !== 'figurina' || f.vola) return null;
     suSchermo.setFromMatrixColumn(camera.matrixWorld, 1);
-    punta.copy(f.radice.position).addScaledVector(suSchermo, f.statura * VISTA.sopraTesta).project(camera);
+    punta.copy(f.radice.position).addScaledVector(suSchermo, f.statura * (f.porta != null ? FIGURINE.porta.barra : VISTA.sopraTesta)).project(camera);
     return [(punta.x + 1) / 2 * larghezza, (1 - punta.y) / 2 * altezza];
   };
   const raggio = new T.Raycaster(), piano = new T.Plane(new T.Vector3(0, 1, 0), 0), punto = new T.Vector3();
@@ -249,7 +249,7 @@ export function creaVista(tela) {
     const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria', true, fisso);
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
     // L'anello sotto l'unità, del colore della squadra.
-    const r = u.raggio / 1000;
+    const r = u.raggio / 1000 * (f.porta != null ? FIGURINE.porta.cerchio : 1);
     // Bordo netto e dentro un disco pieno più leggero: di chi è l'unità si capisce anche quando il corpo copre il bordo.
     const a = new T.Group();
     a.add(new T.Mesh(new T.RingGeometry(r * 0.8, r * 1.05, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: 0.95, depthWrite: false })));
@@ -264,7 +264,8 @@ export function creaVista(tela) {
     }
     /* La struttura si posa subito al suo posto, su un piccolo piedistallo di pietra, e si schiaccia un attimo come
        chi tocca terra: niente caduta dal cielo (Alex, 15/12). */
-    if (fisso) {
+    // il pullman sta sulle sue ruote, niente piedistallo
+    if (fisso && f.porta != null) { f.posato = true; atterra(f); } else if (fisso) {
       const P = VISTA.piedistallo, pietra = new T.MeshStandardMaterial({ color: P.colore, roughness: 0.85 });
       const lato = new T.MeshStandardMaterial({ color: P.lato, roughness: 0.9 });
       const base = new T.Mesh(new T.CylinderGeometry(r * P.parte, r * P.parte * 1.06, P.alto, 32), [lato, pietra, pietra]);
@@ -300,16 +301,17 @@ export function creaVista(tela) {
     for (const u of s.unita) {
       visti.add(u.id);
       let f = figure.get(u.id);
-      if (!f) { f = nuovaFigura(u); figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+      const sceso = !f && u.entraA < s.passo && s.unita.some((w) => w.prossimaDiscesa && w.lato === u.lato);
+      if (!f) { f = nuovaFigura(u); if (sceso && f.tipo === 'figurina') natoFigurina(f); figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
       const [x, y] = pos.get(u.id) || [u.x, u.y];
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
       f.x = x; f.y = y;
       /* Mentre entra in gioco cade dall'alto, da 4 caselle, per tutto il tempo d'entrata (ENTRATA); la struttura no,
          sta già sul suo piedistallo. */
-      const entra = f.piedistallo ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
+      const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
-      f.radice.position.set(X(x), quota, Z(y));
+      f.radice.position.set(X(x), quota, Z(y) + (f.porta != null ? FIGURINE.porta.giu : 0));
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
       // Quando tocca terra dopo la caduta d'entrata si schiaccia un attimo.
       if (f.cade && entra === 0) atterra(f);
@@ -370,7 +372,7 @@ export function creaVista(tela) {
           const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.casa); m.userData.macerie = true; scena.add(m);
           anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.casa.x, v.casa.z, ora);
         }
-      } else if (e.t === 'rovesciata') area(AR.rovesciata, AR.rovesciata.colore, AZIONI.rovesciata.area / 1000, X(e.x), Z(e.y), ora);
+      } else if (e.t === 'scende') { const f = figure.get(e.id); if (f && f.tipo === 'figurina') apriPorta(f); } else if (e.t === 'rovesciata') area(AR.rovesciata, AR.rovesciata.colore, AZIONI.rovesciata.area / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'fallo') area(AR.fallo, AR.fallo.colore, AZIONI.fallo.area / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'contropiede') area(AR.contropiede, COLORI[e.lato], AZIONI.contropiede.raggio / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'cura') { const f = figure.get(e.id); if (f) anello('#5BE37A', 1.4, 0.5, f.radice.position.x, f.radice.position.z, ora); }

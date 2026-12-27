@@ -73,6 +73,13 @@ locale). Un tester: dal pannello SQL di Supabase `insert into tretorri_beta (use
 tester all'istante, senza pubblicare niente: `update tretorri_interruttore set aperta = false` (il proprietario entra
 sempre); riaprirla con `true`. Le misure e le segnalazioni: in Premi, tasto «Misure della beta», solo per il proprietario.
 
+## Una carta senza persone vere (tifosi, strutture)
+Disegni su Higgsfield (`nano_banana_3`, 2 crediti l'uno a 4k): foglio 6 × 5 col foglio di Tito come riferimento di griglia
+e stile, mai quello di un giocatore; fondo bianco, niente ombre a terra né scritte. `scripts/figurine.mjs` lo pulisce; la
+tavola va in `public/tre-torri/figurine/<id>.webp`, il nome in `FIGURINE.locali` e la misura in `FIGURINE.alto`. La carta è
+un quadrato trasparente da 512 in `public/img/nuova/carta-<id>.webp` (`figura` in `CARTE`). Bandiere mai azzurre e gialle a
+righe: sembrano quella di uno Stato.
+
 ## Suoni: rifare o aggiungere un effetto
 I file sono in `public/suoni/*.mp3` (mono, 64 kbps, picco a -3 dB, sotto i 30 KB), fatti da `node scripts/suoni.mjs
 <cartella dei grezzi>`. Le melodie (vittoria, sconfitta, busta, tocco, schiera) le compone lo script con note e rumore

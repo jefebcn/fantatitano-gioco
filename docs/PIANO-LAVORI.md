@@ -150,6 +150,8 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   giocatori simili e si allarga. Fatte lo stesso giorno le missioni del
   giorno e della settimana. Poi, in ordine: un nuovo resoconto su cosa
   manca, giocatori nuovi fino ad almeno 20 personaggi e 3-4 azioni per l'apertura a tutti.
+- **Carte nuove (27/12):** fatti la Curva e il Pullman dei tifosi. Prossime: il Fumogeno (azione: nuvola che rallenta e
+  toglie vita) e 9 giocatori col consenso p3 o p4, scelti da Alex.
 - **Equilibrio (27/12):** fatti XP più lenti, copie per rarità e bot difficile che insegue. Da riguardare coi tester
   veri e ogni volta che si aggiungono carte (cambia quante copie di ognuna escono).
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,

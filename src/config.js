@@ -141,7 +141,7 @@ export const HOME_NUOVA = {
     grande: { prodotto: 'tretorri.cassa.grande', prezzo: '11,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande', chiusa: 'cassa-grande-chiusa' },
   },
   negozio: {
-    carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'],
+    carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo', 'curva', 'pullman'],
     /* prezzi: quante volte si chiedono i prezzi allo store se non risponde, e quanti millesimi tra una volta e l'altra.
        ricevute: per quanti millesimi il telefono tiene la ricevuta di un acquisto non ancora consumato, per rimandarla
        al server a ogni ingresso, e quante al massimo (Alex 18/12: dopo una cassa non se ne poteva comprare un'altra). */

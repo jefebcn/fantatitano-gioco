@@ -16,7 +16,7 @@
   --raggio:16px;--spessore:5px;
   --titoli:Anton,Impact,sans-serif;--testi:Montserrat,system-ui,sans-serif;
   /* i ruoli delle carte */
-  --rP:var(--oro);--rD:#5BE37A;--rC:var(--azzurro);--rA:var(--rosso);--rL:var(--lime);--rAZ:#B48CFF;
+  --rP:var(--oro);--rD:#5BE37A;--rC:var(--azzurro);--rA:var(--rosso);--rL:var(--lime);--rAZ:#B48CFF;--rT:#FF9A3C;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--notte);color:var(--testo);font:600 14px/1.25 var(--testi);overflow:hidden;overscroll-behavior:none}
@@ -176,13 +176,14 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 /* la carta: cornice col colore del ruolo, figura, tondino del ruolo, cognome sotto e il fiato nel tondo in alto */
 .carta{--r:var(--rC);position:relative;display:block;width:100%;text-align:center;transition:transform .1s}
 .carta:active{transform:scale(.96)}
-.RP{--r:var(--rP)}.RD{--r:var(--rD)}.RC{--r:var(--rC)}.RA{--r:var(--rA)}.RL{--r:var(--rL)}.RAZ{--r:var(--rAZ)}
+.RP{--r:var(--rP)}.RD{--r:var(--rD)}.RC{--r:var(--rC)}.RA{--r:var(--rA)}.RL{--r:var(--rL)}.RAZ{--r:var(--rAZ)}.RT{--r:var(--rT)}
 .carta .cornice{position:relative;display:block;width:100%;aspect-ratio:.78;border-radius:10px;padding:3px;background:linear-gradient(160deg,color-mix(in srgb,var(--r) 70%,#fff),color-mix(in srgb,var(--r) 60%,#000));box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.35)}
 .carta .fig{position:absolute;inset:3px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--r) 45%,#fff),color-mix(in srgb,var(--r) 25%,var(--notte)))}
 .carta .fig::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(18,11,38,.9))}
 .carta .fig img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 /* il disegno dell'azione (quadrato, Higgsfield 18/12) sta in alto, sopra il nome */
 .carta .fig img.az{bottom:auto;top:7%;height:64%}
+.carta .fig img.tifosi{top:5%;height:75%}
 .carta .ruolo{position:absolute;right:4px;top:4px;z-index:2;min-width:18px;padding:1px 4px;border-radius:7px;background:var(--r);color:var(--notte);font:800 10px/14px var(--testi);box-shadow:0 1px 0 rgba(0,0,0,.4)}
 /* «Leggenda» e «Azione» stanno nel tondino accanto al fiato anche sulle carte più strette */
 .carta .ruolo.lungo{right:3px;padding:0 3px;font-size:9px;letter-spacing:-.2px}

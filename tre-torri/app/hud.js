@@ -6,9 +6,9 @@ import { fiato, costo, statistiche, livelloIn, livelloTorri } from '../sim/parti
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
 export const COLORI = { inchiostro: '#0A0A0C', notte: '#120B26', viola: '#4B06FC', mio: VISTA.mio, suo: VISTA.suo, bianco: '#FFFFFF', grigio: '#3A3A44',
-  ruoli: { P: '#E8B64C', D: '#5BE37A', C: '#3FC6FF', A: '#FF4D5E', L: '#D9F51F', azione: '#B48CFF' } };
+  ruoli: { P: '#E8B64C', D: '#5BE37A', C: '#3FC6FF', A: '#FF4D5E', L: '#D9F51F', T: '#FF9A3C', azione: '#B48CFF' } };
 const ANTON = 'Anton, Impact, sans-serif', MONT = 'Montserrat, sans-serif';
-const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO', regista: 'REGISTA', ala: 'ALA', bomber: 'BOMBER', mascotte: 'LEGGENDARIA', terzino: 'TERZINO', curva: 'CURVA' };
+const CLASSE = { portiere: 'PORTIERE', difensore: 'DIFENSORE', mediano: 'MEDIANO', regista: 'REGISTA', ala: 'ALA', bomber: 'BOMBER', mascotte: 'LEGGENDARIA', terzino: 'TERZINO', curva: 'TIFOSI', pullman: 'STRUTTURA' };
 
 // Il ruolo scritto sotto il nome: la classe del giocatore, o AZIONE.
 export const ruolo = (id) => (CARTE[id].azione ? 'AZIONE' : CLASSE[CARTE[id].classe] || '');
@@ -23,6 +23,8 @@ export function urlFigura(id) {
   const c = CARTE[id];
   if (!c) return null;
   if (c.azione) return `../img/nuova/azione-${c.azione}.webp`;
+  // i tifosi e il pullman: disegni nostri, nel sito
+  if (c.figura) return `../img/nuova/${c.figura}.webp`;
   if (c.leggendaria) return '../img/saluta.webp';
   return urlRitratto(id);
 }
@@ -259,10 +261,10 @@ function carta(g, box, id, pronta, scelta, livello = 1) {
   fondo.addColorStop(0, velato(colore, 0.8)); fondo.addColorStop(1, velato(colore, 0.2));
   g.fillStyle = fondo; g.fillRect(ix, iy, iw, ih);
   const im = figura(id);
-  if (im && c.azione) {
-    // Il disegno dell'azione è quadrato: sta nella parte alta, sopra il nome.
-    const lato = Math.min(iw * 0.86, ih * 0.6);
-    g.drawImage(im, ix + (iw - lato) / 2, iy + ih * 0.07, lato, lato);
+  if (im && (c.azione || c.figura)) {
+    // Il disegno dell'azione (o dei tifosi) è quadrato: sta nella parte alta, sopra il nome.
+    const lato = c.figura ? Math.min(iw, ih * 0.72) : Math.min(iw * 0.86, ih * 0.6);
+    g.drawImage(im, ix + (iw - lato) / 2, iy + ih * (c.figura ? 0.03 : 0.07), lato, lato);
   } else if (im) {
     // Il personaggio intero, alto quanto la carta e al centro.
     const largo = ih * (im.naturalWidth / im.naturalHeight);
@@ -350,7 +352,7 @@ function pannello(g, L, s, scelta) {
 export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay, mira = null) {
   g.clearRect(0, 0, L.w, L.h);
   const k = L.w / 18;
-  if (scelta && mira && !CARTE[scelta].azione && statistiche(scelta).tipo === 'struttura') gittata(g, vista, scelta, mira[0], mira[1]);
+  if (scelta && mira && !CARTE[scelta].azione && statistiche(scelta).tipo === 'struttura' && statistiche(scelta).gittata) gittata(g, vista, scelta, mira[0], mira[1]);
   // Le barre delle unità ferite: prima si decide dove stanno tutte, poi si disegnano, così non si coprono.
   const barre = [];
   for (const u of s.unita) {

@@ -1,6 +1,17 @@
 # Stato — Fantatitano Tre Torri
 
 ## 27/12/2026
+- **La Curva e il Pullman (Alex, 27/12):** le prime carte coi tifosi, disegni nostri e nessuna persona vera: niente
+  consenso, si usano da subito ed escono in buste e casse (`carteBase`).
+  - **La Curva**, comune, 3 di fiato: 4 tifosi insieme (vita 240, danno 150 l'uno). **Il Pullman**, raro, 5 di fiato:
+    una struttura che resta 30 s e fa scendere 2 tifosi ogni 6 s, 10 in tutto, col suo livello (`CLASSI.pullman.manda`,
+    `scendono` in `partita.js`). Non colpisce; lo fermano aree, rovesciata e chi lo raggiunge presto.
+  - Grafica: tavole `public/tre-torri/figurine/curva.webp` e `pullman.webp` (`FIGURINE.locali`), carte
+    `public/img/nuova/carta-*.webp`, fatte con Higgsfield. Il pullman si vede di schiena da chi l'ha messo; la porta si
+    apre a ogni discesa (`FIGURINE.porta`) e i tifosi crescono uscendo (`FIGURINE.scende`).
+  - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le
+    altre carte si spostano di 1-2 punti. Il bot parcheggia il pullman (`BOT.parcheggio`) e lo usa nel mazzo difficile.
+  - Messaggio della diretta alla versione 5: dopo il merge si ripubblicano **insieme** funzione e server delle partite.
 - **Tolta «Sfida del giorno – In arrivo» dalle modalità (Alex, 27/12):** ci sono già le missioni in Eventi.
 - **Equilibrio dei livelli (Alex, 27/12).** Simulati 360 giorni con le regole vere (4 partite al giorno, metà vinte,
   tutte le missioni):

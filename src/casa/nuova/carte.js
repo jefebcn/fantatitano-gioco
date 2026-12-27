@@ -17,13 +17,14 @@ export const MAZZO_INIZIALE = INIZIALE.slice();
 export const carta = (k) => TUTTE[k];
 export const fiatoDi = (k) => costo(k);
 
-/** Il ruolo da mostrare sulla carta: P, D, C, A per i giocatori, L per la leggendaria, AZ per le azioni. */
+/** Il ruolo da mostrare sulla carta: P, D, C, A per i giocatori, T per i tifosi, L per la leggendaria, AZ per le azioni. */
 export const ruoloDi = (k) => (TUTTE[k].azione ? 'AZ' : TUTTE[k].leggendaria ? 'L' : TUTTE[k].ruolo);
 
 /** La figura 2D della carta: il personaggio del giocatore, Tito, o il disegno dell'azione. */
 export function figuraDi(k) {
   const c = TUTTE[k];
   if (c.azione) return `img/nuova/azione-${c.azione}.webp`;
+  if (c.figura) return `img/nuova/${c.figura}.webp`;
   if (c.leggendaria) return 'img/saluta.webp';
   // la figura della carta è il ritratto della partita (di solito giocatori/<modello>.webp, l'archivio dell'app)
   return c.ritratto ? `${ARCHIVIO}${c.ritratto}` : '';
@@ -49,6 +50,14 @@ export function schedaDi(k, livello = 1) {
     return { ruolo: T.azione, classe: null, rarita, numeri, tratto: null, fa: T.fa[c.azione] };
   }
   const st = statistiche(k, livello);
+  // il pullman non colpisce: dice quanto resta e chi fa scendere
+  if (st.manda) {
+    const m = st.manda, volte = Math.floor((st.durata - m.prima - 1) / m.ogni) + 1;
+    return {
+      ruolo: T.ruoli[c.ruolo], classe: T.classi[c.classe], rarita, tratto: null, fa: T.faClasse[c.classe],
+      numeri: [fiato, [T.vita, st.vita], [T.dura, T.secondi(st.durata / PASSI_SECONDO)], [T.scendono, T.tifosi(m.quanti)], [T.ogni, T.secondi(m.ogni / PASSI_SECONDO)], [T.inTutto, T.tifosi(m.quanti * volte)]],
+    };
+  }
   const gittata = st.gittata <= HOME_NUOVA.carta.vicino ? T.vicino : T.caselle(st.gittata / CASELLA);
   return {
     ruolo: c.leggendaria ? T.mascotte : T.ruoli[c.ruolo],

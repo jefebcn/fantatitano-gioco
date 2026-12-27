@@ -169,6 +169,8 @@ export const T = {
     prandelli: 'Prandelli spara a raffica con due pistole, a terra e in aria: tienilo un passo dietro chi para i colpi.',
     tito: 'Io volo! Mi colpiscono solo le torri, il portiere, i registi, la rovesciata e chi vola come me.',
     rovesciata: 'La rovesciata arriva dopo un secondo: mirala dove stanno andando, non dove sono.',
+    curva: 'La Curva è veloce e sono in quattro: mandala contro chi colpisce uno alla volta, mai contro chi colpisce un\'area.',
+    pullman: 'Parcheggia il Pullman lontano dal fiume: più a lungo resta, più tifosi scendono.',
     fallo: 'Il fallo tattico ferma un gruppo di avversari per un attimo: perfetto contro la Curva.',
     contropiede: 'Il contropiede fa correre e colpire più forte i tuoi vicini: usalo quando passano il ponte.',
     sempre: 'Nell\'ultimo minuto il fiato si ricarica al doppio: tieni pronte le carte che costano di più.',
@@ -202,12 +204,13 @@ export const T = {
   entra: (dentro, fuori) => `${dentro} entra al posto di ${fuori}`,
   fiatoDaA: (prima, dopo) => `fiato medio ${prima} → ${dopo}`,
   salvato: 'Ogni cambio si salva da solo', nelMazzo: 'È nel mazzo', usa: 'Usa nel mazzo',
-  ruoli: { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante', L: 'Leggendaria', AZ: 'Azione' },
+  ruoli: { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante', L: 'Leggendaria', T: 'Tifosi', AZ: 'Azione' },
   // la scheda della carta
-  classi: { portiere: 'Portiere', difensore: 'Difensore', terzino: 'Terzino', mediano: 'Mediano', regista: 'Regista', ala: 'Ala', bomber: 'Bomber', curva: 'Curva' },
+  classi: { portiere: 'Portiere', difensore: 'Difensore', terzino: 'Terzino', mediano: 'Mediano', regista: 'Regista', ala: 'Ala', bomber: 'Bomber', curva: 'Curva', pullman: 'Struttura' },
   leggendaria: 'Leggendaria', azione: 'Azione',
   // la scritta nel tondino della carta: i ruoli con la lettera (come nel listone), le altre per intero
-  tondino: { P: 'P', D: 'D', C: 'C', A: 'A', L: 'Leggenda', AZ: 'Azione' },
+  tondino: { P: 'P', D: 'D', C: 'C', A: 'A', L: 'Leggenda', T: 'Tifosi', AZ: 'Azione' },
+  scendono: 'Scendono', ogni: 'Ogni', inTutto: 'In tutto', tifosi: (n) => `${n} tifosi`,
   vita: 'Vita', danno: 'Danno', passoNome: 'Velocità', area: 'Area', raggio: 'Raggio', dura: 'Dura',
   gittata: 'Gittata', bersagli: 'Bersagli', allaTorre: 'Alle torri', arriva: 'Arriva', colpi: 'Colpi', su: 'Su',
   passo: { lenta: 'Lenta', media: 'Media', veloce: 'Veloce', moltoVeloce: 'Velocissima', fermo: 'Ferma' },
@@ -239,6 +242,7 @@ export const T = {
     ala: 'Ignora le unità e punta dritta alla torre.',
     bomber: 'Tanto danno su un bersaglio solo.',
     curva: 'Quattro tifosi veloci ma fragili.',
+    pullman: 'Si parcheggia nella tua metà per 30 secondi e fa scendere tifosi che corrono ad attaccare.',
   },
   fa: {
     tito: 'La mascotte: un draghetto che vola e colpisce un\'area.',
