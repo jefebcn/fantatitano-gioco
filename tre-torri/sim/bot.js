@@ -17,18 +17,25 @@ export function mazzoBot(livello, seme) {
 }
 
 /* I livelli del bot (Alex, 17/12): un livello per tutto il mazzo, tra i due di LIVELLI_CARTE.bot del suo livello, e uno
-   per le torri (Alex, 26/12), tra i due di LIVELLI_TORRI.bot, scelti dal seme della partita. Così il server, che rigioca la partita, lo ritrova uguale senza salvarlo, e
-   nessuno lo può cambiare. */
-export function livelliBot(livello, seme) {
-  const [da, a] = LIVELLI_CARTE.bot[livello];
-  const n = da + generatore(seme ^ 0x6b43a9).intero(a - da + 1);
-  const [daT, aT] = LIVELLI_TORRI.bot[livello];
-  return { ...Object.fromEntries(mazzoBot(livello, seme).map((c) => [c, n])), torri: daT + generatore(seme ^ 0x2f81d5).intero(aT - daT + 1) };
+   per le torri (Alex, 26/12), tra i due di LIVELLI_TORRI.bot, scelti dal seme della partita. Il bot dell'ultima arena
+   insegue chi è più forte (LIVELLI_CARTE.insegue): miei sono i livelli di chi gioca. Così il server, che rigioca la
+   partita coi livelli che ha salvato, li ritrova uguali, e nessuno li può cambiare. */
+export function livelliBot(livello, seme, miei = null) {
+  const [da, a] = LIVELLI_CARTE.bot[livello], [daT, aT] = LIVELLI_TORRI.bot[livello];
+  let n = da + generatore(seme ^ 0x6b43a9).intero(a - da + 1), torri = daT + generatore(seme ^ 0x2f81d5).intero(aT - daT + 1);
+  const insegue = LIVELLI_CARTE.insegue[livello];
+  if (insegue && miei) {
+    const g = generatore(seme ^ 0x51c3e7), meno = () => insegue[0] + g.intero(insegue[1] - insegue[0] + 1);
+    const carte = Object.keys(miei).filter((k) => k !== 'torri').map((k) => miei[k]);
+    n = Math.max(n, Math.min(LIVELLI_CARTE.massimo, Math.trunc(carte.reduce((x, y) => x + y, 0) / (carte.length || 1))) - meno());
+    torri = Math.max(torri, Math.min(LIVELLI_TORRI.massimo, miei.torri || 1) - meno());
+  }
+  return { ...Object.fromEntries(mazzoBot(livello, seme).map((c) => [c, n])), torri };
 }
 /** I livelli dei due in una partita col bot: miei sono quelli di chi gioca. Se non dicono il livello delle torri (una
     partita cominciata prima che le torri salissero) anche quelle del bot restano al primo, com'era stata giocata. */
 export function livelliConBot(miei, livello, seme) {
-  const suoi = livelliBot(livello, seme);
+  const suoi = livelliBot(livello, seme, miei);
   if (!('torri' in miei)) delete suoi.torri;
   return [miei, suoi];
 }

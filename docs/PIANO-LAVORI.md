@@ -150,7 +150,8 @@ diretta tra due persone resta per dopo il lancio: il server oggi fa solo da eco.
   giocatori simili e si allarga. Fatte lo stesso giorno le missioni del
   giorno e della settimana. Poi, in ordine: un nuovo resoconto su cosa
   manca, giocatori nuovi fino ad almeno 20 personaggi e 3-4 azioni per l'apertura a tutti.
-- **Da guardare:** il bot difficile ha carte al livello 5-7: per chi arriva oltre l'8 sarà facile.
+- **Equilibrio (27/12):** fatti XP più lenti, copie per rarità e bot difficile che insegue. Da riguardare coi tester
+  veri e ogni volta che si aggiungono carte (cambia quante copie di ognuna escono).
 - Misure: quanti iniziano la prima partita, quanti la finiscono, quanti rigiocano, quanti invitano, dove lasciano,
   durata media, vittorie per livello.
 - **Prima di aprire la classifica globale (Alex, 16/12):** le coppe le scrive il telefono nel suo salvataggio e il

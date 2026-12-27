@@ -21,7 +21,7 @@ const torri = Number(arg('torri', 1)), torriContro = Number(arg('torriContro', 1
 const liv = Number(arg('liv', 1)), livContro = Number(arg('livContro', 1)), livBot = process.argv.includes('--livBot');
 // i livelli dei due mazzi per una partita, o null se è tutto al primo livello (la partita di sempre)
 const tutti = (m, n, t) => ({ ...Object.fromEntries(m.map((c) => [c, n])), torri: t });
-const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || torri > 1 || torriContro > 1 || livBot ? [tutti(mazzi[0], liv, torri), livBot ? livelliBot(contro, seme) : tutti(mazzi[1], livContro, torriContro)] : null);
+const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || torri > 1 || torriContro > 1 || livBot ? [tutti(mazzi[0], liv, torri), livBot ? livelliBot(contro, seme, tutti(mazzi[0], liv, torri)) : tutti(mazzi[1], livContro, torriContro)] : null);
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
 const conta = Object.fromEntries(Object.keys(CARTE).map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};

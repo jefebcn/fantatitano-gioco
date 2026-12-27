@@ -49,6 +49,7 @@ export const PREMIO = {
 //   documento di progetto, paragrafo 10. Le soglie sono una prima prova.
 // esperienza: i punti di ogni partita per esito e quanti punti servono per ogni livello del giocatore. Il livello delle
 //   torri in partita è quello del giocatore, fino a LIVELLI_TORRI.massimo (Alex, 26/12: le torri salgono con gli XP).
+//   Le soglie contano anche gli XP delle missioni e tengono le torri al passo delle carte del mazzo (27/12).
 // posti: quante buste si tengono in attesa. giro: l'ordine fisso delle buste vinte, che poi ricomincia.
 // buste: le ore per aprirla, le monete e i diamanti dal minimo al massimo (le monete crescono con l'arena di perArena,
 //   0,15 vuol dire il 15% in più a ogni arena). figura: l'illustrazione; apertura: quella del premio di
@@ -74,7 +75,7 @@ export const HOME_NUOVA = {
     { nome: 'Stadio di Borgo', da: 400, bot: 'medio', figura: 'sfondo-sfida', banner: 'arena-borgo' },
     { nome: 'Stadio del Titano', da: 1000, bot: 'difficile', figura: 'stadio-alto', banner: 'arena-titano' },
   ],
-  esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
+  esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 150, 500, 1200, 2200, 4500, 8000, 14000, 22000, 32000, 45000, 60000] },
   primo: { partite: 3 },
   /* Le missioni (Alex, 26/12), nella sezione Eventi: tre al giorno e tre alla settimana, uguali per tutti. Il giorno
      cambia a mezzanotte e la settimana il lunedì, nell'ora di «fuso». giri: le terne, una per giorno (o settimana), in
@@ -110,10 +111,17 @@ export const HOME_NUOVA = {
     oro: { ore: 12, monete: [250, 350], diamanti: [3, 6], carte: 40, figura: 'busta-stagione', apertura: 'stagione' },
   },
   /* La collezione (Alex, 17/12): ogni carta ha un livello e le copie trovate nelle buste. Per salire al livello n+1
-     servono carte[n-1] copie e monete[n-1] monete (il primo valore porta dal livello 1 al 2). Il tetto è
-     LIVELLI_CARTE.massimo (tre-torri/sim/config.js): 13 passi, dal livello 1 al 14 (Alex, 26/12). rarita: quanto spesso esce ogni rarità in una busta (pesi). */
+     servono carte[rarità][n-1] copie e monete[n-1] monete (il primo valore porta dal livello 1 al 2). Più una carta è
+     rara, meno copie servono (27/12): così anche epiche e leggendarie arrivano al 14, in un tempo simile alle altre.
+     Il tetto è LIVELLI_CARTE.massimo (tre-torri/sim/config.js): 13 passi, dal livello 1 al 14 (Alex, 26/12).
+     rarita: quanto spesso esce ogni rarità in una busta (pesi). */
   livelli: {
-    carte: [2, 4, 8, 15, 25, 40, 60, 90, 130, 180, 250, 350, 500],
+    carte: {
+      comune: [2, 4, 8, 15, 25, 40, 60, 90, 130, 180, 250, 350, 500],
+      rara: [1, 2, 4, 6, 10, 16, 24, 36, 50, 70, 100, 140, 200],
+      epica: [1, 1, 2, 3, 4, 6, 9, 14, 20, 28, 38, 52, 75],
+      leggendaria: [1, 1, 1, 1, 2, 2, 3, 4, 6, 8, 11, 15, 20],
+    },
     monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000, 12000, 20000],
   },
   rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },

@@ -79,12 +79,15 @@ export const MAZZO = { carte: 8, mano: 4 };
 
 /* I livelli delle carte in partita (Alex, 17/12). crescita: vita e danno crescono di tanto per cento a ogni livello
    sopra il primo; massimo: il livello più alto (Alex, 26/12: da 1 a 14); amichevole: il livello di tutte le carte
-   di tutti e due nelle sfide con un amico; bot: i livelli delle carte del bot, da a (compresi), per ogni bot. */
+   di tutti e due nelle sfide con un amico; bot: i livelli delle carte del bot, da a (compresi), per ogni bot;
+   insegue: il bot dell'ultima arena sta dietro a chi è più forte di lui (27/12): il suo livello è la media delle carte
+   del giocatore meno un numero tra questi due (compresi), se è più alto del suo di sempre. Vale anche per le torri. */
 export const LIVELLI_CARTE = {
   crescita: 6,
   massimo: 14,
   amichevole: 1,
   bot: { primo: [1, 1], facile: [1, 2], medio: [3, 5], difficile: [5, 7] },
+  insegue: { difficile: [1, 3] },
 };
 
 /* I livelli delle torri (Alex, 26/12: da 1 a 10, e salgono con l'esperienza, non con le carte). Valgono per tutte e tre

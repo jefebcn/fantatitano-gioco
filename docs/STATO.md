@@ -1,5 +1,18 @@
 # Stato — Fantatitano Tre Torri
 
+## 27/12/2026
+- **Equilibrio dei livelli (Alex, 27/12).** Simulati 360 giorni con le regole vere (4 partite al giorno, metà vinte,
+  tutte le missioni):
+  - Esperienza: con gli XP delle missioni le torri erano al 9 dopo un mese. Soglie nuove (`HOME_NUOVA.esperienza`):
+    torri 4 dopo una settimana, 6 dopo un mese, 7 dopo tre, 10 in un anno, al passo delle carte del mazzo.
+  - Copie per rarità (`HOME_NUOVA.livelli.carte`): per il 14 servono 1.654 copie di una comune, 659 di una rara, 253 di
+    un'epica, 75 di una leggendaria (prima 1.654 per tutte). Il mazzo sale insieme: 8 dopo un mese, 11 dopo sei.
+  - Il bot difficile insegue chi è più forte (`LIVELLI_CARTE.insegue`): da 1 a 3 livelli sotto la media delle sue carte
+    e sotto le sue torri, mai sotto i suoi soliti. Con carte al 12 si vinceva il 98% delle partite, ora circa il 55-64%.
+    Facile e medio non cambiano. 1000 partite senza anomalie, replay uguali.
+  - Dopo il merge va ripubblicata la funzione `tretorri-partita`; il server delle partite no (le regole in diretta
+    sono le stesse).
+
 ## 26/12/2026
 - **Carte dal livello 1 al 14, torri dall'1 al 10 (Alex, 26/12).** Le carte salgono con copie e monete come prima; i
   due passi in più costano 350 e 500 copie, 12.000 e 20.000 monete (`HOME_NUOVA.livelli`). Le torri salgono con

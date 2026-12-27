@@ -171,7 +171,7 @@ riga('t1').dati.collezione.nanni = { livello: 1, copie: 1 };
 ok((await chiama('t1', { azione: 'sali', carta: 'nanni' })).errore === 'livello', 'si sale di livello senza copie');
 riga('t1').dati.collezione.nanni = { livello: 1, copie: 50 }; riga('t1').dati.monete = 1000;
 const sl = await chiama('t1', { azione: 'sali', carta: 'nanni' });
-ok(sl.livello === 2 && sl.progresso.collezione.nanni.copie === 50 - H.livelli.carte[0] && sl.progresso.monete === 1000 - H.livelli.monete[0], `salire di livello: ${JSON.stringify(sl).slice(0, 120)}`);
+ok(sl.livello === 2 && sl.progresso.collezione.nanni.copie === 50 - H.livelli.carte.comune[0] && sl.progresso.monete === 1000 - H.livelli.monete[0], `salire di livello: ${JSON.stringify(sl).slice(0, 120)}`);
 // i livelli del mazzo li legge il server all'inizio della partita, non il telefono
 const conLivelli = await chiama('t1', { azione: 'inizia', mazzo: MAZZO_INIZIALE.includes('nanni') ? MAZZO_INIZIALE : MAZZO_INIZIALE, livelli: { nanni: 9 } });
 const aperta = db.partite.find((p) => p.id === conLivelli.id);
