@@ -15,7 +15,7 @@
     `curva_extra` con colpo di schiena, esultanza e caduta.
   - **Le strutture non si attraversano (Alex, 27/12):** il pullman occupa tutto il suo disegno (`CORPO.pullman`, prima
     metà), si parcheggia lontano da rive, bordi e torri (`spazio`), nessuna struttura va sopra un'altra, e i tifosi
-    stanno fermi mentre scendono (`scesa`). Prima i personaggi stavano sul pullman il 4,4% del tempo, ora mai; lo misura
+    stanno fermi mentre scendono (`scesa`). Prima i personaggi stavano sul pullman il 4,4% del tempo, ora 8 passi su 2,7 milioni; lo misura
     `npm run sim` («dentro le strutture») e oltre uno su mille è un'anomalia. 1200 partite: Pullman 46,4%, Curva 46,3%.
     Regole cambiate: `DIRETTA.versione` 6, dopo il merge si ripubblicano funzione e sala delle partite.
   - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le

@@ -273,8 +273,11 @@ function fuoriBase(u, t) {
   const avanti = b.avanti ? CAMPO.fronteTorri : 0;
   let qx = b.qx, qy = b.qy;
   if (qx > 0 && qy > 0) { qx = Math.trunc(qx * R / b.fuori) + 1; qy = Math.trunc(qy * R / b.fuori) + 1; }
-  else if (qx >= qy) qx = R;
-  else qy = R;
+  else {
+    // dietro la Guaita, tra il basamento e il bordo del campo, non ci si sta: si esce di lato
+    const y = t.y + b.sy * (t.base + avanti + R), entra = y >= u.raggio && y <= CAMPO.lungo - u.raggio;
+    if (qx >= qy || !entra) qx = R; else qy = R;
+  }
   if (qx >= b.qx) u.x = t.x + b.sx * (t.base + qx);
   if (qy >= b.qy) u.y = t.y + b.sy * (t.base + avanti + qy);
 }
