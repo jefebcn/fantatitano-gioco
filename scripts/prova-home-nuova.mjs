@@ -348,8 +348,9 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
 }
 
 // ---------- le figurine guardano dove vanno (Alex, 27/12: tifosi verso sinistra che guardavano a destra) ----------
+// (in volo: senza l'ombra, che per disegnarsi vuole la pagina)
 for (const [giro, sinistra] of [[-Math.PI / 2, true], [Math.PI / 2, false]]) {
-  const f = creaFigurina('curva', false);
+  const f = creaFigurina('curva', true);
   f.radice.rotation.y = giro; animaFigurina(f, 1.5, 0.05);
   // lo specchio sta nella texture: three.js ignora il segno della scala delle immagini piatte
   ok(f.riga === FIGURINE.gesti.lato && (f.mappa.repeat.x < 0) === sinistra && f.immagine.scale.x > 0, `figurina: di lato verso ${sinistra ? 'sinistra' : 'destra'}`);
@@ -357,7 +358,7 @@ for (const [giro, sinistra] of [[-Math.PI / 2, true], [Math.PI / 2, false]]) {
 }
 {
   // chi scende dal pullman non corre mai più di «svelto» volte la sua velocità
-  const f = creaFigurina('curva', false);
+  const f = creaFigurina('curva', true);
   natoFigurina(f, 2, 1, -1.8, 1);
   let svelto = 0, qui = [2, 1];
   for (let i = 0; i < 100 && f.esce; i++) { inseguiPosto(f, 0, -1.8 - i * 0.075, 1.5, 0.05, []); const ora = f.via ? [f.via[0], f.via[1] - 1.8 - i * 0.075] : qui; svelto = Math.max(svelto, Math.hypot(ora[0] - qui[0], ora[1] - qui[1]) / 0.05); qui = ora; }
