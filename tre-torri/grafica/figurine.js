@@ -6,7 +6,7 @@
    terra, passo che sale e scende, schiaccia e allunga, polvere dietro i piedi e le ruote. Tutto dipende solo dal tempo
    che passa, mai da numeri a caso: la stessa partita si vede sempre uguale. */
 import * as T from 'three';
-import { FIGURINE, VISTA, CARTE, CLASSI } from '../sim/config.js';
+import { FIGURINE, VISTA, CARTE, CLASSI, VELOCITA, PASSI_SECONDO } from '../sim/config.js';
 
 const F = FIGURINE;
 const fogli = new Map();
@@ -89,19 +89,32 @@ function colonna(materiale) {
   };
   materiale.customProgramCacheKey = () => 'figurina-dritta';
 }
+/* La divisa dell'avversario (FIGURINE.divisa): dove il disegno è blu il rosso e il blu si scambiano, e un po' di verde
+   se ne va. Sta nello shader, quindi non serve una seconda tavola. */
+function divisa(materiale) {
+  const D = F.divisa, prima = materiale.onBeforeCompile;
+  materiale.onBeforeCompile = (sh, r) => {
+    prima(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float blu = smoothstep( 0.0, ${D.soglia.toFixed(3)}, diffuseColor.b - diffuseColor.r );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( diffuseColor.b, diffuseColor.g * ${D.verde.toFixed(2)}, diffuseColor.r ), blu );`);
+  };
+  materiale.customProgramCacheKey = () => 'figurina-divisa';
+}
 
 /* La figura: una radice da mettere in campo, con dentro l'immagine. A terra il punto d'appoggio sono i piedi, in volo
    il centro del corpo. Ogni figura ha la sua copia della tavola (stessa immagine, fotogramma suo) e il suo materiale,
    così può accendersi da sola quando prende un colpo. Chi sta a terra ha sotto i piedi il suo ovale d'ombra; chi è su
    un mezzo è un po' più grande (peso). fisso: una struttura (il portiere), che non cammina: sta di fronte e respira.
    Se la tavola non è ancora arrivata la figura resta invisibile e si mostra appena arriva. */
-export function creaFigurina(idCard, inVolo, fisso = false) {
+export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) {
   const c = CARTE[idCard];
   const pronta = fogli.get(idCard) instanceof T.Texture;
   const mappa = pronta ? fogli.get(idCard).clone() : new T.Texture();
   mappa.repeat.set(1 / F.colonne, 1 / F.righe);
   const materiale = new T.SpriteMaterial({ map: mappa, transparent: true, alphaTest: 0.1, depthWrite: true });
   colonna(materiale);
+  if (avversario && F.divisa.carte.includes(idCard)) divisa(materiale);
   materiale.color.setScalar(F.luce);
   const immagine = new T.Sprite(materiale);
   immagine.visible = pronta;
@@ -129,7 +142,7 @@ export function creaFigurina(idCard, inVolo, fisso = false) {
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
-    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null,
+    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, esce: null, via: null, diLato: false,
     extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
@@ -183,7 +196,9 @@ function verso(f, colpo) {
     const bis = D.colpoGiuBis != null && f.colpiDiag++ % 2;
     return [colpo ? (bis ? D.colpoGiuBis : D.colpoGiu) : D.giu, x > 0, 'diag'];
   }
-  if (Math.abs(x) > Math.abs(z)) return [colpo ? G.colpoLato : G.lato, x < 0];
+  // chi è di lato ci resta finché non gira di molto (F.stabile), e così chi va su e giù: in diagonale non sfarfalla
+  f.diLato = Math.abs(x) * (f.diLato ? F.stabile : 1 / F.stabile) > Math.abs(z);
+  if (f.diLato) return [colpo ? G.colpoLato : G.lato, x < 0];
   // verso l'alto chi ha il secondo foglio tira di schiena (terzo valore: la riga è del secondo foglio)
   if (z < 0 && colpo && f.extra && f.extra.gesti.colpoSu != null) return [f.extra.gesti.colpoSu, false, true];
   if (z < 0) return [colpo ? G.colpoLato : G.su, colpo ? x < 0 : false];
@@ -197,19 +212,21 @@ const colonneDi = (f, quale) => (foglio(f, quale) || F).colonne;
 
 /* Mette in vista il fotogramma n della riga r, del secondo foglio se extra (o di quello in diagonale se 'diag'). La
    tavola ha la riga 0 in alto, la texture conta dal basso. Lo schiaccia e allunga cambia la forma dell'immagine
-   attorno ai piedi: più larga e più bassa, o il contrario. */
+   attorno ai piedi: più larga e più bassa, o il contrario. Lo specchio gira la texture, non la larghezza: three.js
+   sulle immagini piatte ignora il segno della scala (fino al 27/12 nessuno si girava davvero). */
 function fotogramma(f, r, n, extra = false) {
   const usa = foglio(f, extra);
   const mappa = usa ? usa.mappa : f.mappa, lato = usa ? usa.lato : f.lato;
   const colonne = usa ? usa.colonne : F.colonne, righe = usa ? usa.righe : F.righe;
   if (f.materiale.map !== mappa) { f.materiale.map = mappa; f.materiale.needsUpdate = true; }
-  mappa.offset.set(n / colonne, 1 - (r + 1) / righe);
+  mappa.repeat.x = (f.specchio ? -1 : 1) / colonne;
+  mappa.offset.set((f.specchio ? n + 1 : n) / colonne, 1 - (r + 1) / righe);
   let largo = 1, alto = 1;
   if (f.molla) {
     const k = Math.max(0, 1 - f.molla.t / F.molla.dura), d = F.molla.forza * k * k * f.molla.verso;
     largo = 1 + d; alto = 1 - d;
   }
-  f.immagine.scale.set((f.specchio ? -lato : lato) * largo, lato * alto * f.respiro, 1);
+  f.immagine.scale.set(lato * largo, lato * alto * f.respiro, 1);
 }
 
 /* Fa partire lo schiaccia e allunga: verso 1 si allarga e si abbassa (tocca terra), -1 si stringe e si allunga
@@ -260,12 +277,38 @@ function polvere(f, dt) {
 // Scende qualcuno: la porta si apre, il pullman sobbalza e ai lati escono due sbuffi.
 export function apriPorta(f) {
   if (f.porta == null) return;
-  f.porta = 0;
+  f.porta = 1 / F.porta.fps;
   spintaFigurina(f, 1);
   sbuffo(f); sbuffo(f);
 }
-// Chi è appena sceso cresce fino alla sua misura.
-export function natoFigurina(f) { f.nato = 0; f.corpo.scale.setScalar(F.scende.da); }
+/* Chi è appena sceso cresce fino alla sua misura e va dalla porta del pullman al suo posto. x e z: dov'è la porta sul
+   campo, in caselle; fine: fin dove costeggia il pullman verso l'alto prima di rientrare, null se esce già davanti; bus: il
+   pullman da cui scende.
+   Si sposta solo il disegno (f.via, che la vista somma alla posizione), non l'unità. */
+export function natoFigurina(f, x, z, fine, bus) { f.nato = 0; f.esce = { x, z, fine, bus }; f.corpo.scale.setScalar(F.scende.da); }
+
+/* La strada dalla porta al posto vero (x, z) dell'unità, che intanto cammina già a v caselle al secondo: il disegno la
+   insegue senza passare «svelto» volte la sua velocità (media: una spinta di un passo non lo fa scattare). ferme:
+   le strutture e le torri, [x, z, raggio più il suo, id], che nemmeno il disegno attraversa. manca: i secondi prima
+   che l'unità parta; se la strada è corta il disegno va più piano e arriva in quel momento, così non si ferma ad
+   aspettare (Alex, 27/12: «nascono e poi rimangono bloccati»). Restituisce la velocità del disegno, che muove le gambe. */
+export function inseguiPosto(f, x, z, v, dt, ferme, manca = 0) {
+  const e = f.esce, normale = VELOCITA.veloce * PASSI_SECONDO / 1000;
+  e.v = (e.v || normale) + (Math.max(v, normale) - (e.v || normale)) * Math.min(1, dt * 3);
+  const lungo = e.fine != null && e.z > e.fine;
+  const dx = lungo ? 0 : x - e.x, dz = (lungo ? e.fine : z) - e.z, d = Math.hypot(dx, dz);
+  const corsa = Math.min(F.scende.svelto * e.v, lungo || manca <= 0 ? Infinity : d / (manca + dt)), fa = Math.min(d, corsa * dt);
+  if (d > 0) { e.x += dx / d * fa; e.z += dz / d * fa; }
+  if (!lungo && fa === d) { f.esce = null; f.via = null; return v; }
+  for (const [fx, fz, r, id] of ferme) {
+    // il suo pullman conta solo dopo che gli ha girato attorno: prima ne sta uscendo
+    if (id === e.bus && (lungo || e.fine == null)) continue;
+    const ox = e.x - fx, oz = e.z - fz, o = Math.hypot(ox, oz);
+    if (o > 0 && o < r) { e.x = fx + ox * r / o; e.z = fz + oz * r / o; }
+  }
+  f.via = [e.x - x, e.z - z];
+  return corsa;
+}
 
 // Quando la figura esce di scena, i suoi sbuffi se ne vanno con lei.
 export function lasciaFigurina(f) {

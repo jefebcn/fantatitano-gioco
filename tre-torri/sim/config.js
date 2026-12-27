@@ -39,6 +39,8 @@ export const CAMPO = {
      solo la parte di lato. aggira: se quella parte è meno di un aggira-esimo del passo (ostacolo preso in pieno), gira
      tutto di lato. */
   aggira: 10,
+  // Chi in «sbloccaDopo» passi non si è spostato di «sbloccaEntro» millesimi è chiuso: gira dall'altra parte.
+  sbloccaDopo: 20, sbloccaEntro: 300,
   /* Quanto resta fuori dal basamento delle torri il bordo di chi sta a terra, e quanto in più dal lato del centro
      (TORRI). Lo stacco copre anche i mezzi, disegnati più larghi del loro corpo (la lama della ruspa). */
   staccoTorri: 300,
@@ -118,7 +120,7 @@ export const RITARDO_GIOCATA = 0;
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
    17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
    le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca; 5 dal 27/12: la Curva e il
-   Pullman). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   Pullman; 6 dal 27/12 sera: il pullman occupa tutto il suo spazio). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -131,7 +133,7 @@ export const RITARDO_GIOCATA = 0;
    livello medio di carte e torri; l'ultima, senza numeri, accetta tutti e deve arrivare ben prima di
    HOME_NUOVA.ricerca.massimo, se no il telefono è già andato col bot. cifre: lettere del codice della stanza che la
    sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 5, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 6, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12,
   zone: [{ da: 0, coppe: 150, forza: 1 }, { da: 1500, coppe: 400, forza: 2 }, { da: 3000, coppe: 1000, forza: 4 }, { da: 5000 }] };
 
@@ -141,8 +143,9 @@ export const VISIONE = 5500;
 // Velocità in millesimi di casella al passo: lenta 0,8, media 1,1, veloce 1,5, molto veloce 2,0 caselle al secondo.
 export const VELOCITA = { lenta: 40, media: 55, veloce: 75, moltoVeloce: 100 };
 
-// Raggio del corpo: piccole, medie, grandi.
-export const CORPO = { piccola: 400, media: 500, grande: 700 };
+// Raggio del corpo: piccole, medie, grandi, e il pullman, che occupa tutto lo spazio del suo disegno (Alex, 27/12:
+// «i personaggi non devono attraversare le strutture»).
+export const CORPO = { piccola: 400, media: 500, grande: 700, pullman: 1400 };
 
 /* Le classi (§3): ogni giocatore vero ne eredita i numeri. bersagli: «tutto» = unità di terra e torri,
    «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi.
@@ -152,7 +155,10 @@ export const CORPO = { piccola: 400, media: 500, grande: 700 };
    colpi ricevuti la fanno finire prima (prima del 15/12 la struttura spariva di colpo, a vita piena).
    manda (il pullman, Alex 27/12: «ogni tot tempo viene inviata tot truppe ad attaccare»): la struttura non colpisce e
    fa scendere «quanti» unità della carta «carta», la prima volta dopo «prima» passi e poi ogni «ogni» passi. Hanno il
-   livello della struttura. largo: quanto stanno distanti tra loro, in millesimi. */
+   livello della struttura. largo: quanto stanno distanti tra loro, in millesimi. scesa: i passi che ci mettono a
+   scendere, in cui stanno fermi davanti al pullman (sullo schermo escono dalla porta e ci girano attorno).
+   spazio: il pullman si parcheggia almeno così lontano da rive, bordi laterali e basamenti delle torri: ci passa anche il
+   personaggio più grosso (il suo raggio più il diametro di chi passa). */
 export const CLASSI = {
   portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 140, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
   difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 200, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
@@ -164,8 +170,8 @@ export const CLASSI = {
   bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 760, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
   // Curva: vita 180→240 e danno 120→150 dal simulatore (27/12), coi valori del documento vinceva il 42%.
   curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 240, danno: 150, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
-  pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'grande', durata: 600,
-    manda: { carta: 'curva', quanti: 2, prima: 20, ogni: 120, largo: 900 } },
+  pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'pullman', durata: 600, spazio: 2900,
+    manda: { carta: 'curva', quanti: 2, prima: 0, ogni: 120, largo: 900, scesa: 12 } },
   mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 240, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
@@ -179,7 +185,7 @@ export const TRATTI = {
   vola: {},
   // Al primo colpo rallenta i nemici vicini (velocità e colpi al «rallenta» per cento) per «durata» passi.
   incantesimo: { raggio: 2500, rallenta: 65, durata: 60 },
-  // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso).
+  // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso, mai le strutture).
   cura: { raggio: 3000, cura: 40, ogni: 20 },
   // Tiro a distanza: gittata più lunga e colpisce anche le unità in volo.
   tiroLungo: { gittata: 2000 },
@@ -752,9 +758,13 @@ export const FIGURINE = {
   cartelleProva: ['personaggi/figurine/'],
   /* locali: le tavole che stanno nel sito (public/tre-torri/figurine), perché non sono di giocatori veri (Alex, 27/12: i
      tifosi e il pullman, disegni nostri fatti con Higgsfield). */
-  locali: ['curva', 'pullman'],
+  locali: ['curva', 'curva_extra', 'pullman'],
+  /* divisa: per chi sta dalla parte dell'avversario il blu di queste tavole diventa rosso-arancio, il colore della sua
+     squadra, così in mischia si capisce di chi sono (27/12). verde: quanto verde resta, soglia: da quanto blu in più del
+     rosso si cambia, così pelle, barba e giallo restano. */
+  divisa: { carte: ['curva', 'pullman'], verde: 0.42, soglia: 0.015 },
   cartellaLocali: 'figurine/',
-  alto: { curva: 216, pullman: 213, azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
+  alto: { curva: 216, curva_extra: 213, pullman: 213, azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -763,6 +773,8 @@ export const FIGURINE = {
      partita e a GIOCA nella home) e quando esce dal campo gioca ko a fpsKo, poi resta sull'ultimo fotogramma.
      La struttura (Tordella) di schiena, cioè messa da chi guarda, sta su fermoSu; di fronte resta sul primo foglio. */
   extra: {
+    // I tifosi (27/12), 6 × 3: 0 colpo verso l'alto di schiena, 1 esultanza, 2 KO
+    curva: { colonne: 6, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
     bernardi: { colonne: 6, righe: 5, gesti: { colpoSu: 0, fermoGiu: 1, fermoSu: 2, festa: 3, ko: 4 } },
     // Prandelli (Alex, 17/12), 5 × 3: 0 sparo verso l'alto di schiena, 1 esultanza, 2 KO
     prandelli: { colonne: 5, righe: 3, gesti: { colpoSu: 0, festa: 1, ko: 2 } },
@@ -785,6 +797,9 @@ export const FIGURINE = {
     liverani: { colonne: 6, righe: 5, gesti: { giu: 0, colpoGiu: 1, su: 3, colpoSu: 4 } },
   },
   obliquo: 0.38,
+  /* stabile: di quante volte deve prevalere l'altra direzione prima di passare dal disegno di lato a quello di fronte
+     o di schiena, e viceversa (Alex, 27/12: tifosi che andavano a sinistra e guardavano a destra). */
+  stabile: 1.4,
   /* ordine: le carte il cui primo foglio ha le righe in un altro ordine; per ogni riga della tavola (gesti: su, giu,
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato; Nanni sulla nuvola (18/12) nello stesso ordine. */
@@ -792,11 +807,16 @@ export const FIGURINE = {
   /* porta: le strutture con la porta (il pullman). Nella tavola la riga di fronte e quella di schiena sono la porta che
      si apre e si richiude: da fermo si vede il primo fotogramma, e quando scende qualcuno la riga si gioca una volta,
      a fps fotogrammi al secondo (la porta aperta resta per «aperta» secondi in più). giu: di quante caselle il
-     disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra; cerchio:
-     quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. scende: chi esce dalla porta cresce da «da» alla
-     sua misura in «dura» secondi, invece di cadere dal cielo. */
-  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.8, cerchio: 1.75, barra: 1 },
-  scende: { da: 0.35, dura: 0.28 },
+     disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra;
+     barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. esce: dove sta la porta, in caselle a destra e in basso rispetto al centro, vista di schiena (su) e
+     di fronte (giu): chi scende parte da lì e raggiunge il suo posto; di schiena passa largo, se no la fiancata lo
+     copre. fila: quanto il secondo sta a destra e più in basso del primo, in caselle. scende: chi esce dalla porta cresce da «da» alla
+     sua misura in «dura» secondi, invece di cadere dal cielo, e raggiunge il suo posto correndo: al massimo «svelto»
+     volte la sua velocità, mai di più (Alex, 27/12: «hanno una corsa super veloce»). Di schiena costeggia il pullman
+     finché non è «oltre» caselle più su del suo centro, poi rientra. */
+  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.9, barra: 1,
+    esce: { su: [1.95, 1], giu: [-0.35, 1] }, fila: { su: [0.45, 0.5], giu: [0.5, 0] } },
+  scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.8 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -806,7 +826,7 @@ export const FIGURINE = {
   dondolo: 0.12,
   alzaVolo: 0.5,
   luce: 0.92,
-  peso: { curva: 0.74, pullman: 1.3, babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
+  peso: { curva: 0.74, pullman: 1.13, babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
   veicoli: ['babboni', 'nanni', 'pasolini'],
   ritmo: [7, 11],
   fpsColpo: 13,
@@ -816,7 +836,7 @@ export const FIGURINE = {
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   respiro: { ampio: 0.018, ritmo: 0.45 },
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani', 'curva'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani', 'curva', 'curva_extra'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

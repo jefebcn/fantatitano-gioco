@@ -6,7 +6,7 @@
    Livelli: --liv e --livContro delle carte, --torri e --torriContro delle torri, --livBot quelli veri del bot.
    Stampa le vittorie per carta presente nel mazzo, la durata media, supplementari e pareggi, il ritmo (torri cadute
    entro 30 e 60 s, rimonte di chi perde la prima torre, durate fino a 2 minuti, da 2 a 3 e oltre) e controlla che
-   nessuna partita si blocchi o mandi qualcuno fuori dal campo. */
+   nessuna partita si blocchi o mandi qualcuno fuori dal campo, e che nessuno attraversi le strutture (Alex, 27/12). */
 import { CARTE, CAMPO, MAZZO, PASSI_SECONDO, TEMPO, FIATO, MAZZO_INIZIALE, LIVELLI_CARTE } from '../sim/config.js';
 import { nuovaPartita, passo, fiato } from '../sim/partita.js';
 import { nuovoBot, pensa, mazzoBot, livelliBot } from '../sim/bot.js';
@@ -25,6 +25,9 @@ const livelliDi = (mazzi, seme) => (liv > 1 || livContro > 1 || torri > 1 || tor
 const giocabili = Object.keys(CARTE).filter((c) => !CARTE[c].soloBot);
 const conta = Object.fromEntries(Object.keys(CARTE).map((c) => [c, { partite: 0, vinte: 0, giocate: 0 }]));
 const esiti = { 0: 0, 1: 0, '-1': 0 }, motivi = {};
+// i passi delle unità di terra, e quanti dentro una struttura per più di `tolto` millesimi: oltre uno su mille è un'anomalia
+let aTerra = 0, dentro = 0;
+const tolto = 60;
 let durata = 0, supplementari = 0, anomalie = [], massimo = 0;
 // Corone prese da chi sta in basso e in alto, e il passo in cui cade la prima torre di ognuno (per la mediana).
 const corone = [0, 0], primaCaduta = [[], []];
@@ -54,6 +57,12 @@ for (let k = 0; k < N; k++) {
     for (const u of s.unita) {
       if (!Number.isInteger(u.x) || !Number.isInteger(u.y) || u.x < 0 || u.x > CAMPO.largo || u.y < 0 || u.y > CAMPO.lungo) anomalie.push(`partita ${k}: ${u.carta} fuori (${u.x}, ${u.y})`);
       if (u.tipo === 'terra' && u.y > CAMPO.crestaDa + 200 && u.y < CAMPO.crestaA - 200 && !CAMPO.varchi.some((v) => Math.abs(u.x - v.x) <= CAMPO.varcoMezzo)) anomalie.push(`partita ${k}: ${u.carta} sulla cresta (${u.x}, ${u.y})`);
+    }
+    const strutture = s.unita.filter((u) => u.tipo === 'struttura' && s.passo >= u.entraA);
+    for (const u of s.unita) {
+      if (u.tipo !== 'terra' || s.passo < u.entraA) continue;
+      aTerra++;
+      if (strutture.some((w) => Math.hypot(u.x - w.x, u.y - w.y) < u.raggio + w.raggio - tolto)) dentro++;
     }
     for (const l of [0, 1]) if (fiato(s, l) < 0 || fiato(s, l) > FIATO.massimo) anomalie.push(`partita ${k}: fiato ${fiato(s, l)}`);
     if (s.passo > TEMPO.partita + TEMPO.supplementari + 5) { anomalie.push(`partita ${k}: non finisce`); break; }
@@ -93,5 +102,7 @@ if (!nuovo) for (const [c, v] of Object.entries(conta).filter(([, v]) => v.parti
   const p = v.partite ? 100 * v.vinte / v.partite : 0;
   console.log(`  ${CARTE[c].nome.padEnd(14)} ${pc(v.vinte, v.partite).padStart(6)}  (${v.partite} partite, giocata ${(v.giocate / Math.max(1, v.partite)).toFixed(1)} volte)${p > 55 || p < 45 ? '  ← fuori' : ''}`);
 }
+console.log(`dentro le strutture: ${dentro} passi su ${aTerra} (${(dentro * 1000 / Math.max(1, aTerra)).toFixed(3)} su mille)`);
+if (dentro * 1000 > aTerra) anomalie.push('i personaggi attraversano le strutture');
 if (anomalie.length) { console.log('ANOMALIE:\n' + anomalie.slice(0, 20).join('\n')); process.exit(1); }
 console.log('nessuna anomalia');

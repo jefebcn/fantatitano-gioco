@@ -15,7 +15,7 @@ function metti(s, p, c, x, y) {
   const casa = p.lato === 0 ? 1 : -1;
   for (let k = 0; k < 10; k++) {
     const xx = Math.max(CAMPO.bordo, Math.min(CAMPO.largo - CAMPO.bordo, x)), yy = Math.max(CAMPO.bordo, Math.min(CAMPO.lungo - CAMPO.bordo, y + casa * k * 700));
-    if (zonaValida(s, p.lato, xx, yy)) {
+    if (zonaValida(s, p.lato, xx, yy, c)) {
       const fatta = giocata(s, p.lato, c, xx, yy);
       if (fatta) return fatta;
     }

@@ -67,7 +67,7 @@ function posa(s, bot, idCard, x, y) {
   const verso = bot.lato === 0 ? 1 : -1;
   for (let k = 0; k < 12; k++) {
     const xx = Math.max(CAMPO.bordo, Math.min(CAMPO.largo - CAMPO.bordo, x)), yy = Math.max(CAMPO.bordo, Math.min(CAMPO.lungo - CAMPO.bordo, y + verso * k * 700));
-    if (CARTE[idCard].azione || zonaValida(s, bot.lato, xx, yy)) {
+    if (CARTE[idCard].azione || zonaValida(s, bot.lato, xx, yy, idCard)) {
       const fatta = giocata(s, bot.lato, idCard, xx, yy);
       if (fatta) return fatta;
     }

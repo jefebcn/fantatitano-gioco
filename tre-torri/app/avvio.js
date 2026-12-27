@@ -365,7 +365,7 @@ function casella(x, y) {
 const valida = (c) => !!c && !!scelta && (CARTE[scelta].azione || zonaValida(visto(), 0, c[0], c[1]));
 /* Dove cade davvero la carta scelta (Alex, 18/12, come nel genere): un'unità oltre la linea va sulla linea, nella
    colonna del dito (puntoValido); un'azione dove si tocca. */
-const dove = (c) => (!c || !scelta ? c : CARTE[scelta].azione ? c : puntoValido(visto(), 0, c[0], c[1]) || c);
+const dove = (c) => (!c || !scelta ? c : CARTE[scelta].azione ? c : puntoValido(visto(), 0, c[0], c[1], scelta) || c);
 function prova(c) {
   if (dir) return provaDiretta(c);
   if (c && !controlla(s, 0, scelta, c[0], c[1])) {
