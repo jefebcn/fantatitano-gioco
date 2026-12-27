@@ -13,6 +13,11 @@
     (`FIGURINE.divisa`, nello shader, niente seconda tavola); chi scende esce dalla porta e gira attorno al pullman
     (`FIGURINE.porta.esce`, `scende.strada`: si sposta solo il disegno); i passi sono sfalsati; foglio nuovo
     `curva_extra` con colpo di schiena, esultanza e caduta.
+  - **Le strutture non si attraversano (Alex, 27/12):** il pullman occupa tutto il suo disegno (`CORPO.pullman`, prima
+    metà), si parcheggia lontano da rive, bordi e torri (`spazio`), nessuna struttura va sopra un'altra, e i tifosi
+    stanno fermi mentre scendono (`scesa`). Prima i personaggi stavano sul pullman il 4,4% del tempo, ora mai; lo misura
+    `npm run sim` («dentro le strutture») e oltre uno su mille è un'anomalia. 1200 partite: Pullman 46,4%, Curva 46,3%.
+    Regole cambiate: `DIRETTA.versione` 6, dopo il merge si ripubblicano funzione e sala delle partite.
   - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le
     altre carte si spostano di 1-2 punti. Il bot parcheggia il pullman (`BOT.parcheggio`) e lo usa nel mazzo difficile.
   - Busta d'oro: i premi si vedono uno alla volta solo per i primi 8 (`PREMIO.lunga.uno.quanti`: monete, diamanti e le

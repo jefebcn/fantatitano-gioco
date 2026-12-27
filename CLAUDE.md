@@ -19,4 +19,5 @@ Il nome del gioco è **Titan Deck** (Alex, 17/12): così nei testi e nei titoli.
 - La partita (`tre-torri/sim/`) è a numeri interi e con seed: la stessa partita rigiocata deve finire uguale. Niente `Math.random`, tempo del browser o grafica dentro la simulazione; la grafica legge lo stato e non lo cambia.
 - Su iPhone, girando il telefono, al «resize» le misure sono ancora quelle vecchie e non arriva un secondo evento: le misure si prendono dalla tela o dal riquadro a ogni fotogramma (`misure` in `src/casa/nuova/vetrina3d.js`).
 - I fogli delle figurine (`scripts/figurine.mjs`): il bianco chiuso dentro al disegno può essere fondo (archi, deltaplano) o maglia (Tordella): le eccezioni stanno in `FIGURINE.sorgente`. Nel bucket un file non si sovrascrive: una tavola rifatta prende una versione nuova (`FIGURINE.versioni`).
+- I personaggi non attraversano mai le strutture (Alex, 27/12): una struttura nuova prende un corpo largo quanto il suo disegno (`CORPO`), e `npm run sim` lo controlla.
 - Un cambio delle regole fa divergere i replay salvati prima: per le prove in produzione rifare il replay (`node scripts/prove/mischia.mjs`).

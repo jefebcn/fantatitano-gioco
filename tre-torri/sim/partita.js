@@ -96,8 +96,18 @@ const torreViva = (s, lato, nome) => s.torri.find((t) => t.lato === lato && t.no
 const nomeCorsia = (c) => (c === 0 ? 'cesta' : 'montale');
 
 /* Si può schierare un'unità qui? Solo nella propria metà, fuori dalla cresta (tranne nei varchi) e fuori dalle torri.
-   Se è caduta la torre laterale avversaria, in quella corsia la zona avanza di 4 caselle oltre la cresta. */
-export function zonaValida(s, lato, x, y) {
+   Se è caduta la torre laterale avversaria, in quella corsia la zona avanza di 4 caselle oltre la cresta. Con idCard
+   conta anche lo spazio delle strutture grandi (il pullman, CLASSI spazio): lontane da rive, bordi e basamenti; e nessuna
+   struttura va sopra un'altra. */
+export function zonaValida(s, lato, x, y, idCard = null) {
+  const k = idCard && CLASSI[CARTE[idCard].classe], r = k ? CORPO[k.corpo] : 0;
+  // una struttura non va sopra un'altra
+  if (k && k.tipo === 'struttura' && s.unita.some((u) => u.tipo === 'struttura' && u.vita > 0 && distanza(x, y, u.x, u.y) < r + u.raggio)) return false;
+  if (k && k.spazio) {
+    if (x < k.spazio || x > CAMPO.largo - k.spazio || y < r || y > CAMPO.lungo - r) return false;
+    if (y > CAMPO.crestaDa - k.spazio && y < CAMPO.crestaA + k.spazio) return false;
+    if (s.torri.some((t) => t.viva && suBase(t, x, y).fuori < k.spazio)) return false;
+  }
   if (x < CAMPO.bordo || x > CAMPO.largo - CAMPO.bordo) return false;
   const yy = specchio(lato, y);
   if (yy > CAMPO.lungo - CAMPO.bordo) return false;
@@ -111,8 +121,9 @@ export function zonaValida(s, lato, x, y) {
 /* Il punto valido più vicino a (x, y) per schierare un'unità, o null (Alex, 18/12, come nel genere): oltre la linea
    del limite il giocatore va sulla linea, nella stessa colonna; sul fiume fuori dai varchi va sulla riva più vicina
    della propria zona; sopra una torre va appena fuori, dalla parte del dito. Serve al telefono per il tocco e
-   l'anteprima: la regola resta zonaValida, che il punto trovato rispetta sempre (se no null). */
-export function puntoValido(s, lato, x, y) {
+   l'anteprima: la regola resta zonaValida, che il punto trovato rispetta sempre (se no null). Per le strutture
+   (idCard) è il punto più vicino, a mezze caselle, in cui ci stanno tutte. */
+export function puntoValido(s, lato, x, y, idCard = null) {
   const B = CAMPO.bordo;
   const px = Math.min(CAMPO.largo - B, Math.max(B, x | 0));
   let yy = Math.min(CAMPO.lungo - B, specchio(lato, y | 0));
@@ -132,7 +143,14 @@ export function puntoValido(s, lato, x, y) {
     const vx = d > 0 ? (qx - t.x) / d : 0, vy = d > 0 ? (qy - t.y) / d : (lato === 0 ? 1 : -1);
     qx = Math.round(t.x + vx * (t.raggio + 1)); qy = Math.round(t.y + vy * (t.raggio + 1));
   }
-  return zonaValida(s, lato, qx, qy) ? [qx, qy] : null;
+  if (zonaValida(s, lato, qx, qy, idCard)) return [qx, qy];
+  if (!idCard || !zonaValida(s, lato, qx, qy)) return null;
+  let vicino = null, dm = Infinity;
+  for (let gx = 0; gx <= CAMPO.largo; gx += 500) for (let gy = 0; gy <= CAMPO.lungo; gy += 500) {
+    const d = distanza(qx, qy, gx, gy);
+    if (d < dm && zonaValida(s, lato, gx, gy, idCard)) { dm = d; vicino = [gx, gy]; }
+  }
+  return vicino;
 }
 
 /* Perché la giocata non si può fare (testo breve), oppure null se si può. */
@@ -142,7 +160,7 @@ export function controlla(s, lato, idCard, x, y) {
   if (!g.mano.includes(idCard)) return 'carta non in mano';
   if (fiato(s, lato) < costo(idCard)) return 'fiato insufficiente';
   if (x < 0 || x > CAMPO.largo || y < 0 || y > CAMPO.lungo) return 'fuori dal campo';
-  if (!CARTE[idCard].azione && !zonaValida(s, lato, x, y)) return 'zona non valida';
+  if (!CARTE[idCard].azione && !zonaValida(s, lato, x, y, idCard)) return 'zona non valida';
   return null;
 }
 
@@ -194,7 +212,7 @@ function nuovaUnita(s, lato, carta, st, x, y, entraA) {
 }
 
 /* Il pullman (CLASSI.pullman.manda): quando è ora fa scendere i suoi tifosi davanti a sé, verso l'avversario, e loro
-   partono subito. Fermato (fallo tattico) aspetta, e fa scendere appena si riparte. */
+   partono appena scesi. Fermato (fallo tattico) aspetta, e fa scendere appena si riparte. */
 function scendono(s) {
   for (const u of s.unita.slice()) {
     const m = u.prossimaDiscesa && CLASSI[CARTE[u.carta].classe].manda;
@@ -203,7 +221,7 @@ function scendono(s) {
     const { quanti, ...st } = statistiche(m.carta, u.livello), avanti = u.lato === 0 ? -1 : 1;
     for (let k = 0; k < m.quanti; k++) {
       const dx = Math.trunc((2 * k - (m.quanti - 1)) * m.largo / 2), dy = avanti * (u.raggio + st.raggio);
-      nuovaUnita(s, u.lato, m.carta, { quanti: 1, ...st }, u.x + dx, u.y + dy, s.passo);
+      nuovaUnita(s, u.lato, m.carta, { quanti: 1, ...st }, u.x + dx, u.y + dy, s.passo).fermoFino = s.passo + m.scesa;
     }
     s.eventi.push({ t: 'scende', id: u.id, x: u.x, y: u.y });
   }
@@ -527,9 +545,15 @@ function separa(s) {
       b.x += Math.trunc(ux * pb / ud); b.y += Math.trunc(uy * pb / ud);
     }
   }
+  const ferme = lista.filter((u) => u.tipo === 'struttura');
   for (const u of lista) {
     if (u.tipo === 'struttura') continue;
     if (u.tipo === 'terra') {
+      // chi è stato spinto da un compagno dentro una struttura ne esce subito (Alex, 27/12: non si attraversano)
+      for (const w of ferme) {
+        const dx = u.x - w.x, dy = u.y - w.y, d = radice(dx * dx + dy * dy), fuori = u.raggio + w.raggio;
+        if (d > 0 && d < fuori) { u.x = w.x + Math.trunc(dx * (fuori + 1) / d); u.y = w.y + Math.trunc(dy * (fuori + 1) / d); }
+      }
       for (const t of s.torri) if (t.viva) fuoriBase(u, t);
       dentroCresta(u);
     }

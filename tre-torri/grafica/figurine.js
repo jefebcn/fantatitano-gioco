@@ -278,18 +278,27 @@ export function apriPorta(f) {
   sbuffo(f); sbuffo(f);
 }
 /* Chi è appena sceso cresce fino alla sua misura e va dalla porta del pullman al suo posto. x e z: dov'è la porta sul
-   campo, in caselle; fine: fin dove costeggia il pullman verso l'alto prima di rientrare, null se esce già davanti.
+   campo, in caselle; fine: fin dove costeggia il pullman verso l'alto prima di rientrare, null se esce già davanti; bus: il
+   pullman da cui scende.
    Si sposta solo il disegno (f.via, che la vista somma alla posizione), non l'unità. */
-export function natoFigurina(f, x, z, fine) { f.nato = 0; f.esce = { x, z, fine }; f.corpo.scale.setScalar(F.scende.da); }
+export function natoFigurina(f, x, z, fine, bus) { f.nato = 0; f.esce = { x, z, fine, bus }; f.corpo.scale.setScalar(F.scende.da); }
 
 /* La strada dalla porta al posto vero (x, z) dell'unità, che intanto cammina già a v caselle al secondo: il disegno la
-   insegue senza passare «svelto» volte la sua velocità. Restituisce la velocità del disegno, che muove le gambe. */
-export function inseguiPosto(f, x, z, v, dt) {
-  const e = f.esce, lungo = e.fine != null && e.z > e.fine;
+   insegue senza passare «svelto» volte la sua velocità (media: una spinta di un passo non lo fa scattare). ferme: le
+   altre strutture in campo, [x, z, raggio più il suo], che nemmeno il disegno attraversa. Restituisce la velocità del
+   disegno, che muove le gambe. */
+export function inseguiPosto(f, x, z, v, dt, ferme) {
+  const e = f.esce, normale = VELOCITA.veloce * PASSI_SECONDO / 1000;
+  e.v = (e.v || normale) + (Math.max(v, normale) - (e.v || normale)) * Math.min(1, dt * 3);
+  const lungo = e.fine != null && e.z > e.fine;
   const dx = lungo ? 0 : x - e.x, dz = (lungo ? e.fine : z) - e.z, d = Math.hypot(dx, dz);
-  const corsa = F.scende.svelto * Math.max(v, VELOCITA.veloce * PASSI_SECONDO / 1000), fa = Math.min(d, corsa * dt);
+  const corsa = F.scende.svelto * e.v, fa = Math.min(d, corsa * dt);
   if (d > 0) { e.x += dx / d * fa; e.z += dz / d * fa; }
   if (!lungo && fa === d) { f.esce = null; f.via = null; return v; }
+  for (const [fx, fz, r] of ferme) {
+    const ox = e.x - fx, oz = e.z - fz, o = Math.hypot(ox, oz);
+    if (o > 0 && o < r) { e.x = fx + ox * r / o; e.z = fz + oz * r / o; }
+  }
   f.via = [e.x - x, e.z - z];
   return corsa;
 }

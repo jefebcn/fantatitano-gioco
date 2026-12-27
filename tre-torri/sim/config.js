@@ -118,7 +118,7 @@ export const RITARDO_GIOCATA = 0;
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
    17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
    le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca; 5 dal 27/12: la Curva e il
-   Pullman). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   Pullman; 6 dal 27/12 sera: il pullman occupa tutto il suo spazio). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -131,7 +131,7 @@ export const RITARDO_GIOCATA = 0;
    livello medio di carte e torri; l'ultima, senza numeri, accetta tutti e deve arrivare ben prima di
    HOME_NUOVA.ricerca.massimo, se no il telefono è già andato col bot. cifre: lettere del codice della stanza che la
    sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 5, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 6, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12,
   zone: [{ da: 0, coppe: 150, forza: 1 }, { da: 1500, coppe: 400, forza: 2 }, { da: 3000, coppe: 1000, forza: 4 }, { da: 5000 }] };
 
@@ -141,8 +141,9 @@ export const VISIONE = 5500;
 // Velocità in millesimi di casella al passo: lenta 0,8, media 1,1, veloce 1,5, molto veloce 2,0 caselle al secondo.
 export const VELOCITA = { lenta: 40, media: 55, veloce: 75, moltoVeloce: 100 };
 
-// Raggio del corpo: piccole, medie, grandi.
-export const CORPO = { piccola: 400, media: 500, grande: 700 };
+// Raggio del corpo: piccole, medie, grandi, e il pullman, che occupa tutto lo spazio del suo disegno (Alex, 27/12:
+// «i personaggi non devono attraversare le strutture»).
+export const CORPO = { piccola: 400, media: 500, grande: 700, pullman: 1400 };
 
 /* Le classi (§3): ogni giocatore vero ne eredita i numeri. bersagli: «tutto» = unità di terra e torri,
    «terraAria» = anche le unità in volo, «torri» = solo torri e strutture. colpoOgni in passi, gittata in millesimi.
@@ -152,7 +153,10 @@ export const CORPO = { piccola: 400, media: 500, grande: 700 };
    colpi ricevuti la fanno finire prima (prima del 15/12 la struttura spariva di colpo, a vita piena).
    manda (il pullman, Alex 27/12: «ogni tot tempo viene inviata tot truppe ad attaccare»): la struttura non colpisce e
    fa scendere «quanti» unità della carta «carta», la prima volta dopo «prima» passi e poi ogni «ogni» passi. Hanno il
-   livello della struttura. largo: quanto stanno distanti tra loro, in millesimi. */
+   livello della struttura. largo: quanto stanno distanti tra loro, in millesimi. scesa: i passi che ci mettono a
+   scendere, in cui stanno fermi davanti al pullman (sullo schermo escono dalla porta e ci girano attorno).
+   spazio: il pullman si parcheggia almeno così lontano da rive, bordi laterali e basamenti delle torri: ci passa anche il
+   personaggio più grosso (il suo raggio più il diametro di chi passa). */
 export const CLASSI = {
   portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 140, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
   difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 200, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
@@ -164,8 +168,8 @@ export const CLASSI = {
   bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 760, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
   // Curva: vita 180→240 e danno 120→150 dal simulatore (27/12), coi valori del documento vinceva il 42%.
   curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 240, danno: 150, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
-  pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'grande', durata: 600,
-    manda: { carta: 'curva', quanti: 2, prima: 20, ogni: 120, largo: 900 } },
+  pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'pullman', durata: 600, spazio: 2900,
+    manda: { carta: 'curva', quanti: 2, prima: 0, ogni: 120, largo: 900, scesa: 30 } },
   mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 240, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
@@ -798,16 +802,16 @@ export const FIGURINE = {
   /* porta: le strutture con la porta (il pullman). Nella tavola la riga di fronte e quella di schiena sono la porta che
      si apre e si richiude: da fermo si vede il primo fotogramma, e quando scende qualcuno la riga si gioca una volta,
      a fps fotogrammi al secondo (la porta aperta resta per «aperta» secondi in più). giu: di quante caselle il
-     disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra; cerchio:
-     quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. esce: dove sta la porta, in caselle a destra e in basso rispetto al centro, vista di schiena (su) e
+     disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra;
+     barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. esce: dove sta la porta, in caselle a destra e in basso rispetto al centro, vista di schiena (su) e
      di fronte (giu): chi scende parte da lì e raggiunge il suo posto; di schiena passa largo, se no la fiancata lo
      copre. fila: quanto il secondo sta a destra e più in basso del primo, in caselle. scende: chi esce dalla porta cresce da «da» alla
      sua misura in «dura» secondi, invece di cadere dal cielo, e raggiunge il suo posto correndo: al massimo «svelto»
      volte la sua velocità, mai di più (Alex, 27/12: «hanno una corsa super veloce»). Di schiena costeggia il pullman
      finché non è «oltre» caselle più su del suo centro, poi rientra. */
-  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.7, cerchio: 1.55, barra: 1,
-    esce: { su: [1.75, 1], giu: [-0.3, 1.3] }, fila: [0.45, 0.5] },
-  scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.5 },
+  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.9, barra: 1,
+    esce: { su: [1.95, 1], giu: [-0.3, 1.5] }, fila: [0.45, 0.5] },
+  scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.8 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,

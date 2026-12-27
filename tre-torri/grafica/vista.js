@@ -249,7 +249,7 @@ export function creaVista(tela) {
     const f = creaFigura(u.carta, COLORI[u.lato], u.tipo === 'aria', true, fisso, u.lato === 1);
     f.radice.rotation.y = u.lato === 0 ? Math.PI : 0;
     // L'anello sotto l'unità, del colore della squadra.
-    const r = u.raggio / 1000 * (f.porta != null ? FIGURINE.porta.cerchio : 1);
+    const r = u.raggio / 1000;
     // Bordo netto e dentro un disco pieno più leggero: di chi è l'unità si capisce anche quando il corpo copre il bordo.
     const a = new T.Group();
     a.add(new T.Mesh(new T.RingGeometry(r * 0.8, r * 1.05, 32), new T.MeshBasicMaterial({ color: COLORI[u.lato], transparent: true, opacity: 0.95, depthWrite: false })));
@@ -306,7 +306,7 @@ export function creaVista(tela) {
       if (!f) { f = nuovaFigura(u); 
         // i passi delle gambe partono sfalsati, se no tifosi uguali sembrano cloni
         if (f.tipo === 'figurina') f.fase = (u.id * 2.3) % 6;
-        if (bus && f.tipo === 'figurina') { const su = u.lato === 0, [px, pz] = FIGURINE.porta.esce[su ? 'su' : 'giu']; const [fx, fz] = FIGURINE.porta.fila, n = u.id % 2; natoFigurina(f, X(bus.x) + px + n * fx, Z(bus.y) + pz + n * fz, su ? Z(bus.y) - FIGURINE.scende.oltre : null); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+        if (bus && f.tipo === 'figurina') { const su = u.lato === 0, [px, pz] = FIGURINE.porta.esce[su ? 'su' : 'giu']; const [fx, fz] = FIGURINE.porta.fila, n = u.x > bus.x ? 1 : 0; natoFigurina(f, X(bus.x) + px + n * fx, Z(bus.y) + pz + n * fz, su ? Z(bus.y) - FIGURINE.scende.oltre : null, bus.id); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
       const [x, y] = pos.get(u.id) || [u.x, u.y];
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
@@ -315,7 +315,7 @@ export function creaVista(tela) {
          sta già sul suo piedistallo. */
       const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
-      const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt) : v;
+      const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt, s.unita.filter((w) => w.tipo === 'struttura' && w.id !== f.esce.bus).map((w) => [X(w.x), Z(w.y), (w.raggio + u.raggio) / 1000])) : v;
       const via = f.via || [0, f.porta != null ? FIGURINE.porta.giu : 0];
       f.radice.position.set(X(x) + via[0], quota, Z(y) + via[1]);
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
@@ -334,7 +334,7 @@ export function creaVista(tela) {
         const nome = sceltaGesto(f, b.x, b.y, f.colpi + 1, f.suMira + 1), prima = anticipo(nome, f);
         if (prima > 0 && (u.colpoOgni * 100 - u.carica) / 100 / PASSI_SECONDO <= prima) { gesto(f, nome); f.preparato = true; }
       }
-      anima(f, s.passo < u.fermoFino ? 0 : corre, dt);
+      anima(f, s.passo < u.fermoFino && !f.esce ? 0 : corre, dt);
     }
     for (const [id, f] of figure) if (!visti.has(id)) { figure.delete(id); togliFigura(f, ora); }
     // Chi esce si rimpicciolisce e sparisce, la figurina caduta colpita invece svanisce dov'è.
