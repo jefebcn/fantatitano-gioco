@@ -205,7 +205,7 @@ function esegui(s, g) {
 function nuovaUnita(s, lato, carta, st, x, y, entraA) {
   const u = { id: s.prossimoId++, lato, carta, ...st, x, y, vitaMax: st.vita,
     entraA, carica: 0, ingaggio: false, bersaglio: 0,
-    colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0, giro: 0, giroDa: 0 };
+    colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0, giro: 0, giroDa: 0, qui: [x, y], daQui: entraA };
   s.unita.push(u);
   s.eventi.push({ t: 'entra', id: u.id });
   return u;
@@ -456,6 +456,7 @@ function agisci(s, u) {
     if (u.carica >= pieno) { u.carica -= pieno; colpisci(s, u, b); }
     return;
   }
+  if (u.ingaggio) u.daQui = s.passo;
   u.ingaggio = false; u.carica = 0;
   if (!u.velocita) return;
   const meta = b || metaTorre(s, u);
@@ -463,6 +464,9 @@ function agisci(s, u) {
   let v = Math.trunc(u.velocita * r / 100);
   if (b && u.tratto === 'carica' && u.colpiti === 0) v = Math.trunc(v * TRATTI.carica.scatto / 100);
   const [tx, ty] = tappa(u, meta.x, meta.y);
+  // chi vuole camminare ma da un po' non si sposta (chiuso tra due ostacoli) prova a girare dall'altra parte
+  if (distanza(u.x, u.y, u.qui[0], u.qui[1]) > CAMPO.sbloccaEntro) { u.qui = [u.x, u.y]; u.daQui = s.passo; }
+  else if (s.passo - u.daQui >= CAMPO.sbloccaDopo) { u.giro = -u.giro; u.daQui = s.passo; }
   const [ax, ay] = aggira(s, u, tx, ty, v, meta);
   muovi(u, ax, ay, v);
 }
@@ -513,7 +517,8 @@ function scattaAzioni(s) {
   s.attese = s.attese.filter((a) => !a.fatta);
 }
 
-// Il tratto «cura»: a intervalli regolari ridà vita alle unità alleate vicine.
+/* Il tratto «cura»: a intervalli regolari ridà vita alle unità alleate vicine. Le strutture no: si consumano da sole,
+   e curate non finivano mai (27/12: Tordella in campo per due minuti e mezzo accanto a Ulizio). */
 function cura(s) {
   const k = TRATTI.cura;
   for (const u of s.unita) {
@@ -521,7 +526,7 @@ function cura(s) {
     u.prossimaCura = s.passo + k.ogni;
     let curati = 0;
     for (const v of s.unita) {
-      if (v.lato !== u.lato || v.vita <= 0 || v.vita >= v.vitaMax || distanza(u.x, u.y, v.x, v.y) > k.raggio) continue;
+      if (v.lato !== u.lato || v.tipo === 'struttura' || v.vita <= 0 || v.vita >= v.vitaMax || distanza(u.x, u.y, v.x, v.y) > k.raggio) continue;
       v.vita = Math.min(v.vitaMax, v.vita + k.cura); curati++;
     }
     if (curati) s.eventi.push({ t: 'cura', id: u.id });

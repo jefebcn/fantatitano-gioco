@@ -39,6 +39,8 @@ export const CAMPO = {
      solo la parte di lato. aggira: se quella parte è meno di un aggira-esimo del passo (ostacolo preso in pieno), gira
      tutto di lato. */
   aggira: 10,
+  // Chi in «sbloccaDopo» passi non si è spostato di «sbloccaEntro» millesimi è chiuso: gira dall'altra parte.
+  sbloccaDopo: 20, sbloccaEntro: 300,
   /* Quanto resta fuori dal basamento delle torri il bordo di chi sta a terra, e quanto in più dal lato del centro
      (TORRI). Lo stacco copre anche i mezzi, disegnati più larghi del loro corpo (la lama della ruspa). */
   staccoTorri: 300,
@@ -169,7 +171,7 @@ export const CLASSI = {
   // Curva: vita 180→240 e danno 120→150 dal simulatore (27/12), coi valori del documento vinceva il 42%.
   curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 240, danno: 150, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
   pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'pullman', durata: 600, spazio: 2900,
-    manda: { carta: 'curva', quanti: 2, prima: 0, ogni: 120, largo: 900, scesa: 30 } },
+    manda: { carta: 'curva', quanti: 2, prima: 0, ogni: 120, largo: 900, scesa: 12 } },
   mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 240, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
@@ -183,7 +185,7 @@ export const TRATTI = {
   vola: {},
   // Al primo colpo rallenta i nemici vicini (velocità e colpi al «rallenta» per cento) per «durata» passi.
   incantesimo: { raggio: 2500, rallenta: 65, durata: 60 },
-  // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso).
+  // Ogni «ogni» passi cura di «cura» punti vita le unità alleate entro «raggio» (anche sé stesso, mai le strutture).
   cura: { raggio: 3000, cura: 40, ogni: 20 },
   // Tiro a distanza: gittata più lunga e colpisce anche le unità in volo.
   tiroLungo: { gittata: 2000 },
@@ -813,7 +815,7 @@ export const FIGURINE = {
      volte la sua velocità, mai di più (Alex, 27/12: «hanno una corsa super veloce»). Di schiena costeggia il pullman
      finché non è «oltre» caselle più su del suo centro, poi rientra. */
   porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.9, barra: 1,
-    esce: { su: [1.95, 1], giu: [-0.3, 1.5] }, fila: [0.45, 0.5] },
+    esce: { su: [1.95, 1], giu: [-0.35, 1] }, fila: { su: [0.45, 0.5], giu: [0.5, 0] } },
   scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.8 },
   fpsFermo: 6,
   fpsKo: 10,

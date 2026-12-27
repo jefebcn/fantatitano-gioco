@@ -288,18 +288,21 @@ export function apriPorta(f) {
 export function natoFigurina(f, x, z, fine, bus) { f.nato = 0; f.esce = { x, z, fine, bus }; f.corpo.scale.setScalar(F.scende.da); }
 
 /* La strada dalla porta al posto vero (x, z) dell'unità, che intanto cammina già a v caselle al secondo: il disegno la
-   insegue senza passare «svelto» volte la sua velocità (media: una spinta di un passo non lo fa scattare). ferme: le
-   altre strutture in campo, [x, z, raggio più il suo], che nemmeno il disegno attraversa. Restituisce la velocità del
-   disegno, che muove le gambe. */
-export function inseguiPosto(f, x, z, v, dt, ferme) {
+   insegue senza passare «svelto» volte la sua velocità (media: una spinta di un passo non lo fa scattare). ferme:
+   le strutture e le torri, [x, z, raggio più il suo, id], che nemmeno il disegno attraversa. manca: i secondi prima
+   che l'unità parta; se la strada è corta il disegno va più piano e arriva in quel momento, così non si ferma ad
+   aspettare (Alex, 27/12: «nascono e poi rimangono bloccati»). Restituisce la velocità del disegno, che muove le gambe. */
+export function inseguiPosto(f, x, z, v, dt, ferme, manca = 0) {
   const e = f.esce, normale = VELOCITA.veloce * PASSI_SECONDO / 1000;
   e.v = (e.v || normale) + (Math.max(v, normale) - (e.v || normale)) * Math.min(1, dt * 3);
   const lungo = e.fine != null && e.z > e.fine;
   const dx = lungo ? 0 : x - e.x, dz = (lungo ? e.fine : z) - e.z, d = Math.hypot(dx, dz);
-  const corsa = F.scende.svelto * e.v, fa = Math.min(d, corsa * dt);
+  const corsa = Math.min(F.scende.svelto * e.v, lungo || manca <= 0 ? Infinity : d / (manca + dt)), fa = Math.min(d, corsa * dt);
   if (d > 0) { e.x += dx / d * fa; e.z += dz / d * fa; }
   if (!lungo && fa === d) { f.esce = null; f.via = null; return v; }
-  for (const [fx, fz, r] of ferme) {
+  for (const [fx, fz, r, id] of ferme) {
+    // il suo pullman conta solo dopo che gli ha girato attorno: prima ne sta uscendo
+    if (id === e.bus && (lungo || e.fine == null)) continue;
     const ox = e.x - fx, oz = e.z - fz, o = Math.hypot(ox, oz);
     if (o > 0 && o < r) { e.x = fx + ox * r / o; e.z = fz + oz * r / o; }
   }

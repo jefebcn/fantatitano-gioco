@@ -306,7 +306,7 @@ export function creaVista(tela) {
       if (!f) { f = nuovaFigura(u); 
         // i passi delle gambe partono sfalsati, se no tifosi uguali sembrano cloni
         if (f.tipo === 'figurina') f.fase = (u.id * 2.3) % 6;
-        if (bus && f.tipo === 'figurina') { const su = u.lato === 0, [px, pz] = FIGURINE.porta.esce[su ? 'su' : 'giu']; const [fx, fz] = FIGURINE.porta.fila, n = u.x > bus.x ? 1 : 0; natoFigurina(f, X(bus.x) + px + n * fx, Z(bus.y) + pz + n * fz, su ? Z(bus.y) - FIGURINE.scende.oltre : null, bus.id); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+        if (bus && f.tipo === 'figurina') { const su = u.lato === 0, [px, pz] = FIGURINE.porta.esce[su ? 'su' : 'giu']; const [fx, fz] = FIGURINE.porta.fila[su ? 'su' : 'giu'], n = u.x > bus.x ? 1 : 0; natoFigurina(f, X(bus.x) + px + n * fx, Z(bus.y) + pz + n * fz, su ? Z(bus.y) - FIGURINE.scende.oltre : null, bus.id); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
       const [x, y] = pos.get(u.id) || [u.x, u.y];
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
@@ -316,7 +316,7 @@ export function creaVista(tela) {
       const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
       const prima = f.esce ? [f.esce.x, f.esce.z] : null;
-      const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt, s.unita.filter((w) => w.tipo === 'struttura' && w.id !== f.esce.bus).map((w) => [X(w.x), Z(w.y), (w.raggio + u.raggio) / 1000])) : v;
+      const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt, [...s.unita.filter((w) => w.tipo === 'struttura'), ...s.torri.filter((t) => t.viva)].map((w) => [X(w.x), Z(w.y), ((w.base || w.raggio) + u.raggio) / 1000, w.id]), (u.fermoFino - s.passo) / PASSI_SECONDO) : v;
       const via = f.via || [0, f.porta != null ? FIGURINE.porta.giu : 0];
       f.radice.position.set(X(x) + via[0], quota, Z(y) + via[1]);
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
