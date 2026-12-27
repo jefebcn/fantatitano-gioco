@@ -758,7 +758,7 @@ export const FIGURINE = {
   cartelleProva: ['personaggi/figurine/'],
   /* locali: le tavole che stanno nel sito (public/tre-torri/figurine), perché non sono di giocatori veri (Alex, 27/12: i
      tifosi e il pullman, disegni nostri fatti con Higgsfield). */
-  locali: ['curva', 'curva_extra', 'pullman'],
+  locali: ['curva', 'curva_extra', 'pullman', 'tito_fluido'],
   /* divisa: per chi sta dalla parte dell'avversario il blu di queste tavole diventa rosso-arancio, il colore della sua
      squadra, così in mischia si capisce di chi sono (27/12). verde: quanto verde resta, soglia: da quanto blu in più del
      rosso si cambia, così pelle, barba e giallo restano. */
@@ -797,6 +797,12 @@ export const FIGURINE = {
     liverani: { colonne: 6, righe: 5, gesti: { giu: 0, colpoGiu: 1, su: 3, colpoSu: 4 } },
   },
   obliquo: 0.38,
+  /* Il foglio fluido (<id>_fluido, Alex 27/12: «ok prova con Tito»): il modello 3D fotografato in tanti fotogrammi e da
+     otto direzioni, al posto della tavola disegnata. Righe 0-4 il volo, 5-9 il colpo. lato: la cella, alto: il corpo,
+     in pixel; colpo: il fotogramma del tocco, che arriva dopo gli stessi secondi di prima. margineOtto: quanto oltre
+     metà spicchio deve girarsi prima di cambiare direzione, in spicchi da 45 gradi. */
+  fluidi: { tito: { colonne: 16, righe: 10, lato: 192, alto: 146, fps: 22, fpsColpo: 21.7, colpo: 5 } },
+  margineOtto: 0.15,
   /* stabile: di quante volte deve prevalere l'altra direzione prima di passare dal disegno di lato a quello di fronte
      o di schiena, e viceversa (Alex, 27/12: tifosi che andavano a sinistra e guardavano a destra). */
   stabile: 1.4,
