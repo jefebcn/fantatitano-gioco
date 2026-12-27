@@ -282,12 +282,6 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .modo.amico .modo-testo{background:linear-gradient(90deg,rgba(8,60,28,.7),rgba(8,60,28,.1))}
 .modo.amico .modo-testo small{color:#E9FFD9}
 .modo.amico .modo-ico{background:linear-gradient(#7BEA9B,#2FA956)}
-.modo.chiuso{min-height:76px;background:linear-gradient(rgba(58,38,120,.55),rgba(58,38,120,.8)),var(--fig,none) center/cover,linear-gradient(#5B3FA8,#3A2678);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 4px 0 #1E1247}
-.modo.chiuso .modo-testo{background:none}
-.modo.chiuso .modo-testo b{font-size:21px}
-.modo.chiuso .modo-testo small{color:var(--testo2)}
-.modo.chiuso .modo-ico{width:76px;background:linear-gradient(#7A58D0,#5236A4)}
-.td-sezione{margin:4px 0 -2px;font:800 13px var(--testi);text-align:center;color:var(--testo2);text-transform:uppercase;letter-spacing:.6px}
 /* Il cammino delle coppe: strada dal basso in alto, coppe a sinistra, arene a destra, il segno dove sei */
 .cammino{display:flex;flex-direction:column;height:100%;min-height:0;padding-top:calc(env(safe-area-inset-top) + 10px);background:linear-gradient(#2F4BD8,#1B2470)}
 .cammino h2{margin:0 0 6px;font-size:30px;text-align:center}

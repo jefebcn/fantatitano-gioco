@@ -1,6 +1,7 @@
 # Stato — Fantatitano Tre Torri
 
 ## 27/12/2026
+- **Tolta «Sfida del giorno – In arrivo» dalle modalità (Alex, 27/12):** ci sono già le missioni in Eventi.
 - **Equilibrio dei livelli (Alex, 27/12).** Simulati 360 giorni con le regole vere (4 partite al giorno, metà vinte,
   tutte le missioni):
   - Esperienza: con gli XP delle missioni le torri erano al 9 dopo un mese. Soglie nuove (`HOME_NUOVA.esperienza`):
