@@ -421,7 +421,7 @@ export function apriCassa(S, nome, caso = Math.random, vendibili = []) {
 export function prossimo(S, k) {
   const c = S.collezione[k];
   if (!c || c.livello >= LIVELLI_CARTE.massimo) return null;
-  const carte = H.livelli.carte[c.livello - 1], monete = H.livelli.monete[c.livello - 1];
+  const carte = H.livelli.carte[carta(k).rarita][c.livello - 1], monete = H.livelli.monete[c.livello - 1];
   return { livello: c.livello + 1, carte, monete, puo: c.copie >= carte && S.monete >= monete && !S.chiuse.includes(k) };
 }
 /** Sale di un livello: paga copie e monete, e all'ora data conta per le missioni. Torna il nuovo livello, o 0 se non si

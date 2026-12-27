@@ -94,7 +94,7 @@ srv.listen(0, async () => {
 
     // 3. salire di livello dalla scheda: Nanni con le copie che servono
     riga.dati.collezione.nanni = { livello: 1, copie: 3 }; riga.dati.monete = 1000; riga.versione++;
-    riga.dati.collezione.pasolini = { livello: 1, copie: 1 };
+    riga.dati.collezione.pasolini = { livello: 1, copie: 0 };
     await pg.evaluate(() => window.__nuova.rientro());
     await pg.waitForFunction(() => window.__nuova.stato().collezione.nanni.copie === 3, null, { timeout: 10000 }).catch(() => guai.push('la home non riprende il progresso nuovo'));
     await pg.tap('.giu .tab[data-va="mazzo"]'); await pg.waitForTimeout(700);

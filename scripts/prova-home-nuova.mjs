@@ -266,14 +266,17 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   const k = 'nanni';
   C.collezione[k] = { livello: 1, copie: 1 }; C.monete = 1000;
   ok(N.prossimo(C, k).puo === false && N.sali(C, k) === 0, 'si sale di livello senza abbastanza copie');
-  C.collezione[k].copie = H.livelli.carte[0];
+  C.collezione[k].copie = H.livelli.carte.comune[0];
   ok(N.sali(C, k, 1) === 2 && C.collezione[k].copie === 0 && C.monete === 1000 - H.livelli.monete[0], 'salire al livello 2 non paga copie e monete');
   C.collezione[k] = { livello: LIVELLI_CARTE.massimo, copie: 9999 }; C.monete = 1e9;
   ok(N.prossimo(C, k) === null && N.sali(C, k) === 0, 'si sale oltre il tetto');
   C.collezione.fusco = { livello: 1, copie: 100 };
   ok(N.sali(C, 'fusco') === 0, 'sale di livello una carta chiusa dal cammino');
   ok(JSON.stringify(N.livelliDi(C, ['nanni', 'tordella'])) === `{"nanni":${LIVELLI_CARTE.massimo},"tordella":1,"torri":1}`, 'livelli del mazzo e delle torri per la partita');
-  ok(H.livelli.carte.length === LIVELLI_CARTE.massimo - 1 && H.livelli.monete.length === LIVELLI_CARTE.massimo - 1, 'i costi non arrivano fino al livello più alto delle carte');
+  ok(CARTE.every((c) => H.livelli.carte[carta(c).rarita].length === LIVELLI_CARTE.massimo - 1 && H.livelli.carte[carta(c).rarita].every((n, i, l) => n >= 1 && (!i || n >= l[i - 1]))) && H.livelli.monete.length === LIVELLI_CARTE.massimo - 1, 'i costi non arrivano fino al livello più alto delle carte');
+  // più una carta è rara, meno copie servono (27/12)
+  C.collezione.rovesciata = { livello: 5, copie: 0 }; C.collezione.fallo = { livello: 5, copie: 0 };
+  ok(N.prossimo(C, 'rovesciata').carte === H.livelli.carte.epica[4] && N.prossimo(C, 'rovesciata').carte < N.prossimo(C, 'fallo').carte, 'un\'epica chiede tante copie quante una comune');
   // le torri (Alex, 26/12): salgono con l'esperienza, fino al loro massimo, e la fine partita lo dice
   const X = N.nuovo(), soglie = H.esperienza.livelli;
   ok(soglie.length >= LIVELLI_TORRI.massimo, 'l\'esperienza non arriva fino al livello più alto delle torri');

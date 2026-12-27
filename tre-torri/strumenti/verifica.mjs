@@ -71,6 +71,16 @@ for (let k = 0; k < 12; k++) {
   const c0 = vera.dati.mazzo.find((c) => !CARTE[c].azione), piu = verificaBot({ ...vera.dati, livelli: { ...vera.dati.livelli, [c0]: vera.dati.livelli[c0] % 9 + 1 } });
   if (!piu.errore && piu.impronta === vera.impronta) male(`livelli, seme ${seme}: con un livello cambiato viene la stessa partita`);
 }
+// il bot difficile insegue chi è più forte e quello facile no (27/12). Il server ritrova uguale anche una partita così
+{
+  const alti = (m) => ({ ...Object.fromEntries(m.map((c) => [c, 12])), torri: 9 });
+  const vera = giocaComeIlTelefono(424242, 'difficile', null, alti), v = verificaBot(vera.dati);
+  if (v.errore || v.impronta !== vera.impronta) male(`bot che insegue: ${JSON.stringify(v).slice(0, 80)}`);
+  for (let k = 1; k < 40; k++) {
+    const dif = livelliConBot(alti(vera.dati.mazzo), 'difficile', k)[1], fac = livelliConBot(alti(vera.dati.mazzo), 'facile', k)[1];
+    if (Object.entries(dif).some(([c, n]) => (c === 'torri' ? n < 6 || n > 8 : n < 9 || n > 11)) || Object.values(fac).some((n) => n > 2)) { male(`bot che insegue, seme ${k}: ${JSON.stringify([dif, fac])}`); break; }
+  }
+}
 // al primo livello i livelli non cambiano niente: la partita è quella di sempre, uguale bit per bit
 {
   const a = giocaComeIlTelefono(5555, 'primo'), b = giocaComeIlTelefono(5555, 'primo', null, (m) => Object.fromEntries(m.map((c) => [c, 1])));
