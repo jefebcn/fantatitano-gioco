@@ -76,6 +76,32 @@ export const HOME_NUOVA = {
   ],
   esperienza: { vittoria: 10, pareggio: 6, sconfitta: 4, livelli: [0, 20, 60, 140, 300, 550, 900, 1400, 2100, 3000, 4200, 6000, 8500] },
   primo: { partite: 3 },
+  /* Le missioni (Alex, 26/12), nella sezione Eventi: tre al giorno e tre alla settimana, uguali per tutti. Il giorno
+     cambia a mezzanotte e la settimana il lunedì, nell'ora di «fuso». giri: le terne, una per giorno (o settimana), in
+     fila e poi da capo. cosa: partite (finite, senza arrendersi), vittorie, corone, buste (aperte dai posti, non quelle
+     comprate), livelli (carte salite di livello); quante: quanto serve. premio: quello di ogni missione; tutte: la
+     busta, aperta subito, per chi le fa tutte e tre. Le amichevoli non contano. Un premio non preso scade con le
+     sue missioni. ogni: ogni quanti millesimi la pagina aggiorna quanto manca. */
+  missioni: {
+    fuso: 'Europe/Rome', ogni: 30000,
+    giorno: {
+      premio: { monete: 40, diamanti: 0, xp: 10 }, tutte: 'blu',
+      giri: [
+        [{ cosa: 'partite', quante: 3 }, { cosa: 'vittorie', quante: 1 }, { cosa: 'corone', quante: 3 }],
+        [{ cosa: 'partite', quante: 3 }, { cosa: 'corone', quante: 4 }, { cosa: 'buste', quante: 1 }],
+        [{ cosa: 'partite', quante: 4 }, { cosa: 'vittorie', quante: 2 }, { cosa: 'buste', quante: 1 }],
+        [{ cosa: 'partite', quante: 3 }, { cosa: 'vittorie', quante: 2 }, { cosa: 'corone', quante: 5 }],
+      ],
+    },
+    settimana: {
+      premio: { monete: 200, diamanti: 5, xp: 40 }, tutte: 'oro',
+      giri: [
+        [{ cosa: 'partite', quante: 20 }, { cosa: 'vittorie', quante: 8 }, { cosa: 'corone', quante: 25 }],
+        [{ cosa: 'partite', quante: 20 }, { cosa: 'buste', quante: 8 }, { cosa: 'livelli', quante: 3 }],
+        [{ cosa: 'vittorie', quante: 10 }, { cosa: 'corone', quante: 30 }, { cosa: 'livelli', quante: 3 }],
+      ],
+    },
+  },
   posti: 4,
   giro: ['blu', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro', 'blu', 'argento', 'blu', 'blu', 'argento', 'blu', 'oro'],
   buste: {

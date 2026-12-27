@@ -14,6 +14,10 @@ const CHIUSE_PRIMA = ['fusco', 'tito'];
 // versione 2: Tre Torri, con coppe e carte della partita. I salvataggi della prova di prima tengono solo nome e saldi
 export const VERSIONE = 2;
 
+// cosa si conta nelle missioni, e il nome del premio di chi le fa tutte e tre
+const COSE = ['partite', 'vittorie', 'corone', 'buste', 'livelli'];
+export const TUTTE = 'tutte';
+
 /** Lo stato di chi apre il gioco per la prima volta. */
 export function nuovo() {
   return {
@@ -29,7 +33,19 @@ export function nuovo() {
     rev: 0, conto: null,
     // la collezione: per ogni carta il livello e le copie trovate (Alex, 17/12)
     collezione: collezioneNuova(),
+    // le missioni: a che giorno e a che settimana si è, quanto si è fatto e quali premi si sono presi
+    missioni: { giorno: periodoNuovo(0), settimana: periodoNuovo(0) },
   };
+}
+const periodoNuovo = (n) => ({ n, fatte: {}, prese: [] });
+// le missioni salvate, messe in ordine: numeri interi da zero in su, premi presi tra quelli che esistono
+function missioniDa(m) {
+  const una = (x) => {
+    if (!x || typeof x !== 'object' || !Number.isInteger(x.n)) return periodoNuovo(0);
+    const fatte = Object.entries(x.fatte && typeof x.fatte === 'object' ? x.fatte : {}).filter(([k, n]) => COSE.includes(k) && Number.isInteger(n) && n > 0);
+    return { n: x.n, fatte: Object.fromEntries(fatte), prese: [0, 1, 2, TUTTE].filter((i) => Array.isArray(x.prese) && x.prese.includes(i)) };
+  };
+  return { giorno: una(m && m.giorno), settimana: una(m && m.settimana) };
 }
 const collezioneNuova = () => Object.fromEntries(CARTE.map((k) => [k, { livello: 1, copie: 0 }]));
 // una collezione salvata, messa in ordine: tutte le carte, livelli tra 1 e il tetto, copie da zero in su
@@ -73,7 +89,7 @@ export function leggi(testo) {
        non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
     const livelloBot = null;
     return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record,
-      collezione };
+      collezione, missioni: missioniDa(s.missioni) };
   } catch { return nuovo(); }
 }
 
@@ -124,8 +140,9 @@ export function cambiaBot(S) { S.livelloBot = LIVELLI[(LIVELLI.indexOf(botDi(S))
  * Registra l'esito di una partita (vittoria, sconfitta o pareggio). Torna cosa è cambiato, per mostrarlo:
  * coppe (col segno), monete, esperienza, busta vinta (o null) e il suo posto (da 0, -1 se nessuno), posti pieni,
  * nuova arena (o null), nuovo livello delle torri (o null).
+ * partita (facoltativo) { ora, corone }: la partita conta per le missioni; senza (abbandonata, o ci si è arresi) no.
  */
-export function registra(S, esito) {
+export function registra(S, esito, partita = null) {
   const prima = S.arenaMax, torri = livelloTorri(S);
   let busta = null, pieni = false, posto = -1;
   if (esito === 'vittoria') {
@@ -136,7 +153,66 @@ export function registra(S, esito) {
   const coppe = contaCoppe(S, esito);
   const monete = H.monete[esito] || 0, xp = H.esperienza[esito] || 0;
   S.monete += monete; S.esperienza += xp;
+  if (partita) {
+    const corone = Number.isInteger(partita.corone) ? Math.min(3, Math.max(0, partita.corone)) : 0;
+    conta(S, partita.ora, { partite: 1, vittorie: esito === 'vittoria' ? 1 : 0, corone });
+  }
   return { coppe, monete, xp, busta, posto, pieni, arena: S.arenaMax > prima ? S.arenaMax : null, torri: livelloTorri(S) > torri ? livelloTorri(S) : null };
+}
+
+// ---------- le missioni del giorno e della settimana (Alex, 26/12) ----------
+export const PERIODI = ['giorno', 'settimana'];
+const orologioRoma = new Intl.DateTimeFormat('en-GB', { timeZone: H.missioni.fuso, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+/* Che giorno e che settimana sono a quest'ora (numeri che crescono di uno) e quanti millesimi mancano alla fine, con
+   l'orologio di H.missioni.fuso. Il giorno zero, 1/1/1970, era un giovedì: con +3 la settimana comincia il lunedì. */
+function quando(ora) {
+  const p = Object.fromEntries(orologioRoma.formatToParts(new Date(ora)).map((x) => [x.type, Number(x.value)]));
+  const giorno = Math.round(Date.UTC(p.year, p.month - 1, p.day) / (24 * ORA)), settimana = Math.floor((giorno + 3) / 7);
+  const resta = 24 * ORA - (p.hour * 3600 + p.minute * 60 + p.second) * 1000;
+  return { giorno: { n: giorno, resta }, settimana: { n: settimana, resta: resta + (6 - (giorno + 3) % 7) * 24 * ORA } };
+}
+// le missioni di adesso: se il giorno o la settimana sono cambiati si riparte da zero
+function aggiorna(S, ora) {
+  const q = quando(ora);
+  for (const p of PERIODI) if (S.missioni[p].n !== q[p].n) S.missioni[p] = periodoNuovo(q[p].n);
+  return q;
+}
+// aggiunge quanto si è fatto ({ cosa: quante }) alle missioni di adesso
+function conta(S, ora, cose) {
+  aggiorna(S, ora);
+  for (const p of PERIODI) for (const [k, n] of Object.entries(cose)) if (n) S.missioni[p].fatte[k] = (S.missioni[p].fatte[k] || 0) + n;
+}
+/** Le missioni di adesso, da mostrare: per ogni periodo { resta (millesimi), premio, busta, lista: [{ cosa, quante,
+    fatte, stato }], tutte: stato }. Gli stati: 'presa', 'pronta' (il premio si può prendere) o 'aperta'. */
+export function missioni(S, ora) {
+  const q = aggiorna(S, ora);
+  return Object.fromEntries(PERIODI.map((p) => {
+    const C = H.missioni[p], io = S.missioni[p];
+    const lista = C.giri[q[p].n % C.giri.length].map((m, i) => {
+      const fatte = Math.min(m.quante, io.fatte[m.cosa] || 0);
+      return { ...m, fatte, stato: io.prese.includes(i) ? 'presa' : fatte >= m.quante ? 'pronta' : 'aperta' };
+    });
+    const tutte = io.prese.includes(TUTTE) ? 'presa' : lista.every((m) => m.fatte >= m.quante) ? 'pronta' : 'aperta';
+    return [p, { resta: q[p].resta, premio: C.premio, busta: C.tutte, lista, tutte }];
+  }));
+}
+/** Quanti premi delle missioni aspettano di essere presi (il numero sulla sezione Eventi). */
+export const missioniPronte = (S, ora) => Object.values(missioni(S, ora)).reduce((n, m) => n + m.lista.filter((x) => x.stato === 'pronta').length + (m.tutte === 'pronta' ? 1 : 0), 0);
+/** Prende il premio di una missione (quale: 0, 1, 2) o quello di tutte e tre (TUTTE: una busta aperta subito). Torna
+    { monete, diamanti, xp, busta (il contenuto, o null), torri (il livello nuovo, o null) }, o null se non si può. */
+export function prendiMissione(S, periodo, quale, ora, caso = Math.random) {
+  if (!PERIODI.includes(periodo)) return null;
+  const m = missioni(S, ora)[periodo];
+  if ((quale === TUTTE ? m.tutte : (m.lista[quale] || {}).stato) !== 'pronta') return null;
+  S.missioni[periodo].prese.push(quale);
+  if (quale === TUTTE) {
+    const busta = contenuto(m.busta, S.arenaMax, caso, aperte(S));
+    incassa(S, busta);
+    return { monete: 0, diamanti: 0, xp: 0, busta, torri: null };
+  }
+  const { monete, diamanti, xp } = m.premio, torri = livelloTorri(S);
+  S.monete += monete; S.diamanti += diamanti; S.esperienza += xp;
+  return { monete, diamanti, xp, busta: null, torri: livelloTorri(S) > torri ? livelloTorri(S) : null };
 }
 
 /**
@@ -290,6 +366,7 @@ export function apri(S, i, ora, caso = Math.random) {
   S.buste[i] = null;
   const d = contenuto(b.tipo, S.arenaMax, caso, aperte(S));
   incassa(S, d);
+  conta(S, ora, { buste: 1 });
   return d;
 }
 
@@ -347,11 +424,13 @@ export function prossimo(S, k) {
   const carte = H.livelli.carte[c.livello - 1], monete = H.livelli.monete[c.livello - 1];
   return { livello: c.livello + 1, carte, monete, puo: c.copie >= carte && S.monete >= monete && !S.chiuse.includes(k) };
 }
-/** Sale di un livello: paga copie e monete. Torna il nuovo livello, o 0 se non si può. */
-export function sali(S, k) {
+/** Sale di un livello: paga copie e monete, e all'ora data conta per le missioni. Torna il nuovo livello, o 0 se non si
+    può. */
+export function sali(S, k, ora) {
   const p = prossimo(S, k);
   if (!p || !p.puo) return 0;
   S.collezione[k].copie -= p.carte; S.monete -= p.monete; S.collezione[k].livello = p.livello;
+  conta(S, ora, { livelli: 1 });
   return p.livello;
 }
 /** I livelli delle carte di un mazzo e delle torri, per la partita: { carta: livello, torri: livello }. */

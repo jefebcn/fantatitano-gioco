@@ -82,7 +82,7 @@ async function risultatiDiretta(K, fetchFn, risultati) {
   for (const r of (Array.isArray(risultati) ? risultati : []).slice(0, 2)) {
     const p = typeof r.id === 'string' && /^[0-9a-f-]{36}$/.test(r.id) ? await rpc(K, fetchFn, 'tretorri_srv_partita', { p_id: r.id }) : null;
     if (!p || p.tipo !== 'diretta' || p.stato !== 'aperta') continue;
-    const esito = await scrivi(K, fetchFn, p.user, (st) => chiudiDiretta(st, r.id, r.esito));
+    const esito = await scrivi(K, fetchFn, p.user, (st) => chiudiDiretta(st, r.id, r.esito, { corone: r.corone, arreso: r.arreso === true }));
     if (!esito.errore) fatti++;
   }
   return risposta({ fatti });
@@ -182,7 +182,8 @@ export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFIC
     const fatto = await scrivi(K, fetchFn, chi, (st) => {
       if (d.azione === 'inizia') return inizia(st, d.mazzo, semeNuovo(), d.tipo || 'bot');
       if (d.azione === 'chiudi') return chiudi(st, String(d.id || ''), d.giocate, d.resa);
-      const arg = d.azione === 'premio' ? d.coppe : d.azione === 'sali' ? d.carta : d.azione === 'mazzo' ? { mazzi: d.mazzi, attivo: d.attivo } : d.busta;
+      const arg = d.azione === 'premio' ? d.coppe : d.azione === 'sali' ? d.carta : d.azione === 'mazzo' ? { mazzi: d.mazzi, attivo: d.attivo }
+        : d.azione === 'missione' ? { periodo: d.periodo, quale: d.quale } : d.busta;
       return azione(st, String(d.azione || ''), arg, Date.now(), caso);
     });
     if (fatto.errore) return risposta({ errore: fatto.errore }, fatto.errore === 'occupato' ? 409 : 400);

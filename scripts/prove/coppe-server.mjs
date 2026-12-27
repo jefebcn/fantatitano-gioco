@@ -13,6 +13,7 @@ import { MAZZO_INIZIALE, CARTE } from '../../tre-torri/sim/config.js';
 const MAZZO_RARITA = (k) => CARTE[k].rarita;
 import { nuovaPartita, passo } from '../../tre-torri/sim/partita.js';
 import { nuovoBot, pensa, mazzoBot, livelliConBot } from '../../tre-torri/sim/bot.js';
+import * as N from '../../src/casa/nuova/stato.js';
 import { semeBot } from '../../tre-torri/sim/verifica.js';
 
 const guai = [], ok = (c, cosa) => { if (!c) guai.push(cosa); };
@@ -209,6 +210,21 @@ const nuovoM = ['fusco', ...mz[1].filter((k) => k !== 'fusco').slice(0, 7)];
 const okM = await chiama('t1', { azione: 'mazzo', mazzi: mz.map((m, i) => (i === 1 ? nuovoM : m)), attivo: 1 });
 ok(okM.progresso && okM.progresso.attivo === 1 && okM.progresso.mazzi[1][0] === 'fusco', `mazzo salvato: ${JSON.stringify(okM).slice(0, 100)}`);
 ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.slice(1)] })).errore === 'mazzo', 'si gioca con una carta chiusa');
+
+// ---------- le missioni (Alex, 26/12): le conta e le paga il server ----------
+{
+  const t = riga('t1'), M = N.missioni(N.leggi(JSON.stringify(t.dati)), Date.now()).giorno;
+  ok((await chiama('t1', { azione: 'stato' })).progresso.missioni.giorno.fatte.partite > 0, 'missioni: le partite giocate non contano');
+  t.dati.missioni.giorno.fatte = {}; t.dati.missioni.giorno.prese = [];
+  ok((await chiama('t1', { azione: 'missione', periodo: 'giorno', quale: 0 })).errore === 'missione', 'missioni: un premio senza averla fatta');
+  for (const m of M.lista) t.dati.missioni.giorno.fatte[m.cosa] = m.quante;
+  const prima = t.dati.monete, a = await chiama('t1', { azione: 'missione', periodo: 'giorno', quale: 0 });
+  ok(a.missione && a.progresso.monete === prima + H.missioni.giorno.premio.monete, `missioni: ${JSON.stringify(a).slice(0, 120)}`);
+  ok((await chiama('t1', { azione: 'missione', periodo: 'giorno', quale: 0 })).errore === 'missione', 'missioni: lo stesso premio due volte');
+  const b = await chiama('t1', { azione: 'missione', periodo: 'giorno', quale: 'tutte' });
+  ok(b.missione && b.missione.busta && b.missione.busta.tipo === H.missioni.giorno.tutte, `missioni, tutte e tre: ${JSON.stringify(b).slice(0, 120)}`);
+  ok((await chiama('t1', { azione: 'missione' })).errore === 'missione', 'missioni: senza dire quale');
+}
 
 // ---------- il negozio (PR 3a) ----------
 {

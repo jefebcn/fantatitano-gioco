@@ -177,6 +177,8 @@ export function esce(st, lato, ora) {
 export function risultati(st) {
   if (!st.finita || st.riferito || !st.s || !st.s.esito) return [];
   st.riferito = true;
-  const v = st.s.esito.vince;
-  return st.giocatori.map((g, lato) => (g.partita ? { id: g.partita, esito: v === -1 ? 'pareggio' : v === lato ? 'vittoria' : 'sconfitta' } : null)).filter(Boolean);
+  const { vince: v, corone, motivo } = st.s.esito;
+  // corone e arreso servono alle missioni: chi si arrende o se ne va non le fa avanzare
+  return st.giocatori.map((g, lato) => (g.partita ? { id: g.partita, esito: v === -1 ? 'pareggio' : v === lato ? 'vittoria' : 'sconfitta',
+    corone: corone[lato], arreso: motivo === 'resa' && v === 1 - lato } : null)).filter(Boolean);
 }

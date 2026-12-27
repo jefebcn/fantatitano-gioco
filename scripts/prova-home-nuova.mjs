@@ -267,7 +267,7 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   C.collezione[k] = { livello: 1, copie: 1 }; C.monete = 1000;
   ok(N.prossimo(C, k).puo === false && N.sali(C, k) === 0, 'si sale di livello senza abbastanza copie');
   C.collezione[k].copie = H.livelli.carte[0];
-  ok(N.sali(C, k) === 2 && C.collezione[k].copie === 0 && C.monete === 1000 - H.livelli.monete[0], 'salire al livello 2 non paga copie e monete');
+  ok(N.sali(C, k, 1) === 2 && C.collezione[k].copie === 0 && C.monete === 1000 - H.livelli.monete[0], 'salire al livello 2 non paga copie e monete');
   C.collezione[k] = { livello: LIVELLI_CARTE.massimo, copie: 9999 }; C.monete = 1e9;
   ok(N.prossimo(C, k) === null && N.sali(C, k) === 0, 'si sale oltre il tetto');
   C.collezione.fusco = { livello: 1, copie: 100 };
@@ -289,6 +289,41 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(strano.collezione.nanni.livello === LIVELLI_CARTE.massimo && strano.collezione.nanni.copie === 0 && !strano.collezione.inventata && strano.collezione.tordella.livello === 1, 'collezione salvata non messa in ordine');
   const vecchio = { ...N.nuovo() }; delete vecchio.collezione;
   ok(Object.keys(N.leggi(JSON.stringify(vecchio)).collezione).length === CARTE.length, 'un salvataggio di prima resta senza collezione');
+}
+
+// ---------- le missioni del giorno e della settimana (Alex, 26/12) ----------
+{
+  const V = H.missioni, COSE = ['partite', 'vittorie', 'corone', 'buste', 'livelli'];
+  ok(N.PERIODI.every((p) => V[p].giri.every((g) => g.length === 3 && new Set(g.map((m) => m.cosa)).size === 3 && g.every((m) => COSE.includes(m.cosa) && m.quante > 0 && T.missione[m.cosa](m.quante))) && H.buste[V[p].tutte]), 'missioni: una terna non va');
+  // sabato 26/12/2026 a mezzogiorno in Italia: mancano 12 ore al giorno nuovo e un giorno e mezzo a lunedì
+  const sabato = Date.parse('2026-12-26T11:00:00Z'), M = N.missioni(N.nuovo(), sabato);
+  ok(M.giorno.resta === 12 * ORA && M.settimana.resta === 36 * ORA, `missioni: mancano ${M.giorno.resta / ORA} h e ${M.settimana.resta / ORA} h`);
+  // si contano le partite con l'ora; abbandonate o senza ora no
+  const S = N.nuovo(), conta = (cosa, p = 'settimana') => S.missioni[p].fatte[cosa] || 0;
+  N.registra(S, 'sconfitta');
+  ok(conta('partite') === 0, 'missioni: conta una partita abbandonata');
+  N.registra(S, 'vittoria', { ora: sabato, corone: 2 }); N.registra(S, 'sconfitta', { ora: sabato, corone: 9 });
+  ok(conta('partite') === 2 && conta('vittorie') === 1 && conta('corone') === 5 && conta('corone', 'giorno') === 5, `missioni: conti ${JSON.stringify(S.missioni)}`);
+  // il giorno dopo il giorno riparte e la settimana no; dal lunedì anche la settimana
+  N.missioni(S, sabato + 13 * ORA);
+  ok(conta('partite', 'giorno') === 0 && conta('partite') === 2, 'missioni: domenica il giorno non riparte, o riparte la settimana');
+  N.missioni(S, sabato + 37 * ORA);
+  ok(conta('partite') === 0, 'missioni: lunedì la settimana non riparte');
+  // i premi: solo a missione fatta, una volta sola; con tutte e tre la busta, e il giorno dopo non si prende più
+  const P2 = N.nuovo(), m0 = N.missioni(P2, sabato).giorno, prima = P2.monete;
+  ok(N.prendiMissione(P2, 'giorno', 0, sabato) === null && N.prendiMissione(P2, 'giorno', N.TUTTE, sabato) === null, 'missioni: un premio prima di farla');
+  for (const m of m0.lista) P2.missioni.giorno.fatte[m.cosa] = m.quante;
+  ok(N.missioniPronte(P2, sabato) === 4, `missioni: pronte ${N.missioniPronte(P2, sabato)}`);
+  const d = N.prendiMissione(P2, 'giorno', 0, sabato);
+  ok(d && P2.monete === prima + V.giorno.premio.monete && P2.esperienza === V.giorno.premio.xp, 'missioni: il premio non arriva');
+  ok(N.prendiMissione(P2, 'giorno', 0, sabato) === null, 'missioni: lo stesso premio due volte');
+  const b = N.prendiMissione(P2, 'giorno', N.TUTTE, sabato, seme(3));
+  ok(b && Object.values(b.busta.carte).reduce((a, n) => a + n, 0) === H.buste[V.giorno.tutte].carte && N.prendiMissione(P2, 'giorno', N.TUTTE, sabato) === null, 'missioni: la busta di chi le fa tutte');
+  ok(N.prendiMissione(P2, 'giorno', 1, sabato + 24 * ORA) === null, 'missioni: si prende un premio di ieri');
+  ok(['anno', '__proto__', null].every((p) => N.prendiMissione(P2, p, 0, sabato) === null) && [5, -1, 'x', null, '__proto__'].every((q) => N.prendiMissione(P2, 'settimana', q, sabato) === null), 'missioni: un premio che non esiste');
+  // un salvataggio rovinato si mette in ordine, uno buono resta
+  const rotto = N.leggi(JSON.stringify({ ...N.nuovo(), missioni: { giorno: { n: 5, fatte: { partite: 'tante', corone: 2, altro: 4 }, prese: [0, 7, 'tutte', 0] }, settimana: 'x' } }));
+  ok(JSON.stringify(rotto.missioni) === '{"giorno":{"n":5,"fatte":{"corone":2},"prese":[0,"tutte"]},"settimana":{"n":0,"fatte":{},"prese":[]}}', `missioni salvate: ${JSON.stringify(rotto.missioni)}`);
 }
 
 if (errori) { console.log(`home nuova: ${errori} errori`); process.exit(1); }
