@@ -117,7 +117,8 @@ export const RITARDO_GIOCATA = 0;
    è uscito dalla partita (rete persa, app chiusa) ha perso, se non è rientrato. nome: lettere massime dei nomi.
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
    17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
-   le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca; 5 dal 27/12: la Curva e il
+   Pullman). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -130,7 +131,7 @@ export const RITARDO_GIOCATA = 0;
    livello medio di carte e torri; l'ultima, senza numeri, accetta tutti e deve arrivare ben prima di
    HOME_NUOVA.ricerca.massimo, se no il telefono è già andato col bot. cifre: lettere del codice della stanza che la
    sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 4, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 5, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12,
   zone: [{ da: 0, coppe: 150, forza: 1 }, { da: 1500, coppe: 400, forza: 2 }, { da: 3000, coppe: 1000, forza: 4 }, { da: 5000 }] };
 
@@ -148,7 +149,10 @@ export const CORPO = { piccola: 400, media: 500, grande: 700 };
    Il danno è il doppio di quello del documento (13/12): con la vita delle torri del genere le partite restano col
    ritmo di prima (npm run sim, 2000 partite), e i numeri si avvicinano a quelli del genere.
    durata (strutture): in tanti passi la vita cala da piena a zero da sola, un poco a ogni passo, come nel genere; i
-   colpi ricevuti la fanno finire prima (prima del 15/12 la struttura spariva di colpo, a vita piena). */
+   colpi ricevuti la fanno finire prima (prima del 15/12 la struttura spariva di colpo, a vita piena).
+   manda (il pullman, Alex 27/12: «ogni tot tempo viene inviata tot truppe ad attaccare»): la struttura non colpisce e
+   fa scendere «quanti» unità della carta «carta», la prima volta dopo «prima» passi e poi ogni «ogni» passi. Hanno il
+   livello della struttura. largo: quanto stanno distanti tra loro, in millesimi. */
 export const CLASSI = {
   portiere: { costo: 3, tipo: 'struttura', vita: 1000, danno: 140, colpoOgni: 20, gittata: 5500, velocita: 0, bersagli: 'terraAria', corpo: 'grande', durata: 600, attira: 6000 },
   difensore: { costo: 4, tipo: 'terra', vita: 2000, danno: 200, colpoOgni: 30, gittata: 1000, velocita: 'lenta', bersagli: 'tutto', corpo: 'grande' },
@@ -158,7 +162,10 @@ export const CLASSI = {
   // Ala: vita 750→1200 e danno 140→200 dal simulatore (12/12), coi valori del documento vinceva il 41-43%.
   ala: { costo: 3, tipo: 'terra', vita: 1200, danno: 400, colpoOgni: 32, gittata: 1000, velocita: 'moltoVeloce', bersagli: 'torri', corpo: 'media' },
   bomber: { costo: 5, tipo: 'terra', vita: 1100, danno: 760, colpoOgni: 36, gittata: 1200, velocita: 'media', bersagli: 'tutto', corpo: 'grande' },
-  curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 180, danno: 120, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  // Curva: vita 180→240 e danno 120→150 dal simulatore (27/12), coi valori del documento vinceva il 42%.
+  curva: { costo: 3, tipo: 'terra', quanti: 4, vita: 240, danno: 150, colpoOgni: 20, gittata: 1000, velocita: 'veloce', bersagli: 'tutto', corpo: 'piccola' },
+  pullman: { costo: 5, tipo: 'struttura', vita: 1100, danno: 0, colpoOgni: 20, gittata: 0, velocita: 0, bersagli: 'nessuno', corpo: 'grande', durata: 600,
+    manda: { carta: 'curva', quanti: 2, prima: 20, ogni: 120, largo: 900 } },
   mascotte: { costo: 6, tipo: 'aria', vita: 1300, danno: 240, area: 1500, colpoOgni: 32, gittata: 3500, velocita: 'lenta', bersagli: 'terraAria', corpo: 'grande' },
 };
 
@@ -208,6 +215,11 @@ export const CARTE = {
      suo player_id nelle adesioni (leggenda_liverani), così il server lo mette nelle casse col consenso commerciale.
      Si trova solo nelle casse e nelle buste, non nel cammino delle coppe. */
   liverani: { nome: 'Liverani', ruolo: 'C', classe: 'ala', tratto: 'carica', modello: 'leggenda_liverani', ritratto: 'figurine/liverani_carta_v2.webp', piuCosto: 1, rarita: 'leggendaria' },
+  /* I tifosi (Alex, 27/12): non sono persone vere, quindi niente consenso, e possono uscire nelle casse. ruolo «T» è la
+     scritta sulla carta. figura: il disegno sta nel sito (public/img/nuova), non nell'archivio dei giocatori.
+     La Curva sono 4 tifosi insieme; il Pullman li fa scendere due alla volta. */
+  curva: { nome: 'La Curva', ruolo: 'T', classe: 'curva', tratto: null, figura: 'carta-curva', rarita: 'comune' },
+  pullman: { nome: 'Pullman', ruolo: 'T', classe: 'pullman', tratto: null, figura: 'carta-pullman', rarita: 'rara' },
   rovesciata: { nome: 'Rovesciata', azione: 'rovesciata', rarita: 'epica' },
   fallo: { nome: 'Fallo tattico', azione: 'fallo', rarita: 'comune' },
   contropiede: { nome: 'Contropiede', azione: 'contropiede', rarita: 'rara' },
@@ -258,6 +270,8 @@ export const BOT = {
   medio: { reazione: [25, 40], errore: 1100, risposte: 70, attesa: 4, accumula: 6, apre: 400 },
   difficile: { reazione: [40, 60], errore: 300, risposte: 100, attesa: 0, accumula: 8, sostiene: true, apre: 400 },
   // La difesa parte quando un'unità nemica entra nella propria metà; la carta si posa 2-3 caselle di lato.
+  // a quanto dal fiume il bot parcheggia il pullman, in millesimi
+  parcheggio: 4000,
   spostamento: [2000, 3000],
   // Rovesciata: almeno 3 unità nemiche entro 2,5 caselle con almeno 600 punti vita in tutto.
   rovesciataUnita: 3,
@@ -272,7 +286,7 @@ export const BOT = {
      davanti a lui; le altre volte la mette in una corsia a caso, tra fondo[0] e fondo[1] dal fiume verso casa, spostata
      di lato fino a `sparso`. */
   principiante: { ogni: 20, soglia: [5, 10], reagisce: 50, sparso: 1500, fondo: [1000, 7000] },
-  /* Mazzi del bot: tre per livello, scelti a caso a ogni partita. Dal 15/12 senza Pesciarelli (Alex: in campo era
+  /* Mazzi del bot: tre o quattro per livello, scelti a caso a ogni partita. Dal 15/12 senza Pesciarelli (Alex: in campo era
      ancora la caricatura vecchia, il modello 3D, perché non ha il foglio di figurine): al suo posto la carta col
      disegno nuovo che mancava nel mazzo e ha il fiato più vicino, Azzurro (5) o Bernardi (attaccante, 4); nel primo
      Azzurro e Tordella. Quando arriva il suo foglio può tornare. */
@@ -296,6 +310,8 @@ export const BOT = {
       ['tordella', 'nanni', 'pasolini', 'azzurro', 'bernardi', 'babboni', 'rovesciata', 'fallo'],
       ['nanni', 'azzurro', 'fusco', 'ulizio', 'bernardi', 'babboni', 'tito', 'rovesciata'],
       ['tordella', 'pasolini', 'azzurro', 'fusco', 'ulizio', 'babboni', 'tito', 'fallo'],
+      // coi tifosi (27/12), solo qui: al medio chi è nuovo passava dal 48% al 38% di vittorie
+      ['tordella', 'curva', 'pullman', 'nanni', 'bernardi', 'azzurro', 'babboni', 'rovesciata'],
     ],
   },
 };
@@ -734,7 +750,11 @@ export const FIGURINE = {
   attive: true,
   cartelle: [BUCKET + 'figurine/'],
   cartelleProva: ['personaggi/figurine/'],
-  alto: { azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
+  /* locali: le tavole che stanno nel sito (public/tre-torri/figurine), perché non sono di giocatori veri (Alex, 27/12: i
+     tifosi e il pullman, disegni nostri fatti con Higgsfield). */
+  locali: ['curva', 'pullman'],
+  cartellaLocali: 'figurine/',
+  alto: { curva: 216, pullman: 213, azzurro: 186, babboni: 219, bernardi: 221, fusco: 223, nanni: 223, nanni_extra: 208, pasolini: 222, tito: 222, ulizio: 227, tordella: 230, bernardi_extra: 220, tordella_extra: 204, prandelli: 230, prandelli_extra: 209, bernardi_diag: 224, pasolini_diag: 203, liverani: 220, liverani_diag: 205 },
   /* Il secondo foglio di una carta (<id>_extra), con la sua griglia (colonne × righe da `lato` pixel) e le sue righe
      (gesti). Bernardi (Alex, 15/12), 6 × 5: 0 colpo verso l'alto di schiena, 1 fermo di fronte che respira, 2 fermo di
      schiena pronto a mirare, 3 esultanza, 4 colpito e a terra (KO). Tordella (Alex, 16/12), 5 × 3: 0 fermo di
@@ -769,6 +789,14 @@ export const FIGURINE = {
      lato, colpoLato, colpoGiu) la riga del disegno da cui prenderla. Prandelli (Alex, 17/12) è disegnato di fronte,
      di schiena, di lato, sparo di fronte, sparo di lato; Nanni sulla nuvola (18/12) nello stesso ordine. */
   ordine: { prandelli: [1, 0, 2, 4, 3], nanni: [1, 0, 2, 4, 3], liverani: [1, 0, 2, 4, 3] },
+  /* porta: le strutture con la porta (il pullman). Nella tavola la riga di fronte e quella di schiena sono la porta che
+     si apre e si richiude: da fermo si vede il primo fotogramma, e quando scende qualcuno la riga si gioca una volta,
+     a fps fotogrammi al secondo (la porta aperta resta per «aperta» secondi in più). giu: di quante caselle il
+     disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra; cerchio:
+     quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. scende: chi esce dalla porta cresce da «da» alla
+     sua misura in «dura» secondi, invece di cadere dal cielo. */
+  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.8, cerchio: 1.75, barra: 1 },
+  scende: { da: 0.35, dura: 0.28 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -778,7 +806,7 @@ export const FIGURINE = {
   dondolo: 0.12,
   alzaVolo: 0.5,
   luce: 0.92,
-  peso: { babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
+  peso: { curva: 0.74, pullman: 1.3, babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
   veicoli: ['babboni', 'nanni', 'pasolini'],
   ritmo: [7, 11],
   fpsColpo: 13,
@@ -788,7 +816,7 @@ export const FIGURINE = {
   passi: { su: 0.035, piega: 2.5, mezzo: { su: 0.015, volte: 14, piega: 1.5 } },
   polvere: { ogni: 0.08, vive: 0.55, da: 0.1, a: 0.3, sale: 0.08, chiara: 0.7, piedi: '#B9D98A', mezzi: '#D8C49A' },
   respiro: { ampio: 0.018, ritmo: 0.45 },
-  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
+  sorgente: { soglia: 240, scuro: 70, alone: 2, buco: 450, aste: ['azzurro', 'bernardi'], maglia: ['tordella', 'liverani', 'curva'], sbavature: ['prandelli'], sbavatura: 0.01, nuvola: ['nanni'], neutro: 6, bucoNuvola: 120, energia: { fascia: 4, azzurro: 15, quanti: 0.3 }, sogliaAste: 225, bucoPiccolo: 60, briciola: 15, vicino: 4, palla: { nero: 0.12, colore: 0.25 },
     minimo: 30, angolo: 0.15, margine: 2 },
   qualita: { colore: 88, trasparenza: 90 },
 };

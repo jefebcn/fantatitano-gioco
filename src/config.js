@@ -17,7 +17,8 @@
 //   punti, di quanto ricade alla fine (in parti dell'altezza).
 // raggi: in quanto i raggi dietro la busta d'oro fanno un giro. riposo: la luce dorata che resta dietro ai premi.
 // sale: in quanto sale ogni premio nell'elenco finale; tra: quanto dopo il precedente; riflesso: in quanto il riflesso
-//   attraversa il premio. guardia: nella breve un tocco qualsiasi chiude, ma solo dopo questo tempo (chi tocca due volte
+//   attraversa il premio. quanti (nella lunga): i premi mostrati uno alla volta al massimo, monete, diamanti e le carte
+//   più rare. Gli altri si vedono tutti insieme nell'elenco, se no con tante carte non finiva più (27/12). guardia: nella breve un tocco qualsiasi chiude, ma solo dopo questo tempo (chi tocca due volte
 //   per saltare non deve perdersi il premio). attesa: quanto si aspettano al massimo le immagini prima di partire.
 // misure: altezza della busta, lato di un premio nell'elenco e lato del premio grande, in centesimi dell'altezza dello
 //   schermo. Con più di `molti` premi (una busta piena di carte, Alex 17/12) l'elenco li mostra piccoli, di lato
@@ -30,7 +31,7 @@
 //   busta: quanto è alta una busta che esce, in centesimi dell'altezza.
 export const PREMIO = {
   breve: { entra: 420, onde: [[70, 4], [70, -4], [70, 5], [70, -5], [60, 3], [60, 0]], alone: .75, cresce: .05, pausa: 0, strappo: 220, lampo: 320, via: 200, scintille: 16 },
-  lunga: { entra: 620, onde: [[300, 3], [300, -3], [220, 0], [240, 6], [220, -6], [190, 8], [170, -9], [160, 10], [130, -11], [120, 12], [100, -13], [100, 14], [90, -14], [140, 15]], alone: 1, cresce: .12, pausa: 280, strappo: 260, lampo: 480, via: 220, scintille: 34, uno: { sale: 460, resta: 950, via: 200 } },
+  lunga: { entra: 620, onde: [[300, 3], [300, -3], [220, 0], [240, 6], [220, -6], [190, 8], [170, -9], [160, 10], [130, -11], [120, 12], [100, -13], [100, 14], [90, -14], [140, 15]], alone: 1, cresce: .12, pausa: 280, strappo: 260, lampo: 480, via: 220, scintille: 34, uno: { quanti: 8, sale: 460, resta: 950, via: 200 } },
   scintilla: { lancio: [.16, .5], dura: [520, 950], grande: [3, 8], cade: .07 },
   raggi: 16000, riposo: .34,
   sale: 420, tra: 150, riflesso: 620, guardia: 500, attesa: 1200,
@@ -141,7 +142,7 @@ export const HOME_NUOVA = {
     grande: { prodotto: 'tretorri.cassa.grande', prezzo: '11,99 €', buste: ['oro', 'oro', 'oro', 'oro', 'oro'], epica: true, figura: 'cassa-grande', chiusa: 'cassa-grande-chiusa' },
   },
   negozio: {
-    carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo'],
+    carteBase: ['tito', 'rovesciata', 'contropiede', 'fallo', 'curva', 'pullman'],
     /* prezzi: quante volte si chiedono i prezzi allo store se non risponde, e quanti millesimi tra una volta e l'altra.
        ricevute: per quanti millesimi il telefono tiene la ricevuta di un acquisto non ancora consumato, per rimandarla
        al server a ogni ingresso, e quante al massimo (Alex 18/12: dopo una cassa non se ne poteva comprare un'altra). */

@@ -6,7 +6,7 @@
    terra, passo che sale e scende, schiaccia e allunga, polvere dietro i piedi e le ruote. Tutto dipende solo dal tempo
    che passa, mai da numeri a caso: la stessa partita si vede sempre uguale. */
 import * as T from 'three';
-import { FIGURINE, VISTA, CARTE } from '../sim/config.js';
+import { FIGURINE, VISTA, CARTE, CLASSI } from '../sim/config.js';
 
 const F = FIGURINE;
 const fogli = new Map();
@@ -38,7 +38,7 @@ let basePagina = '';
 async function caricaFoglio(id, base = basePagina) {
   if (fogli.has(id)) return fogli.get(id);
   const prova = (async () => {
-    for (const c of cartelle()) {
+    for (const c of F.locali.includes(id) ? [F.cartellaLocali] : cartelle()) {
       try {
         const t = await caricatore.loadAsync(c.startsWith('http') ? c + id + (F.versioni[id] || F.versione) + '.webp' : base + c + id + '.webp');
         t.colorSpace = T.SRGBColorSpace;
@@ -62,7 +62,9 @@ const diagDi = (idCard) => (F.diagonali[idCard] ? idCard + '_diag' : null);
 export async function precaricaFigurine(carte, base = '') {
   if (!F.attive) return;
   basePagina = base;
-  const ids = [...new Set(carte)].filter((c) => F.alto[c]).flatMap((c) => [c, extraDi(c), diagDi(c)].filter(Boolean));
+  // col pullman servono anche i tifosi che ne scendono
+  const tutte = carte.flatMap((c) => [c, ((CLASSI[CARTE[c].classe] || {}).manda || {}).carta].filter(Boolean));
+  const ids = [...new Set(tutte)].filter((c) => F.alto[c]).flatMap((c) => [c, extraDi(c), diagDi(c)].filter(Boolean));
   await Promise.all(ids.map((c) => caricaFoglio(c, base)));
 }
 
@@ -127,6 +129,7 @@ export function creaFigurina(idCard, inVolo, fisso = false) {
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
+    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null,
     extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
@@ -254,6 +257,16 @@ function polvere(f, dt) {
   }
 }
 
+// Scende qualcuno: la porta si apre, il pullman sobbalza e ai lati escono due sbuffi.
+export function apriPorta(f) {
+  if (f.porta == null) return;
+  f.porta = 0;
+  spintaFigurina(f, 1);
+  sbuffo(f); sbuffo(f);
+}
+// Chi è appena sceso cresce fino alla sua misura.
+export function natoFigurina(f) { f.nato = 0; f.corpo.scale.setScalar(F.scende.da); }
+
 // Quando la figura esce di scena, i suoi sbuffi se ne vanno con lei.
 export function lasciaFigurina(f) {
   for (const s of f.sbuffi) if (s.sprite.parent) s.sprite.parent.remove(s.sprite);
@@ -270,6 +283,12 @@ export function animaFigurina(f, v, dt) {
   if (f.piano) f.piano.rotation.y = -f.radice.rotation.y;
   if (f.molla && (f.molla.t += dt) >= F.molla.dura) f.molla = null;
   polvere(f, dt);
+  if (f.nato != null) {
+    f.nato += dt;
+    const k = Math.min(1, f.nato / F.scende.dura);
+    f.corpo.scale.setScalar(F.scende.da + (1 - F.scende.da) * k);
+    if (k === 1) f.nato = null;
+  }
   if (f.lampo > 0) {
     f.lampo = Math.max(0, f.lampo - dt);
     const L = VISTA.lampo, k = f.lampo / L.dura;
@@ -313,6 +332,17 @@ export function animaFigurina(f, v, dt) {
   /* La struttura sta ferma di fronte (primo fotogramma della riga di fronte) e respira: si allunga e si accorcia
      appena attorno ai piedi. Se guarda verso l'alto (l'ha messa chi guarda) e ha la riga fermoSu del secondo foglio,
      ci dà le spalle e gioca quella riga al ritmo fpsFermo. */
+  if (f.porta != null) {
+    // il pullman si vede di schiena se l'ha messo chi guarda. La porta si apre quando scende qualcuno, con apriPorta
+    f.porta += dt;
+    f.riga = Math.cos(f.radice.rotation.y) < 0 ? F.gesti.su : F.gesti.giu; f.specchio = false;
+    // i primi tre fotogrammi aprono, poi resta aperta, poi gli altri la richiudono
+    const apre = 3 / F.porta.fps, t = f.porta < apre ? f.porta : Math.max(apre - 0.001, f.porta - F.porta.aperta), n = Math.floor(t * F.porta.fps);
+    f.respiro = 1 + Math.sin(f.tempo * F.respiro.ritmo * Math.PI * 2) * F.respiro.ampio * 0.5;
+    fotogramma(f, f.riga, n < F.colonne ? n : 0);
+    f.respiro = 1;
+    return;
+  }
   if (f.fisso) {
     f.riga = F.gesti.giu; f.specchio = false;
     f.corpo.position.y = 0;

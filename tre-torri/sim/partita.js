@@ -40,7 +40,7 @@ export function statistiche(idCard, livello = 1) {
     costo: k.costo + (c.piuCosto || 0), tipo: k.tipo, quanti: k.quanti || 1,
     vita: k.vita, danno: k.danno, area: k.area || 0, colpoOgni: k.colpoOgni, gittata: k.gittata,
     velocita: k.velocita ? VELOCITA[k.velocita] : 0, bersagli: k.bersagli, raggio: CORPO[k.corpo],
-    durata: k.durata || 0, attira: k.attira || 0, dannoRicevuto: 100, tratto: c.tratto || null,
+    durata: k.durata || 0, attira: k.attira || 0, dannoRicevuto: 100, tratto: c.tratto || null, ...(k.manda ? { manda: k.manda } : {}),
   };
   if (c.tratto === 'corazza') { st.dannoRicevuto = t.dannoRicevuto; if (st.velocita) st.velocita = VELOCITA[t.velocita]; }
   if (c.tratto === 'vola') st.tipo = 'aria';
@@ -174,15 +174,38 @@ function esegui(s, g) {
     s.attese.push({ id: s.prossimoId++, lato: g.giocatore, azione: c.azione, x: g.x, y: g.y, scatta: s.passo + a.ritardo, ...(liv > 1 ? { livello: liv } : {}) });
     return;
   }
-  const st = statistiche(g.idCard, livelloIn(s, g.giocatore, g.idCard));
+  const liv = livelloIn(s, g.giocatore, g.idCard), { manda, ...st } = statistiche(g.idCard, liv);
   for (let k = 0; k < st.quanti; k++) {
     // Più unità della stessa carta (la Curva) si dispongono a quadrato attorno al punto.
     const dx = st.quanti > 1 ? ((k % 2) * 2 - 1) * 400 : 0, dy = st.quanti > 1 ? ((k >> 1) * 2 - 1) * 400 : 0;
-    const u = { id: s.prossimoId++, lato: g.giocatore, carta: g.idCard, ...st, x: g.x + dx, y: g.y + dy, vitaMax: st.vita,
-      entraA: s.passo + ENTRATA, carica: 0, ingaggio: false, bersaglio: 0,
-      colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0, giro: 0, giroDa: 0 };
-    s.unita.push(u);
-    s.eventi.push({ t: 'entra', id: u.id });
+    const u = nuovaUnita(s, g.giocatore, g.idCard, st, g.x + dx, g.y + dy, s.passo + ENTRATA);
+    // chi fa scendere altre unità (il pullman) tiene il suo livello e il passo della prossima discesa
+    if (manda) { u.livello = liv; u.prossimaDiscesa = u.entraA + manda.prima; }
+  }
+}
+// un'unità nuova in campo, coi numeri «st», nel punto dato; dal passo «entraA» si muove e colpisce
+function nuovaUnita(s, lato, carta, st, x, y, entraA) {
+  const u = { id: s.prossimoId++, lato, carta, ...st, x, y, vitaMax: st.vita,
+    entraA, carica: 0, ingaggio: false, bersaglio: 0,
+    colpiti: 0, fermoFino: 0, lentoFino: 0, piuFino: 0, prossimaCura: 0, giro: 0, giroDa: 0 };
+  s.unita.push(u);
+  s.eventi.push({ t: 'entra', id: u.id });
+  return u;
+}
+
+/* Il pullman (CLASSI.pullman.manda): quando è ora fa scendere i suoi tifosi davanti a sé, verso l'avversario, e loro
+   partono subito. Fermato (fallo tattico) aspetta, e fa scendere appena si riparte. */
+function scendono(s) {
+  for (const u of s.unita.slice()) {
+    const m = u.prossimaDiscesa && CLASSI[CARTE[u.carta].classe].manda;
+    if (!m || u.vita <= 0 || s.passo < u.prossimaDiscesa || s.passo < u.fermoFino) continue;
+    u.prossimaDiscesa = s.passo + m.ogni;
+    const { quanti, ...st } = statistiche(m.carta, u.livello), avanti = u.lato === 0 ? -1 : 1;
+    for (let k = 0; k < m.quanti; k++) {
+      const dx = Math.trunc((2 * k - (m.quanti - 1)) * m.largo / 2), dy = avanti * (u.raggio + st.raggio);
+      nuovaUnita(s, u.lato, m.carta, { quanti: 1, ...st }, u.x + dx, u.y + dy, s.passo);
+    }
+    s.eventi.push({ t: 'scende', id: u.id, x: u.x, y: u.y });
   }
 }
 
@@ -199,7 +222,7 @@ function trova(s, id) {
 
 // Chi può colpire chi: le unità in volo solo da chi prende l'aria; chi va solo alle torri colpisce torri e strutture.
 function valido(chi, b) {
-  if (b.lato === chi.lato) return false;
+  if (b.lato === chi.lato || chi.bersagli === 'nessuno') return false;
   const torre = b.vitaMax !== undefined && b.nome !== undefined;
   if (chi.bersagli === 'torri') return torre || b.tipo === 'struttura';
   if (!torre && b.tipo === 'aria' && !prendeAria(chi.bersagli)) return false;
@@ -594,6 +617,7 @@ export function passo(s) {
   for (const u of s.unita) agisci(s, u);
   cura(s);
   consuma(s);
+  scendono(s);
   separa(s);
   togli(s);
   s.passo++;

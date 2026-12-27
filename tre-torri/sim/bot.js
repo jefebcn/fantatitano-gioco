@@ -52,7 +52,7 @@ const campana = (g, e) => g.tra(-e, e) + g.tra(-e, e) + g.tra(-e, e);
 function migliore(m, mano) {
   const dannoM = m.bersagli === 'torri' ? 0 : m.danno;
   const prova = mano.filter((c) => !CARTE[c].azione).map((c) => ({ c, st: statistiche(c) }))
-    .filter(({ st }) => st.bersagli !== 'torri' && (m.tipo !== 'aria' || st.bersagli === 'terraAria'));
+    .filter(({ st }) => st.danno > 0 && st.bersagli !== 'torri' && (m.tipo !== 'aria' || st.bersagli === 'terraAria'));
   const vince = ({ st }) => !dannoM || st.vita * st.quanti * m.colpoOgni * st.danno * st.quanti > m.vita * st.colpoOgni * dannoM;
   const forza = ({ st }) => Math.trunc((st.vita * st.quanti * st.danno * st.quanti) / st.colpoOgni);
   const buone = prova.filter(vince).sort((a, b) => a.st.costo - b.st.costo || forza(b) - forza(a));
@@ -156,7 +156,9 @@ function attacca(s, bot) {
   /* apre: nei primi `apre` passi il bot non attacca, difende soltanto (passo 3.4): chi comincia non perde una torre nei
      primi secondi e ha il tempo di guardare la sua mano. */
   if (P.apre && s.passo < P.apre) return null;
-  const mano = pagabili(s, bot).filter((c) => !CARTE[c].azione && statistiche(c).tipo !== 'struttura');
+  // delle strutture attacca solo chi fa scendere altri (il pullman), uno alla volta
+  const manda = (c) => !!statistiche(c).manda, inCampo = s.unita.some((u) => u.lato === bot.lato && u.prossimaDiscesa);
+  const mano = pagabili(s, bot).filter((c) => !CARTE[c].azione && (statistiche(c).tipo !== 'struttura' || (manda(c) && !inCampo)));
   if (!mano.length) return null;
   const t = torreDebole(s, bot);
   if (!t) return null;
@@ -169,6 +171,8 @@ function attacca(s, bot) {
   const robusto = (c) => CARTE[c].classe === 'difensore' || CARTE[c].tratto === 'corazza';
   let scelta = davanti ? mano.find((c) => !robusto(c)) : mano.find(robusto);
   if (!scelta) scelta = mano[g.intero(mano.length)];
+  // il pullman si parcheggia al sicuro, tra il fiume e la torre, nella corsia da attaccare
+  if (manda(scelta)) return posa(s, bot, scelta, xCorsia, specchio(bot.lato, CAMPO.crestaA + BOT.parcheggio));
   if (davanti) return posa(s, bot, scelta, davanti.x, davanti.y + verso * 2500);
   // Senza nessuno davanti: i robusti al varco, gli altri un po' più indietro.
   const y = specchio(bot.lato, CAMPO.crestaA + (robusto(scelta) ? 1500 : 6000));

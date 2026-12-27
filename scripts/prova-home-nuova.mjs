@@ -3,8 +3,8 @@
 // Uso: node scripts/prova-home-nuova.mjs
 import { HOME_NUOVA as H } from '../src/config.js';
 import { CARTE, MAZZO_INIZIALE, carta, figuraDi, schedaDi, fiatoDi, ruoloDi } from '../src/casa/nuova/carte.js';
-import { CARTE as TUTTE, LIVELLI_CARTE, LIVELLI_TORRI } from '../tre-torri/sim/config.js';
-import { costo } from '../tre-torri/sim/partita.js';
+import { CARTE as TUTTE, LIVELLI_CARTE, LIVELLI_TORRI, CLASSI, ENTRATA } from '../tre-torri/sim/config.js';
+import { costo, nuovaPartita, giocata, passo } from '../tre-torri/sim/partita.js';
 import * as N from '../src/casa/nuova/stato.js';
 import * as P from '../src/ponte-tre-torri.js';
 import { T } from '../src/casa/nuova/testi.js';
@@ -17,7 +17,7 @@ const seme = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ORA = 3600e3;
 
 // ---------- le carte: quelle della partita, senza copiarne i numeri ----------
-ok(CARTE.length === 14, `14 carte nella home (${CARTE.length})`);
+ok(CARTE.length === 16, `16 carte nella home (${CARTE.length})`);
 ok(CARTE.every((k) => TUTTE[k] && !TUTTE[k].soloBot), 'le carte della home sono quelle della partita, senza quelle solo del bot');
 ok(CARTE.every((k) => fiatoDi(k) === costo(k)), 'il fiato è quello che calcola la partita');
 for (const k of CARTE) {
@@ -36,7 +36,7 @@ ok(MAZZO_INIZIALE.length === 8 && new Set(MAZZO_INIZIALE).size === 8 && MAZZO_IN
 let S = N.nuovo();
 ok(S.mazzi.length === H.mazzi && S.mazzi.every(N.mazzoValido), 'tre mazzi validi all\'inizio');
 const fuori = N.fuori(S);
-ok(fuori.length === 6, 'sei carte fuori dal mazzo');
+ok(fuori.length === 8, 'otto carte fuori dal mazzo');
 // Liverani (Alex, 19/12): da trovare. Chi comincia non lo può mettere nel mazzo, nelle buste e nelle casse esce,
 // alla prima copia entra; un salvataggio con Liverani nel mazzo senza averlo trovato torna al mazzo iniziale
 ok(N.daTrovare(S, 'liverani') && N.bloccata(S, 'liverani') && !N.chiusa(S, 'liverani') && N.aperte(S).includes('liverani'), 'Liverani da trovare, ma nelle buste');
@@ -292,6 +292,22 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(strano.collezione.nanni.livello === LIVELLI_CARTE.massimo && strano.collezione.nanni.copie === 0 && !strano.collezione.inventata && strano.collezione.tordella.livello === 1, 'collezione salvata non messa in ordine');
   const vecchio = { ...N.nuovo() }; delete vecchio.collezione;
   ok(Object.keys(N.leggi(JSON.stringify(vecchio)).collezione).length === CARTE.length, 'un salvataggio di prima resta senza collezione');
+}
+
+// ---------- la Curva e il Pullman (Alex, 27/12) ----------
+{
+  ok(['curva', 'pullman'].every((k) => CARTE.includes(k) && ruoloDi(k) === 'T' && existsSync(new URL(`../public/${figuraDi(k)}`, import.meta.url)) && existsSync(new URL(`../public/tre-torri/figurine/${k}.webp`, import.meta.url))), 'tifosi: manca la carta, il disegno o la tavola');
+  ok(['curva', 'pullman'].every((k) => !carta(k).modello && H.negozio.carteBase.includes(k) && !N.bloccata(N.nuovo(), k)), 'tifosi: non sono persone vere, escono nelle casse e si usano da subito');
+  const sp = schedaDi('pullman'), m = CLASSI.pullman.manda;
+  const s = nuovaPartita(3, [['pullman', ...MAZZO_INIZIALE.slice(1)], MAZZO_INIZIALE]);
+  s.giocatori[0].mano = ['pullman', 'nanni', 'fallo', 'azzurro'];
+  ok(!!giocata(s, 0, 'pullman', 9000, 23000), 'pullman: non si può giocare');
+  let scesi = 0, primo = 0;
+  for (let i = 0; i < CLASSI.pullman.durata + 50; i++) { passo(s); for (const e of s.eventi) if (e.t === 'scende') { scesi += m.quanti; primo ||= s.passo; } }
+  ok(sp.numeri.some(([, v]) => v === T.tifosi(scesi)) && scesi === 10, `pullman: la scheda non dice quanti scendono davvero (${scesi}): ${JSON.stringify(sp.numeri)}`);
+  ok(primo === ENTRATA + m.prima + 1 && !s.unita.some((u) => u.carta === 'pullman'), `pullman: prima discesa al passo ${primo}, o resta in campo`);
+  const muto = s.unita.concat(s.torri).every((x) => Number.isInteger(x.x) && Number.isInteger(x.vita));
+  ok(muto, 'pullman: numeri non interi in partita');
 }
 
 // ---------- le missioni del giorno e della settimana (Alex, 26/12) ----------
