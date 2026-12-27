@@ -613,19 +613,16 @@ async function salvaConto() {
 }
 
 // ---------- La tendina delle modalità e il cammino delle coppe ----------
-/* Come nel genere: il tondo con la coppa fa scendere dall'alto la tendina delle modalità. Oggi si gioca solo il
-   cammino delle coppe; la sfida del giorno (passo 4.4) e la sfida a un amico (4.1) ci sono già, chiuse, con
-   «In arrivo». Il cammino è la strada delle coppe dal basso in alto, con le arene e il punto dove sei. */
+/* Come nel genere: il tondo con la coppa fa scendere dall'alto la tendina delle modalità. Ci sono il
+   cammino delle coppe e la sfida a un amico (4.1); la sfida del giorno, mai fatta, è stata tolta quando sono arrivate
+   le missioni (Alex, 27/12). Il cammino è la strada delle coppe dal basso in alto, con le arene e il punto dove sei. */
 const tendina = $('#tendinaN');
 const LUCCHETTO = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#FFE27A" stroke="#4A2C00" stroke-width="1.5" d="M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>';
 function apriModalita() {
-  const chiuso = (titolo, nota, fig) => `<div class="modo chiuso" style="--fig:url(${IL(fig)})"><span class="modo-testo"><b>${titolo}</b><small>${nota}</small></span><span class="modo-ico">${LUCCHETTO}</span></div>`;
   tendina.innerHTML = `<div class="td-pannello"><button class="td-giu" data-chiudi aria-label="${T.chiudi}"></button>
     <h2 class="td-titolo titolo-gioco">${T.modalita}</h2>
     <button class="modo" data-modo="cammino" style="--fig:url(${IL(H.arene[S.arenaMax].banner)})"><span class="modo-testo"><b>${T.cammino}</b><small><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small>${N.premiPronti(S) ? `<small class="da-prendere">${T.daPrendere(N.premiPronti(S))}</small>` : ''}</span><span class="modo-ico"><img src="${IC('trofeo')}" alt=""></span></button>
-    <button class="modo amico" data-modo="amico" style="--fig:url(${IL('modo-amico')})"><span class="modo-testo"><b>${T.sfidaAmico}</b><small>${T.sfidaAmicoNota}</small></span><span class="modo-ico"><img src="${IC('amici')}" alt=""></span></button>
-    <p class="td-sezione">${T.prossimeModalita}</p>
-    ${chiuso(T.sfidaGiorno, T.inArrivo, 'modo-giorno')}</div>`;
+    <button class="modo amico" data-modo="amico" style="--fig:url(${IL('modo-amico')})"><span class="modo-testo"><b>${T.sfidaAmico}</b><small>${T.sfidaAmicoNota}</small></span><span class="modo-ico"><img src="${IC('amici')}" alt=""></span></button></div>`;
   tendina.classList.remove('nas', 'esce');
 }
 function chiudiModalita(poi) {

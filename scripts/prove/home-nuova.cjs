@@ -154,10 +154,10 @@ srv.listen(0, async () => {
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(!S.buste[0] && S.monete > monete, `${M}: la busta aperta non ha dato monete`);
 
-    /* la coppa a destra di GIOCA apre la tendina delle modalità (il cammino, la sfida a un amico, la sfida del giorno
-       «In arrivo»); il cammino ha tutte le arene e il segno con le coppe, e OK lo chiude */
+    /* la coppa a destra di GIOCA apre la tendina delle modalità (il cammino e la sfida a un amico, niente «In
+       arrivo»); il cammino ha tutte le arene e il segno con le coppe, e OK lo chiude */
     await pg.tap('[data-fa="modalita"]'); await pg.waitForSelector('#tendinaN .modo[data-modo="cammino"]');
-    ok(await pg.evaluate(() => document.querySelectorAll('#tendinaN .modo.chiuso').length === 1 && !!document.querySelector('#tendinaN .modo[data-modo="amico"]')), `${M}: la tendina non ha la sfida a un amico aperta e una modalità in arrivo`);
+    ok(await pg.evaluate(() => document.querySelectorAll('#tendinaN .modo').length === 2 && !/in arrivo/i.test(document.querySelector('#tendinaN').textContent) && !!document.querySelector('#tendinaN .modo[data-modo="amico"]')), `${M}: la tendina non ha solo il cammino e la sfida a un amico`);
     await pg.tap('#tendinaN [data-modo="cammino"]'); await pg.waitForSelector('#schermoN .cammino');
     const cm = await pg.evaluate(() => { const tu = document.querySelector('.cm-tu'), l = document.querySelector('.cm-strada-tutta').getBoundingClientRect(); const t = tu && tu.getBoundingClientRect();
       return { arene: document.querySelectorAll('.cm-arena').length, tu: !!tu && t.top >= l.top && t.bottom <= l.bottom, tendina: document.querySelector('#tendinaN').classList.contains('nas') }; });
