@@ -116,7 +116,7 @@ async function cassa(mia, T, buste) {
 async function unoAllaVolta(mia) {
   const U = PREMIO.lunga.uno, dove = el('.pUno');
   dove.classList.remove('nas');
-  for (const p of elenco) {
+  for (const p of elenco.slice(0, U.quanti)) {
     dove.innerHTML = premio(p, M.uno); await pronte(dove); if (mia !== corsa) return;
     sale(dove.firstChild, U.sale); await pausa(U.sale + U.resta); if (mia !== corsa) return;
     await va(dove.firstChild, [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(-12%) scale(.9)' }], U.via, 'ease-in'); if (mia !== corsa) return;

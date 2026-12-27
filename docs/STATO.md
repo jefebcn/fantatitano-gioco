@@ -11,6 +11,8 @@
     apre a ogni discesa (`FIGURINE.porta`) e i tifosi crescono uscendo (`FIGURINE.scende`).
   - Simulatore, 2100 partite medio contro medio: Pullman 50%, Curva 46,5%, durata media 173 s, nessuna anomalia; le
     altre carte si spostano di 1-2 punti. Il bot parcheggia il pullman (`BOT.parcheggio`) e lo usa nel mazzo difficile.
+  - Busta d'oro: i premi si vedono uno alla volta solo per i primi 8 (`PREMIO.lunga.uno.quanti`: monete, diamanti e le
+    carte più rare), poi l'elenco intero. Con 16 carte l'apertura superava i 30 secondi.
   - Messaggio della diretta alla versione 5: dopo il merge si ripubblicano **insieme** funzione e server delle partite.
 - **Tolta «Sfida del giorno – In arrivo» dalle modalità (Alex, 27/12):** ci sono già le missioni in Eventi.
 - **Equilibrio dei livelli (Alex, 27/12).** Simulati 360 giorni con le regole vere (4 partite al giorno, metà vinte,
