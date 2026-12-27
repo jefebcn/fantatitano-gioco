@@ -5,7 +5,7 @@ import * as T from 'three';
 import { CAMPO, TORRI, VISTA, CARTE, AZIONI, FIGURINE, PASSI_SECONDO, ENTRATA } from '../sim/config.js';
 import { montaArena, creaTorre, macerie, semi, crepe, X, Z } from './arena.js';
 import { creaFigura, anima, gesto, haGesto, colpito, posaDi, anticipo, festeggia, atterra, lascia } from './personaggi.js';
-import { tondoSfumato, svanisciFigurina, apriPorta, natoFigurina } from './figurine.js';
+import { tondoSfumato, svanisciFigurina, apriPorta, natoFigurina, inseguiPosto } from './figurine.js';
 
 const COLORI = [VISTA.mio, VISTA.suo];
 
@@ -306,7 +306,7 @@ export function creaVista(tela) {
       if (!f) { f = nuovaFigura(u); 
         // i passi delle gambe partono sfalsati, se no tifosi uguali sembrano cloni
         if (f.tipo === 'figurina') f.fase = (u.id * 2.3) % 6;
-        if (bus && f.tipo === 'figurina') { const [px, pz] = FIGURINE.porta.esce[u.lato === 0 ? 'su' : 'giu']; natoFigurina(f, (bus.x - u.x) / 1000 + px, (bus.y - u.y) / 1000 + pz + (u.id % 2) * FIGURINE.porta.fila); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
+        if (bus && f.tipo === 'figurina') { const su = u.lato === 0, [px, pz] = FIGURINE.porta.esce[su ? 'su' : 'giu']; const [fx, fz] = FIGURINE.porta.fila, n = u.id % 2; natoFigurina(f, X(bus.x) + px + n * fx, Z(bus.y) + pz + n * fz, su ? Z(bus.y) - FIGURINE.scende.oltre : null); } figure.set(u.id, f); anello(COLORI[u.lato], 1.2, 0.5, X(u.x), Z(u.y), ora); }
       const [x, y] = pos.get(u.id) || [u.x, u.y];
       const dx = (x - f.x) / 1000, dy = (y - f.y) / 1000;
       const v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
@@ -315,6 +315,7 @@ export function creaVista(tela) {
          sta già sul suo piedistallo. */
       const entra = f.piedistallo || f.posato ? 0 : Math.max(0, (u.entraA - s.passo) / ENTRATA);
       const quota = (u.tipo === 'aria' ? posaDi(u.carta).quota : 0) + (f.piedistallo ? VISTA.piedistallo.alto : entra * entra * 4);
+      const corre = f.esce ? inseguiPosto(f, X(x), Z(y), v, dt) : v;
       const via = f.via || [0, f.porta != null ? FIGURINE.porta.giu : 0];
       f.radice.position.set(X(x) + via[0], quota, Z(y) + via[1]);
       if (f.piedistallo) f.piedistallo.position.set(X(x), VISTA.piedistallo.alto / 2, Z(y));
@@ -322,7 +323,7 @@ export function creaVista(tela) {
       if (f.cade && entra === 0) atterra(f);
       f.cade = entra > 0;
       f.anello.position.set(X(x) + (f.via ? via[0] : 0), 0.05, Z(y) + (f.via ? via[1] : 0));
-      if (f.ombra) f.ombra.position.set(X(x), 0.04, Z(y));
+      if (f.ombra) f.ombra.position.set(X(x) + (f.via ? via[0] : 0), 0.04, Z(y) + (f.via ? via[1] : 0));
       const b = u.bersaglio ? (s.unita.find((w) => w.id === u.bersaglio) || s.torri.find((t) => t.id === u.bersaglio)) : null;
       if (v > 0.2) guarda(f.radice, dx, dy, Math.min(1, dt * 10));
       else if (b) guarda(f.radice, (b.x - x) / 1000, (b.y - y) / 1000, Math.min(1, dt * 8));
@@ -333,7 +334,7 @@ export function creaVista(tela) {
         const nome = sceltaGesto(f, b.x, b.y, f.colpi + 1, f.suMira + 1), prima = anticipo(nome, f);
         if (prima > 0 && (u.colpoOgni * 100 - u.carica) / 100 / PASSI_SECONDO <= prima) { gesto(f, nome); f.preparato = true; }
       }
-      anima(f, s.passo < u.fermoFino ? 0 : v, dt);
+      anima(f, s.passo < u.fermoFino ? 0 : corre, dt);
     }
     for (const [id, f] of figure) if (!visti.has(id)) { figure.delete(id); togliFigura(f, ora); }
     // Chi esce si rimpicciolisce e sparisce, la figurina caduta colpita invece svanisce dov'è.

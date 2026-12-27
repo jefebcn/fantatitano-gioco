@@ -801,12 +801,13 @@ export const FIGURINE = {
      disegno sta più in basso del suo punto sul campo, perché le ruote stiano attorno al centro e non sopra; cerchio:
      quante volte più largo è il cerchio della squadra; barra: dove sta la barra della vita, in stature sopra le ruote. Chi l'ha messo lo vede di schiena. esce: dove sta la porta, in caselle a destra e in basso rispetto al centro, vista di schiena (su) e
      di fronte (giu): chi scende parte da lì e raggiunge il suo posto; di schiena passa largo, se no la fiancata lo
-     copre. fila: quanto stanno uno dietro l'altro alla porta, in caselle. scende: chi esce dalla porta cresce da «da» alla
-     sua misura in «dura» secondi, invece di cadere dal cielo, e in «strada» secondi va dalla porta al suo posto. Per la parte «largo» di quel
-     tempo resta di lato, poi rientra. */
-  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.8, cerchio: 1.75, barra: 1,
-    esce: { su: [2, 1.15], giu: [-0.35, 1.5] }, fila: 0.55 },
-  scende: { da: 0.35, dura: 0.28, strada: 1.5, largo: 0.62 },
+     copre. fila: quanto il secondo sta a destra e più in basso del primo, in caselle. scende: chi esce dalla porta cresce da «da» alla
+     sua misura in «dura» secondi, invece di cadere dal cielo, e raggiunge il suo posto correndo: al massimo «svelto»
+     volte la sua velocità, mai di più (Alex, 27/12: «hanno una corsa super veloce»). Di schiena costeggia il pullman
+     finché non è «oltre» caselle più su del suo centro, poi rientra. */
+  porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.7, cerchio: 1.55, barra: 1,
+    esce: { su: [1.75, 1], giu: [-0.3, 1.3] }, fila: [0.45, 0.5] },
+  scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.5 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,
@@ -816,7 +817,7 @@ export const FIGURINE = {
   dondolo: 0.12,
   alzaVolo: 0.5,
   luce: 0.92,
-  peso: { curva: 0.74, pullman: 1.3, babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
+  peso: { curva: 0.74, pullman: 1.13, babboni: 1.15, nanni: 1.15, pasolini: 1.15 },
   veicoli: ['babboni', 'nanni', 'pasolini'],
   ritmo: [7, 11],
   fpsColpo: 13,

@@ -6,7 +6,7 @@
    terra, passo che sale e scende, schiaccia e allunga, polvere dietro i piedi e le ruote. Tutto dipende solo dal tempo
    che passa, mai da numeri a caso: la stessa partita si vede sempre uguale. */
 import * as T from 'three';
-import { FIGURINE, VISTA, CARTE, CLASSI } from '../sim/config.js';
+import { FIGURINE, VISTA, CARTE, CLASSI, VELOCITA, PASSI_SECONDO } from '../sim/config.js';
 
 const F = FIGURINE;
 const fogli = new Map();
@@ -142,7 +142,7 @@ export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) 
     radice, corpo, immagine, materiale, mappa, lato, statura, piano, tipo: 'figurina', vola: inVolo, mezzo: F.veicoli.includes(idCard),
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
-    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, via: null,
+    porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, esce: null, via: null,
     extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
@@ -277,9 +277,22 @@ export function apriPorta(f) {
   spintaFigurina(f, 1);
   sbuffo(f); sbuffo(f);
 }
-/* Chi è appena sceso cresce fino alla sua misura e va dalla porta del pullman al suo posto. dx e dz: dov'è la porta
-   rispetto a lui, in caselle. Si sposta solo il disegno (f.via, che la vista somma alla posizione), non l'unità. */
-export function natoFigurina(f, dx, dz) { f.nato = 0; f.porta0 = [dx, dz]; f.via = [dx, dz]; f.corpo.scale.setScalar(F.scende.da); }
+/* Chi è appena sceso cresce fino alla sua misura e va dalla porta del pullman al suo posto. x e z: dov'è la porta sul
+   campo, in caselle; fine: fin dove costeggia il pullman verso l'alto prima di rientrare, null se esce già davanti.
+   Si sposta solo il disegno (f.via, che la vista somma alla posizione), non l'unità. */
+export function natoFigurina(f, x, z, fine) { f.nato = 0; f.esce = { x, z, fine }; f.corpo.scale.setScalar(F.scende.da); }
+
+/* La strada dalla porta al posto vero (x, z) dell'unità, che intanto cammina già a v caselle al secondo: il disegno la
+   insegue senza passare «svelto» volte la sua velocità. Restituisce la velocità del disegno, che muove le gambe. */
+export function inseguiPosto(f, x, z, v, dt) {
+  const e = f.esce, lungo = e.fine != null && e.z > e.fine;
+  const dx = lungo ? 0 : x - e.x, dz = (lungo ? e.fine : z) - e.z, d = Math.hypot(dx, dz);
+  const corsa = F.scende.svelto * Math.max(v, VELOCITA.veloce * PASSI_SECONDO / 1000), fa = Math.min(d, corsa * dt);
+  if (d > 0) { e.x += dx / d * fa; e.z += dz / d * fa; }
+  if (!lungo && fa === d) { f.esce = null; f.via = null; return v; }
+  f.via = [e.x - x, e.z - z];
+  return corsa;
+}
 
 // Quando la figura esce di scena, i suoi sbuffi se ne vanno con lei.
 export function lasciaFigurina(f) {
@@ -301,10 +314,7 @@ export function animaFigurina(f, v, dt) {
     f.nato += dt;
     const k = Math.min(1, f.nato / F.scende.dura);
     f.corpo.scale.setScalar(F.scende.da + (1 - F.scende.da) * k);
-    // prima avanza lungo il fianco del pullman, poi rientra in fila
-    const s = Math.min(1, f.nato / F.scende.strada), g = F.scende.largo, rientra = Math.max(0, (s - g) / (1 - g));
-    f.via = [f.porta0[0] * (1 - rientra * rientra * (3 - 2 * rientra)), f.porta0[1] * Math.max(0, 1 - s / g)];
-    if (s === 1) { f.nato = null; f.via = null; }
+    if (k === 1) f.nato = null;
   }
   if (f.lampo > 0) {
     f.lampo = Math.max(0, f.lampo - dt);
