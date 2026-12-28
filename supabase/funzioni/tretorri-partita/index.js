@@ -10,7 +10,8 @@
    esito }] } con la chiave segreta nell'intestazione x-segreto: la chiave vera sta solo nei segreti di Cloudflare, nel
    database c'è la sua impronta (tretorri_srv_chiave_ok). Mai nel repository. Prima del via, con la stessa chiave, la
    stanza chiede { azione: 'livelli', ids: [id, id] } → { livelli: [{ carta: livello } o null, ...] }.
-   Il negozio (PR 3a): { azione: 'negozio' } → { casse: { nome: { prodotto, probabilita } }, oggi };
+   Il negozio (PR 3a): { azione: 'negozio' } → { casse: { nome: { prodotto, probabilita } }, oggi, rimborsi } (rimborsi:
+   le casse di questo giocatore rimborsate da poco); dopo la risposta parte, ogni tanto, il giro dei rimborsi;
    { azione: 'compra', piattaforma, ricevuta } → { cassa, progresso, finisci } dopo il controllo con lo store
    (gia: true se quell'acquisto era già stato consegnato; consumato: true se il server l'ha già consumato con lo
    store, così si può ricomprare); finisci: il telefono può chiudere la transazione con lo
@@ -18,9 +19,9 @@
    Chi chiama lo dice il database (tretorri_chi_sono(), col token di chi gioca: solo proprietario e tester); il resto
    lo scrive con la chiave del server (tretorri_srv_stato e tretorri_srv_scrivi, solo service_role). Le regole sono in
    regole.js. Si pubblica impacchettata: node scripts/funzione.mjs (docs/RICETTE.md). */
-import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, cassaDi, statoDa, datiDa } from './regole.js';
-import { verificaGoogle, consumaGoogle } from './google.js';
-import { verificaApple } from './apple.js';
+import { inizia, chiudi, chiudiDiretta, azione, livelliGiocati, negozio, consegna, rimborsa, cassaDi, statoDa, datiDa } from './regole.js';
+import { verificaGoogle, consumaGoogle, rimborsatiGoogle } from './google.js';
+import { verificaApple, rimborsatiApple } from './apple.js';
 import { HOME_NUOVA as H } from '../../../src/config.js';
 
 const CORS = {
@@ -149,7 +150,47 @@ async function consegnaCassa(K, fetchFn, chi, d, env, verificatori) {
   return { errore: 'occupato' };
 }
 
-export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFICATORI, consumatori = CONSUMATORI) {
+/* Gli store a cui si chiede quali acquisti sono stati rimborsati (Alex, 28/12): per piattaforma una funzione
+   (transazioni, env, fetchFn) che torna i numeri di quelli rimborsati, o null se non si è potuto chiedere. Google dà
+   l'elenco di tutta l'app; ad Apple si chiede una transazione per volta. */
+export const RIMBORSI = { google: (_, env, fetchFn) => rimborsatiGoogle(env, fetchFn), apple: rimborsatiApple };
+
+/* Il giro dei rimborsi: al massimo uno ogni HOME_NUOVA.negozio.rimborsi.ore, il turno lo dà il database. Di ogni
+   acquisto rimborsato si toglie dal progresso quello che la cassa aveva dato e l'acquisto diventa «rimborsato», insieme:
+   così esce anche dagli incassi e dalla parte dei giocatori. Non ferma mai chi sta giocando: gli errori restano scritti
+   nell'esito del giro (tretorri_controlli). */
+export async function giroRimborsi(K, fetchFn, env, store = RIMBORSI) {
+  const R = H.negozio.rimborsi;
+  const turno = await rpc(K, fetchFn, 'tretorri_srv_rimborsi_turno', { p_ore: R.ore, p_dal: R.dal, p_giorni: R.giorni, p_massimo: R.massimo });
+  if (!turno) return null;
+  const esito = {};
+  for (const [piattaforma, chiedi] of Object.entries(store)) {
+    try {
+      const numeri = await chiedi(turno[piattaforma] || [], env, fetchFn);
+      if (!numeri) { esito[piattaforma] = 'niente risposta'; continue; }
+      const righe = numeri.length ? await rpc(K, fetchFn, 'tretorri_srv_rimborsi_di', { p_piattaforma: piattaforma, p_transazioni: [...new Set(numeri)], p_dal: R.dal }) : [];
+      let tolti = 0;
+      for (const a of righe || []) if (await togliAcquisto(K, fetchFn, a)) tolti++;
+      esito[piattaforma] = { rimborsati: (righe || []).length, tolti };
+    } catch (e) { esito[piattaforma] = `errore: ${String(e && e.message || e).slice(0, 80)}`; }
+  }
+  await rpc(K, fetchFn, 'tretorri_srv_rimborsi_esito', { p_esito: esito });
+  return esito;
+}
+// un acquisto rimborsato: progresso e acquisto si scrivono insieme; se intanto il telefono ha scritto, si riprova
+async function togliAcquisto(K, fetchFn, a) {
+  for (let giro = 0; giro < 3; giro++) {
+    // il profilo non c'è più: resta solo da segnare l'acquisto
+    const st = a.user ? await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: a.user }) : null;
+    const fatto = await rpc(K, fetchFn, 'tretorri_srv_rimborsa', { p_id: a.id, p_versione: st ? st.versione : null, p_dati: st ? rimborsa(st, a.contenuto) : null });
+    if (fatto) return !fatto.gia;
+  }
+  return false;
+}
+// su Supabase il giro va avanti dopo la risposta; altrove (le prove) lo si aspetta
+const dopo = (lavoro) => (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil ? void EdgeRuntime.waitUntil(lavoro) : lavoro);
+
+export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFICATORI, consumatori = CONSUMATORI, rimborsi = RIMBORSI) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return risposta({ errore: 'metodo' }, 405);
   const segreto = req.headers.get('x-segreto');
@@ -173,7 +214,9 @@ export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFIC
     if (!chi) return risposta({ errore: 'accesso' }, 403);
     if (d.azione === 'negozio') {
       const st = await rpc(K, fetchFn, 'tretorri_srv_stato', { p_user: chi });
-      return risposta(negozio(st, await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi })));
+      const r = negozio(st, await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi }));
+      await dopo(giroRimborsi(K, fetchFn, env, rimborsi).catch(() => null));
+      return risposta(r);
     }
     if (d.azione === 'compra') {
       const c = await compra(K, fetchFn, chi, d, env, verificatori, consumatori);

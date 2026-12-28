@@ -1,5 +1,14 @@
 # Stato — Fantatitano Tre Torri
 
+## 28/12/2026
+- **Rimborsi delle casse (Alex, 28/12):** prima chi si faceva rimborsare da Apple o Google teneva le carte, e
+  l'acquisto contava ancora negli incassi e nel 10% dei giocatori. Ora il server se ne accorge da solo, senza niente da
+  impostare negli store: toglie monete, diamanti e carte di quella cassa, fa scendere le carte salite con quelle copie
+  e segna l'acquisto «rimborsato». Mai sotto zero, nessun debito. La home lo dice una volta (docs/RICETTE.md,
+  «Negozio»). Valgono gli acquisti dal 29/12: quelli delle prove di dicembre restano come sono.
+  Dopo il merge: rilanciare la 010, poi la 016, poi ripubblicare la funzione `tretorri-partita`. Il server delle
+  partite no: le regole della partita non cambiano.
+
 ## 27/12/2026
 - **La Curva e il Pullman (Alex, 27/12):** le prime carte coi tifosi, disegni nostri e nessuna persona vera: niente
   consenso, si usano da subito ed escono in buste e casse (`carteBase`).

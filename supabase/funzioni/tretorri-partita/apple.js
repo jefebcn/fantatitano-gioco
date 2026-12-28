@@ -46,6 +46,22 @@ export async function permessoApple(env, ora = Date.now()) {
   return permesso.token;
 }
 
+/* La transazione come la dà Apple (Get Transaction Info), prima dalla produzione e, se lì non c'è, dalla sandbox. null
+   se Apple non la conosce, non risponde o risponde con un'altra transazione. */
+async function transazioneApple(id, token, fetchFn) {
+  for (const base of [A.api, A.sandbox]) {
+    const r = await fetchFn(`${base}/inApps/v1/transactions/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    // Apple non conosce la transazione in produzione: si prova la sandbox
+    if (r.status === 404) continue;
+    if (!r.ok) return null;
+    const j = await r.json();
+    let t;
+    try { t = JSON.parse(daB64url(String(j.signedTransactionInfo || '').split('.')[1] || '')); } catch { return null; }
+    return t && String(t.transactionId) === id && t.bundleId === A.bundle ? t : null;
+  }
+  return null;
+}
+
 /** Controlla con Apple un acquisto: { transazione, prodotto, prova, prezzo, valuta, paese } se è vero, pagato e non
  *  rimborsato, se no null. prova: comprato nella sandbox, cioè TestFlight, tester o revisione. prezzo: quello pagato,
  *  in centesimi; Apple lo dà in millesimi della valuta. paese: il negozio, in tre lettere come lo scrive Apple. */
@@ -54,23 +70,32 @@ export async function verificaApple(ricevuta, env, fetchFn) {
   if (!/^[a-z0-9._]{1,100}$/.test(ricevuta.prodotto) || !/^\d{1,30}$/.test(ricevuta.transazione)) return null;
   const token = await permessoApple(env);
   if (!token) return null;
-  for (const base of [A.api, A.sandbox]) {
-    const r = await fetchFn(`${base}/inApps/v1/transactions/${ricevuta.transazione}`, { headers: { Authorization: `Bearer ${token}` } });
-    // Apple non conosce la transazione in produzione: si prova la sandbox
-    if (r.status === 404) continue;
-    if (!r.ok) return null;
-    const j = await r.json();
-    let t;
-    try { t = JSON.parse(daB64url(String(j.signedTransactionInfo || '').split('.')[1] || '')); } catch { return null; }
-    if (!t || String(t.transactionId) !== ricevuta.transazione || t.bundleId !== A.bundle || t.productId !== ricevuta.prodotto) return null;
-    // solo consumabili, e non rimborsati o revocati
-    if (t.type !== 'Consumable' || t.revocationDate) return null;
-    const prezzo = Number.isInteger(t.price) && t.price >= 0 ? Math.round(t.price / 10) : null;
-    return {
-      transazione: String(t.transactionId), prodotto: t.productId, prova: t.environment !== 'Production', prezzo,
-      valuta: typeof t.currency === 'string' ? t.currency.slice(0, 3) : null,
-      paese: typeof t.storefront === 'string' ? t.storefront.slice(0, 3) : null,
-    };
+  const t = await transazioneApple(ricevuta.transazione, token, fetchFn);
+  if (!t || t.productId !== ricevuta.prodotto) return null;
+  // solo consumabili, e non rimborsati o revocati
+  if (t.type !== 'Consumable' || t.revocationDate) return null;
+  const prezzo = Number.isInteger(t.price) && t.price >= 0 ? Math.round(t.price / 10) : null;
+  return {
+    transazione: String(t.transactionId), prodotto: t.productId, prova: t.environment !== 'Production', prezzo,
+    valuta: typeof t.currency === 'string' ? t.currency.slice(0, 3) : null,
+    paese: typeof t.storefront === 'string' ? t.storefront.slice(0, 3) : null,
+  };
+}
+
+/** Di queste transazioni già consegnate, quelle che Apple ha poi rimborsato o revocato (Alex, 28/12): Apple mette la data
+ *  del rimborso (revocationDate) sulla transazione. null senza i segreti; una transazione a cui Apple non risponde non
+ *  conta come rimborsata, si richiede a un altro giro. null anche se Apple non ha risposto a nessuna: vuol dire che c'è
+ *  qualcosa che non va, per esempio la chiave. */
+export async function rimborsatiApple(transazioni, env, fetchFn) {
+  const token = await permessoApple(env);
+  if (!token) return null;
+  const fuori = [];
+  let risposte = 0;
+  for (const id of transazioni) {
+    if (!/^\d{1,30}$/.test(String(id))) continue;
+    const t = await transazioneApple(String(id), token, fetchFn).catch(() => null);
+    if (t) risposte++;
+    if (t && t.revocationDate) fuori.push(String(id));
   }
-  return null;
+  return transazioni.length && !risposte ? null : fuori;
 }

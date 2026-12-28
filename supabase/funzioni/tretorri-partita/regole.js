@@ -14,6 +14,7 @@
    - negozio e consegna (PR 3a): le casse con le probabilità per questo giocatore, e la consegna di una cassa pagata
      (l'acquisto l'ha già controllato index.js con lo store; qui niente tetto del giorno: un pagamento fatto si
      consegna sempre, il tetto spegne il tasto prima del pagamento).
+   - rimborsa (Alex, 28/12): il progresso senza quello che aveva dato una cassa rimborsata dallo store.
    - azione: buste (avvia, subito, apri), premi del cammino, salire di livello, mazzi, premi delle missioni.
    - missioni (Alex, 26/12): le conta il server con la sua ora; una partita rifiutata, abbandonata o in cui ci si è
      arresi non conta. */
@@ -101,7 +102,7 @@ export const cassaDi = (prodotto) => Object.keys(H.casse).find((n) => H.casse[n]
 export function negozio(st, neg) {
   const S = statoDa(st), V = vendibili(neg && neg.vendibili);
   const casse = Object.fromEntries(Object.keys(H.casse).map((n) => [n, { prodotto: H.casse[n].prodotto, probabilita: N.probabilita(S, n, V) }]));
-  return { casse, oggi: (neg && neg.oggi) | 0 };
+  return { casse, oggi: (neg && neg.oggi) | 0, rimborsi: neg && Array.isArray(neg.rimborsi) ? neg.rimborsi : [] };
 }
 /** La consegna di una cassa pagata: la apre nel progresso. Torna il piano (con l'acquisto da registrare) o un errore. */
 export function consegna(st, acquisto, neg, caso) {
@@ -110,6 +111,14 @@ export function consegna(st, acquisto, neg, caso) {
   const S = statoDa(st);
   const d = N.apriCassa(S, nome, caso, vendibili(neg && neg.vendibili));
   return { ...piano(S, [], null, { cassa: d }), acquisto: { ...acquisto, contenuto: d } };
+}
+
+/** Un acquisto rimborsato dallo store: il progresso senza quello che la cassa aveva dato. Passa da N.leggi, così un mazzo
+    con una carta da trovare che non c'è più torna al mazzo iniziale. */
+export function rimborsa(st, contenuto) {
+  const S = statoDa(st);
+  N.togliCassa(S, contenuto);
+  return datiDa(statoDa({ ...st, dati: datiDa(S) }));
 }
 
 /**

@@ -9,11 +9,12 @@
 -- consegna una volta sola, anche se il telefono lo manda due volte o la rete cade a metà.
 --
 --  1. tretorri_acquisti: un acquisto consegnato (piattaforma, transazione, prodotto, cosa c'era dentro). Il numero
---     della transazione è unico per piattaforma. stato: 'consegnato' (o 'rimborsato', solo registrato al lancio).
+--     della transazione è unico per piattaforma. stato: 'consegnato' o 'rimborsato' (dalla 016).
 --     Quando un profilo si cancella, i suoi acquisti restano senza nome (user_id null): il numero resta per non
 --     consegnare due volte, nessun dato della persona (trigger su profiles, vedi sotto).
 --  2. tretorri_srv_negozio(user): le carte vendibili (player_id dei giocatori veri con l'ultima adesione «aderisco»,
---     consenso commerciale, maggiorenni, verificati, non ritirati) e quante casse ha preso nelle ultime 24 ore.
+--     consenso commerciale, maggiorenni, verificati, non ritirati), quante casse ha preso nelle ultime 24 ore e quelle
+--     che gli sono state rimborsate negli ultimi 30 giorni.
 --     Il consenso commerciale vale solo dal testo p3 in poi (Alex, 19/12): la casella `sponsor` c'era già sulle
 --     adesioni v1 di ottobre, ma lì voleva dire sponsor e premi, non casse a pagamento (app, migrazione 111).
 --  3. tretorri_srv_compra(...): scrive insieme il progresso nuovo e l'acquisto; se quella transazione c'è già non
@@ -40,6 +41,9 @@ alter table public.tretorri_acquisti add column if not exists prezzo integer che
 alter table public.tretorri_acquisti add column if not exists valuta text check (length(valuta) <= 3);
 alter table public.tretorri_acquisti add column if not exists paese text check (length(paese) <= 3);
 alter table public.tretorri_acquisti add column if not exists quota integer check (quota between 0 and 100);
+-- per i rimborsi (Alex, 28/12, vedi la 016): quando è stato rimborsato e quando si è chiesto l'ultima volta allo store
+alter table public.tretorri_acquisti add column if not exists rimborsato_at timestamptz;
+alter table public.tretorri_acquisti add column if not exists controllato_at timestamptz;
 alter table public.tretorri_acquisti enable row level security;
 revoke all on public.tretorri_acquisti from public, anon, authenticated;
 
@@ -56,7 +60,10 @@ language sql stable security definer set search_path = public as $$
         -- testo p3, p4 o successivo, e registrato fra i testi dei consensi
         and a.versione ~ '^p([3-9]|[1-9][0-9]+) · '
         and exists (select 1 from public.consensi_testi t where t.versione = a.versione)), '[]'::jsonb),
-    'oggi', (select count(*) from public.tretorri_acquisti c where c.user_id = p_user and c.creato_at > now() - interval '24 hours'));
+    'oggi', (select count(*) from public.tretorri_acquisti c where c.user_id = p_user and c.creato_at > now() - interval '24 hours'),
+    -- le casse rimborsate negli ultimi 30 giorni, che la home dice una volta a chi le aveva comprate
+    'rimborsi', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'cassa', c.contenuto->>'cassa') order by c.rimborsato_at)
+        from public.tretorri_acquisti c where c.user_id = p_user and c.stato = 'rimborsato' and c.rimborsato_at > now() - interval '30 days'), '[]'::jsonb));
 $$;
 
 create or replace function public.tretorri_srv_compra(p_user text, p_versione integer, p_dati jsonb, p_acquisto jsonb)

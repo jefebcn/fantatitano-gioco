@@ -174,6 +174,14 @@ export const HOME_NUOVA = {
         SM: { valuta: 'EUR', piccola: 199, media: 499, grande: 999 },
       },
     },
+    /* rimborsi (Alex, 28/12): il server chiede agli store quali acquisti sono stati rimborsati e toglie dal progresso
+       quello che la cassa aveva dato (togliCassa in stato.js). ore: ogni quante ore al massimo si fa il giro, quando
+       qualcuno apre la home; dal: contano solo gli acquisti fatti da qui in poi, quelli delle prove di dicembre restano
+       come sono; giorni: per quanto si continua a chiedere di un acquisto dell'App Store; massimo: quanti acquisti
+       dell'App Store si chiedono a ogni giro, prima quelli controllati da più tempo; pagine: quante pagine al massimo
+       dell'elenco di Google, che da solo copre gli ultimi 30 giorni. A chi ha avuto il rimborso la home lo dice una
+       volta sola per telefono. */
+    rimborsi: { ore: 3, dal: '2026-12-29T00:00:00Z', giorni: 120, massimo: 30, pagine: 5 },
   },
   perArena: .15,
   diamantiOra: 10,
