@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fogli dei fotogrammi</title>
+<style>
+  body { margin: 0; background: #fff; color: #1d1630; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  nav a { display: inline-block; margin: 0 8px 8px 0; padding: 8px 14px; border-radius: 10px; background: #efeaff; color: #4a2bd6; text-decoration: none; }
+  nav a.ora { background: #4a2bd6; color: #fff; }
+  section { border-top: 2px solid #e4dcff; margin-top: 24px; }
+  pre { white-space: pre-wrap; background: #f6f4fc; padding: 14px; border-radius: 10px; font: 14px/1.5 ui-monospace, monospace; }
+  button { padding: 10px 16px; border: 0; border-radius: 10px; background: #4a2bd6; color: #fff; font: inherit; cursor: pointer; margin: 4px 8px 4px 0; }
+  img { max-width: 100%; display: block; }
+  .sola { height: 100vh; width: 100vw; object-fit: contain; background: #fff; }
+</style>
+</head>
+<body>
+<script type="module">
+/* Per disegnare i fogli dei fotogrammi con Gemini (Alex, 28/12): per ogni personaggio la sua tavola su fondo bianco, le
+   guide con le pose e il testo da incollare. ?p=fusco apre un personaggio; ?p=fusco&vedi=personaggio (o il nome di una
+   guida) mostra solo quell'immagine a tutto schermo. Le tavole vengono dal bucket, le guide stanno in fogli/guide. */
+const BUCKET = 'https://nskgzpbcssnpfuxmbepa.supabase.co/storage/v1/object/public/personaggi/figurine/';
+const MEZZO = (cosa) => `Il mezzo grigio della guida va sostituito con ${cosa} del personaggio, sempre uguale in tutte le figure.`;
+const VOLO = (cosa) => `Il personaggio è in aria. ${cosa} si vedono sempre e cambiano un poco posizione da una colonna all'altra.`;
+const CHI = {
+  fusco: { nome: 'Fusco', file: 'fusco_v1', muove: 'camminata', colpisce: 'colpo-braccio', colpo: 'lancia una magia con la bacchetta, che tiene nella mano destra' },
+  ulizio: { nome: 'Ulizio', file: 'ulizio_v1', muove: 'camminata', colpisce: 'colpo-calcio', colpo: 'calcia il pallone con la panna, mentre tiene la torta in alto con una mano' },
+  bernardi: { nome: 'Bernardi', file: 'bernardi_v1', muove: 'camminata', colpisce: 'colpo-arco', colpo: 'tira una freccia con l\'arco' },
+  prandelli: { nome: 'Prandelli', file: 'prandelli_v1', muove: 'camminata', colpisce: 'colpo-pistole', colpo: 'spara con le due pistole da cowboy dei cartoni, con una fiammata nella colonna 4' },
+  tordella: { nome: 'Tordella', file: 'tordella_v2', colpisce: 'colpo-braccio', colpo: 'lancia il pallone con la mano destra' },
+  babboni: { nome: 'Babboni', file: 'babboni_v1', muove: 'mezzo-movimento', colpisce: 'mezzo-colpo', colpo: 'dalla moto lancia un pallone in avanti', in: MEZZO('la moto rossa') },
+  pasolini: { nome: 'Pasolini', file: 'pasolini_v1', muove: 'mezzo-movimento', colpisce: 'mezzo-colpo', colpo: 'dalla ruspa colpisce in avanti con la chiave inglese', in: MEZZO('la ruspa gialla') },
+  liverani: { nome: 'Liverani', file: 'liverani_v2', muove: 'mezzo-movimento', colpisce: 'mezzo-colpo', colpo: 'dall\'auto lancia il panino in avanti', in: MEZZO('l\'auto rossa') },
+  azzurro: { nome: 'Azzurro', file: 'azzurro_v1', muove: 'volo-movimento', colpisce: 'volo-colpo', colpo: 'calcia il pallone in volo', in: VOLO('Il deltaplano sopra la testa e le mani sulla barra') },
+  tito: { nome: 'Tito', file: 'tito_v1', muove: 'volo-movimento', colpisce: 'volo-colpo', colpo: 'calcia in volo il pallone, che prende una fiamma verde nella colonna 4', in: VOLO('Le ali e la coda') },
+  nanni: { nome: 'Nanni', file: 'nanni_v2', muove: 'nuvola-movimento', colpisce: 'nuvola-colpo', colpo: 'carica una sfera di energia azzurra tra le mani e la spara in avanti', in: 'La base ovale della guida va sostituita con la nuvola del personaggio, sempre uguale in tutte le figure.' },
+};
+
+const testo = (c, tipo) => {
+  const cade = tipo === 'esulta-cade', n = cade ? 12 : 30, righe = cade ? 2 : 5;
+  return [
+    `Ti allego due immagini. Immagine 1: IL PERSONAGGIO, un cartone animato. Immagine 2: LA GUIDA, un manichino grigio con ${n} pose in 6 colonne e ${righe} righe.`,
+    'Ridisegna la guida mettendo il personaggio al posto del manichino. In ogni cella copia ESATTAMENTE la posa di gambe, braccia e corpo e la direzione del manichino che sta in quella cella. Il manichino serve solo per le pose: non copiare il suo aspetto, il suo colore grigio o le sue proporzioni.',
+    'Il personaggio resta sempre identico all\'immagine 1: stesso viso, capelli, vestiti, accessori, colori, proporzioni e stile a cartone con contorno scuro.',
+    `Se tiene un oggetto, lo tiene SEMPRE nella stessa mano, ben visibile, in tutte e ${n} le figure.`,
+    c.in,
+    cade ? 'Riga 1: esulta saltando. Riga 2: viene colpito, cade e resta a terra. Sempre di fronte.'
+      : 'Le righe: 1 di fronte, 2 tre quarti di fronte verso destra, 3 di lato verso destra, 4 tre quarti di schiena verso destra, 5 di schiena.',
+    tipo === c.colpisce ? `Il colpo è: ${c.colpo}. La colonna 3 è la carica massima, la colonna 4 è il momento del colpo.` : null,
+    `${n} figure intere, tutte della stessa grandezza, una al centro di ogni cella, senza toccarsi. Sfondo bianco puro. Nessuna ombra, terreno, scritta, numero o linea di griglia. Niente tagliato ai bordi. Immagine orizzontale ${cade ? '3:1' : '5:4'}, massima risoluzione.`,
+  ].filter(Boolean).join('\n\n');
+};
+
+const el = (nome, cose = {}, ...figli) => { const e = Object.assign(document.createElement(nome), cose); e.append(...figli); return e; };
+const Q = new URLSearchParams(location.search), id = CHI[Q.get('p')] ? Q.get('p') : 'fusco', c = CHI[id], vedi = Q.get('vedi');
+const TIPI = [[c.muove, 'movimento'], [c.colpisce, 'colpo'], ['esulta-cade', 'esulta e cade']].filter(([t]) => t);
+const guida = (t) => `guide/${t}.png`, tavola = BUCKET + c.file + '.webp';
+
+/* Copia un'immagine negli appunti, su fondo bianco e in PNG, il solo formato che gli appunti accettano. */
+async function copiaImmagine(url, tasto) {
+  const png = (async () => {
+    const b = await createImageBitmap(await (await fetch(url)).blob());
+    const t = el('canvas', { width: b.width, height: b.height }), x = t.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(b, 0, 0);
+    return new Promise((ok) => t.toBlob(ok, 'image/png'));
+  })();
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); tasto.textContent = 'Copiata'; } catch { tasto.textContent = 'Non riesco a copiarla'; }
+}
+
+if (vedi) {
+  const giusta = vedi === 'personaggio' ? tavola : TIPI.some(([t]) => t === vedi) ? guida(vedi) : tavola;
+  document.body.append(el('img', { className: 'sola', src: giusta, alt: vedi }));
+} else {
+  const m = el('main', {}, el('h1', { textContent: 'Fogli dei fotogrammi' }));
+  m.append(el('nav', {}, ...Object.entries(CHI).map(([k, v]) => el('a', { href: `?p=${k}`, textContent: v.nome, className: k === id ? 'ora' : '' }))));
+  const tp = el('button', { textContent: 'Copia il personaggio' }); tp.onclick = () => copiaImmagine(tavola, tp);
+  m.append(el('section', {}, el('h2', { textContent: `Immagine 1: ${c.nome}` }), tp, el('a', { href: `?p=${id}&vedi=personaggio`, textContent: 'Apri a tutto schermo' }), el('img', { src: tavola, alt: c.nome, width: 600 })));
+  TIPI.forEach(([t, nome], i) => {
+    const p = testo(c, t), tg = el('button', { textContent: 'Copia la guida' }), tt = el('button', { textContent: 'Copia il testo' });
+    tg.onclick = () => copiaImmagine(guida(t), tg);
+    tt.onclick = async () => { await navigator.clipboard.writeText(p); tt.textContent = 'Copiato'; };
+    m.append(el('section', { id: `foglio-${i + 1}` }, el('h2', { textContent: `Foglio ${i + 1}: ${nome}` }), tg, tt, el('a', { href: `?p=${id}&vedi=${t}`, textContent: 'Apri la guida a tutto schermo' }), el('img', { src: guida(t), alt: `guida ${t}`, width: 420 }), el('pre', { textContent: p })));
+  });
+  document.body.append(m);
+}
+</script>
+</body>
+</html>
