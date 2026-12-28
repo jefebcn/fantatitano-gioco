@@ -49,8 +49,11 @@ srv.listen(0, async () => {
     const m = await t.evaluate(() => ({ mandati: window.__mandati, coda: JSON.parse(localStorage.getItem('tretorri.coda') || '[]') }));
     ok(m.mandati.some((x) => x.e === 'home' && x.p === 'android') && m.mandati.some((x) => x.e === 'partita_fine'), `momenti non mandati: ${JSON.stringify(m.mandati)}`);
     ok(m.coda.length === 1 && m.coda[0].e === 'busta_aperta', `la coda non tiene solo quello rimasto per la rete: ${JSON.stringify(m.coda)}`);
-    ok(!!(await t.$('.su [data-segnala]')), 'il tester non ha il tasto Segnala');
-    await t.tap('.su [data-segnala]'); await t.waitForTimeout(400);
+    // «Segnala» sta nelle Impostazioni (Alex, 28/12)
+    await t.tap('.su [data-impostazioni]'); await t.waitForTimeout(300);
+    ok(!!(await t.$('.fin [data-fa="segnala"]')), 'il tester non ha il tasto Segnala');
+    if (foto) await t.screenshot({ path: path.join(foto, 'beta-impostazioni.png') });
+    await t.tap('.fin [data-fa="segnala"]'); await t.waitForTimeout(400);
     await t.fill('.fin .segnala-testo', 'Il ponte sparisce');
     if (foto) await t.screenshot({ path: path.join(foto, 'beta-segnala.png') });
     await t.tap('.fin [data-fa="manda"]'); await t.waitForTimeout(500);
@@ -60,7 +63,8 @@ srv.listen(0, async () => {
     ok(!(await t.$('#p-premi [data-fa="misure"]')), 'il tester vede le misure');
     // 2. chi non è ammesso
     const f = await pagina('fuori');
-    ok(!(await f.$('.su [data-segnala]')) && (await f.evaluate(() => window.__mandati.length)) === 0, 'chi non è ammesso segnala o manda misure');
+    await f.tap('.su [data-impostazioni]'); await f.waitForTimeout(300);
+    ok(!(await f.$('.fin [data-fa="segnala"]')) && (await f.evaluate(() => window.__mandati.length)) === 0, 'chi non è ammesso segnala o manda misure');
     // 3. il proprietario
     const p = await pagina('proprietario');
     await p.tap('nav .tab[data-va="premi"]'); await p.waitForTimeout(700);

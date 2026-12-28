@@ -46,12 +46,13 @@ h2{font:400 18px/1.1 var(--titoli);letter-spacing:.5px;text-transform:uppercase}
 .su{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(rgba(16,22,90,.55),rgba(16,22,90,.25))}
 .io{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .liv{width:42px;height:42px;flex:none;border-radius:11px;background:linear-gradient(var(--viola-chiaro),var(--viola));display:grid;place-items:center;font:400 22px var(--titoli);box-shadow:inset 0 2px 0 var(--luce),0 3px 0 var(--viola-scuro);-webkit-text-stroke:2px var(--viola-scuro);paint-order:stroke fill}
-.chi{min-width:0}
+.chi{min-width:0;flex:1;overflow:hidden}
 /* il nome resta su una riga, coi puntini se è lungo: con la casetta per Fantatitano la barra non deve crescere */
 .io b{display:block;font:800 15px var(--testi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .io small{white-space:nowrap}
 /* sui telefoni stretti un po' meno spazio fra le cose della barra, perché il nome entri intero */
-@media (max-width:380px){.su{gap:5px;padding-left:8px;padding-right:8px}}
+@media (max-width:430px){.su{gap:5px;padding-left:8px;padding-right:8px}.io{gap:6px}.su .liv{width:36px;height:36px;font-size:19px}.su .saldo{height:30px;padding-right:8px;gap:2px;font-size:13px}.su .saldo img{width:22px;height:22px}}
+@media (max-width:340px){.su{gap:3px;padding-left:5px;padding-right:5px}.io{gap:4px}.su .liv{width:32px;height:32px}.su .saldo{padding:0 6px 0 2px;font-size:12px}.su .saldo img{width:18px;height:18px}}
 .io small{display:flex;align-items:center;gap:4px;font:800 12px var(--testi);color:var(--oro-chiaro)}
 .io small img{width:16px;height:16px}
 .saldo{display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 3px;border-radius:16px;background:rgba(0,0,0,.45);font:800 14px var(--testi);box-shadow:inset 0 0 0 1px var(--cornice);white-space:nowrap}

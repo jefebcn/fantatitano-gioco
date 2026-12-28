@@ -99,6 +99,18 @@ srv.listen(0, async () => {
     const casa = await pg.evaluate(() => { const c = document.querySelector('.su .casa'), su = document.querySelector('.su'), r = c && c.getBoundingClientRect();
       return c && { href: c.href, fuori: c.target, primo: su.firstElementChild === c, visibile: r.width >= 30 && r.left >= 0, larga: su.scrollWidth <= su.clientWidth + 1 }; });
     ok(casa && /^https:\/\/fantatitano\.site\/#\/$/.test(casa.href) && casa.fuori === '' && casa.primo && casa.visibile && casa.larga, `${M}: la casetta per Fantatitano ${JSON.stringify(casa)}`);
+    // nome, coppe e saldi non si toccano, nemmeno con numeri grandi e un nome lungo (Alex, 28/12: le coppe finivano sotto le monete)
+    const barra = await pg.evaluate(() => { const S = window.__nuova.stato(), era = [S.nome, S.monete, S.diamanti, S.coppe], fuori = [];
+      for (const [nome, monete, diamanti, coppe] of [['Hamilton', 2672, 236, 160], ['Un nome molto lungo', 99999, 9999, 12345], ['Jo', 1234567, 100, 0]]) {
+        Object.assign(S, { nome, monete, diamanti, coppe }); window.__nuova.avanti(0);
+        const q = [...document.querySelectorAll('.su .casa, .su .liv, .su .chi, .su .saldo, .su [data-impostazioni]')].map((e) => e.getBoundingClientRect());
+        q.forEach((r, i) => { if (i && r.left < q[i - 1].right - 10.5) fuori.push(`${nome}: ${i}`); });
+        const c = document.querySelector('.su .chi'), n = c.querySelector('small');
+        if (n.scrollWidth > c.clientWidth || c.clientWidth < 44) fuori.push(`${nome}: coppe tagliate, ${c.clientWidth}px`);
+        if (nome === 'Hamilton' && c.querySelector('b').scrollWidth > c.clientWidth) fuori.push('il nome non ci sta');
+      }
+      [S.nome, S.monete, S.diamanti, S.coppe] = era; window.__nuova.avanti(0); return fuori; });
+    ok(!barra.length, `${M}: barra in alto ${JSON.stringify(barra)}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-fantasy-${M}.png` });
     await pg.evaluate(() => window.__nuova.fantasy([{ lega: '<b>Titano</b>', attiva: true, giornata: 14, scade_at: new Date(Date.now() + 5 * 3600000).toISOString(), fatta: true }]));
     const fs2 = await pg.evaluate(() => { const e = document.querySelector('#p-gioca .fantasy'); return { testo: e.innerText.replace(/\s+/g, ' '), href: e.href, html: !!e.querySelector('b b') }; });
@@ -223,6 +235,8 @@ srv.listen(0, async () => {
     for (const g of await pg.evaluate(misura, '#p-mazzo')) guai.push(`${M} sostituzione: ${g}`);
     if (out) await pg.screenshot({ path: `${out}/nuova-sostituzione-${M}.png` });
     const esce = await pg.evaluate((p) => window.__nuova.stato().mazzi[0][p], Number(guida.posto));
+    // il mazzo torna su scorrendo piano: si tocca la carta quando è arrivato, non mentre passa sotto la barra
+    await pg.waitForFunction(() => document.querySelector('#p-mazzo').scrollTop === 0, null, { timeout: 5000 }).catch(() => guai.push(`${M}: il mazzo non torna su per scegliere chi esce`));
     await pg.tap(`#p-mazzo [data-posto="${guida.posto}"]`, { force: true }); await pg.waitForSelector('#p-mazzo .cambiata');
     S = await pg.evaluate(() => window.__nuova.stato());
     ok(S.mazzi[0][Number(guida.posto)] === fuori && !S.mazzi[0].includes(esce), `${M}: la carta non è entrata al posto consigliato (${S.mazzi[0]})`);

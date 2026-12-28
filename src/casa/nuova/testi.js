@@ -7,6 +7,8 @@ export const T = {
   titolo: 'Titan Deck · Fantatitano (prova)',
   num, dec,
   livello: (n) => `Livello ${n}`,
+  // un saldo nella barra in alto: intero fino a 99.999, poi in migliaia (123 mila diventa 123K)
+  corto: (n) => (n < 100000 ? num(n) : n < 1e6 ? `${Math.floor(n / 1000)}K` : `${(Math.floor(n / 1e5) / 10).toLocaleString('it-IT')}M`),
   monete: 'Monete', diamanti: 'Diamanti', coppe: 'Coppe', nCoppe: (n) => `${num(n)} coppe`,
   sezioni: { premi: 'Premi', mazzo: 'Mazzo', gioca: 'Gioca', squadra: 'Squadra', eventi: 'Eventi' },
   gira: 'Gira il telefono in verticale',
