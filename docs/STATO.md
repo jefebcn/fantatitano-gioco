@@ -1,6 +1,17 @@
 # Stato — Fantatitano Tre Torri
 
 ## 28/12/2026
+- **Mercato del giorno (Alex, 28/12):** in cima a Premi, un regalo di 50 monete e cinque carte da comprare con le monete,
+  ognuna una volta al giorno; cambia a mezzanotte italiana. Prezzi: 10 copie di una comune 60 monete, 4 di una rara 80,
+  1 epica 80, 1 leggendaria 400 (`HOME_NUOVA.mercato`). Le offerte escono dal giorno, uguali per tutti, senza niente da
+  salvare; ognuno vede solo le carte che può già avere. Il server decide (`azione: 'mercato'`), nessun SQL nuovo.
+  - Le carte sono quelle vendibili delle casse: le monete stanno anche nelle casse a pagamento, quindi un giocatore
+    entra nel mercato solo col consenso commerciale (p3 o p4), da solo, appena c'è. Oggi: Babboni, Liverani (se già
+    trovato) e le sei carte senza persone.
+  - Prezzi simulati su sei mesi (4 partite al giorno): dopo una settimana avanzavano 3.600 monete. Chi compra le copie che
+    gli mancano è più avanti di quasi un livello dopo una settimana e di mezzo dopo un mese, pari dopo sei. Chi compra
+    tutto resta indietro, perché dopo il terzo mese mancano le monete: per questo la conferma dice se le copie servono.
+  - Dopo il merge va ripubblicata la funzione `tretorri-partita`; il server delle partite no.
 - **Rimborsi delle casse (Alex, 28/12):** prima chi si faceva rimborsare da Apple o Google teneva le carte, e
   l'acquisto contava ancora negli incassi e nel 10% dei giocatori. Ora il server se ne accorge da solo, senza niente da
   impostare negli store: toglie monete, diamanti e carte di quella cassa, fa scendere le carte salite con quelle copie

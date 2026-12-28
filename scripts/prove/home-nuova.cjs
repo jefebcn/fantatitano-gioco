@@ -237,6 +237,15 @@ srv.listen(0, async () => {
     ok(await pg.evaluate(() => document.querySelector('.tab.si').dataset.va) === 'premi', `${M}: scorrendo non si arriva a Premi`);
     for (const s of ['#p-premi', '#p-squadra', '#p-eventi']) for (const g of await pg.evaluate(misura, s)) guai.push(`${M} ${s}: ${g}`);
     if (out && w === 390) await pg.screenshot({ path: `${out}/nuova-premi-${M}.png` });
+    // il mercato (Alex, 28/12). Il regalo si prende una volta sola, una carta si compra dopo la conferma
+    const mA = await pg.evaluate(() => { const S = window.__nuova.stato(); S.monete = 1000; return { n: document.querySelectorAll('.mercato .offerta').length, carta: document.querySelectorAll('.mercato .offerta')[1].dataset.mercato }; });
+    await pg.tap('.mercato .regalo'); await pg.waitForTimeout(300);
+    const mB = await pg.evaluate(() => ({ monete: window.__nuova.stato().monete, spento: document.querySelector('.mercato .regalo').disabled }));
+    await pg.tap(`.mercato [data-mercato="${mA.carta}"]`); await pg.waitForTimeout(300);
+    const mC = await pg.evaluate(() => window.__nuova.stato().monete);
+    await pg.tap('#finestraN [data-fa="prendi"]'); await pg.waitForTimeout(400);
+    const mD = await pg.evaluate((k) => ({ monete: window.__nuova.stato().monete, copie: window.__nuova.stato().collezione[k].copie, spento: document.querySelector(`.mercato [data-mercato="${k}"]`).disabled, chiusa: document.querySelector('#finestraN').classList.contains('nas') }), mA.carta);
+    ok(mA.n === 6 && mB.monete > 1000 && mB.spento && mC === mB.monete && mD.monete < mC && mD.copie > 0 && mD.spento && mD.chiusa, `${M}: mercato ${JSON.stringify([mA, mB, mC, mD])}`);
     // le missioni (Alex, 26/12). Sei righe più le due buste, e quella fatta si prende con «Prendi» una volta sola
     const primaMi = await pg.evaluate(() => { const S = window.__nuova.stato(); S.missioni.giorno.fatte = { partite: 9 }; return S.monete; });
     await pg.evaluate(() => window.__nuova.avanti(0));

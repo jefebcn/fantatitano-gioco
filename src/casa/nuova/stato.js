@@ -17,6 +17,8 @@ export const VERSIONE = 2;
 // cosa si conta nelle missioni, e il nome del premio di chi le fa tutte e tre
 const COSE = ['partite', 'vittorie', 'corone', 'buste', 'livelli'];
 export const TUTTE = 'tutte';
+// le monete regalate dal mercato, tra le cose prese oggi
+export const GRATIS = 'gratis';
 
 /** Lo stato di chi apre il gioco per la prima volta. */
 export function nuovo() {
@@ -35,6 +37,8 @@ export function nuovo() {
     collezione: collezioneNuova(),
     // le missioni: a che giorno e a che settimana si è, quanto si è fatto e quali premi si sono presi
     missioni: { giorno: periodoNuovo(0), settimana: periodoNuovo(0) },
+    // il mercato: di che giorno è, e cosa si è già preso (GRATIS o la carta)
+    mercato: { n: 0, prese: [] },
   };
 }
 const periodoNuovo = (n) => ({ n, fatte: {}, prese: [] });
@@ -46,6 +50,11 @@ function missioniDa(m) {
     return { n: x.n, fatte: Object.fromEntries(fatte), prese: [0, 1, 2, TUTTE].filter((i) => Array.isArray(x.prese) && x.prese.includes(i)) };
   };
   return { giorno: una(m && m.giorno), settimana: una(m && m.settimana) };
+}
+// il mercato salvato, messo in ordine: un giorno intero, prese senza doppioni tra quelle che esistono
+function mercatoDa(m) {
+  if (!m || typeof m !== 'object' || !Number.isInteger(m.n)) return { n: 0, prese: [] };
+  return { n: m.n, prese: [GRATIS, ...CARTE].filter((k) => Array.isArray(m.prese) && m.prese.includes(k)) };
 }
 const collezioneNuova = () => Object.fromEntries(CARTE.map((k) => [k, { livello: 1, copie: 0 }]));
 // una collezione salvata, messa in ordine: tutte le carte, livelli tra 1 e il tetto, copie da zero in su
@@ -89,7 +98,7 @@ export function leggi(testo) {
        non vale, si torna al bot gentile delle prime partite e poi a quello dell'arena. Resta solo per le prove. */
     const livelloBot = null;
     return { ...n, ...s, partite: { ...n.partite, ...s.partite }, buste, mazzi, attivo, livelloBot, chiuse, chiuseNote: CHIUSE.slice(), premi, record,
-      collezione, missioni: missioniDa(s.missioni) };
+      collezione, missioni: missioniDa(s.missioni), mercato: mercatoDa(s.mercato) };
   } catch { return nuovo(); }
 }
 
@@ -213,6 +222,44 @@ export function prendiMissione(S, periodo, quale, ora, caso = Math.random) {
   const { monete, diamanti, xp } = m.premio, torri = livelloTorri(S);
   S.monete += monete; S.diamanti += diamanti; S.esperienza += xp;
   return { monete, diamanti, xp, busta: null, torri: livelloTorri(S) > torri ? livelloTorri(S) : null };
+}
+
+// ---------- il mercato del giorno (Alex, 28/12) ----------
+// un numero tra 0 e 1 sempre uguale per quel giorno e quella carta: il telefono e il server trovano le stesse offerte
+function sorte(giorno, k) {
+  let h = 2166136261;
+  for (const c of `${giorno}:${k}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917);
+  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+}
+/** Il mercato di oggi: { resta (millesimi al prossimo), gratis: { monete, presa }, offerte: [{ carta, rarita, quante,
+    prezzo, presa }] }. vendibili: le carte che possono uscire dalle casse, dal server. Restano fuori quelle che questo
+    giocatore non può ancora usare e quelle già al livello massimo. Più una rarità pesa, più spesso esce. */
+export function mercato(S, ora, vendibili) {
+  const q = quando(ora).giorno, M = H.mercato;
+  if (S.mercato.n !== q.n) S.mercato = { n: q.n, prese: [] };
+  const presa = (k) => S.mercato.prese.includes(k);
+  const posto = (k) => Math.log(1 - sorte(q.n, k)) / M.pesi[carta(k).rarita];
+  // una carta comprata oggi resta al suo posto anche se con quelle copie è arrivata al massimo
+  const carte = daCassa(S, vendibili).filter((k) => !daTrovare(S, k) && (prossimo(S, k) || presa(k)));
+  const offerte = carte.sort((a, b) => posto(b) - posto(a)).slice(0, M.offerte)
+    .sort((a, b) => H.rarita[carta(b).rarita] - H.rarita[carta(a).rarita] || (a < b ? -1 : 1))
+    .map((k) => { const r = carta(k).rarita; return { carta: k, rarita: r, quante: M.quante[r], prezzo: M.prezzo[r], presa: presa(k) }; });
+  return { resta: q.resta, gratis: { monete: M.gratis, presa: presa(GRATIS) }, offerte };
+}
+/** Prende dal mercato di oggi le monete regalate (GRATIS) o compra una carta: una volta sola al giorno. Torna
+    { monete } o { carta, quante, prezzo }, o null se non c'è, è già presa o le monete non bastano. */
+export function prendiMercato(S, cosa, ora, vendibili) {
+  const m = mercato(S, ora, vendibili);
+  if (cosa === GRATIS) {
+    if (m.gratis.presa) return null;
+    S.mercato.prese.push(GRATIS); S.monete += m.gratis.monete;
+    return { monete: m.gratis.monete };
+  }
+  const o = m.offerte.find((x) => x.carta === cosa);
+  if (!o || o.presa || S.monete < o.prezzo) return null;
+  S.mercato.prese.push(o.carta); S.monete -= o.prezzo; S.collezione[o.carta].copie += o.quante;
+  return { carta: o.carta, quante: o.quante, prezzo: o.prezzo };
 }
 
 /**

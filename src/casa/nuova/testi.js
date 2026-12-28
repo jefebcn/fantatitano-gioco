@@ -93,6 +93,16 @@ export const T = {
   torriNota: 'Salgono giocando: ogni partita dà esperienza.', torriMassimo: 'Sono al livello più alto.',
   servonoCopie: (n) => (n === 1 ? 'Manca ancora una carta: si trovano nelle buste.' : `Mancano ancora ${n} carte: si trovano nelle buste.`),
   servonoMonete: (n) => `Mancano ${n} monete.`,
+  // il mercato del giorno (Alex, 28/12)
+  mercatoTitolo: 'Mercato', mercatoTesto: 'Carte da comprare con le monete, una volta al giorno ciascuna.',
+  mercatoTra: (ms) => `Cambia tra ${T.tempo(ms)}`,
+  mercatoGratis: 'Gratis', mercatoRegalo: 'Regalo', mercatoPreso: 'Preso',
+  mercatoCompra: (n) => `Compra per ${num(n)}`,
+  mercatoQuante: (n, nome) => `${n} ${n === 1 ? 'copia' : 'copie'} di ${nome}`,
+  mercatoMancano: (n, livello) => `${n === 1 ? 'Ti manca 1 copia' : `Ti mancano ${n} copie`} per il livello ${livello}.`,
+  mercatoBastano: (livello) => `Per il livello ${livello} le copie le hai già: queste restano per i prossimi.`,
+  mercatoPoche: (n) => `Ti mancano ${num(n)} monete.`,
+  mercatoFatto: 'Il mercato si aggiorna: riprova.',
   // il negozio (PR 3a): casse a pagamento nelle app, con le probabilità prima di comprare
   negozioTitolo: 'Casse', negozioTesto: 'Buste aperte subito, con monete, diamanti e carte. Prima di comprare guarda le probabilità.',
   casse: { piccola: 'Cassa piccola', media: 'Cassa media', grande: 'Cassa grande' },

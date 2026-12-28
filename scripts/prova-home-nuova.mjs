@@ -347,6 +347,48 @@ ok(Object.keys(T.motivi).length >= 3 && P.ESITI.every((e) => T.esiti[e]), 'testi
   ok(JSON.stringify(rotto.missioni) === '{"giorno":{"n":5,"fatte":{"corone":2},"prese":[0,"tutte"]},"settimana":{"n":0,"fatte":{},"prese":[]}}', `missioni salvate: ${JSON.stringify(rotto.missioni)}`);
 }
 
+// ---------- il mercato del giorno (Alex, 28/12) ----------
+{
+  const M = H.mercato, sabato = Date.parse('2026-12-26T11:00:00Z'), GIORNO = 24 * ORA;
+  const V = [...H.negozio.carteBase, 'babboni', 'liverani'];
+  ok(['quante', 'prezzo', 'pesi'].every((v) => Object.keys(H.rarita).every((r) => Number.isInteger(M[v][r]) && M[v][r] > 0)), 'mercato: a una rarità manca un numero');
+  // sempre lo stesso nello stesso giorno, per tutti; ogni carta una volta; mai chiuse, da trovare o non vendibili
+  const viste = new Set(), giri = [];
+  for (let g = 0; g < 60; g++) {
+    const S = N.nuovo(), m = N.mercato(S, sabato + g * GIORNO, V), carte = m.offerte.map((o) => o.carta);
+    ok(m.resta === 12 * ORA && !m.gratis.presa && m.gratis.monete === M.gratis, `mercato: ${JSON.stringify(m).slice(0, 120)}`);
+    ok(carte.length === M.offerte && new Set(carte).size === carte.length && carte.every((k) => V.includes(k) && !N.bloccata(S, k)), `mercato, giorno ${g}: ${carte}`);
+    ok(m.offerte.every((o) => o.quante === M.quante[o.rarita] && o.prezzo === M.prezzo[o.rarita]), 'mercato: prezzo o copie di un\'altra rarità');
+    ok(JSON.stringify(N.mercato(N.nuovo(), sabato + g * GIORNO + 11 * ORA, V.slice().reverse()).offerte.map((o) => o.carta)) === JSON.stringify(carte), 'mercato: nello stesso giorno cambia');
+    carte.forEach((k) => viste.add(k)); giri.push(carte.join());
+  }
+  ok(viste.size === V.filter((k) => !N.bloccata(N.nuovo(), k)).length && new Set(giri).size > 3, `mercato: sempre le stesse carte (${[...viste]})`);
+  // con Tito e Liverani aperti si vedono anche loro, meno spesso delle altre
+  const conta = {};
+  for (let g = 0; g < 600; g++) { const S = N.nuovo(); S.chiuse = []; S.collezione.liverani.copie = 1; for (const o of N.mercato(S, sabato + g * GIORNO, V).offerte) conta[o.carta] = (conta[o.carta] || 0) + 1; }
+  ok(conta.tito > 0 && conta.liverani > 0 && Math.max(conta.tito, conta.liverani) < Math.min(conta.curva, conta.fallo), `mercato: quanto spesso ${JSON.stringify(conta)}`);
+  // il regalo una volta al giorno, il giorno dopo di nuovo
+  const S = N.nuovo(); S.monete = 100;
+  ok(N.prendiMercato(S, N.GRATIS, sabato, V).monete === M.gratis && S.monete === 100 + M.gratis && N.prendiMercato(S, N.GRATIS, sabato + 11 * ORA, V) === null, 'mercato: il regalo due volte');
+  ok(N.prendiMercato(S, N.GRATIS, sabato + 13 * ORA, V) !== null, 'mercato: dopo mezzanotte il regalo non torna');
+  // una carta: monete via, copie dentro, una volta sola; senza monete, o una carta che oggi non c'è, niente
+  const o = N.mercato(S, sabato, V).offerte[0], P = N.nuovo(); P.monete = o.prezzo;
+  const d = N.prendiMercato(P, o.carta, sabato, V);
+  ok(d && d.quante === o.quante && P.monete === 0 && P.collezione[o.carta].copie === o.quante && N.mercato(P, sabato, V).offerte.find((x) => x.carta === o.carta).presa, `mercato: ${JSON.stringify(d)}`);
+  P.monete = 9999;
+  ok(N.prendiMercato(P, o.carta, sabato, V) === null && P.monete === 9999, 'mercato: la stessa carta due volte');
+  const Z = N.nuovo(); Z.monete = o.prezzo - 1;
+  ok(N.prendiMercato(Z, o.carta, sabato, V) === null && Z.monete === o.prezzo - 1, 'mercato: si compra senza monete');
+  Z.monete = 9999;
+  ok(['tito', 'fusco', 'liverani', 'x', '__proto__', '', null].every((k) => N.prendiMercato(Z, k, sabato, V) === null), 'mercato: una carta che non si può comprare');
+  // al livello massimo non si offre più
+  const X = N.nuovo(); X.collezione[o.carta].livello = LIVELLI_CARTE.massimo;
+  ok(!N.mercato(X, sabato, V).offerte.some((x) => x.carta === o.carta), 'mercato: una carta già al massimo');
+  // un salvataggio rovinato si mette in ordine
+  const rotto = (m) => JSON.stringify(N.leggi(JSON.stringify({ ...N.nuovo(), mercato: m })).mercato);
+  ok(rotto({ n: 5, prese: ['curva', 'gratis', 'curva', 'boh', 3] }) === '{"n":5,"prese":["gratis","curva"]}' && rotto('x') === '{"n":0,"prese":[]}' && rotto(undefined) === '{"n":0,"prese":[]}', `mercato salvato: ${rotto({ n: 5, prese: ['curva', 'gratis'] })}`);
+}
+
 // ---------- le figurine guardano dove vanno (Alex, 27/12: tifosi verso sinistra che guardavano a destra) ----------
 // (in volo: senza l'ombra, che per disegnarsi vuole la pagina)
 for (const [giro, sinistra] of [[-Math.PI / 2, true], [Math.PI / 2, false]]) {
