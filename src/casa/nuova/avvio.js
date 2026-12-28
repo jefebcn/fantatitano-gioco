@@ -65,26 +65,26 @@ const pagine = $('#pagine');
 // ---------- barra in alto: livello, nome e coppe; monete e diamanti ----------
 function disegnaSu() {
   const liv = N.livelloGiocatore(S.esperienza);
+  /* Alex, 28/12: nome e coppe finivano sotto le monete. Delle coppe si vede solo il numero, i saldi grandi si accorciano
+     e «Segnala» dei tester sta nelle Impostazioni, così il nome ha il suo posto. */
   // la casetta riporta alla home di Fantatitano (Alex, 19/12: dal gioco non c'era un modo per tornare)
   $('.su').innerHTML = `<a class="segnala casa" href="${H.fantasy.casa}" aria-label="${T.tornaCasa}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a>
-    <div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small><img src="${IC('trofeo')}" alt="">${T.nCoppe(S.coppe)}</small></div></div>
-    <span class="saldo" aria-label="${T.monete}"><img src="${IL('icona-monete')}" alt="">${T.num(S.monete)}</span>
-    <span class="saldo" aria-label="${T.diamanti}"><img src="${IL('icona-diamanti')}" alt="">${T.num(S.diamanti)}</span>
-    ${ammessoSi ? `<button class="segnala" data-segnala aria-label="${T.segnala}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l1 2h5v9h-7l-1-2H7v8z"/></svg></button>` : ''}
+    <div class="io"><span class="liv" aria-label="${T.livello(liv)}">${liv}</span><div class="chi"><b>${S.nome}</b><small aria-label="${T.nCoppe(S.coppe)}"><img src="${IC('trofeo')}" alt="">${T.num(S.coppe)}</small></div></div>
+    <span class="saldo" aria-label="${T.monete} ${T.num(S.monete)}"><img src="${IL('icona-monete')}" alt="">${T.corto(S.monete)}</span>
+    <span class="saldo" aria-label="${T.diamanti} ${T.num(S.diamanti)}"><img src="${IL('icona-diamanti')}" alt="">${T.corto(S.diamanti)}</span>
     <button class="segnala" data-impostazioni aria-label="${T.impostazioni}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>`;
 }
 $('.su').addEventListener('click', (e) => {
-  if (e.target.closest('[data-segnala]')) apriSegnala();
   if (e.target.closest('[data-impostazioni]')) apriImpostazioni();
 });
-/* Impostazioni (fase 5): l'audio acceso o spento (una scelta per telefono), la versione e le pagine di privacy e
-   termini. Privacy e termini si leggono e si mostrano qui dentro: niente cambio di pagina, la sessione resta. */
+/* Impostazioni (fase 5): l'audio acceso o spento (una scelta per telefono), «Segnala un problema» per i tester (Alex,
+   28/12, prima era una bandierina nella barra), la versione e le pagine di privacy e termini. Privacy e termini si leggono e si mostrano qui dentro: niente cambio di pagina, la sessione resta. */
 function apriImpostazioni() {
   const si = A.acceso();
   apriFinestra(`<h2>${T.impostazioni}</h2>
     <div class="impost"><span><b>${T.audio}</b><small>${T.audioNota}</small></span>
       <button class="interruttore${si ? ' si' : ''}" role="switch" aria-checked="${si}" data-fa="audio" aria-label="${T.audio}"><i></i></button></div>
-    <div class="tasti"><button class="tasto" data-fa="privacy">${T.privacy}</button><button class="tasto" data-fa="termini">${T.termini}</button>${chiudi}</div>
+    <div class="tasti">${ammessoSi ? `<button class="tasto primo" data-fa="segnala">${T.segnala}</button>` : ''}<button class="tasto" data-fa="privacy">${T.privacy}</button><button class="tasto" data-fa="termini">${T.termini}</button>${chiudi}</div>
     <p class="nota">${T.versione(H.versione)}</p>`, (fa, b) => {
     if (fa === 'audio') {
       const ora = !A.acceso();
@@ -92,6 +92,7 @@ function apriImpostazioni() {
       b.classList.toggle('si', ora); b.setAttribute('aria-checked', String(ora));
       if (ora) A.suona('tocco');
     }
+    if (fa === 'segnala') apriSegnala();
     if (fa === 'privacy' || fa === 'termini') apriLegale(fa);
   });
 }

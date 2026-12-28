@@ -1,6 +1,9 @@
 # Stato — Fantatitano Tre Torri
 
 ## 28/12/2026
+- **Barra in alto nella home (Alex, 28/12):** nome tagliato e coppe sotto le monete. Ora delle coppe si vede il numero, i
+  saldi da 100.000 in su si accorciano (`T.corto`), sui telefoni le misure sono più strette e «Segnala» dei tester sta
+  nelle Impostazioni. La prova `home-nuova.cjs` controlla che niente si tocchi, anche con nomi lunghi e numeri grandi.
 - **Mercato del giorno (Alex, 28/12):** in cima a Premi, un regalo di 50 monete e cinque carte da comprare con le monete,
   ognuna una volta al giorno; cambia a mezzanotte italiana. Prezzi: 10 copie di una comune 60 monete, 4 di una rara 80,
   1 epica 80, 1 leggendaria 400 (`HOME_NUOVA.mercato`). Le offerte escono dal giorno, uguali per tutti, senza niente da
