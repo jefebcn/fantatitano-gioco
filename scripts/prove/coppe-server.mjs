@@ -33,16 +33,29 @@ const RPC = {
       oggi: db.partite.filter((p) => p.user === u).length };
   },
   // il negozio: i giocatori col consenso commerciale e le casse delle ultime 24 ore (qui tutte)
-  tretorri_srv_negozio: ({ p_user: u }) => ({ vendibili: db.vendibili.slice(), oggi: db.acquisti.filter((a) => a.user === u).length }),
+  tretorri_srv_negozio: ({ p_user: u }) => ({ vendibili: db.vendibili.slice(), oggi: db.acquisti.filter((a) => a.user === u).length,
+    rimborsi: db.acquisti.filter((a) => a.user === u && a.stato === 'rimborsato').map((a) => ({ id: a.id, cassa: a.contenuto.cassa })) }),
   tretorri_srv_compra: ({ p_user: u, p_versione, p_dati, p_acquisto }) => {
     const gia = db.acquisti.find((a) => a.piattaforma === p_acquisto.piattaforma && a.transazione === p_acquisto.transazione);
     if (gia) return { gia: true, mio: gia.user === u, contenuto: gia.contenuto };
     const r = riga(u);
     if (r.versione !== p_versione) return null;
     r.dati = structuredClone(p_dati); r.versione++;
-    db.acquisti.push({ user: u, ...structuredClone(p_acquisto) });
+    db.acquisti.push({ id: `a${db.acquisti.length}`, user: u, stato: 'consegnato', ...structuredClone(p_acquisto) });
     return { versione: r.versione };
   },
+  // i rimborsi (supabase/016): il turno, gli acquisti di questi numeri, la scrittura insieme di progresso e acquisto
+  tretorri_srv_rimborsi_turno: () => (db.turno ? { apple: [] } : null),
+  tretorri_srv_rimborsi_di: ({ p_piattaforma, p_transazioni }) => db.acquisti.filter((a) => a.piattaforma === p_piattaforma && p_transazioni.includes(a.transazione) && a.stato === 'consegnato').map((a) => ({ id: a.id, user: a.user, contenuto: a.contenuto })),
+  tretorri_srv_rimborsa: ({ p_id, p_versione, p_dati }) => {
+    const a = db.acquisti.find((x) => x.id === p_id), r = a.user && riga(a.user);
+    if (a.stato !== 'consegnato') return { gia: true };
+    if (db.disturbo > 0) { db.disturbo--; r.versione++; return null; }
+    if (r) { if (r.versione !== p_versione) return null; r.dati = structuredClone(p_dati); r.versione++; }
+    a.stato = 'rimborsato';
+    return { rimborsato: true };
+  },
+  tretorri_srv_rimborsi_esito: ({ p_esito }) => { db.esito = p_esito; return true; },
   tretorri_srv_scrivi: ({ p_user: u, p_versione, p_valori, p_chiudi, p_apri, p_dati }) => {
     const r = riga(u);
     // un altro telefono che scrive proprio adesso
@@ -275,5 +288,50 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
   ok(al.errore === 'altro' && al.finisci && al.consumato === true, `un acquisto di un altro: ${JSON.stringify(al)}`);
 }
 
+// ---------- i rimborsi (Alex, 28/12) ----------
+{
+  // togliere una cassa appena aperta riporta tutto com'era, anche se le copie sono già servite a salire di livello
+  for (let giro = 0; giro < 200; giro++) {
+    const S = N.nuovo();
+    S.chiuse = []; S.monete = 100000; S.diamanti = 40;
+    for (const k of Object.keys(S.collezione)) { S.collezione[k].livello = 1 + (giro % 4); S.collezione[k].copie = giro % 7; }
+    const prima = JSON.stringify([S.monete, S.diamanti, S.collezione]);
+    const d = N.apriCassa(S, ['piccola', 'media', 'grande'][giro % 3], Math.random, Object.keys(CARTE));
+    for (const k of Object.keys(S.collezione)) while (N.sali(S, k, Date.now())) { /* usa tutte le copie che può */ }
+    N.togliCassa(S, d);
+    const ora = [S.monete, S.diamanti, S.collezione], era = JSON.parse(prima);
+    // chi è salito solo con le copie della cassa torna indietro; chi aveva già di suo le copie per salire resta salito
+    const valore = (c, k) => { let n = c.copie; for (let l = 1; l < c.livello; l++) n += H.livelli.carte[CARTE[k].rarita][l - 1]; return n; };
+    ok(Object.keys(S.collezione).every((k) => valore(ora[2][k], k) === valore(era[2][k], k) && ora[2][k].copie >= 0 && ora[2][k].livello >= 1), `copie dopo il rimborso, giro ${giro}`);
+    ok(ora[1] === era[1] && ora[0] <= era[0], `monete e diamanti dopo il rimborso: ${ora[0]} ${era[0]}`);
+  }
+  // spese già fatte: mai sotto zero
+  const P = N.nuovo(); P.monete = 3; P.diamanti = 0;
+  N.togliCassa(P, { buste: [{ monete: 500, diamanti: 9, carte: { fusco: 9999, cartaCheNonEsiste: 2 } }] });
+  ok(P.monete === 0 && P.diamanti === 0 && P.collezione.fusco.copie === 0 && P.collezione.fusco.livello === 1, `sotto zero: ${P.monete} ${P.diamanti}`);
+  // il giro intero, dalla richiesta della home: una cassa rimborsata, un acquisto di un profilo cancellato, un altro telefono che scrive
+  const conta = (d) => Object.values(d.collezione).reduce((n, c) => n + c.copie, 0);
+  const prima = structuredClone(riga('t1').dati);
+  await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:rim1:tretorri.cassa.grande' });
+  const senza = await chiama('t1', { azione: 'compra', piattaforma: 'prova', ricevuta: 'buona:rim2:tretorri.cassa.piccola' });
+  db.acquisti.find((a) => a.transazione === 'rim2').user = null;
+  const conDue = conta(riga('t1').dati), daRim2 = senza.cassa.buste.reduce((n, b) => n + Object.values(b.carte).reduce((x, y) => x + y, 0), 0);
+  ok(conDue === conta(prima) + 5 * H.buste.oro.carte + daRim2, 'le due casse da rimborsare');
+  // senza il turno non si chiede niente
+  ok((await chiama('t1', { azione: 'negozio' })).rimborsi.length === 0 && !db.esito, 'il giro dei rimborsi parte senza il turno');
+  db.turno = true; db.disturbo = 1;
+  const RIMB = { prova: async () => ['rim1', 'rim2', 'mai-visto'], muto: async () => null, rotto: async () => { throw new Error('giù'); } };
+  const r = await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: '{"azione":"negozio"}' }), ENV, finto, STORE, CONSUMA, RIMB);
+  ok(r.status === 200, 'il negozio non risponde durante il giro');
+  ok(db.esito && db.esito.prova.rimborsati === 2 && db.esito.prova.tolti === 2 && db.esito.muto === 'niente risposta' && /giù/.test(db.esito.rotto), `esito del giro: ${JSON.stringify(db.esito)}`);
+  ok(conta(riga('t1').dati) === conta(prima) + daRim2, `copie dopo il giro: ${conta(riga('t1').dati)} invece di ${conta(prima) + daRim2}`);
+  // un secondo giro non toglie due volte, e la home lo viene a sapere
+  await gestisci(new Request('https://f/', { method: 'POST', headers: { Authorization: 'Bearer t1' }, body: '{"azione":"negozio"}' }), ENV, finto, STORE, CONSUMA, RIMB);
+  ok(conta(riga('t1').dati) === conta(prima) + daRim2 && db.esito.prova.tolti === 0, 'un rimborso tolto due volte');
+  db.turno = false;
+  const saputo = (await chiama('t1', { azione: 'negozio' })).rimborsi;
+  ok(saputo.length === 1 && saputo[0].cassa === 'grande', `la home non sa del rimborso: ${JSON.stringify(saputo)}`);
+}
+
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
-console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse comprate più volte e consumate)`);
+console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse comprate più volte e consumate, rimborsi)`);

@@ -172,6 +172,14 @@ BEGIN ed END). Senza i segreti nessuna cassa Apple si consegna (la transazione r
 Prova: `scripts/prove/apple.mjs`. La revisione di Apple compra in sandbox: all'account demo per il revisore serve
 l'accesso alla beta del gioco.
 
+Rimborsi (Alex, 28/12): quando qualcuno apre la home, al massimo ogni 3 ore (`HOME_NUOVA.negozio.rimborsi`), la funzione
+del server chiede a Google l'elenco degli acquisti annullati e ad Apple, uno per volta, gli acquisti già consegnati
+(`giroRimborsi` in `index.js`, `rimborsatiGoogle`, `rimborsatiApple`). Di quelli rimborsati toglie monete, diamanti e
+carte (`togliCassa` in `stato.js`: se le copie sono già servite la carta scende di livello), segna l'acquisto
+«rimborsato», che esce da incassi e quota, e la home lo dice una volta. SQL in `supabase/016-tretorri-rimborsi.sql`, da
+lanciare dopo aver rilanciato la 010 (prova `supabase/prove/016-rimborsi-prova.sql`). Com'è finito l'ultimo giro:
+`select * from tretorri_controlli`; per farne partire uno subito si cancella quella riga e si apre la home.
+
 ## Amici e notifica della sfida
 Gli amici e le sfide dal gioco stanno nel database (`supabase/012-tretorri-amici.sql`, prova
 `supabase/prove/012-amici-prova.sql` dopo la 006 nello stesso Postgres locale). La notifica all'amico la manda la

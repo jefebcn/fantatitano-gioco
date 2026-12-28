@@ -11,7 +11,7 @@
      sospesi, l'avviso di una transazione arrivata più tardi.
    Uso: node scripts/prove/apple.mjs */
 import { webcrypto } from 'node:crypto';
-import { verificaApple } from '../../supabase/funzioni/tretorri-partita/apple.js';
+import { verificaApple, rimborsatiApple } from '../../supabase/funzioni/tretorri-partita/apple.js';
 import { ponteApple } from '../../src/casa/nuova/negozio-apple.js';
 import { HOME_NUOVA as H } from '../../src/config.js';
 
@@ -62,6 +62,13 @@ ok((await verificaApple(ric('2000000001', 'tretorri.cassa.grande'), env, fetchFi
 ok((await verificaApple(ric('2000000077'), env, fetchFinto)) === null, 'una transazione che Apple non conosce apre la cassa');
 ok((await verificaApple(ric('2000000001'), {}, fetchFinto)) === null, 'senza i segreti si consegna');
 ok((await verificaApple({ prodotto: 'tretorri.cassa.media', transazione: '12/../x' }, env, fetchFinto)) === null && (await verificaApple('2000000001', env, fetchFinto)) === null, 'una ricevuta storta');
+
+// i rimborsi (Alex, 28/12): solo le transazioni con la data del rimborso, non quelle sconosciute. Quando Apple non
+// risponde a nessuna, o mancano i segreti, si riprova: non vuol dire «nessun rimborso»
+ok(JSON.stringify(await rimborsatiApple(['2000000001', '2000000002', '2000000009', '2000000077'], env, fetchFinto)) === '["2000000002"]', 'i rimborsi di Apple');
+ok(JSON.stringify(await rimborsatiApple([], env, fetchFinto)) === '[]', 'niente da chiedere ad Apple');
+ok((await rimborsatiApple(['2000000002'], {}, fetchFinto)) === null, 'i rimborsi senza i segreti');
+ok((await rimborsatiApple(['2000000002'], env, async () => new Response('', { status: 401 }))) === null, 'Apple che rifiuta la chiave passa per nessun rimborso');
 
 // ---------- il ponte nel telefono ----------
 ok((await ponteApple({})) === false, 'un ponte senza il plugin (browser)');

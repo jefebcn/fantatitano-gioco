@@ -416,6 +416,29 @@ export function apriCassa(S, nome, caso = Math.random, vendibili = []) {
   return { cassa: nome, buste };
 }
 
+/** Toglie quello che una cassa rimborsata aveva dato (Alex, 28/12), come se non fosse mai stata comprata. Le copie si
+    tolgono da quelle che ci sono; se sono già servite a salire di livello la carta scende di un livello alla volta, e
+    tornano le copie e le monete spese per quel livello. Monete e diamanti si tolgono fino a zero, mai sotto: nessun
+    debito. cassa: quello che apriCassa aveva dato ({ buste: [{ monete, diamanti, carte }] }). */
+export function togliCassa(S, cassa) {
+  for (const d of (cassa && Array.isArray(cassa.buste) ? cassa.buste : [])) {
+    for (const [k, n] of Object.entries(d.carte || {})) {
+      const c = S.collezione[k];
+      if (!c) continue;
+      c.copie -= n;
+      while (c.copie < 0 && c.livello > 1) {
+        c.livello--;
+        c.copie += H.livelli.carte[carta(k).rarita][c.livello - 1];
+        S.monete += H.livelli.monete[c.livello - 1];
+      }
+      c.copie = Math.max(0, c.copie);
+    }
+  }
+  const tot = (v) => (cassa && Array.isArray(cassa.buste) ? cassa.buste : []).reduce((n, d) => n + (d[v] || 0), 0);
+  S.monete = Math.max(0, S.monete - tot('monete'));
+  S.diamanti = Math.max(0, S.diamanti - tot('diamanti'));
+}
+
 // ---------- livelli delle carte ----------
 /** Il prossimo livello di una carta: quante copie e monete servono, se si può salire adesso. null al tetto. */
 export function prossimo(S, k) {

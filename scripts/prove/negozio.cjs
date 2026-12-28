@@ -11,7 +11,8 @@
    - la rete che cade dopo il pagamento: la ricevuta resta nel telefono e la cassa arriva al rientro;
    - nell'app Android (Google Play finto nella pagina) i tasti «Compra» coi prezzi di Google;
    - nell'app iOS (plugin StoreKit finto nella pagina): i prezzi dell'App Store, i messaggi in italiano per l'acquisto
-     annullato, in attesa e fallito, e un acquisto vero consegnato e chiuso con finish (versione 1.3).
+     annullato, in attesa e fallito, e un acquisto vero consegnato e chiuso con finish (versione 1.3);
+   - una cassa rimborsata dallo store: la home lo dice una volta sola (Alex, 28/12).
    Uso: npm run build && node scripts/prove/negozio.cjs [cartella per le foto] */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -59,7 +60,7 @@ srv.listen(0, async () => {
   const progresso = { ...N.nuovo(), monete: 500, diamanti: 60 };
   delete progresso.rev; delete progresso.conto;
   const riga = { coppe: 120, record: 120, arenaMax: 0, partite: { vittorie: 4, sconfitte: 2, pareggi: 0 }, versione: 0, dati: progresso };
-  const acquisti = [];
+  const acquisti = [], rimborsi = [];
   const RPC = {
     tretorri_chi_sono: () => 't1',
     tretorri_srv_stato: () => ({ ...structuredClone(riga), aperte: [], oggi: 0 }),
@@ -69,7 +70,8 @@ srv.listen(0, async () => {
       if (p_dati) riga.dati = structuredClone(p_dati);
       return { versione: riga.versione, id: null };
     },
-    tretorri_srv_negozio: () => ({ vendibili: [], oggi: acquisti.length }),
+    tretorri_srv_negozio: () => ({ vendibili: [], oggi: acquisti.length, rimborsi }),
+    tretorri_srv_rimborsi_turno: () => null,
     tretorri_srv_compra: ({ p_versione, p_dati, p_acquisto }) => {
       const gia = acquisti.find((a) => a.transazione === p_acquisto.transazione);
       if (gia) return { gia: true, mio: true, contenuto: gia.contenuto };
@@ -201,9 +203,19 @@ srv.listen(0, async () => {
     await chiudiPremi(d.pg);
     const fa = await d.pg.evaluate(() => ({ finite: window.__finite || [], ricevute: localStorage.getItem('tretorri.ricevute') }));
     ok(acquisti.length === primaApple + 1 && acquisti.at(-1).piattaforma === 'apple' && fa.finite.includes('20000001') && fa.ricevute === '[]', `acquisto con l'App Store: ${JSON.stringify(fa)} ${JSON.stringify(acquisti.at(-1))}`);
+    // 7. una cassa rimborsata (Alex, 28/12): la home lo dice una volta sola
+    rimborsi.push({ id: 'r1', cassa: 'grande' });
+    const avviso = () => d.pg.evaluate(() => (document.querySelector('#finestraN:not(.nas)') || {}).innerText || '');
+    await d.pg.evaluate(() => window.__nuova.rientro());
+    await d.pg.waitForFunction(() => /rimborsato/i.test((document.querySelector('#finestraN') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => guai.push('la home non dice del rimborso'));
+    await foto(d.pg, '7-rimborso');
+    ok(/Cassa grande/i.test(await avviso()), `l'avviso del rimborso: ${await avviso()}`);
+    await d.pg.evaluate(() => document.querySelector('#finestraN [data-chiudi]').click());
+    await d.pg.evaluate(() => window.__nuova.rientro()); await d.pg.waitForTimeout(1200);
+    ok(!/rimborsato/i.test(await avviso()), 'il rimborso si ripete a ogni ingresso');
     await d.ctx.close();
   } catch (e) { guai.push(`la prova si è fermata: ${e.message}`); }
   await br.close(); srv.close();
   if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`negozio: ${guai.length} problemi`); process.exit(1); }
-  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, la stessa cassa più volte, cassa che si apre, ricevuta tenuta, prezzi di Google Play, App Store con annullato, attesa, fallito e acquisto chiuso)');
+  console.log('negozio: tutto a posto (browser senza Compra, probabilità al 100% senza Tito chiuso, prezzi dello store, sospeso consegnato, cassa grande, niente doppioni, la stessa cassa più volte, cassa che si apre, ricevuta tenuta, prezzi di Google Play, App Store con annullato, attesa, fallito e acquisto chiuso, rimborso detto una volta)');
 });

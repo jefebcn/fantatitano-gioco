@@ -94,3 +94,27 @@ export async function consumaGoogle(ricevuta, env, fetchFn) {
   const a = await g.json();
   return !!a && a.consumptionState === 1;
 }
+
+/** Gli acquisti annullati negli ultimi 30 giorni, cioè rimborsati, contestati o cancellati (Alex, 28/12), dall'elenco di
+ *  Google (purchases.voidedpurchases.list): i numeri con cui verificaGoogle li ha salvati, cioè l'orderId o l'impronta
+ *  del token. null senza la chiave o se Google non risponde: al prossimo giro si richiede tutto. */
+export async function rimborsatiGoogle(env, fetchFn) {
+  let chiave;
+  try { chiave = JSON.parse(env.GOOGLE_PLAY_CHIAVE || ''); } catch { return null; }
+  if (!chiave || !chiave.client_email || !chiave.private_key) return null;
+  const token = await accessoGoogle(chiave, fetchFn), fuori = [];
+  let pagina = '';
+  for (let i = 0; i < H.negozio.rimborsi.pagine; i++) {
+    const url = `${G.api}/applications/${encodeURIComponent(G.pacchetto)}/purchases/voidedpurchases?maxResults=1000${pagina ? `&token=${encodeURIComponent(pagina)}` : ''}`;
+    const r = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    for (const v of (Array.isArray(j.voidedPurchases) ? j.voidedPurchases : [])) {
+      if (typeof v.orderId === 'string' && v.orderId) fuori.push(v.orderId.slice(0, 200));
+      if (typeof v.purchaseToken === 'string' && v.purchaseToken) fuori.push(`token:${await impronta(v.purchaseToken)}`);
+    }
+    pagina = j.tokenPagination && j.tokenPagination.nextPageToken;
+    if (!pagina) break;
+  }
+  return fuori;
+}

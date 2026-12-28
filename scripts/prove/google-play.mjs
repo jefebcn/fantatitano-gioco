@@ -12,7 +12,7 @@
      finestra chiusa che non compra niente, il consumo dopo la consegna, gli acquisti in sospeso.
    Uso: node scripts/prove/google-play.mjs */
 import { webcrypto } from 'node:crypto';
-import { verificaGoogle, consumaGoogle } from '../../supabase/funzioni/tretorri-partita/google.js';
+import { verificaGoogle, consumaGoogle, rimborsatiGoogle } from '../../supabase/funzioni/tretorri-partita/google.js';
 import { ponteGoogle } from '../../src/casa/nuova/negozio-google.js';
 import { HOME_NUOVA as H } from '../../src/config.js';
 
@@ -95,6 +95,18 @@ ok(chiamate.some((c) => c.url.endsWith(':consume') && c.url.includes('/products/
 ok((await consumaGoogle(ric('pagato'), env, fetchFinto)) === true, 'un acquisto già consumato non risulta consumato');
 ok((await consumaGoogle(ric('nessuno'), env, fetchFinto)) === false, 'un token che Google non conosce risulta consumato');
 ok((await consumaGoogle(ric('pagato'), {}, fetchFinto)) === false && (await consumaGoogle({ prodotto: '../x', token: 'token-pagato' }, env, fetchFinto)) === false, 'consumo senza chiave o con un prodotto strano');
+
+// i rimborsi (Alex, 28/12): tutte le pagine dell'elenco di Google, col numero d'ordine e con l'impronta del token
+const fetchAnnullati = async (url, o = {}) => {
+  if (url === G.tokenUri) return fetchFinto(url, o);
+  ok(url.startsWith(`${G.api}/applications/app.fantatitano.site/purchases/voidedpurchases?`) && o.headers.Authorization === 'Bearer accesso-finto', `l'elenco dei rimborsi: ${url}`);
+  return new Response(JSON.stringify(/[?&]token=due/.test(url) ? { voidedPurchases: [{ purchaseToken: 'token-senzaOrdine' }] }
+    : { voidedPurchases: [{ orderId: 'GPA.1234-5678', purchaseToken: 'token-pagato' }], tokenPagination: { nextPageToken: 'due' } }));
+};
+const rg = await rimborsatiGoogle(env, fetchAnnullati);
+ok(rg && rg.includes('GPA.1234-5678') && rg.includes(v2.transazione), `i rimborsi di Google: ${JSON.stringify(rg)}`);
+ok(JSON.stringify(await rimborsatiGoogle(env, async () => new Response('{}'))) === '[]', 'nessun rimborso da Google');
+ok((await rimborsatiGoogle({}, fetchAnnullati)) === null && (await rimborsatiGoogle(env, async () => new Response('', { status: 403 }))) === null, 'Google che non risponde passa per nessun rimborso');
 
 // ---------- il ponte nel telefono ----------
 ok((await ponteGoogle({})) === false, 'un ponte senza la Digital Goods API (browser, iPhone)');

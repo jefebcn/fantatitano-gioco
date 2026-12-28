@@ -116,6 +116,9 @@ export const T = {
   acquistoAnnullato: 'Acquisto annullato', acquistoAnnullatoTesto: 'Non ti è stato addebitato nulla.',
   acquistoAttesa: 'Acquisto in attesa', acquistoAttesaTesto: 'Il pagamento aspetta un\'approvazione (per esempio di un genitore con «Chiedi di acquistare»). Appena è approvato, la cassa arriva da sola.',
   acquistoFallito: 'Acquisto non riuscito', acquistoFallitoTesto: 'Lo store non ha completato il pagamento e non ti è stato addebitato nulla. Riprova tra poco.',
+  // una cassa rimborsata dallo store (Alex, 28/12): si dice perché le carte sono diminuite
+  rimborso: 'Acquisto rimborsato',
+  rimborsoTesto: (nomi) => `Lo store ti ha rimborsato: ${nomi.join(', ')}. Abbiamo tolto le monete, i diamanti e le carte che c'erano dentro. Se le avevi già usate per salire di livello, quelle carte sono scese.`,
   nonRiuscito: 'Non è andata', controllaRete: 'Controlla la connessione e riprova.',
   classificaViste: { generale: 'Generale', lega: 'La mia lega' },
   classificaGeneraleSotto: (n) => `Tutti i giocatori · i primi ${n}`,

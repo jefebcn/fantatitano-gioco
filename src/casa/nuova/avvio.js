@@ -1269,10 +1269,21 @@ async function caricaNegozio() {
   await googlePronto;
   if (puoUfficiale()) {
     const r = await window.__account.partita({ azione: 'negozio' }, CG.funzione);
-    if (r && r.casse) negozio = r;
+    if (r && r.casse) { negozio = r; diciRimborsi(r.rimborsi); }
   }
   await caricaPrezzi();
   recuperaSospesi();
+}
+/* Le casse che lo store ha rimborsato (Alex, 28/12): il server ha già tolto quello che avevano dato, qui lo si dice una
+   volta sola. Se è aperta un'altra finestra (la fine della partita, un premio) si aspetta il prossimo ingresso. */
+const CHIAVE_RIMBORSI = 'tretorri.rimborsiVisti';
+function diciRimborsi(lista) {
+  let visti = [];
+  try { visti = JSON.parse(localStorage.getItem(CHIAVE_RIMBORSI)) || []; } catch { /* si ricomincia da capo */ }
+  const nuovi = (Array.isArray(lista) ? lista : []).filter((x) => x && T.casse[x.cassa] && !visti.includes(x.id));
+  if (!nuovi.length || fin.innerHTML) return;
+  try { localStorage.setItem(CHIAVE_RIMBORSI, JSON.stringify(lista.map((x) => x.id))); } catch { /* senza memoria lo si ridice */ }
+  apriFinestra(`<h2>${T.rimborso}</h2><p>${T.rimborsoTesto(nuovi.map((x) => T.casse[x.cassa]))}</p>${chiudi}`);
 }
 /* I prezzi sul tasto vengono dallo store (App Store: displayPrice; Google Play: Digital Goods API), nella valuta e col
    negozio di chi compra; quelli di HOME_NUOVA.casse solo se lo store non risponde. Si richiedono a ogni ingresso, quando
