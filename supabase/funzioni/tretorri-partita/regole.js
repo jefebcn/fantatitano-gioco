@@ -102,7 +102,7 @@ export const cassaDi = (prodotto) => Object.keys(H.casse).find((n) => H.casse[n]
 export function negozio(st, neg) {
   const S = statoDa(st), V = vendibili(neg && neg.vendibili);
   const casse = Object.fromEntries(Object.keys(H.casse).map((n) => [n, { prodotto: H.casse[n].prodotto, probabilita: N.probabilita(S, n, V) }]));
-  return { casse, oggi: (neg && neg.oggi) | 0, rimborsi: neg && Array.isArray(neg.rimborsi) ? neg.rimborsi : [] };
+  return { casse, vendibili: V, oggi: (neg && neg.oggi) | 0, rimborsi: neg && Array.isArray(neg.rimborsi) ? neg.rimborsi : [] };
 }
 /** La consegna di una cassa pagata: la apre nel progresso. Torna il piano (con l'acquisto da registrare) o un errore. */
 export function consegna(st, acquisto, neg, caso) {
@@ -124,9 +124,10 @@ export function rimborsa(st, contenuto) {
 /**
  * Un'azione sul progresso, con l'ora (millesimi) e il caso del server:
  * avvia, subito, apri (indice della busta), premio (coppe del premio), sali (carta), mazzo ({ mazzi, attivo }),
- * missione ({ periodo, quale }), stato.
+ * missione ({ periodo, quale }), mercato (cosa: 'gratis' o la carta), stato. neg: il negozio del database, solo per il
+ * mercato, che vende le stesse carte delle casse.
  */
-export function azione(st, nome, arg, ora, caso) {
+export function azione(st, nome, arg, ora, caso, neg = null) {
   const S = statoDa(st);
   // solo lettura: niente da scrivere
   if (nome === 'stato') return { ...piano(S, [], null, {}), leggi: true };
@@ -143,6 +144,10 @@ export function azione(st, nome, arg, ora, caso) {
   if (nome === 'missione') {
     const d = arg ? N.prendiMissione(S, arg.periodo, arg.quale, ora, caso) : null;
     return d ? piano(S, [], null, { missione: d }) : { errore: 'missione' };
+  }
+  if (nome === 'mercato') {
+    const d = typeof arg === 'string' ? N.prendiMercato(S, arg, ora, vendibili(neg && neg.vendibili)) : null;
+    return d ? piano(S, [], null, { mercato: d }) : { errore: 'mercato' };
   }
   if (nome === 'sali') {
     const livello = typeof arg === 'string' ? N.sali(S, arg, ora) : 0;

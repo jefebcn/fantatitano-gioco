@@ -1027,7 +1027,7 @@ async function sincronizzaCoppe() {
 /* Il progresso del server al posto di quello del telefono (Alex, 17/12): coppe, monete, diamanti, buste, collezione,
    mazzi e premi li decide il server. Restano del telefono solo nome, account e le cose della pagina. Il progresso
    passa da N.leggi come un salvataggio, così quello che arriva è sempre in ordine. */
-const DEL_SERVER = ['v', 'monete', 'diamanti', 'coppe', 'record', 'arenaMax', 'buste', 'giro', 'partite', 'esperienza', 'premi', 'chiuse', 'chiuseNote', 'collezione', 'mazzi', 'attivo', 'missioni'];
+const DEL_SERVER = ['v', 'monete', 'diamanti', 'coppe', 'record', 'arenaMax', 'buste', 'giro', 'partite', 'esperienza', 'premi', 'chiuse', 'chiuseNote', 'collezione', 'mazzi', 'attivo', 'missioni', 'mercato'];
 function adotta(pr) {
   if (!pr || typeof pr !== 'object') return;
   const L = N.leggi(JSON.stringify({ ...S, ...Object.fromEntries(DEL_SERVER.filter((k) => k in pr).map((k) => [k, pr[k]])) }));
@@ -1415,9 +1415,55 @@ async function recuperaSospesi() {
 }
 
 // ---------- Premi: il percorso delle arene ----------
+/* Il mercato del giorno (Alex, 28/12): un regalo di monete e cinque carte da comprare con le monete, ognuna una volta
+   sola; a mezzanotte cambia tutto. Le carte sono quelle vendibili delle casse, dal server; senza server quelle senza
+   persone. Toccando una carta si vede cosa si compra e quante copie mancano, poi si conferma. */
+function alMercato() { return N.mercato(S, ora(), negozio && Array.isArray(negozio.vendibili) ? negozio.vendibili : H.negozio.carteBase); }
+function monetine(n) { return `<span class="me-prezzo"><img src="${IL('icona-monete')}" alt="${T.monete}">${T.num(n)}</span>`; }
+function mercatoHtml() {
+  const m = alMercato(), g = m.gratis;
+  const riquadro = (o) => {
+    const p = N.prossimo(S, o.carta), copie = S.collezione[o.carta].copie, fig = figuraDi(o.carta);
+    return `<button class="offerta R-${o.rarita}${o.presa ? ' presa' : ''}" data-mercato="${o.carta}"${o.presa ? ' disabled' : ''}><b>${carta(o.carta).nome}</b><small>${T.rarita[o.rarita]}</small>
+      <span class="me-fig">${fig ? `<img src="${fig}" alt="" loading="lazy">` : ''}<i>x${o.quante}</i></span>
+      ${p ? `<span class="barra-copie${copie >= p.carte ? ' piena' : ''}"><i style="width:${Math.min(100, Math.round(copie / p.carte * 100))}%"></i><small>${copie} / ${p.carte}</small></span>` : ''}
+      ${o.presa ? `<span class="me-prezzo">${T.mercatoPreso}</span>` : monetine(o.prezzo)}</button>`;
+  };
+  return `<div class="riquadro pannello mercato"><div class="mi-capo"><h2 class="titolo-gioco">${T.mercatoTitolo}</h2><small>${T.mercatoTra(m.resta)}</small></div><p class="nota">${T.mercatoTesto}</p>
+    <div class="offerte"><button class="offerta regalo${g.presa ? ' presa' : ''}" data-mercato="${N.GRATIS}"${g.presa ? ' disabled' : ''}><b>${T.monete}</b><small>${T.mercatoRegalo}</small>
+      <span class="me-fig"><img src="${IL('icona-monete')}" alt=""><i>${T.num(g.monete)}</i></span><span class="me-prezzo">${g.presa ? T.mercatoPreso : T.mercatoGratis}</span></button>${m.offerte.map(riquadro).join('')}</div></div>`;
+}
+function apriOfferta(k) {
+  const o = alMercato().offerte.find((x) => x.carta === k);
+  if (!o || o.presa) return disegnaPremi();
+  const p = N.prossimo(S, k), copie = S.collezione[k].copie, poche = o.prezzo - S.monete, fig = figuraDi(k);
+  apriFinestra(`<h2>${carta(k).nome}</h2>${fig ? `<p class="me-grande"><img src="${fig}" alt=""></p>` : ''}<p><b>${T.mercatoQuante(o.quante, carta(k).nome)}</b></p>
+    ${p ? `<p>${copie >= p.carte ? T.mercatoBastano(p.livello) : T.mercatoMancano(p.carte - copie, p.livello)}</p>` : ''}
+    ${poche > 0 ? `<p class="nota">${T.mercatoPoche(poche)}</p>` : ''}
+    <div class="tasti"><button class="tasto oro" data-fa="prendi"${poche > 0 ? ' disabled' : ''}><img src="${IL('icona-monete')}" alt=""> ${T.mercatoCompra(o.prezzo)}</button>${chiudi}</div>`, (fa, b) => {
+    if (fa === 'prendi') { b.disabled = true; prendiDalMercato(k); }
+  });
+}
+// il conto alla rovescia, senza toccare il resto di Premi
+function disegnaMercato() { const m = $('#p-premi .mercato'); if (m) m.outerHTML = mercatoHtml(); }
+let alBanco = false;
+async function prendiDalMercato(cosa) {
+  if (alBanco) return;
+  alBanco = true;
+  try {
+    const r = await alServer({ azione: 'mercato', cosa });
+    if (r === null) return nonRiuscito(T.mercatoFatto);
+    // senza accesso si gioca sul telefono, con le sole carte senza persone
+    const d = r ? r.mercato : N.prendiMercato(S, cosa, ora(), H.negozio.carteBase);
+    if (d && r === undefined) salva();
+    chiudiFinestra();
+    if (d) A.suona('busta');
+    disegnaTutto();
+  } finally { alBanco = false; }
+}
 function disegnaPremi() {
   const ultima = P.leggiReplay();
-  $('#p-premi').innerHTML = `${negozioHtml()}<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
+  $('#p-premi').innerHTML = `${mercatoHtml()}${negozioHtml()}<div class="riquadro pannello"><h2 class="titolo-gioco">${T.percorsoTitolo}</h2><p class="nota">${T.percorsoTesto}</p>
     <div class="percorso">${H.arene.map((a, i) => `<div class="tappa${i === S.arenaMax ? ' qui' : i > S.arenaMax ? ' chiusa' : ''}" style="--fig:url(${IL(a.banner)})"><div class="tappa-testo"><small>${T.arenaCorta(i + 1)}</small><b>${a.nome}</b><small>${T.daCoppe(a.da)}</small></div>${i <= S.arenaMax ? `<span class="etichetta">${i === S.arenaMax ? T.seiQui : T.raggiunta}</span>` : ''}</div>`).reverse().join('')}</div>
     <p class="nota">${T.statistiche(S.partite.vittorie, S.partite.sconfitte, S.partite.pareggi)}</p>
     ${proprietarioSi ? `<button class="tasto" data-fa="misure">${T.misureTitolo}</button><button class="tasto" data-fa="inviti">${T.invitiTitolo}</button>` : ''}
@@ -1429,6 +1475,8 @@ $('#p-premi').addEventListener('click', (e) => {
   if (e.target.closest('[data-fa="inviti"]')) apriInviti();
   const c = e.target.closest('[data-fa="compra"], [data-fa="probabilita"]');
   if (c) { if (c.dataset.fa === 'compra') compraCassa(c.dataset.cassa); else apriProbabilita(c.dataset.cassa); }
+  const m = e.target.closest('[data-mercato]');
+  if (m && !m.disabled) { if (m.dataset.mercato === N.GRATIS) prendiDalMercato(N.GRATIS); else apriOfferta(m.dataset.mercato); }
 });
 /* Gli inviti alla beta, solo per il proprietario: un link nuovo (con una nota per ricordare a chi l'ha mandato) da
    condividere o copiare, e gli ultimi inviti con com'è andata. Le note le scrive il proprietario: solo come testo. */
@@ -1527,7 +1575,7 @@ $('#p-eventi').addEventListener('click', async (e) => {
   disegnaTutto();
 });
 // il conto alla rovescia, e le missioni nuove quando scatta il giorno
-setInterval(() => { if (!document.hidden) { disegnaEventi(); disegnaSegni(); } }, H.missioni.ogni);
+setInterval(() => { if (!document.hidden) { disegnaEventi(); disegnaMercato(); disegnaSegni(); } }, H.missioni.ogni);
 
 function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPremi(); disegnaEventi(); disegnaSegni(); }
 
@@ -1539,7 +1587,7 @@ function disegnaTutto() { disegnaSu(); disegnaGioca(); disegnaMazzo(); disegnaPr
    striscia del fantasy, che è giù accanto al cammino), si chiude da solo, con la X o toccandolo, e fuori dal suo
    riquadro non ferma i tocchi. */
 function disegnaSegni() {
-  const conta = { gioca: N.bustePronte(S, ora()).length, premi: N.premiPronti(S), eventi: N.missioniPronte(S, ora()) };
+  const conta = { gioca: N.bustePronte(S, ora()).length, premi: N.premiPronti(S) + (alMercato().gratis.presa ? 0 : 1), eventi: N.missioniPronte(S, ora()) };
   for (const [k, n] of Object.entries(conta)) {
     const ico = document.querySelector(`.tab[data-va="${k}"] .ico`);
     if (!ico) continue;

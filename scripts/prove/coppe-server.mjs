@@ -288,6 +288,26 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
   ok(al.errore === 'altro' && al.finisci && al.consumato === true, `un acquisto di un altro: ${JSON.stringify(al)}`);
 }
 
+// ---------- il mercato del giorno (Alex, 28/12) ----------
+{
+  const t = riga('t1');
+  t.dati.mercato = { n: 0, prese: [] }; t.dati.monete = 1000; db.vendibili = ['domagnano_23'];
+  const neg = await chiama('t1', { azione: 'negozio' });
+  ok(neg.vendibili.includes('curva') && neg.vendibili.includes('babboni') && !neg.vendibili.includes('fusco'), `le carte del mercato: ${neg.vendibili}`);
+  const m = N.mercato(N.leggi(JSON.stringify(t.dati)), Date.now(), neg.vendibili), o = m.offerte[0];
+  const a = await chiama('t1', { azione: 'mercato', cosa: 'gratis' });
+  ok(a.mercato && a.progresso.monete === 1000 + H.mercato.gratis && (await chiama('t1', { azione: 'mercato', cosa: 'gratis' })).errore === 'mercato', `il regalo: ${JSON.stringify(a.mercato || a)}`);
+  const prima = a.progresso.collezione[o.carta].copie, b = await chiama('t1', { azione: 'mercato', cosa: o.carta });
+  ok(b.mercato && b.progresso.monete === 1000 + H.mercato.gratis - o.prezzo && b.progresso.collezione[o.carta].copie === prima + o.quante && b.progresso.mercato.prese.length === 2, `una carta al mercato: ${JSON.stringify(b.mercato || b)}`);
+  ok((await chiama('t1', { azione: 'mercato', cosa: o.carta })).errore === 'mercato', 'la stessa carta due volte in un giorno');
+  // una carta senza consenso commerciale, una cosa che non c'è, niente
+  for (const cosa of ['fusco', 'boh', '__proto__', undefined, 7]) ok((await chiama('t1', { azione: 'mercato', cosa })).errore === 'mercato', `dal mercato: ${cosa}`);
+  t.dati.monete = 0;
+  const altra = m.offerte[1];
+  ok((await chiama('t1', { azione: 'mercato', cosa: altra.carta })).errore === 'mercato' && riga('t1').dati.monete === 0, 'si compra senza monete');
+  db.vendibili = []; t.dati.monete = 500;
+}
+
 // ---------- i rimborsi (Alex, 28/12) ----------
 {
   // togliere una cassa appena aperta riporta tutto com'era, anche se le copie sono già servite a salire di livello
@@ -334,4 +354,4 @@ ok((await chiama('t1', { azione: 'inizia', mazzo: ['tito', ...MAZZO_INIZIALE.sli
 }
 
 if (guai.length) { console.log(guai.map((g) => `✗ ${g}`).join('\n')); console.log(`coppe sul server: ${guai.length} problemi`); process.exit(1); }
-console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse comprate più volte e consumate, rimborsi)`);
+console.log(`coppe sul server: tutto a posto (${vinte} vinte e ${perse} perse rigiocate, abbandono, trucco, due telefoni, tetto del giorno, diretta con la chiave, livelli in partita, negozio e casse comprate più volte e consumate, mercato, rimborsi)`);

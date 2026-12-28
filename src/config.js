@@ -126,6 +126,18 @@ export const HOME_NUOVA = {
     monete: [10, 25, 50, 100, 200, 400, 800, 1500, 3000, 5000, 8000, 12000, 20000],
   },
   rarita: { comune: 70, rara: 22, epica: 7, leggendaria: 1 },
+  /* Il mercato (Alex, 28/12), in cima a Premi: ogni giorno un regalo di monete e «offerte» carte da comprare con le
+     monete, ognuna una volta sola. Cambia a mezzanotte, come le missioni del giorno, ed è lo stesso per tutti: ognuno
+     ne vede solo le carte che può già avere, tra quelle vendibili delle casse. gratis: le monete regalate; pesi: quanto
+     spesso arriva ogni rarità; per rarità quante copie si comprano insieme e quante monete costano. Prezzi simulati su
+     sei mesi di gioco: chi compra le copie che gli mancano sale prima nei primi mesi, chi compra tutto resta indietro,
+     perché più avanti sono le monete a mancare. */
+  mercato: {
+    offerte: 5, gratis: 50,
+    pesi: { comune: 6, rara: 5, epica: 3, leggendaria: 1 },
+    quante: { comune: 10, rara: 4, epica: 1, leggendaria: 1 },
+    prezzo: { comune: 60, rara: 80, epica: 80, leggendaria: 400 },
+  },
   /* Le casse del negozio (Alex, 17/12), a pagamento con Apple e Google: ognuna è un gruppo di buste aperte subito.
      prodotto: l'ID del prodotto consumabile, uguale su App Store e Google Play; prezzo: quello italiano, mostrato solo
      se lo store non risponde (il prezzo vero, nella valuta e con le tasse di chi compra, lo dice lo store; Alex 18/12:

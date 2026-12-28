@@ -4,13 +4,14 @@
      { azione: 'chiudi', id, giocate, resa }    → { valida, esito, coppe, totale, record, arenaMax }
      { azione: 'stato' }                        → { progresso }
      { azione: 'avvia' | 'subito' | 'apri', busta } , { azione: 'premio', coppe }, { azione: 'sali', carta },
+     { azione: 'mercato', cosa: 'gratis' | carta },
      { azione: 'mazzo', mazzi, attivo }        → { progresso, ... } (il progresso intero, per la copia del telefono)
    In diretta la home apre la partita con { azione: 'inizia', tipo: 'diretta', mazzo } → { id } e passa l'id alla
    stanza; a fine partita il server della diretta (server/src/index.js) manda { azione: 'diretta', risultati: [{ id,
    esito }] } con la chiave segreta nell'intestazione x-segreto: la chiave vera sta solo nei segreti di Cloudflare, nel
    database c'è la sua impronta (tretorri_srv_chiave_ok). Mai nel repository. Prima del via, con la stessa chiave, la
    stanza chiede { azione: 'livelli', ids: [id, id] } → { livelli: [{ carta: livello } o null, ...] }.
-   Il negozio (PR 3a): { azione: 'negozio' } → { casse: { nome: { prodotto, probabilita } }, oggi, rimborsi } (rimborsi:
+   Il negozio (PR 3a): { azione: 'negozio' } → { casse: { nome: { prodotto, probabilita } }, vendibili, oggi, rimborsi } (rimborsi:
    le casse di questo giocatore rimborsate da poco); dopo la risposta parte, ogni tanto, il giro dei rimborsi;
    { azione: 'compra', piattaforma, ricevuta } → { cassa, progresso, finisci } dopo il controllo con lo store
    (gia: true se quell'acquisto era già stato consegnato; consumato: true se il server l'ha già consumato con lo
@@ -222,12 +223,14 @@ export async function gestisci(req, env, fetchFn = fetch, verificatori = VERIFIC
       const c = await compra(K, fetchFn, chi, d, env, verificatori, consumatori);
       return c.errore ? risposta({ errore: c.errore, ...(c.finisci ? { finisci: true } : {}), ...(c.consumato ? { consumato: true } : {}) }, c.errore === 'occupato' ? 409 : 400) : risposta(c.risposta);
     }
+    // il mercato vende le stesse carte delle casse: quali sono lo dice il database
+    const neg = d.azione === 'mercato' ? await rpc(K, fetchFn, 'tretorri_srv_negozio', { p_user: chi }) : null;
     const fatto = await scrivi(K, fetchFn, chi, (st) => {
       if (d.azione === 'inizia') return inizia(st, d.mazzo, semeNuovo(), d.tipo || 'bot');
       if (d.azione === 'chiudi') return chiudi(st, String(d.id || ''), d.giocate, d.resa);
       const arg = d.azione === 'premio' ? d.coppe : d.azione === 'sali' ? d.carta : d.azione === 'mazzo' ? { mazzi: d.mazzi, attivo: d.attivo }
-        : d.azione === 'missione' ? { periodo: d.periodo, quale: d.quale } : d.busta;
-      return azione(st, String(d.azione || ''), arg, Date.now(), caso);
+        : d.azione === 'missione' ? { periodo: d.periodo, quale: d.quale } : d.azione === 'mercato' ? d.cosa : d.busta;
+      return azione(st, String(d.azione || ''), arg, Date.now(), caso, neg);
     });
     if (fatto.errore) return risposta({ errore: fatto.errore }, fatto.errore === 'occupato' ? 409 : 400);
     return risposta(d.azione === 'inizia' ? { id: fatto.fatto.id, ...fatto.risposta } : fatto.risposta);
