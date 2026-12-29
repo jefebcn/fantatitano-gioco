@@ -91,7 +91,8 @@ mobile game sound effect, dry, no reverb»; freccia «single short arrow whoosh 
 mobile game sound effect, dry»; torre «single heavy hit on a stone wall, short crunchy thud with a few small pebbles,
 mobile game sound effect, dry»; crollo «medium stone tower collapsing, punchy crash, rumble and falling debris, short
 and satisfying, mobile game sound effect»; cura «short soft magical healing shimmer, gentle rising chime, fantasy
-mobile game sound effect». Si scaricano col nome dell'effetto nella cartella dei grezzi, si guardano forma d'onda e
+mobile game sound effect»; il 29/12 fischio (avvisi del tempo) e fischio-fine: il fischietto dell'arbitro, uno breve e
+uno di fine partita. Si scaricano col nome dell'effetto nella cartella dei grezzi, si guardano forma d'onda e
 spettro (`ffmpeg` con `showwavespic` e `showspectrumpic`) e nello script si sceglie da dove tagliarli (`GENERATI`).
 Volumi, pausa minima tra due volte lo stesso effetto e quanti insieme: `SUONI` in `src/config.js`. Un effetto nuovo va
 in `SUONI.effetti` e nella pagina che lo fa partire (`A.suona('nome')`, `src/suoni.js`). Prova:

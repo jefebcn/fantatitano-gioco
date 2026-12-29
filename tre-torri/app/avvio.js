@@ -12,6 +12,7 @@ import { creaVista } from '../grafica/vista.js';
 import { caricaAnimazioni, caricaOggetti, precarica } from '../grafica/personaggi.js';
 import { caricaArena } from '../grafica/arena.js';
 import { impagina, disegna, cartaSotto, COLORI, urlRitratto, precaricaRitratti, senzaFigura, ruolo } from './hud.js';
+import { nuoviMomenti, segui as seguiMomenti, torreCaduta, finisce, saltano } from './momenti.js';
 import { nuovoTutorial, avanzaTutorial, disegnaTutorial, ferma, tocco, quale, finito as finitoTutorial } from './tutorial.js';
 import * as P from '../../src/ponte-tre-torri.js';
 import { HOME_NUOVA, SUONI } from '../../src/config.js';
@@ -52,6 +53,8 @@ let velocita = 1, fermo = false, resaAl = null;
 let scelta = null, mira = null, trascina = false, finita = false;
 // Il tutorial della prima partita (tutorial.js): solo se la home lo chiede, o nelle prove con «?prova&tutorial».
 let tut = null;
+// Gli avvisi grandi, le corone in volo e il finale (momenti.js).
+let momenti = nuoviMomenti();
 const vecchie = new Map();
 /* Il lato del giocatore: 0 contro il bot, 0 o 1 nella partita in diretta (e nel suo replay). Col lato 1 la grafica
    riceve lo stato girato. dir: la partita in diretta, col collegamento al server (null contro il bot). */
@@ -164,7 +167,7 @@ async function avvia(seme, dati = null, mazzo = null) {
   bot = dati ? null : nuovoBot(1, livello, seme ^ 0x5bd1e995);
   replay = dati;
   registro = [];
-  vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false;
+  vecchie.clear(); eventi = []; scritte = []; accumulo = 0; finita = false; momenti = nuoviMomenti();
   scelta = null; mira = null; trascina = false;
   tut = !dati && ((richiesta && richiesta.tutorial) || (inProva && indirizzo.has('tutorial'))) ? nuovoTutorial() : null;
   if (vista) vista.azzera();
@@ -208,8 +211,13 @@ function fine() {
   const v = visto(), e = v.esito;
   // Si fa festa solo a partita vinta sul campo: Guaita abbattuta o tempo scaduto, non dopo una resa.
   if (vista && e.vince >= 0 && VISTA.festa.motivi.includes(e.motivo)) vista.esulta(v, e.vince);
-  // la musichetta di fine: vittoria o sconfitta (nel pareggio niente)
-  if (e.vince >= 0) A.suona(e.vince === 0 ? 'vittoria' : 'sconfitta');
+  /* Il finale (momenti.js): il triplice fischio, le carte che scendono via e, se è caduta la Guaita, saltano anche le
+     altre torri di chi ha perso; poi la scritta, con la musichetta di vittoria o sconfitta (nel pareggio niente). */
+  const rimaste = e.motivo === 'guaita' ? v.torri.filter((t) => t.viva && t.lato !== e.vince) : [];
+  const dopo = finisce(momenti, prima, 'PARTITA FINITA!', rimaste);
+  scelta = null; mira = null;
+  A.suona('fischio-fine');
+  if (e.vince >= 0) setTimeout(() => A.suona(e.vince === 0 ? 'vittoria' : 'sconfitta'), dopo * 1000);
   // La resa non è una giocata: si segna a che passo è arrivata, così il replay finisce dove è finita la partita.
   if (dir) {
     // in diretta: tutte le giocate dal server, il lato per rivederla girata e chi si è arreso
@@ -235,7 +243,7 @@ function fine() {
       const f = vista ? vista.foto(VISTA.fotoFine.largo, VISTA.fotoFine.qualita) : null;
       if (P.fotoValida(f)) P.scrivi(P.CHIAVE_FOTO, f);
       location.replace(r.ritorno);
-    }, VISTA.esultaFine * 1000);
+    }, VISTA.momenti.finale.dura * 1000);
     return;
   }
   setTimeout(() => {
@@ -248,7 +256,7 @@ function fine() {
     if (!rivedi) document.getElementById('ancora').onclick = ricerca;
     document.getElementById('rivedi').onclick = () => { const r = replaySalvato(); if (r) avviaReplay(r); else esci(); };
     document.getElementById('menu').onclick = esci;
-  }, VISTA.esultaFine * 1000);
+  }, VISTA.momenti.finale.dura * 1000);
 }
 
 /* La richiesta della home, se c'è ed è fatta bene (src/ponte-tre-torri.js). L'indirizzo di ritorno deve stare su
@@ -301,7 +309,7 @@ function mostraEventi(lista, ora) {
   for (const e0 of lista) {
     const e = lato ? giraEvento(e0) : e0;
     eventi.push(e);
-    if (e.t === 'torre') scritte.push({ x: e.x, y: e.y, testo: 'TORRE GIÙ!', colore: e.lato === 0 ? COLORI.suo : COLORI.mio, da: ora, dura: 1.6 });
+    if (e.t === 'torre') torreCaduta(momenti, e.x, e.y, e.lato, ora);
   }
 }
 
@@ -334,8 +342,10 @@ function ciclo(t) {
   eventi = [];
   suoniDi(daMostrare);
   vista.aggiorna(v, pos, daMostrare, ora, dt, scelta, mira);
+  for (const nome of seguiMomenti(momenti, s, ora)) A.suona(nome);
+  for (const id of saltano(momenti, ora)) { const t = v.torri.find((w) => w.id === id); vista.butta(id, t.nome, t.lato, ora); A.suona('crollo'); }
   while (scritte.length && ora - scritte[0].da > 3) scritte.shift();
-  disegna(g, L, v, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira);
+  disegna(g, L, v, vista, pos, ora, scelta, nomeBot, scritte, !!replay, mira, momenti);
   if (tut) disegnaTutorial(g, L, v, vista, tut, ora);
 }
 
@@ -543,7 +553,7 @@ async function viaDiretta(m) {
   if (dir.partita) return;
   // la prima volta: la partita compare
   dir.partita = true;
-  finita = false; scelta = null; mira = null; trascina = false;
+  finita = false; scelta = null; mira = null; trascina = false; momenti = nuoviMomenti();
   if (vista) vista.azzera();
   schermo.hidden = true; pausa.hidden = false; uscita.hidden = true; barra.hidden = true;
 }

@@ -2,6 +2,7 @@
    sopra torri e unità colpite le barre della vita; in basso il fiato, le 4 carte in mano e la prossima.
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
 import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
+import { punteggioVisto, coroneArrivate, carteVia, orologioRosso, disegnaMomenti } from './momenti.js';
 import { fiato, costo, statistiche, livelloIn, livelloTorri } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
@@ -186,7 +187,13 @@ function corona(g, x, y, d, colore) {
 /* La fascia in alto, come nel genere: niente barra piena, un velo scuro che sfuma sul campo. A sinistra il nome
    dell'avversario, a destra il tempo (e sotto il fiato doppio quando c'è); le corone stanno sul bordo destro del
    campo, all'altezza del fossato: le sue sopra, le tue sotto. */
-function barraAlta(g, L, s, nome, vista) {
+/* I due riquadri delle corone sul bordo destro, all'altezza del fossato: quello dell'altro sopra, il mio sotto. */
+function tabelle(L, vista) {
+  const [, fy] = vista.proietta(CAMPO.largo, (CAMPO.crestaDa + CAMPO.crestaA) / 2, 0);
+  const d = L.alto * 0.36, w = d * 2.3, h = d * 1.45, x = L.w - w - 4;
+  return [{ x, y: fy + 4, w, h, d }, { x, y: fy - h - 4, w, h, d }];
+}
+function barraAlta(g, L, s, nome, vista, momenti, ora) {
   const velo = g.createLinearGradient(0, 0, 0, L.alto * 1.5);
   velo.addColorStop(0, 'rgba(10,10,14,.78)'); velo.addColorStop(0.6, 'rgba(10,10,14,.45)'); velo.addColorStop(1, 'rgba(10,10,14,0)');
   g.fillStyle = velo; g.fillRect(0, 0, L.w, L.alto * 1.5);
@@ -207,7 +214,7 @@ function barraAlta(g, L, s, nome, vista) {
   g.textAlign = 'center';
   g.font = `600 ${Math.round(bh * 0.2)}px ${MONT}`; g.fillStyle = 'rgba(255,255,255,.6)';
   g.fillText(supp ? 'SUPPLEMENTARI' : 'TEMPO', bx + bw / 2, by + bh * 0.22);
-  g.font = `${Math.round(bh * 0.5)}px ${ANTON}`; g.fillStyle = resta <= 10 ? '#FF4D5E' : COLORI.bianco;
+  g.font = `${Math.round(bh * 0.5)}px ${ANTON}`; g.fillStyle = orologioRosso(resta) ? '#FF4D5E' : COLORI.bianco;
   g.fillText(testo, bx + bw / 2, by + bh * 0.68);
   // Il fiato doppio: un bollino viola «×2» sotto il tempo.
   if (supp || s.passo >= TEMPO.doppioDa) {
@@ -216,16 +223,20 @@ function barraAlta(g, L, s, nome, vista) {
     g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
     g.font = `${Math.round(r * 1.05)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.fillText('×2', x, y + 1);
   }
-  // Le corone sul bordo destro, all'altezza del fossato.
-  const [, fy] = vista.proietta(CAMPO.largo, (CAMPO.crestaDa + CAMPO.crestaA) / 2, 0);
-  const d = L.alto * 0.36, pw = d * 2.3, ph = d * 1.45, px = L.w - pw - 4;
-  for (const [lato, y, col] of [[1, fy - ph - 4, COLORI.suo], [0, fy + 4, COLORI.mio]]) {
-    g.fillStyle = 'rgba(23,23,28,.82)'; g.beginPath(); g.roundRect(px, y, pw, ph, 7); g.fill();
+  // Le corone si vedono solo quando ne arriva una e nel finale, come nel genere: entrano ed escono dal bordo destro.
+  const visto = punteggioVisto(momenti, ora);
+  if (visto <= 0) return;
+  const corone = coroneArrivate(momenti, s.giocatori.map((G) => G.corone), ora);
+  g.save(); g.globalAlpha = visto;
+  tabelle(L, vista).forEach(({ x, y, w, h, d }, lato) => {
+    const col = lato === 0 ? COLORI.mio : COLORI.suo, px = x + (1 - visto) * (w + 4);
+    g.fillStyle = 'rgba(23,23,28,.82)'; g.beginPath(); g.roundRect(px, y, w, h, 7); g.fill();
     g.strokeStyle = col; g.lineWidth = 2; g.stroke();
-    corona(g, px + d * 0.7, y + ph / 2, d, col);
+    corona(g, px + d * 0.7, y + h / 2, d, col);
     g.font = `${Math.round(d * 1.05)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.textAlign = 'center';
-    g.fillText(String(s.giocatori[lato].corone), px + pw - d * 0.62, y + ph / 2 + 1);
-  }
+    g.fillText(String(corone[lato]), px + w - d * 0.62, y + h / 2 + 1);
+  });
+  g.restore();
 }
 
 // Un colore #RRGGBB con la trasparenza a (da 0 a 1).
@@ -349,7 +360,7 @@ function pannello(g, L, s, scelta) {
 
 /* Disegna tutto sopra la scena. vista dà proietta e cimaTorre; scritte sono i testi che salgono (torre caduta);
    mira: [x, y, valida] mentre si trascina una carta, o null. */
-export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay, mira = null) {
+export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay, mira, momenti) {
   g.clearRect(0, 0, L.w, L.h);
   const k = L.w / 18;
   if (scelta && mira && !CARTE[scelta].azione && statistiche(scelta).tipo === 'struttura' && statistiche(scelta).gittata) gittata(g, vista, scelta, mira[0], mira[1]);
@@ -368,7 +379,7 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
   for (const b of impilaBarre(barre)) barraUnita(g, b.x, b.y, b.larga, b.parte, b.colore);
   // La vita delle torri dopo quella delle unità: nessuna barra di chi le attacca la copre.
   for (const t of s.torri) {
-    if (!t.viva) continue;
+    if (!t.viva || !vista.inPiedi(t.id)) continue;
     const col = t.lato === 0 ? COLORI.mio : COLORI.suo;
     const quota = t.lato === 0 ? vista.cimaTorre(t.id) * VISTA.vitaTorri.mia : vista.cimaTorre(t.id) + VISTA.sopraTorre;
     const [x, y] = vista.proietta(t.x, t.y, quota);
@@ -397,12 +408,18 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
     g.fillStyle = e.colore; g.fillText(e.testo, px, py - p * k * 2);
     g.globalAlpha = 1;
   }
-  barraAlta(g, L, s, nome, vista);
-  pannello(g, L, s, scelta);
+  barraAlta(g, L, s, nome, vista, momenti, ora);
+  // nel finale le carte scendono via
+  const via = carteVia(momenti, ora);
+  g.save(); g.translate(0, L.basso * via);
+  if (via < 1) pannello(g, L, s, scelta);
   if (replay) {
     // nel replay le carte non si toccano: un velo sopra; la scritta e i tasti li porta la barra della pagina
     g.fillStyle = 'rgba(10,10,12,.86)'; g.fillRect(0, L.h - L.basso, L.w, L.basso);
   }
+  g.restore();
+  disegnaMomenti(g, momenti, ora, { proietta: vista.proietta, L, bersagli: tabelle(L, vista).map((t) => [t.x + t.d * 0.7, t.y + t.h / 2]),
+    semplice: (c, x, y, d, lato) => corona(c, x, y, d, lato === 0 ? COLORI.mio : COLORI.suo) });
 }
 
 // Quale carta c'è sotto il dito: l'id della carta in mano, o null.

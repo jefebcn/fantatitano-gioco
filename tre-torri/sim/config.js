@@ -555,8 +555,6 @@ export const VISTA = {
   tuffoEntro: 2.5,
   // Tito rispetto a un giocatore: quante stature.
   mascotte: 1.05,
-  // A partita finita: per quanti secondi si vede l'esultanza prima del risultato (o del ritorno alla home).
-  esultaFine: 3.2,
   /* La festa di chi vince (Alex, 12/12: «le esultanze solamente quando si vince la partita», cioè Guaita abbattuta o
      tempo scaduto). Solo con questi motivi di fine (anche il golden gol ai supplementari): non a ogni torre caduta e
      non dopo una resa. Ogni giocatore di chi vince fa una delle esultanze, a turno, e la ripete finché dura la festa.
@@ -656,6 +654,31 @@ export const VISTA = {
     attesa: { colore: '#FFFFFF', disco: 0.14, bordo: 0.8, cresce: 0.18, svanisce: 0.08, pulsa: 3 },
     fallo: { colore: '#FFD23F', disco: 0.3, bordo: 0.95, cresce: 0.12, resta: 0.5, svanisce: 0.4 },
     contropiede: { disco: 0.2, bordo: 0.9, cresce: 0.25, resta: 0.7, svanisce: 0.5 },
+  },
+  /* I momenti forti (Alex, 29/12, misurati sul video del genere a 60 fotogrammi al secondo). Tempi in secondi, misure in
+     caselle dello schermo (un diciottesimo della larghezza).
+     crollo: la torre che cade. pezzi: quanti blocchi di pietra saltano, grandi (da, a), veloci e quanto salgono, peso e
+       quanto durano; fumo: quante nuvole, grandi, quanto crescono, quanto durano e il colore; lampo: la luce bianca;
+       trema: lo schermo trema per `dura`, di `forza` caselle all'inizio, che calano.
+     corona: esce dalla torre (`quota` da terra) e sale di `salita` in `sale`, resta ferma `resta`, poi vola sul
+       punteggio in `vola` con un arco alto `arco`; grande e, all'arrivo, arriva.
+     punteggio: le due corone ai lati si vedono solo quando ne arriva una, entrano in `entra` e restano `resta`.
+     avviso: le scritte a metà campo; corpo del carattere, quanto si vedono, quanto durano, entrano ed escono, colori.
+     ultimi: da quanti secondi dalla fine l'orologio lampeggia e arriva l'ultimo avviso.
+     finale: dopo quanto le carte scendono via e in quanto; torri: quando salta la prima torre rimasta a chi ha perso, e
+       ogni quanto le altre (solo se è caduta la Guaita); scritta: quando arriva «partita finita» se c'è la Guaita che
+       cade, subito: quando arriva negli altri casi (tempo, resa); dura: dopo quanto si passa al risultato. */
+  momenti: {
+    crollo: {
+      pezzi: { quanti: 26, grandi: [0.18, 0.5], veloci: 4.6, su: 7.5, peso: 15, dura: 1.3 },
+      fumo: { quanti: 13, grande: 2.1, cresce: 2, dura: 1.2, colore: '#D8CDBB' },
+      lampo: 0.18, trema: { dura: 0.9, forza: 0.22 },
+    },
+    corona: { quota: 2.2, sale: 0.35, resta: 1.05, vola: 0.5, salita: 1.7, arco: 1.4, grande: 3, arriva: 0.9 },
+    punteggio: { entra: 0.2, resta: 1.4 },
+    avviso: { corpo: 2, visto: 0.92, dura: 1.9, entra: 0.22, via: 0.3, colori: { tempo: '#FFFFFF', fiato: '#C9B3FF', fine: '#D9F51F' } },
+    ultimi: 30,
+    finale: { carte: 0.1, scendono: 0.3, torri: 0.6, ogni: 0.35, scritta: 2.3, subito: 0.4, corpo: 1.75, dura: 4 },
   },
   // La foto dell'arena lasciata alla home a fine partita: quanti punti di larghezza e la qualità del JPEG.
   fotoFine: { largo: 360, qualita: 0.72 },

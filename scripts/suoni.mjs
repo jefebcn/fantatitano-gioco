@@ -109,6 +109,8 @@ const GENERATI = {
   torre: { da: 0, dura: 0.55, sfuma: 0.2 },
   crollo: { da: 0, dura: 1.8, sfuma: 0.6 },
   cura: { da: 0, dura: 0.4, sfuma: 0.12 },
+  fischio: { da: 0.03, dura: 0.85, sfuma: 0.15 },
+  'fischio-fine': { da: 0.22, dura: 1.3, sfuma: 0.5 },
 };
 
 function wav(nome, buf) {
