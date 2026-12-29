@@ -2,6 +2,7 @@
    a metà campo («60 secondi», «fiato ×2», «30 secondi»), la corona che esce dalla torre caduta e vola sul punteggio, il
    punteggio che si mostra solo allora, e il finale con le torri che saltano e la scritta. Solo grafica: legge lo stato e
    non lo cambia. I numeri stanno in VISTA.momenti. Il tempo è quello dello schermo, in secondi. */
+import { nuovaMano } from './mano.js';
 import { CAMPO, TEMPO, PASSI_SECONDO, VISTA } from '../sim/config.js';
 
 const M = VISTA.momenti, ANTON = 'Anton, Impact, sans-serif';
@@ -14,7 +15,7 @@ const salto = (k) => { const c = 1.7, q = k - 1; return 1 + (c + 1) * q ** 3 + c
 const disegni = ['corona-mia', 'corona-sua'].map((n) => { if (typeof Image === 'undefined') return null; const im = new Image(); im.src = `../img/nuova/${n}.webp`; return im; });
 const pronta = (im) => !!im && im.complete && im.naturalWidth > 0;
 
-export const nuoviMomenti = () => ({ avvisi: [], corone: [], mostra: { da: -9, fino: -9 }, salti: [], finale: null, detti: new Set(), visto: 0 });
+export const nuoviMomenti = () => ({ avvisi: [], corone: [], mostra: { da: -9, fino: -9 }, salti: [], finale: null, detti: new Set(), visto: 0, mano: nuovaMano() });
 
 function avvisa(m, ora, testo, stile) {
   // uno alla volta, in fila: il secondo parte quando il primo se ne va

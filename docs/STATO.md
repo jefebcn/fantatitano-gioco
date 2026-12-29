@@ -8,8 +8,10 @@
      negli ultimi 30. Finale di 4 secondi: triplice fischio, carte che scendono via, con la Guaita saltano anche le altre
      torri di chi ha perso, poi «Partita finita!». Tutto in `tre-torri/app/momenti.js` e `VISTA.momenti`; prova
      `scripts/prove/momenti.mjs`. Nessun server da ripubblicare.
-  2. **Carte e dettagli (da fare, solo grafica):** carta che si ricolora col fiato, costo sulla barra, «-4» in campo,
-     carta nuova che vola da «Poi», livello sopra i personaggi.
+  2. **Carte e dettagli (solo grafica):** la carta che non si può pagare è grigia e riprende colore dal basso col fiato;
+     il costo della carta scelta si vede sulla barra; il fiato speso lampeggia e sul campo sale il «-4»; la carta nuova
+     vola da «Poi» al suo posto (`tre-torri/app/mano.js`, `VISTA.mano`). Sopra ogni unità c'è sempre il suo livello, a
+     sinistra della barra quando è ferita (`VISTA.livelloUnita`).
   3. **Velocità (da fare, simulazione):** passi come nel genere (0,92, 1,24, 1,86 e 2,48 caselle al secondo in prova);
      il Contropiede scende al 44% e va ritoccato. Cambia le regole: `DIRETTA.versione` e tutti e due i server.
   L'entrata in campo resta mezzo secondo, come l'ha voluta Alex.

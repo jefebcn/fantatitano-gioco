@@ -1,7 +1,9 @@
 /* I tempi dei momenti forti (tre-torri/app/momenti.js), senza browser: gli avvisi arrivano una volta sola e mai in ritardo,
    la corona conta nel punteggio solo quando arriva, il punteggio si nasconde da sé, nel finale saltano le torri giuste. */
-import { TEMPO, PASSI_SECONDO, VISTA } from '../../tre-torri/sim/config.js';
+import { TEMPO, PASSI_SECONDO, VISTA, FIATO } from '../../tre-torri/sim/config.js';
 import { nuoviMomenti, segui, torreCaduta, punteggioVisto, coroneArrivate, finisce, saltano, carteVia, orologioRosso } from '../../tre-torri/app/momenti.js';
+import { nuovaMano, guardaMano, quantoFiato, postoCarta, lampoSpesa } from '../../tre-torri/app/mano.js';
+import { costo } from '../../tre-torri/sim/partita.js';
 
 let prove = 0;
 const vero = (cosa, si) => { prove++; if (!si) { console.error(`NO: ${cosa}`); process.exitCode = 1; } };
@@ -47,4 +49,17 @@ vero('punteggio fermo nel finale', punteggioVisto(m, 33) === 1);
 // senza torri cadute (tempo o resa) la scritta arriva subito
 vero('scritta subito', finisce(nuoviMomenti(), 5, 'X') === M.finale.subito);
 vero('orologio rosso un secondo sì e uno no', orologioRosso(30) && !orologioRosso(29) && !orologioRosso(32) && !orologioRosso(0));
+
+// la mano: la carta nuova parte da «Poi», il fiato speso lampeggia, il grigio segue il fiato
+const G = { gocce: 5 * FIATO.goccePerPunto, mano: ['pasolini', 'babboni', 'nanni', 'bernardi'], coda: ['azzurro', 'tito'] };
+const mano = nuovaMano(), box = { x: 0, y: 100, w: 70, h: 90 }, poi = { x: 300, y: 140, w: 50, h: 60 };
+guardaMano(mano, G, 1);
+vero('all\'inizio niente vola', postoCarta(mano, 0, box, poi, 1) === box && lampoSpesa(mano, 1) === 0);
+const paga = costo('pasolini');
+G.gocce -= paga * FIATO.goccePerPunto; G.mano[0] = 'azzurro'; G.coda.shift();
+guardaMano(mano, G, 2);
+vero('la carta nuova parte da Poi', postoCarta(mano, 0, box, poi, 2).x === poi.x && postoCarta(mano, 1, box, poi, 2) === box);
+vero('e arriva al suo posto', postoCarta(mano, 0, box, poi, 2 + VISTA.mano.vola) === box);
+vero('lampo del fiato speso', lampoSpesa(mano, 2) === 1 && mano.spesa.al - mano.spesa.dal === paga && lampoSpesa(mano, 3) === 0);
+vero('colore a metà con metà fiato', quantoFiato({ gocce: costo('azzurro') * FIATO.goccePerPunto / 2 }, 'azzurro') === 0.5);
 console.log(process.exitCode ? 'momenti: ci sono errori' : `momenti: ${prove} prove a posto`);
