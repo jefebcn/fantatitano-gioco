@@ -52,6 +52,8 @@ jobs:
         run: npm run sim -- --partite 300 --principiante --contro primo
       - name: Tre Torri - barre della vita che non si coprono (mille mischie a caso)
         run: node scripts/prove/barre.mjs
+      - name: Titan Deck - tempi degli avvisi, delle corone in volo e del finale
+        run: node scripts/prove/momenti.mjs
       - name: Browser per le prove nella pagina
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Home del gioco nuovo (/nuova/, tre misure di iPhone in verticale, buste, mazzo, sezioni, salvataggio)

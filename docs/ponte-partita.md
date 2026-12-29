@@ -83,7 +83,7 @@ Fatto quello che la home chiedeva qui sopra (punti 1-3 di «Cosa chiedo alla par
 del 12/12, `docs/PIANO-LAVORI.md`, fase 1 passo 1.1):
 - `tre-torri/app/avvio.js`, all'avvio: con una richiesta valida niente menu, niente ricerca, si parte con `seed`,
   `mazzo`, `livelloBot` e il nome `avversario.nome`. `ritorno` deve essere un indirizzo di questo sito.
-- A fine partita (anche con la resa) scrive `tretorri.esito` e, dopo l'esultanza (`VISTA.esultaFine`), fa
+- A fine partita (anche con la resa) scrive `tretorri.esito` e, dopo l'esultanza (`VISTA.momenti.finale.dura`), fa
   `location.replace(ritorno)`: col tasto indietro non si torna sul campo. La schermata di risultato è quella della home.
 - Pagina ricaricata a partita già finita: l'esito con lo stesso seed c'è già, si va subito alla home.
 - Senza richiesta la partita porta alla home (`INGRESSO`); il menu del prototipo c'è solo con `/tre-torri/?prova` (passo 1.5, fatto il 12/12).

@@ -1,5 +1,5 @@
 /* Prova dei suoni base e delle Impostazioni (fase 5), in un browser vero a misura di telefono:
-   - i dieci file in public/suoni ci sono, sono piccoli e il browser li decodifica;
+   - i dodici file in public/suoni ci sono, sono piccoli e il browser li decodifica;
    - nella home l'audio si sblocca al primo tocco, i pulsanti fanno il «tic», lo stesso effetto non riparte prima
      di SUONI.attesa e quando la pagina non si vede l'audio si sospende (al ritorno riprende);
    - l'ingranaggio in alto apre Impostazioni: l'interruttore dell'audio spegne e riaccende e la scelta resta nel
@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0], f = path.join(root, decodeURIComponent(u.endsWith('/') ? u + 'index.html' : u));
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
 });
-const EFFETTI = ['schiera', 'colpo', 'freccia', 'torre', 'crollo', 'cura', 'busta', 'vittoria', 'sconfitta', 'tocco'];
+const EFFETTI = ['schiera', 'colpo', 'freccia', 'torre', 'crollo', 'cura', 'busta', 'vittoria', 'sconfitta', 'tocco', 'fischio', 'fischio-fine'];
 // una pagina privacy finta, con cose che non devono passare
 const PRIVACY = `<!DOCTYPE html><html><head><script>window.__dalLegale = 1</script><style>body{color:red}</style></head><body>
   <header><img src="x" onerror="alert(1)">Fantatitano</header>
@@ -48,9 +48,9 @@ srv.listen(0, async () => {
     // 2. l'audio si sblocca al primo tocco e i file si decodificano
     ok(await pg.evaluate(() => window.__suoni.stato()) === 'nessuno', 'l\'audio parte prima di un tocco');
     await pg.tap('.su [data-impostazioni]');
-    await pg.waitForFunction(() => window.__suoni.stato() === 'running' && window.__suoni.pronti() === 10, null, { timeout: 15000 }).catch(() => {});
+    await pg.waitForFunction(() => window.__suoni.stato() === 'running' && window.__suoni.pronti() === 12, null, { timeout: 15000 }).catch(() => {});
     ok(await pg.evaluate(() => window.__suoni.stato()) === 'running', `dopo il tocco l'audio è «${await pg.evaluate(() => window.__suoni.stato())}»`);
-    ok(await pg.evaluate(() => window.__suoni.pronti()) === 10, `suoni decodificati: ${await pg.evaluate(() => window.__suoni.pronti())} su 10`);
+    ok(await pg.evaluate(() => window.__suoni.pronti()) === 12, `suoni decodificati: ${await pg.evaluate(() => window.__suoni.pronti())} su 12`);
 
     // 3. lo stesso effetto non riparte subito, un altro sì; dopo l'attesa riparte
     const due = await pg.evaluate(async () => {

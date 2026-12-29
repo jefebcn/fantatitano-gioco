@@ -1,5 +1,19 @@
 # Stato — Fantatitano Tre Torri
 
+## 29/12/2026
+- **Confronto col genere, fotogramma per fotogramma (Alex, 29/12: «procedi con tutto»):** da cinque suoi video, tre PR.
+  1. **Momenti forti (questa, solo grafica):** la torre che cade esplode in blocchi di pietra e polvere e lo schermo trema;
+     la corona dipinta esce dalla torre e vola sul punteggio, che ora si vede solo in quel momento e nel finale. Avvisi
+     grandi a metà campo con un fischio (60 secondi, fiato X2, 30 secondi, supplementari), orologio che lampeggia rosso
+     negli ultimi 30. Finale di 4 secondi: triplice fischio, carte che scendono via, con la Guaita saltano anche le altre
+     torri di chi ha perso, poi «Partita finita!». Tutto in `tre-torri/app/momenti.js` e `VISTA.momenti`; prova
+     `scripts/prove/momenti.mjs`. Nessun server da ripubblicare.
+  2. **Carte e dettagli (da fare, solo grafica):** carta che si ricolora col fiato, costo sulla barra, «-4» in campo,
+     carta nuova che vola da «Poi», livello sopra i personaggi.
+  3. **Velocità (da fare, simulazione):** passi come nel genere (0,92, 1,24, 1,86 e 2,48 caselle al secondo in prova);
+     il Contropiede scende al 44% e va ritoccato. Cambia le regole: `DIRETTA.versione` e tutti e due i server.
+  L'entrata in campo resta mezzo secondo, come l'ha voluta Alex.
+
 ## 28/12/2026
 - **Barra in alto nella home (Alex, 28/12):** nome tagliato e coppe sotto le monete. Ora delle coppe si vede il numero, i
   saldi da 100.000 in su si accorciano (`T.corto`), sui telefoni le misure sono più strette e «Segnala» dei tester sta

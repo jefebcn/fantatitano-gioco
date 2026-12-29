@@ -346,7 +346,7 @@ export const SUONI = {
   avversario: 0.6,
   effetti: {
     schiera: 0.7, colpo: 0.45, freccia: 0.4, torre: 0.6, crollo: 0.9, cura: 0.5,
-    busta: 0.8, vittoria: 0.85, sconfitta: 0.75, tocco: 0.35,
+    busta: 0.8, vittoria: 0.85, sconfitta: 0.75, tocco: 0.35, fischio: 0.4, 'fischio-fine': 0.5,
   },
 };
 

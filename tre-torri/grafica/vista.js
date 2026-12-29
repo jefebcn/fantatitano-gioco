@@ -107,6 +107,54 @@ export function creaVista(tela) {
     }
   }
 
+  /* La torre che cade (VISTA.momenti.crollo): un lampo, blocchi di pietra che saltano e ricadono, nuvole di polvere che si
+     allargano, e lo schermo che trema. I pezzi si fanno al primo crollo e poi si riusano. */
+  const CR = VISTA.momenti.crollo, crolli = [], casoCrollo = semi(9127), blocco = new T.BoxGeometry(1, 1, 1);
+  const pietre = ['#D8C5A6', '#B99C74', '#8D7F6A'].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+  const daCrollo = { pezzi: [], nuvole: [] }, tinte = {};
+  let polvere = null, tremaDa = -9;
+  const tra2 = ([a, b]) => a + casoCrollo() * (b - a);
+  function crolla(x, z, largo, colore, ora) {
+    polvere ||= tondoSfumato(false);
+    const squadra = (tinte[colore] ||= new T.MeshStandardMaterial({ color: colore, roughness: 0.8 })), P = CR.pezzi, F = CR.fumo;
+    for (let i = 0; i < P.quanti; i++) {
+      const m = daCrollo.pezzi.pop() || (() => { const n = new T.Mesh(blocco, pietre[0]); n.castShadow = true; scena.add(n); return n; })();
+      m.material = i % 5 === 0 ? squadra : pietre[i % pietre.length]; m.visible = true;
+      const giro = casoCrollo() * Math.PI * 2, v = P.veloci * (0.35 + casoCrollo() * 0.65), r = casoCrollo() * largo * 0.4;
+      crolli.push({ m, tipo: 'pezzi', da: ora, dura: P.dura * (0.7 + casoCrollo() * 0.3), g: tra2(P.grandi), x: x + Math.cos(giro) * r, y: 0.4 + casoCrollo() * 3, z: z + Math.sin(giro) * r,
+        vx: Math.cos(giro) * v, vy: P.su * (0.45 + casoCrollo() * 0.55), vz: Math.sin(giro) * v, rx: casoCrollo() * 9 - 4.5, ry: casoCrollo() * 9 - 4.5 });
+    }
+    for (let i = 0; i < F.quanti + 1; i++) {
+      const m = daCrollo.nuvole.pop() || (() => { const n = new T.Sprite(new T.SpriteMaterial({ map: polvere, transparent: true, depthWrite: false })); scena.add(n); return n; })();
+      const lampo = i === F.quanti, giro = (i / F.quanti) * Math.PI * 2 + casoCrollo(), r = lampo ? 0 : largo * (0.2 + casoCrollo() * 0.35);
+      m.visible = true; m.material.color.set(lampo ? '#FFFFFF' : F.colore);
+      crolli.push({ m, tipo: 'nuvole', lampo, da: ora, dura: lampo ? CR.lampo : F.dura * (0.7 + casoCrollo() * 0.3), g: lampo ? largo * 2.4 : F.grande * (0.8 + casoCrollo() * 0.5),
+        x: x + Math.cos(giro) * r, y: lampo ? 1.8 : 0.5 + casoCrollo() * 1.8, z: z + Math.sin(giro) * r, vx: Math.cos(giro) * 1.3, vy: 0.8, vz: Math.sin(giro) * 1.3 });
+    }
+    tremaDa = ora;
+  }
+  function muoviCrolli(ora) {
+    const P = CR.pezzi, F = CR.fumo;
+    for (let i = crolli.length - 1; i >= 0; i--) {
+      const c = crolli[i], t = ora - c.da, k = t / c.dura;
+      if (k >= 1) { c.m.visible = false; daCrollo[c.tipo].push(c.m); crolli.splice(i, 1); continue; }
+      if (c.tipo === 'pezzi') {
+        c.m.position.set(c.x + c.vx * t, Math.max(c.g * 0.4, c.y + c.vy * t - P.peso * t * t / 2), c.z + c.vz * t);
+        c.m.rotation.set(c.rx * t, c.ry * t, 0); c.m.scale.setScalar(c.g * Math.min(1, (1 - k) * 3));
+      } else {
+        const fr = 1 - (1 - k) ** 2;
+        c.m.position.set(c.x + c.vx * fr, c.y + c.vy * fr, c.z + c.vz * fr);
+        c.m.scale.setScalar(c.lampo ? c.g : c.g * (1 + (F.cresce - 1) * fr)); c.m.material.opacity = 0.95 * (1 - k);
+      }
+    }
+    // il tremito sposta l'inquadratura: barre e scritte, che la seguono, tremano insieme al campo
+    const k = 1 - (ora - tremaDa) / CR.trema.dura;
+    if (k > 0 && k <= 1) {
+      const f = CR.trema.forza * k * larghezza / 18;
+      camera.setViewOffset(larghezza, altezza, Math.sin(ora * 97) * f, Math.cos(ora * 83) * f, larghezza, altezza);
+    } else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+  }
+
   const torri = new Map(), figure = new Map(), uscite = [], palloni = [], deposito = [], cadute = new Map(), lampi = [];
   const pallone = () => deposito.pop() || (() => { const p = creaPallone(); scena.add(p); return p; })();
   function calcia(a, b, ora, durata, alto) {
@@ -118,6 +166,7 @@ export function creaVista(tela) {
   /* Inquadra il campo nella fascia tra la barra in alto (alto pixel) e il pannello delle carte (basso pixel). */
   function inquadra(w, h, alto = 0, basso = 0) {
     larghezza = w; altezza = h;
+    camera.clearViewOffset();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const a = (VISTA.angolo * Math.PI) / 180, dir = new T.Vector3(0, Math.sin(a), Math.cos(a));
@@ -375,12 +424,7 @@ export function creaVista(tela) {
         }
         lampi.push({ id: e.a, quando: arriva });
       } else if (e.t === 'torre') {
-        const v = torri.get(e.id);
-        if (v && v.viva) {
-          v.viva = false; scena.remove(v.gruppo);
-          const m = macerie(TORRI[e.nome].raggio / 1000, e.id * 31 + 7); m.position.copy(v.casa); m.userData.macerie = true; scena.add(m);
-          anello('#FFFFFF', TORRI[e.nome].raggio / 600, 0.8, v.casa.x, v.casa.z, ora);
-        }
+        butta(e.id, e.nome, e.lato, ora);
       } else if (e.t === 'scende') { const f = figure.get(e.id); if (f && f.tipo === 'figurina') apriPorta(f); } else if (e.t === 'rovesciata') area(AR.rovesciata, AR.rovesciata.colore, AZIONI.rovesciata.area / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'fallo') area(AR.fallo, AR.fallo.colore, AZIONI.fallo.area / 1000, X(e.x), Z(e.y), ora);
       else if (e.t === 'contropiede') area(AR.contropiede, COLORI[e.lato], AZIONI.contropiede.raggio / 1000, X(e.x), Z(e.y), ora);
@@ -467,6 +511,7 @@ export function creaVista(tela) {
       mirino.scale.setScalar(r); mirino.position.set(X(mira[0]), 0.08, Z(mira[1]));
       mirino.material.color.set(mira[2] ? VISTA.mio : '#FF4D5E');
     }
+    muoviCrolli(ora);
     arenaViva.anima(ora);
     renderer.render(scena, camera);
   }
@@ -499,10 +544,21 @@ export function creaVista(tela) {
     cadute.clear(); lampi.length = 0;
     for (const c of scintille) { c.m.visible = false; ferme.push(c.m); }
     scintille.length = 0;
+    for (const c of crolli) { c.m.visible = false; daCrollo[c.tipo].push(c.m); }
+    crolli.length = 0; tremaDa = -9; camera.clearViewOffset();
     festaDa = null;
     for (const c of coriandoli) c.m.visible = false;
   }
 
+  // la torre crolla e al suo posto restano le macerie: per una torre caduta in partita e per quelle che saltano alla fine
+  function butta(id, nome, lato, ora) {
+    const v = torri.get(id);
+    if (!v || !v.viva) return;
+    v.viva = false; scena.remove(v.gruppo);
+    const m = macerie(TORRI[nome].raggio / 1000, id * 31 + 7); m.position.copy(v.casa); m.userData.macerie = true; scena.add(m);
+    crolla(v.casa.x, v.casa.z, VISTA.torri.larghe[nome], COLORI[lato], ora);
+  }
+  const inPiedi = (id) => !torri.has(id) || torri.get(id).viva;
   const cimaTorre = (id) => (torri.get(id) ? torri.get(id).cima : 2.5);
   /* La foto della scena com'è adesso, rimpicciolita a `largo` punti: si disegna e si copia subito, prima che il
      browser svuoti la tela. */
@@ -514,5 +570,5 @@ export function creaVista(tela) {
     return c.toDataURL('image/jpeg', qualita);
   }
 
-  return { inquadra, aggiorna, proietta, testa, suCampo, esulta, azzera, cimaTorre, foto };
+  return { inquadra, aggiorna, proietta, testa, suCampo, esulta, azzera, cimaTorre, butta, inPiedi, foto };
 }
