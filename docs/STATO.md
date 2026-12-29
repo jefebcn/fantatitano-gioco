@@ -12,8 +12,12 @@
      il costo della carta scelta si vede sulla barra; il fiato speso lampeggia e sul campo sale il «-4»; la carta nuova
      vola da «Poi» al suo posto (`tre-torri/app/mano.js`, `VISTA.mano`). Sopra ogni unità c'è sempre il suo livello, a
      sinistra della barra quando è ferita (`VISTA.livelloUnita`).
-  3. **Velocità (da fare, simulazione):** passi come nel genere (0,92, 1,24, 1,86 e 2,48 caselle al secondo in prova);
-     il Contropiede scende al 44% e va ritoccato. Cambia le regole: `DIRETTA.versione` e tutti e due i server.
+  3. **Velocità (simulazione):** passi come nel genere, 0,92, 1,24, 1,86 e 2,48 caselle al secondo (prima 0,8, 1,1, 1,5
+     e 2,0). Media e veloce misurate sui video, lenta e velocissima in proporzione. Il Contropiede accelera del 45%
+     (prima 35%), se no scendeva sotto le altre. Su 3000 partite, stessi semi: durata da 173,5 a 170,8 s, supplementari
+     da 25,1% a 23,6%, nessuna anomalia. Fuori dal 45-55% restano le tre di prima: Tito 56,7%, Rovesciata 44,7%, Fallo
+     43,6%. `DIRETTA.versione` 7: dopo il merge vanno ripubblicati insieme la funzione `tretorri-partita` e il server
+     delle partite. I replay salvati prima non tornano più uguali.
   L'entrata in campo resta mezzo secondo, come l'ha voluta Alex.
 
 ## 28/12/2026

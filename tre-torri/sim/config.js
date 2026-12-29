@@ -120,7 +120,7 @@ export const RITARDO_GIOCATA = 0;
    messaggio: caratteri massimi di un messaggio dal telefono. versione: dei messaggi, cresce quando cambiano (2 dal
    17/12: il «via» porta i livelli delle carte; 3 dal 17/12 sera: entrata in campo in mezzo secondo, un telefono con
    le regole vecchie andrebbe fuori passo; 4 dal 26/12: torri coi livelli e forza del mazzo nella ricerca; 5 dal 27/12: la Curva e il
-   Pullman; 6 dal 27/12 sera: il pullman occupa tutto il suo spazio). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
+   Pullman; 6 dal 27/12 sera: il pullman occupa tutto il suo spazio; 7 dal 29/12: velocità del genere). livelli: millesimi in cui la stanza aspetta dal server delle coppe i
    livelli delle carte di chi gioca la partita ufficiale; poi parte lo stesso, con quel giocatore al primo livello.
    Per il telefono (tre-torri/app/avvio.js): indirizzo del server; riprova: millesimi tra un tentativo e l'altro di
    ricollegarsi quando cade la rete; recupera: se il telefono resta indietro di più passi di così rispetto al turno
@@ -133,15 +133,17 @@ export const RITARDO_GIOCATA = 0;
    livello medio di carte e torri; l'ultima, senza numeri, accetta tutti e deve arrivare ben prima di
    HOME_NUOVA.ricerca.massimo, se no il telefono è già andato col bot. cifre: lettere del codice della stanza che la
    sala crea per due giocatori. */
-export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 6, livelli: 5000,
+export const DIRETTA = { ritardo: 6, turno: 2, attesa: 300000, assenza: 30000, nome: 18, messaggio: 600, versione: 7, livelli: 5000,
   indirizzo: 'wss://partite.fantatitano-gioco.workers.dev', riprova: 1500, recupera: 12, partenza: 20000, cerca: 4000, cifre: 12,
   zone: [{ da: 0, coppe: 150, forza: 1 }, { da: 1500, coppe: 400, forza: 2 }, { da: 3000, coppe: 1000, forza: 4 }, { da: 5000 }] };
 
 // Raggio di visione delle unità: oltre questa distanza non agganciano un bersaglio.
 export const VISIONE = 5500;
 
-// Velocità in millesimi di casella al passo: lenta 0,8, media 1,1, veloce 1,5, molto veloce 2,0 caselle al secondo.
-export const VELOCITA = { lenta: 40, media: 55, veloce: 75, moltoVeloce: 100 };
+/* Velocità in millesimi di casella al passo: lenta 0,92, media 1,24, veloce 1,86, molto veloce 2,48 caselle al secondo.
+   Sono quelle del genere, misurate sui video di Alex (29/12): media e veloce prese dai fotogrammi, le altre due in
+   proporzione. Prima erano 40, 55, 75 e 100: chi correva era il più lontano dal genere. */
+export const VELOCITA = { lenta: 46, media: 62, veloce: 93, moltoVeloce: 124 };
 
 // Raggio del corpo: piccole, medie, grandi, e il pullman, che occupa tutto lo spazio del suo disegno (Alex, 27/12:
 // «i personaggi non devono attraversare le strutture»).
@@ -236,7 +238,7 @@ export const CARTE = {
 export const AZIONI = {
   rovesciata: { costo: 4, ritardo: 20, danno: 420, area: 2500, torri: 35, aria: true },
   fallo: { costo: 2, ritardo: 0, danno: 160, area: 2000, torri: 35, aria: false, stordisce: 10 },
-  contropiede: { costo: 3, ritardo: 0, raggio: 4000, piu: 35, durata: 120 },
+  contropiede: { costo: 3, ritardo: 0, raggio: 4000, piu: 45, durata: 120 },
 };
 
 // Il mazzo pronto per chi gioca la prima volta.
@@ -848,7 +850,7 @@ export const FIGURINE = {
      finché non è «oltre» caselle più su del suo centro, poi rientra. */
   porta: { carte: ['pullman'], fps: 9, aperta: 0.7, giu: 0.9, barra: 1,
     esce: { su: [1.95, 1], giu: [-0.35, 1] }, fila: { su: [0.45, 0.5], giu: [0.5, 0] } },
-  scende: { da: 0.35, dura: 0.28, svelto: 1.4, oltre: 1.8 },
+  scende: { da: 0.35, dura: 0.28, svelto: 1.3, oltre: 1.8 },
   fpsFermo: 6,
   fpsKo: 10,
   statura: 1,

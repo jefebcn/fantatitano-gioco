@@ -116,7 +116,7 @@ Unità di misura: caselle e secondi. "Velocità" in caselle al secondo: lenta 0,
 |---|---|---|---|
 | 10 | **Rovesciata** | 4 | Pallone che arriva dopo 1 s sul punto scelto. 420 danni ad area (raggio 2,5). Alle torri fa il 35%. Colpisce anche le unità in volo. |
 | 11 | **Fallo tattico** | 2 | Istantaneo. 160 danni ad area (raggio 2) e stordimento di 0,5 s (le unità si fermano e il colpo che stavano caricando riparte da zero). Alle torri fa il 35%. |
-| 12 | **Contropiede** | 3 | Le proprie unità entro 4 caselle si muovono e colpiscono il 35% più veloci per 6 s. |
+| 12 | **Contropiede** | 3 | Le proprie unità entro 4 caselle si muovono e colpiscono il 45% più veloci per 6 s (35% fino al 29/12). |
 
 **Controlli di equilibrio previsti:**
 - Contro la Curva servono Mediano, Fallo tattico, Rovesciata o Tito.
