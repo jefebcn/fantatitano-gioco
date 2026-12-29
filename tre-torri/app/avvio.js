@@ -383,7 +383,7 @@ function prova(c) {
     if (fatta) {
       registro.push({ ...fatta });
       // come nel genere, il nome della carta appena messa resta un momento sopra il punto
-      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
+      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), costo: costo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
     }
     scelta = null;
   }
@@ -590,7 +590,7 @@ function provaDiretta(c) {
       const n = dir.numero++;
       ws.send(JSON.stringify({ t: 'gioca', n, carta: scelta, x, y }));
       dir.inviate.push({ n, carta: scelta });
-      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
+      scritte.push({ x: c[0], y: c[1], testo: CARTE[scelta].nome.toUpperCase(), sotto: ruolo(scelta), costo: costo(scelta), colore: COLORI.bianco, da: prima, dura: VISTA.nomeCarta.dura, fermo: true });
       scelta = null;
     }
   }

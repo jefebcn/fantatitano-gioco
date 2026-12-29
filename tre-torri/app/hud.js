@@ -3,6 +3,7 @@
    Colori di Fantatitano: viola #4B06FC, inchiostro, bianco; viola chiaro per te, arancio per l'avversario. */
 import { CAMPO, CARTE, FIATO, MAZZO, TEMPO, PASSI_SECONDO, VISTA, PERSONAGGI } from '../sim/config.js';
 import { punteggioVisto, coroneArrivate, carteVia, orologioRosso, disegnaMomenti } from './momenti.js';
+import { guardaMano, quantoFiato, postoCarta, postoPoi, lampoPronta, lampoSpesa } from './mano.js';
 import { fiato, costo, statistiche, livelloIn, livelloTorri } from '../sim/partita.js';
 
 // I colori dei ruoli sono quelli delle carte della home (src/casa/nuova/stile.css): lime la leggendaria, lilla le azioni.
@@ -159,17 +160,29 @@ function barraUnita(g, x, y, larga, parte, colore) {
   g.strokeStyle = colore; g.lineWidth = B.bordo; g.strokeRect(sx - B.bordo / 2, sy - B.bordo / 2, larga + B.bordo, B.alta + B.bordo);
 }
 
-/* Dove mettere le barre perché non si coprano. barre: [{ x, y, larga }] col punto in alto al centro di ognuna.
+/* La targhetta del livello di un'unità (VISTA.livelloUnita), col punto in alto al centro. */
+function targhetta(g, x, y, livello, colore) {
+  const V = VISTA.livelloUnita, sx = Math.round(x - V.largo / 2), sy = Math.round(y);
+  tondo(g, sx, sy, V.largo, V.alto, 4);
+  g.fillStyle = tono(colore, -0.15); g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = tono(colore, -0.7); g.stroke();
+  // due cifre stanno nella stessa targhetta, più piccole
+  const testo = String(livello), corpo = Math.round(V.alto * V.cifra * (testo.length > 1 ? 0.8 : 1));
+  g.font = `${corpo}px ${LILITA}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = COLORI.bianco; g.fillText(testo, sx + V.largo / 2, sy + V.alto / 2 + 0.5);
+}
+
+/* Dove mettere le barre perché non si coprano. barre: [{ x, y, larga, alta }] col punto in alto al centro di ognuna.
    Si sistemano dalla più lontana alla più vicina a chi guarda (y dello schermo che cresce; a pari y decide l'ordine
    d'arrivo, che è sempre lo stesso): una barra che ne tocca una già messa sale sopra di lei. Cambia solo la y. */
 export function impilaBarre(barre) {
-  const B = VISTA.barra, passo = B.alta + B.bordo * 2 + B.stacco, messe = [];
-  const tocca = (a, b) => Math.abs(a.x - b.x) < (a.larga + b.larga) / 2 + B.bordo * 2 + B.stacco && Math.abs(a.y - b.y) < passo;
+  const B = VISTA.barra, passo = (b) => (b.alta || B.alta) + B.bordo * 2 + B.stacco, messe = [];
+  const tocca = (a, b) => Math.abs(a.x - b.x) < (a.larga + b.larga) / 2 + B.bordo * 2 + B.stacco && a.y < b.y + passo(b) && b.y < a.y + passo(a);
   for (const b of barre.map((v, i) => ({ v, i })).sort((p, q) => p.v.y - q.v.y || p.i - q.i).map((p) => p.v)) {
     for (let giro = 0; giro < B.pila; giro++) {
       const sotto = messe.find((m) => tocca(b, m));
       if (!sotto) break;
-      b.y = sotto.y - passo;
+      b.y = sotto.y - passo(b);
     }
     messe.push(b);
   }
@@ -256,8 +269,9 @@ function corpoCheSta(g, righe, peso, massimo, largo) {
 
 /* Una carta in mano, come quella della home: cornice del colore del ruolo, il disegno a tutta carta (giocatore, Tito
    o azione), in basso la fascia scura col nome e la classe, in alto il fiato e il ruolo. Chi non si può ancora pagare
-   è velato, ma il fiato che serve resta in chiaro. */
-function carta(g, box, id, pronta, scelta, livello = 1) {
+   è grigio e scuro, e riprende colore dal basso col fiato che arriva (quanto, da 0 a 1); il fiato che serve resta in
+   chiaro. lampo: da 1 a 0 quando il fiato è appena bastato. */
+function carta(g, box, id, quanto, scelta, livello = 1, lampo = 0) {
   const c = CARTE[id];
   const su = scelta && !box.prossima ? -8 : 0;
   const x = box.x, y = box.y + su, w = box.w, h = box.h, tondo = Math.min(10, w * 0.14), bordo = Math.max(2, w * 0.035);
@@ -318,7 +332,16 @@ function carta(g, box, id, pronta, scelta, livello = 1) {
     g.fillStyle = COLORI.inchiostro; g.font = `${Math.round(rr * 1.4)}px ${ANTON}`;
     g.fillText(c.ruolo === 'L' ? '★' : c.ruolo, x + w - 4 - rr, y + 5 + rr);
   }
-  if (!pronta) { g.fillStyle = 'rgba(10,10,12,.55)'; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.fill(); }
+  if (quanto < 1) {
+    const taglio = h * (1 - quanto);
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, tondo); g.clip();
+    // «saturation» toglie il colore a quello che c'è sotto (i filtri della tela su iPhone non ci sono)
+    g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(x, y, w, taglio);
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(10,10,12,${VISTA.mano.velo})`; g.fillRect(x, y, w, taglio);
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x, y + taglio - 1, w, 1.5);
+    g.restore();
+  } else if (lampo > 0) { g.fillStyle = `rgba(255,255,255,${0.6 * lampo})`; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.fill(); }
+  if (scelta) { g.strokeStyle = COLORI.mio; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.stroke(); }
   // Il costo in fiato nel cerchio viola in alto a sinistra, sempre in chiaro.
   g.fillStyle = COLORI.viola; g.beginPath(); g.arc(x + 4, y + 4, Math.min(15, w * 0.17), 0, Math.PI * 2); g.fill();
   g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
@@ -333,10 +356,9 @@ function carta(g, box, id, pronta, scelta, livello = 1) {
     g.fillStyle = velato(COLORI.notte, 0.9); g.beginPath(); g.roundRect(x + (w - lw) / 2, ly, lw, alto + 4, 5); g.fill();
     g.fillStyle = COLORI.bianco; g.fillText(testo, x + w / 2, ly + alto / 2 + 2);
   }
-  if (scelta) { g.strokeStyle = COLORI.mio; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, tondo); g.stroke(); }
 }
 
-function pannello(g, L, s, scelta) {
+function pannello(g, L, s, scelta, m, ora) {
   const y0 = L.h - L.basso;
   g.fillStyle = COLORI.inchiostro; g.fillRect(0, y0, L.w, L.basso);
   g.fillStyle = COLORI.viola; g.fillRect(0, y0, L.w, 2);
@@ -347,14 +369,28 @@ function pannello(g, L, s, scelta) {
     g.fillStyle = '#22222A'; g.fillRect(F.x + i * tacca + 1, F.y, tacca - 2, F.h);
     g.fillStyle = COLORI.mio; g.fillRect(F.x + i * tacca + 1, F.y, (tacca - 2) * p, F.h);
   }
+  const tratto = (da, a) => { g.beginPath(); g.roundRect(F.x + da * tacca + 1, F.y, (a - da) * tacca - 2, F.h, 3); };
+  // il fiato appena speso: un lampo bianco che si spegne
+  const speso = lampoSpesa(m, ora);
+  if (speso > 0) { tratto(m.spesa.dal, m.spesa.al); g.fillStyle = `rgba(255,255,255,${0.9 * speso})`; g.fill(); }
+  // con una carta scelta: quello che costa, preso dal fiato che c'è, o fin dove deve arrivare il fiato se non basta
+  if (scelta) {
+    const c = costo(scelta), basta = pieno >= c;
+    tratto(basta ? pieno - c : 0, basta ? pieno : c);
+    if (basta) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); }
+    g.strokeStyle = basta ? COLORI.bianco : 'rgba(255,255,255,.65)'; g.lineWidth = 2; g.stroke();
+  }
   g.fillStyle = COLORI.viola; g.beginPath(); g.arc(F.x - 16, F.y + F.h / 2, F.h * 0.85, 0, Math.PI * 2); g.fill();
   g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
   g.fillStyle = COLORI.bianco; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `${Math.round(F.h * 1.05)}px ${ANTON}`; g.fillText(String(fiato(s, 0)), F.x - 16, F.y + F.h / 2 + 1);
-  const f = fiato(s, 0);
-  for (const box of L.carte) {
-    const id = box.prossima ? G.coda[0] : G.mano[box.indice];
-    if (id) carta(g, box, id, costo(id) <= f, !box.prossima && scelta === id, livelloIn(s, 0, id));
+  // «Poi» prima, così la carta che parte da lì le passa sopra
+  const poi = L.carte.find((b) => b.prossima);
+  if (G.coda[0]) carta(g, postoPoi(m, poi, ora), G.coda[0], 1, false);
+  // quella in volo per ultima, sopra le altre
+  for (const box of L.carte.filter((b) => !b.prossima).sort((a, b) => m.arrivo[a.indice] - m.arrivo[b.indice])) {
+    const id = G.mano[box.indice];
+    if (id) carta(g, postoCarta(m, box.indice, box, poi, ora), id, quantoFiato(G, id), scelta === id, livelloIn(s, 0, id), lampoPronta(m, box.indice, ora));
   }
 }
 
@@ -364,19 +400,24 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
   g.clearRect(0, 0, L.w, L.h);
   const k = L.w / 18;
   if (scelta && mira && !CARTE[scelta].azione && statistiche(scelta).tipo === 'struttura' && statistiche(scelta).gittata) gittata(g, vista, scelta, mira[0], mira[1]);
-  // Le barre delle unità ferite: prima si decide dove stanno tutte, poi si disegnano, così non si coprono.
-  const barre = [];
+  // Il livello di ogni unità e la barra di chi è ferito: prima si decide dove stanno tutti, poi si disegnano, così non si coprono.
+  const barre = [], T = VISTA.livelloUnita;
   for (const u of s.unita) {
-    if (u.vita >= u.vitaMax || s.passo < u.entraA) continue;
+    if (s.passo < u.entraA) continue;
     const p = pos.get(u.id) || [u.x, u.y];
     // La barra di chi vola sta sopra la sua quota di volo, dove dice la sua posa, più su quanto più è grande il corpo.
     const classe = CARTE[u.carta].classe, corpo = VISTA.statura * (classe === 'mascotte' ? VISTA.mascotte : 1);
     const volo = VISTA.posaVolo[VISTA.posaVolo.diClasse[classe] || 'disteso'];
     // Chi sta a terra con la figurina ha la barra sopra la testa (vista.testa).
     const [x, y] = (u.tipo !== 'aria' && vista.testa(u.id)) || vista.proietta(p[0], p[1], u.tipo === 'aria' ? volo.quota + corpo * volo.barra : VISTA.sopraUnita);
-    barre.push({ x, y, larga: Math.round(Math.max(VISTA.barra.minima, u.raggio / 1000 * k * 1.6)), parte: u.vita / u.vitaMax, colore: u.lato === 0 ? COLORI.mio : COLORI.suo });
+    const barra = u.vita < u.vitaMax ? Math.round(Math.max(VISTA.barra.minima, u.raggio / 1000 * k * 1.6)) : 0;
+    barre.push({ x, y: y - (T.alto - VISTA.barra.alta) / 2, larga: T.largo + (barra ? T.stacco + barra : 0), alta: T.alto, barra, parte: u.vita / u.vitaMax,
+      livello: livelloIn(s, u.lato, u.carta), colore: u.lato === 0 ? COLORI.mio : COLORI.suo });
   }
-  for (const b of impilaBarre(barre)) barraUnita(g, b.x, b.y, b.larga, b.parte, b.colore);
+  for (const b of impilaBarre(barre)) {
+    if (b.barra) barraUnita(g, b.x + (b.larga - b.barra) / 2, b.y + (T.alto - VISTA.barra.alta) / 2, b.barra, b.parte, b.colore);
+    targhetta(g, b.x - (b.larga - T.largo) / 2, b.y, b.livello, b.colore);
+  }
   // La vita delle torri dopo quella delle unità: nessuna barra di chi le attacca la copre.
   for (const t of s.torri) {
     if (!t.viva || !vista.inPiedi(t.id)) continue;
@@ -398,6 +439,15 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
         g.font = `800 ${Math.round(k * 0.4)}px ${MONT}`; g.lineWidth = 3;
         g.strokeText(e.sotto, px, py + k * 0.62); g.fillText(e.sotto, px, py + k * 0.62);
       }
+      // il fiato speso, in un bollo viola che sale
+      const W = VISTA.mano.meno, q = p / W.finche;
+      if (e.costo && q < 1) {
+        const r = k * W.raggio, by = py - k * (W.sopra + W.sale * (1 - (1 - q) ** 2));
+        g.globalAlpha = Math.min(1, (1 - q) * 3);
+        g.fillStyle = COLORI.viola; g.beginPath(); g.arc(px, by, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = COLORI.bianco; g.lineWidth = 2; g.stroke();
+        g.font = `${Math.round(r * 1.15)}px ${ANTON}`; g.fillStyle = COLORI.bianco; g.fillText(`-${e.costo}`, px - r * 0.06, by + 1);
+      }
       g.globalAlpha = 1;
       continue;
     }
@@ -412,7 +462,8 @@ export function disegna(g, L, s, vista, pos, ora, scelta, nome, scritte, replay,
   // nel finale le carte scendono via
   const via = carteVia(momenti, ora);
   g.save(); g.translate(0, L.basso * via);
-  if (via < 1) pannello(g, L, s, scelta);
+  guardaMano(momenti.mano, s.giocatori[0], ora);
+  if (via < 1) pannello(g, L, s, scelta, momenti.mano, ora);
   if (replay) {
     // nel replay le carte non si toccano: un velo sopra; la scritta e i tasti li porta la barra della pagina
     g.fillStyle = 'rgba(10,10,12,.86)'; g.fillRect(0, L.h - L.basso, L.w, L.basso);

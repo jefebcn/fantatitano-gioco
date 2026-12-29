@@ -455,6 +455,10 @@ export const VISTA = {
      e quanto spazio tenere tra due barre: quando due si toccano, quella dell'unità più vicina a chi guarda sale sopra
      l'altra invece di coprirla (al massimo `pila` volte). */
   barra: { alta: 6, minima: 22, bordo: 1, stacco: 3, pila: 12 },
+  /* Il livello sopra ogni unità, sempre in vista come nel genere (Alex, 29/12): una targhetta del colore della squadra,
+     in punti. Da sola se l'unità è intera, a sinistra della barra se è ferita. stacco: lo spazio prima della barra;
+     cifra: quanto è grande il numero rispetto alla targhetta. */
+  livelloUnita: { largo: 14, alto: 14, stacco: 2, cifra: 0.82 },
   // Il disco pieno dentro l'anello delle unità: quanto si vede (0 = solo l'anello).
   anelloPieno: 0.3,
   // Sotto questa velocità in caselle al secondo si cammina, sopra si corre. A camminataNormale la clip va al suo ritmo.
@@ -685,6 +689,11 @@ export const VISTA = {
   /* Il nome della carta appena messa in campo, sopra il punto dove cade, con il ruolo sotto più piccolo: per quanti
      secondi, a che quota in caselle e da che punto (parte del tempo) comincia a sparire. */
   nomeCarta: { dura: 1.4, quota: 3.4, sparisce: 0.7 },
+  /* La mano (tre-torri/app/mano.js), tempi in secondi. vola: quanto ci mette la carta nuova da «Poi» al suo posto, con un
+     arco alto `arco` volte la carta; compare: quanto ci mette la nuova «Poi»; pronta: il lampo di una carta quando il
+     fiato basta; velo: quanto è scura la parte grigia di chi non si può pagare; spesa: il lampo del fiato speso sulla
+     barra. meno: il «-4» sul campo: raggio del bollo e quanto sale, in caselle, e per quale parte del tempo si vede. */
+  mano: { vola: 0.35, arco: 0.12, compare: 0.25, pronta: 0.35, velo: 0.42, spesa: 0.45, meno: { raggio: 0.62, sopra: 1.35, sale: 0.9, finche: 0.75 } },
   // Rivedendo una partita: quante volte più svelto del vero si può andare (il tasto passa da una all'altra).
   replayVelocita: [1, 2, 4],
 };

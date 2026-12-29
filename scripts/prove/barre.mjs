@@ -18,8 +18,16 @@ for (let k = 0; k < 1000; k++) {
   }
   if (barre.some((b, i) => b.x !== prima[i].x || b.y > prima[i].y)) guai++;
 }
+// lo stesso con le targhette del livello (più alte) mescolate alle barre
+for (let k = 0; k < 1000; k++) {
+  const barre = Array.from({ length: 2 + Math.floor(caso() * 8) }, () => ({ x: 150 + caso() * 60, y: 300 + caso() * 30, larga: 14 + Math.floor(caso() * 30), alta: caso() < 0.5 ? VISTA.livelloUnita.alto : B.alta }));
+  impilaBarre(barre);
+  for (const [i, a] of barre.entries()) for (const b of barre.slice(i + 1)) {
+    if (Math.abs(a.x - b.x) < (a.larga + b.larga) / 2 + B.bordo * 2 && a.y < b.y + b.alta && b.y < a.y + a.alta) guai++;
+  }
+}
 // due barre lontane restano dove sono
 const due = impilaBarre([{ x: 50, y: 100, larga: 24 }, { x: 200, y: 100, larga: 24 }]);
 if (due[0].y !== 100 || due[1].y !== 100) guai++;
-console.log(guai ? `barre: ${guai} problemi` : 'barre: mai coperte in 1000 mischie a caso');
+console.log(guai ? `barre: ${guai} problemi` : 'barre: mai coperte in 2000 mischie a caso');
 process.exit(guai ? 1 : 0);
