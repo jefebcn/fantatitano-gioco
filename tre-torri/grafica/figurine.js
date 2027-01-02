@@ -57,6 +57,8 @@ async function caricaFoglio(id, base = basePagina) {
 const extraDi = (idCard) => (F.extra[idCard] ? idCard + '_extra' : null);
 // il terzo foglio, in diagonale (FIGURINE.diagonali)
 const diagDi = (idCard) => (F.diagonali[idCard] ? idCard + '_diag' : null);
+// il foglio fluido, ricavato dal modello 3D (FIGURINE.fluidi)
+const fluidoDi = (idCard) => (F.fluidi[idCard] ? idCard + '_fluido' : null);
 
 // Carica insieme, prima della partita, le tavole delle carte dei due mazzi che ne hanno una, e i loro secondi fogli.
 export async function precaricaFigurine(carte, base = '') {
@@ -64,7 +66,7 @@ export async function precaricaFigurine(carte, base = '') {
   basePagina = base;
   // col pullman servono anche i tifosi che ne scendono
   const tutte = carte.flatMap((c) => [c, ((CLASSI[CARTE[c].classe] || {}).manda || {}).carta].filter(Boolean));
-  const ids = [...new Set(tutte)].filter((c) => F.alto[c]).flatMap((c) => [c, extraDi(c), diagDi(c)].filter(Boolean));
+  const ids = [...new Set(tutte)].filter((c) => F.alto[c]).flatMap((c) => [c, extraDi(c), diagDi(c), fluidoDi(c)].filter(Boolean));
   await Promise.all(ids.map((c) => caricaFoglio(c, base)));
 }
 
@@ -143,7 +145,7 @@ export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) 
     fisso, mixer: null, fase: 0, colpo: null, riga: F.gesti.su, specchio: false, lampo: 0,
     tempo: 0, slancio: 0, molla: null, sbuffi: [], sbuffiFatti: 0, prossimo: 0, passoFatto: 0, balzo: 0, respiro: 1,
     porta: F.porta.carte.includes(idCard) ? 9 : null, nato: null, esce: null, via: null, diLato: false,
-    extra: null, diag: null, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
+    extra: null, diag: null, fluido: null, otto: 0, colpiDiag: 0, suExtra: false, colpoExtra: false, ko: null, fermo: 0,
   };
   /* Il secondo foglio (FIGURINE.extra): una sua copia della tavola, la sua griglia, le sue righe e la sua misura,
      perché il corpo resti alto uguale. Finché non arriva la figura usa solo il primo foglio. */
@@ -168,6 +170,14 @@ export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) 
     const t = fogli.get(dg);
     if (t instanceof T.Texture) metti(t); else caricaFoglio(dg).then((q) => { if (q) metti(q); });
   }
+  // Il foglio fluido: più fotogrammi e otto direzioni. Finché non arriva si usa la tavola disegnata.
+  const fl = fluidoDi(idCard);
+  if (fl) {
+    const D = F.fluidi[idCard];
+    const metti = (t) => { const m = t.clone(); m.repeat.set(1 / D.colonne, 1 / D.righe); f.fluido = { ...D, mappa: m, lato: (statura * F.statura * D.lato) / D.alto }; };
+    const t = fogli.get(fl);
+    if (t instanceof T.Texture) metti(t); else caricaFoglio(fl).then((q) => { if (q) metti(q); });
+  }
   if (!pronta) {
     caricaFoglio(idCard).then((t) => {
       if (!t) return;
@@ -188,6 +198,15 @@ export function creaFigurina(idCard, inVolo, fisso = false, avversario = false) 
 function verso(f, colpo) {
   const r = f.radice.rotation.y, x = Math.sin(r), z = Math.cos(r);
   const G = F.gesti;
+  /* il foglio fluido: cinque righe di volo e cinque di colpo (di fronte, a destra di sbieco, a destra, a destra di
+     schiena, di schiena), le tre verso sinistra si specchiano. La direzione cambia solo quando si è girato oltre metà
+     spicchio più un margine (F.margineOtto), così non sfarfalla. */
+  if (f.fluido) {
+    const a = Math.atan2(x, z) / (Math.PI / 4), scarto = a - f.otto - 8 * Math.round((a - f.otto) / 8);
+    if (Math.abs(scarto) > 0.5 + F.margineOtto) f.otto = (Math.round(a) + 8) % 8;
+    const riga = f.otto <= 4 ? f.otto : 8 - f.otto;
+    return [colpo ? riga + 5 : riga, f.otto > 4, 'fluido'];
+  }
   // di sbieco, chi ha il foglio in diagonale usa quello: il disegno guarda a sinistra, a destra si specchia
   if (f.diag && Math.abs(x) > F.obliquo && Math.abs(z) > F.obliquo) {
     const D = f.diag.gesti;
@@ -206,7 +225,7 @@ function verso(f, colpo) {
 }
 
 // Il foglio scelto da verso: 'diag' quello in diagonale, true il secondo, false nessuno dei due (il primo).
-const foglio = (f, quale) => (quale === 'diag' ? f.diag : quale ? f.extra : null);
+const foglio = (f, quale) => (quale === 'diag' ? f.diag : quale === 'fluido' ? f.fluido : quale ? f.extra : null);
 // Quanti fotogrammi ha una riga del foglio scelto.
 const colonneDi = (f, quale) => (foglio(f, quale) || F).colonne;
 
@@ -355,16 +374,18 @@ export function animaFigurina(f, v, dt) {
     if (balzo !== f.balzo) { f.balzo = balzo; spintaFigurina(f, 1); }
     // chi ha il secondo foglio usa la sua esultanza
     if (f.extra && f.extra.gesti.festa != null) fotogramma(f, f.extra.gesti.festa, Math.floor(f.fase) % f.extra.colonne, true);
+    else if (f.fluido) fotogramma(f, 0, Math.floor(f.festa * f.fluido.fps) % f.fluido.colonne, 'fluido');
     else fotogramma(f, F.gesti.giu, Math.floor(f.fase) % F.colonne);
     f.corpo.position.y = Math.abs(Math.sin(f.festa * 6)) * F.salto * VISTA.statura;
     return;
   }
   if (f.colpo != null) {
     f.colpo += dt;
-    const tocco = F.colpo / F.fpsColpo, t = f.colpo < tocco ? f.colpo : Math.max(tocco, f.colpo - F.fermo);
-    const n = Math.floor(t * F.fpsColpo + 1e-6);
+    const K = f.colpoExtra === 'fluido' ? f.fluido : F;
+    const tocco = K.colpo / K.fpsColpo, t = f.colpo < tocco ? f.colpo : Math.max(tocco, f.colpo - F.fermo);
+    const n = Math.floor(t * K.fpsColpo + 1e-6);
     if (n < colonneDi(f, f.colpoExtra)) {
-      if (n >= F.colpo && !f.toccato) { f.toccato = true; spintaFigurina(f, -1); }
+      if (n >= K.colpo && !f.toccato) { f.toccato = true; spintaFigurina(f, -1); }
       f.slancio = 0;
       f.corpo.position.y = 0;
       fotogramma(f, f.riga, n, f.colpoExtra);
@@ -402,7 +423,7 @@ export function animaFigurina(f, v, dt) {
   const [r, specchio, quale = false] = verso(f, false);
   f.riga = r; f.specchio = specchio;
   const muove = v > 0.15;
-  const ritmo = muove ? Math.min(F.ritmo[1], Math.max(F.ritmo[0], (F.fps * v) / F.passo)) : F.fps;
+  const ritmo = quale === 'fluido' ? f.fluido.fps : muove ? Math.min(F.ritmo[1], Math.max(F.ritmo[0], (F.fps * v) / F.passo)) : F.fps;
   if (muove || f.vola) f.fase += dt * ritmo;
   fotogramma(f, r, muove || f.vola ? Math.floor(f.fase) % colonneDi(f, quale) : 0, quale);
   /* Da fermo chi ha il secondo foglio respira: di fronte o di schiena, al ritmo fpsFermo; di lato resta sul passo.
@@ -415,7 +436,7 @@ export function animaFigurina(f, v, dt) {
     const fermoFoglio = diag ? 'diag' : true;
     fotogramma(f, fermoRiga, Math.floor(f.fermo) % colonneDi(f, fermoFoglio), fermoFoglio);
   }
-  if (f.vola) { f.corpo.position.y = Math.sin(f.fase * 0.6) * F.dondolo; return; }
+  if (f.vola) { f.corpo.position.y = Math.sin(f.tempo * F.fps * 0.6) * F.dondolo; return; }
   f.slancio += ((muove ? 1 : 0) - f.slancio) * Math.min(1, dt * 8);
   const S = F.passi, onda = Math.sin((f.fase * Math.PI) / 3);
   if (f.mezzo) {

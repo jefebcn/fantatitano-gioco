@@ -44,6 +44,10 @@
   partite no: le regole della partita non cambiano.
 
 ## 27/12/2026
+- **Tito fluido, prova (Alex, 27/12):** il volo e il calcio di Tito sono fotografati dal suo modello 3D: 16 fotogrammi e
+  otto direzioni invece di 6 e tre (`FIGURINE.fluidi`, foglio `figurine/tito_fluido.webp`). Si rifà con
+  `node scripts/figurine3d/tito.cjs`, che aggiunge al modello le ossa di ali e coda. Senza la voce in `fluidi` torna la
+  tavola disegnata. Pesa 1 MB e 24 MB di memoria (una tavola 8): prima di farlo per tutti servono texture compresse.
 - **La Curva e il Pullman (Alex, 27/12):** le prime carte coi tifosi, disegni nostri e nessuna persona vera: niente
   consenso, si usano da subito ed escono in buste e casse (`carteBase`).
   - **La Curva**, comune, 3 di fiato: 4 tifosi insieme (vita 240, danno 150 l'uno). **Il Pullman**, raro, 5 di fiato:
